@@ -1,0 +1,13 @@
+.gradle/
+.kotlin/
+.idea/
+build/
+local.properties
+*.iml
+*.apk
+*.aab
+*.jks
+*.keystore
+# Development key, on purpose (see README, Signing)
+!app/debug.keystore
+.DS_Store
