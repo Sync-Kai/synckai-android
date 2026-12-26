@@ -26,6 +26,9 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v6
+        with:
+          # Every branch keeps its downloads: Maven Central refuses repeated ones (429)
+          cache-read-only: false
       - run: ./gradlew --console=plain --continue :core:test :app:testDebugUnitTest -Proborazzi.test.record=true
       - uses: actions/upload-artifact@v7
         if: always()
@@ -49,6 +52,9 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v6
+        with:
+          # Every branch keeps its downloads: Maven Central refuses repeated ones (429)
+          cache-read-only: false
       - run: ./gradlew --console=plain --continue :app:lintDebug :app:assembleDebug
       - name: Lint report
         if: failure()
@@ -57,3 +63,37 @@ jobs:
         with:
           name: synckai-debug-apk
           path: app/build/outputs/apk/debug/*.apk
+
+  # Private install link through Play internal app sharing (docs/play-sharing.md). Skipped until the two variables exist.
+  play:
+    name: Play internal app sharing
+    needs: [test, apk]
+    if: github.event_name == 'push' && vars.PLAY_IDENTITY_PROVIDER != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: synckai-debug-apk
+      - id: auth
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.PLAY_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.PLAY_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/androidpublisher
+          access_token_lifetime: 600s
+          create_credentials_file: false
+      - name: Upload the APK
+        env:
+          TOKEN: ${{ steps.auth.outputs.access_token }}
+        run: |
+          set -o pipefail
+          url="https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications/internalappsharing/app.synckai.android.debug/artifacts/apk?uploadType=media"
+          curl --silent --show-error --fail-with-body --max-time 300 \
+            -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/octet-stream" \
+            --data-binary @app-debug.apk "$url" | tee response.json
+          link=$(jq -er .downloadUrl response.json)
+          echo "[Install SyncKai from the Play Store]($link)" >> "$GITHUB_STEP_SUMMARY"
