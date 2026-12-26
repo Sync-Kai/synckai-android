@@ -87,7 +87,7 @@ class NetflixDetector : PlatformDetector {
     private fun SeriesPage.with(more: List<Episode>) = copy(episodes = (episodes + more).distinct())
 
     private fun follows(previous: Episode, next: Episode): Boolean =
-        previous.number != null && next.season != null && next.season == previous.season && next.number == previous.number + 1
+        previous.number != null && next.season == previous.season && next.number == previous.number + 1
 
     private fun merge(a: Episode, b: Episode) = Episode(a.season ?: b.season, a.number ?: b.number, a.title ?: b.title)
 }

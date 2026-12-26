@@ -163,4 +163,12 @@ class NetflixDetectorTest {
         d.onScreen(alicization, 100_000); d.onPlayback(empty, 160_000)
         assertEquals("Sword Art Online", sure(d.onPlayback(massifs, 161_000)).series)
     }
+
+    /** Série d'une seule saison, essai du 2026-12-26 : aucun numéro de saison n'est connu. */
+    @Test fun netflixAutoplayWithoutSeason() {
+        val d = NetflixDetector(); d.onScreen(netflixPage("Fullmetal Alchemist: Brotherhood", "1. L’Alchimiste Fullmetal"), 0)
+        assertEquals(1, sure(d.onPlayback(Playback("L’Alchimiste Fullmetal", null, true), 0)).episode.number)
+        assertEquals("Fullmetal Alchemist: Brotherhood", sure(d.onPlayback(Playback("Le jour du début", "E2 - Le jour du début", true), 1_000)).series)
+        assertTrue(d.onPlayback(Playback("Autre", "E9 - Autre", true), 2_000) is Verdict.Unknown)
+    }
 }
