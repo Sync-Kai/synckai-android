@@ -8,6 +8,5 @@
     android:canRetrieveWindowContent="true"
     android:description="@string/screen_service_description"
     android:isAccessibilityTool="false"
-    android:notificationTimeout="100"
     android:packageNames="com.crunchyroll.crunchyroid,com.netflix.mediaclient,com.disney.disneyplus,com.amazon.avod.thirdpartyclient"
     tools:targetApi="s" />

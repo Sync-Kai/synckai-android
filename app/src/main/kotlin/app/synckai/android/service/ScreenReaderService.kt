@@ -1,6 +1,7 @@
 package app.synckai.android.service
 
 import android.accessibilityservice.AccessibilityService
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.view.accessibility.AccessibilityEvent
@@ -40,6 +41,8 @@ class ScreenReaderService : AccessibilityService() {
 
     private fun read() {
         scheduled = false
+        // Android ressert sinon des éléments périmés : la barre de Prime Video, ajoutée après le titre, restait absente
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) clearCache()
         val root = rootInActiveWindow ?: return
         val platform = Platform.of(root.packageName)?.takeIf(container.tracking::isFollowed) ?: return
         val nodes = ArrayList<ScreenNode>()

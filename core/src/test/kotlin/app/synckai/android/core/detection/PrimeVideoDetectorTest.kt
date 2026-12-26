@@ -192,4 +192,15 @@ class PrimeVideoDetectorTest {
     @Test fun primeMenuIsNotATitle() {
         assertNull(readPrime(listOf(ScreenNode(null, "Rechercher")) + tougen.drop(1)))
     }
+
+    /** Commandes relevées à l'horizontale le 2026-12-26, dans l'ordre de l'écran. */
+    @Test fun primeLandscapeControls() {
+        val nodes = listOf(ScreenNode(null, "Lecteur vidéo"), ScreenNode(null, "Fermer"), ScreenNode(null, "Image dans l'image"), ScreenNode(null, "Vitesse, 1x"),
+            ScreenNode("Hunter X Hunter"), ScreenNode("S. 1 Ép. 2 L'épreuve des épreuves"), ScreenNode(null, "Changer d'orientation"),
+            ScreenNode(null, "Barre de progression du lecteur. À 9 minutes, 54 secondes. Il reste 12 minutes, 43 secondes"),
+            ScreenNode("09:54"), ScreenNode("- 12:43"), ScreenNode(null, "Reculer de 10\n        secondes"), ScreenNode(null, "Lecture/Pause"), ScreenNode("X-Ray"))
+        assertEquals(PrimePlayer("Hunter X Hunter", Episode(1, 2, "L'épreuve des épreuves"), 763), readPrime(nodes))
+        val d = PrimeVideoDetector(); d.onScreen(nodes, 0)
+        assertEquals("lecteur « Hunter X Hunter », reste 12 min", d.memory)
+    }
 }
