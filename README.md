@@ -1,3 +1,44 @@
 # SyncKai for Android
 
-Companion of the [SyncKai](https://github.com/Sync-Kai/SyncKai) browser extension.
+Companion of the [SyncKai](https://github.com/Sync-Kai/SyncKai) browser extension: it detects the anime episode you watch in the official Crunchyroll, Netflix, Disney+ and Prime Video apps. Updating the AniList list comes in a later step (see [docs/roadmap.md](docs/roadmap.md)): **this version writes nothing to AniList and has no Internet access.**
+
+## How it works
+
+Two sources are combined, one alone is never enough except on Disney+:
+
+- the **media session** (`PlaybackListenerService`) gives the episode, its position and its duration;
+- the **text on screen** (`ScreenReaderService`, an accessibility service limited to the four apps) gives the series.
+
+Example: you open the page of « Fool Night » on Netflix, then the session announces « S1 : E2 - Baie de saphir ». That episode was on the page, so the series is known for sure. At 85 % of the duration, the episode counts as finished.
+
+A verdict is **sure**, **to confirm** or **unknown**. SyncKai never guesses: without proof, the series stays unknown.
+
+## Modules
+
+| Module | Role |
+| --- | --- |
+| `:core` | Pure Kotlin, no Android. `detection/` holds one detector per platform, `tracking/` decides when an episode is finished. |
+| `:app` | Services, storage (DataStore) and Compose screens. |
+
+The screens read by the detectors were captured on a real phone, in French. Another language stays unknown until its screens are captured.
+
+## Build
+
+Requires JDK 17+ and the Android SDK (platform 37.1).
+
+```sh
+./gradlew :core:test                 # detection and tracking
+./gradlew :app:testDebugUnitTest     # screens and manifest
+./gradlew :app:recordRoborazziDebug  # screenshots in app/build/outputs/roborazzi
+./gradlew :app:lintDebug :app:assembleDebug
+```
+
+CI runs all of it on every push and keeps the debug APK as an artifact.
+
+## Signing
+
+`app/debug.keystore` is a shared development key with the standard Android password, so that each debug build installs over the previous one. It protects nothing. The release key must never be committed.
+
+## Credits
+
+Font: [Nunito](https://github.com/googlefonts/nunito), SIL Open Font License ([docs/NUNITO-LICENSE.txt](docs/NUNITO-LICENSE.txt)). SyncKai is not affiliated with the streaming platforms; their logos belong to them.

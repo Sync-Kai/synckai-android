@@ -1,0 +1,87 @@
+package app.synckai.android.core.detection
+
+import app.synckai.android.core.model.Episode
+import app.synckai.android.core.model.Playback
+import app.synckai.android.core.model.Reason
+import app.synckai.android.core.model.ScreenNode
+import app.synckai.android.core.model.Verdict
+import app.synckai.android.core.text.parseEpisodeLabel
+import app.synckai.android.core.text.sameText
+
+/**
+ * Crunchyroll : la session donne le titre de l'épisode, l'écran du lecteur à la verticale donne la série et le numéro.
+ * En plein écran, ni l'un ni l'autre : tant que chaque titre est celui que la file annonçait, l'épisode est déduit du
+ * dernier reconnu, à confirmer car la file peut changer de saison ou de série.
+ */
+class CrunchyrollDetector : PlatformDetector {
+    private var shown: Shown? = null
+    private var last: Verdict.Sure? = null
+    private var current: String? = null
+    private var queued: String? = null
+    /** Titres enchaînés depuis `last`. */
+    private val chain = ArrayList<String>()
+    private val confirmed = ArrayList<Verdict.Sure>()
+
+    override val memory: String? get() = shown?.let { "« ${it.series} », épisode ${it.episode.number}" }
+
+    override fun onScreen(nodes: List<ScreenNode>, now: Long) {
+        shown = readPlayer(nodes) ?: return
+    }
+
+    override fun onPlayback(playback: Playback, now: Long): Verdict {
+        followQueue(playback)
+        val verdict = decide(playback)
+        if (verdict is Verdict.Sure) {
+            checkChain(verdict)
+            last = verdict
+        }
+        return verdict
+    }
+
+    override fun takeConfirmed(): List<Verdict.Sure> = confirmed.toList().also { confirmed.clear() }
+
+    private fun decide(playback: Playback): Verdict {
+        val title = playback.title ?: return Verdict.Unknown(null, Reason.EMPTY_SESSION)
+        shown?.takeIf { sameText(it.episode.title, title) }?.let { return Verdict.Sure(it.series, it.episode.copy(title = title), Reason.PLAYER_SCREEN) }
+        val from = last ?: return Verdict.Unknown(Episode(null, null, title), Reason.NO_SERIES)
+        if (sameText(from.episode.title, title)) return from
+        val start = from.episode.number
+        if (start != null && chain.isNotEmpty()) return Verdict.Proposed(from.series, Episode(null, start + chain.size, title), Reason.QUEUE_CHAIN)
+        return Verdict.Unknown(Episode(null, null, title), Reason.NO_SERIES)
+    }
+
+    private fun followQueue(playback: Playback) {
+        val title = playback.title ?: return
+        if (title != current) {
+            if (last != null && sameText(title, queued)) {
+                chain.add(title)
+            } else {
+                chain.clear()
+                if (current != null) last = null
+            }
+            current = title
+            queued = null
+        }
+        playback.nextTitle?.let { queued = it }
+    }
+
+    /** Le numéro relu à l'écran prouve les épisodes enchaînés depuis le précédent si le compte est juste. */
+    private fun checkChain(verdict: Verdict.Sure) {
+        val from = last
+        val start = from?.episode?.number
+        if (start != null && chain.isNotEmpty() && sameText(from.series, verdict.series) && verdict.episode.number == start + chain.size) {
+            chain.dropLast(1).forEachIndexed { i, title ->
+                confirmed.add(Verdict.Sure(from.series, Episode(null, start + i + 1, title), Reason.CHECKED_CHAIN))
+            }
+        }
+        chain.clear()
+    }
+
+    private data class Shown(val series: String, val episode: Episode)
+
+    private fun readPlayer(nodes: List<ScreenNode>): Shown? {
+        val series = nodes.find { it.id == "show_title" }?.text ?: return null
+        val episode = parseEpisodeLabel(nodes.find { it.id == "asset_title" }?.text) ?: return null
+        return Shown(series, episode)
+    }
+}

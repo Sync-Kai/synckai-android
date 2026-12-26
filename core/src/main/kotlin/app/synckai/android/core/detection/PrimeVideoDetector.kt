@@ -1,0 +1,103 @@
+package app.synckai.android.core.detection
+
+import app.synckai.android.core.model.Playback
+import app.synckai.android.core.model.Reason
+import app.synckai.android.core.model.ScreenNode
+import app.synckai.android.core.model.Verdict
+import app.synckai.android.core.text.sameText
+
+private const val PAGE_LOST_MS = 3_000L
+
+/**
+ * Prime Video : la session ne dit que lecture ou pause. Tout vient de l'écran : le lecteur quand ses commandes ou le
+ * panneau X-Ray sont visibles, sinon le bouton de la page de la série au retour, à confirmer.
+ */
+class PrimeVideoDetector : PlatformDetector {
+    /** Épisode lu dans le lecteur, et temps restant à `remainingAt`. */
+    private var player: PrimePlayer? = null
+    private var remaining: Long? = null
+    private var remainingAt = 0L
+    private var playing = true
+    private var inPlayer = false
+
+    /** Page ouverte, puis page d'où une lecture est partie sans que le lecteur dise l'épisode. */
+    private var page: PrimePage? = null
+    private var pageLostAt: Long? = null
+    private var unread: PrimePage? = null
+    private var proposal: Verdict.Proposed? = null
+
+    /** Carton « Épisode suivant » vu, puis `nextStarted` quand il a disparu : l'enchaînement précède souvent la fin prévue. */
+    private var next: PrimePlayer? = null
+    private var nextStarted = false
+
+    override val memory: String? get() = player?.let { "lecteur « ${it.series} »" } ?: page?.let { "page « ${it.series} »" }
+
+    override fun onScreen(nodes: List<ScreenNode>, now: Long) {
+        if (isPrimeTransition(nodes)) return
+        val shown = readPrimePlayer(nodes)
+        inPlayer = shown != null || isPrimePlayer(nodes)
+        if (inPlayer) onPlayerScreen(shown, readPrimeNextCard(nodes), now) else onOtherScreen(nodes, now)
+    }
+
+    private fun onPlayerScreen(shown: PrimePlayer?, card: PrimePlayer?, now: Long) {
+        // Le lecteur affiche un épisode : lui seul compte, jusqu'à un nouveau carton
+        if (card != null || shown != null) next = card
+        nextStarted = card == null && next != null
+        proposal = null
+        if (shown != null) {
+            unread = null
+            if (shown.remaining != null) {
+                remaining = shown.remaining * 1000L
+                remainingAt = now
+            } else if (shown.series != player?.series || shown.episode != player?.episode) {
+                remaining = null
+            }
+            player = shown
+        } else {
+            // Un écran vide sépare parfois la page du lecteur ; plus long, la page a vraiment été quittée
+            if (player == null && pageLostAt?.let { now - it > PAGE_LOST_MS } != true) unread = page ?: unread
+            page = null
+        }
+    }
+
+    private fun onOtherScreen(nodes: List<ScreenNode>, now: Long) {
+        next = null
+        nextStarted = false
+        player = null
+        remaining = null
+        if (isPrimePage(nodes)) pageLostAt = null else if (pageLostAt == null) pageLostAt = now
+        val read = readPrimePage(nodes) ?: return
+        val before = unread
+        proposal = if (before != null && sameText(before.series, read.series)) propose(before, read)
+            else proposal?.takeIf { sameText(it.series, read.series) }
+        unread = null
+        page = read
+    }
+
+    /** « Reprendre » : l'épisode lancé. « Lire » : le suivant, si le bouton a changé. À confirmer dans tous les cas. */
+    private fun propose(before: PrimePage, after: PrimePage): Verdict.Proposed? {
+        if (after.resumes) return Verdict.Proposed(after.series, after.episode, Reason.RESUME_BUTTON)
+        val number = after.episode.number ?: return null
+        if (number < 2 || after.episode == before.episode) return null
+        return Verdict.Proposed(after.series, after.episode.copy(number = number - 1, title = null), Reason.FINISHED_BUTTON)
+    }
+
+    override fun remainingMs(now: Long): Long? = remaining?.let { if (playing) it - (now - remainingAt) else it }
+
+    override fun onPlayback(playback: Playback, now: Long): Verdict {
+        // En pause, le temps restant ne diminue plus
+        if (playback.playing != playing) {
+            remaining = remainingMs(now)
+            remainingAt = now
+            playing = playback.playing
+        }
+        // shortcut: enchaînement sans carton pendant une lecture accélérée, l'ancien épisode reste jusqu'à la fin prévue ; à revoir si la vitesse devient lisible
+        next?.takeIf { nextStarted }?.let { return Verdict.Proposed(it.series, it.episode, Reason.ANNOUNCED_NEXT) }
+        player?.let { player ->
+            if ((remainingMs(now) ?: 0) < 0) return Verdict.Unknown(null, Reason.EPISODE_ENDED)
+            return Verdict.Sure(player.series, player.episode, Reason.PLAYER_SCREEN)
+        }
+        proposal?.let { return it }
+        return Verdict.Unknown(null, if (inPlayer) Reason.EPISODE_NEVER_SHOWN else Reason.OUTSIDE_PLAYER)
+    }
+}

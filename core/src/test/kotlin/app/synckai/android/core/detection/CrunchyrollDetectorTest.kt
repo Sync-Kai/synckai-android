@@ -1,0 +1,62 @@
+package app.synckai.android.core.detection
+
+import app.synckai.android.core.model.Episode
+import app.synckai.android.core.model.Playback
+import app.synckai.android.core.model.Reason
+import app.synckai.android.core.model.ScreenNode
+import app.synckai.android.core.model.Verdict
+import org.junit.Assert.*
+import org.junit.Test
+
+class CrunchyrollDetectorTest {
+    private fun crunchyScreen(series: String, label: String) = listOf(ScreenNode(series, null, "show_title"), ScreenNode(label, null, "asset_title"))
+    /** Visionnages du 2026-12-26 : 179 à 183 enchaînés en plein écran, numéro relu au 183. */
+    private fun chain(vararg titles: String): PlatformDetector {
+        val d = CrunchyrollDetector()
+        d.onPlayback(Playback(titles[0], null, true), 0); d.onScreen(crunchyScreen("Black Clover", "E179 - ${titles[0]}"), 0)
+        titles.forEachIndexed { i, title ->
+            // La file n'annonce le suivant qu'une seconde après le début
+            d.onPlayback(Playback(title, null, true), 0); d.onPlayback(Playback(title, null, true, titles.getOrNull(i + 1)), 0)
+        }
+        return d
+    }
+
+    @Test fun crunchyroll() {
+        val d = CrunchyrollDetector()
+        val s = Playback("Yuno Grinberryall", null, true)
+        assertTrue(d.onPlayback(s, 0) is Verdict.Unknown)
+        d.onScreen(listOf(ScreenNode("Black Clover", null, "show_title"), ScreenNode("E179 - Yuno Grinberryall", null, "asset_title")), 0)
+        assertEquals(Verdict.Sure("Black Clover", Episode(null, 179, "Yuno Grinberryall"), Reason.PLAYER_SCREEN), d.onPlayback(s, 0))
+        assertTrue(d.onPlayback(Playback("La lame des dépourvus", null, true), 0) is Verdict.Unknown)
+    }
+
+    @Test fun crunchyrollChain() {
+        val d = chain("Yuno Grinberryall", "La lame des dépourvus", "Partenaires")
+        assertEquals(Verdict.Proposed("Black Clover", Episode(null, 181, "Partenaires"), Reason.QUEUE_CHAIN), d.onPlayback(Playback("Partenaires", null, true), 0))
+        assertEquals(emptyList<Verdict.Sure>(), d.takeConfirmed())
+    }
+
+    @Test fun crunchyrollChainConfirmedByTheScreen() {
+        val d = chain("Yuno Grinberryall", "La lame des dépourvus", "Partenaires")
+        d.onScreen(crunchyScreen("Black Clover", "E181 - Partenaires"), 0)
+        assertEquals(181, sure(d.onPlayback(Playback("Partenaires", null, true), 0)).episode.number)
+        assertEquals(listOf(Verdict.Sure("Black Clover", Episode(null, 180, "La lame des dépourvus"), Reason.CHECKED_CHAIN)), d.takeConfirmed())
+        assertEquals("une seule fois", emptyList<Verdict.Sure>(), d.takeConfirmed())
+    }
+
+    @Test fun crunchyrollChainContradicted() {
+        for ((series, label) in listOf("Black Clover" to "E1 - Partenaires", "Autre" to "E181 - Partenaires")) {
+            val d = chain("Yuno Grinberryall", "La lame des dépourvus", "Partenaires")
+            d.onScreen(crunchyScreen(series, label), 0)
+            assertEquals(series, sure(d.onPlayback(Playback("Partenaires", null, true), 0)).series)
+            assertEquals(label, emptyList<Verdict.Sure>(), d.takeConfirmed())
+        }
+    }
+
+    @Test fun crunchyrollOtherEpisodeBreaksTheChain() {
+        val d = chain("Yuno Grinberryall", "La lame des dépourvus")
+        assertTrue(d.onPlayback(Playback("Choix tabou", null, true), 0) is Verdict.Unknown)
+        assertTrue(d.onPlayback(Playback("Choix tabou", null, true, "Duel de titans"), 0) is Verdict.Unknown)
+        assertTrue(d.onPlayback(Playback("Duel de titans", null, true), 0) is Verdict.Unknown)
+    }
+}

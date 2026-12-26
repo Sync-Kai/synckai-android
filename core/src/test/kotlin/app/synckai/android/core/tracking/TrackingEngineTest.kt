@@ -1,0 +1,84 @@
+package app.synckai.android.core.tracking
+
+import app.synckai.android.core.model.Episode
+import app.synckai.android.core.model.Platform
+import app.synckai.android.core.model.Playback
+import app.synckai.android.core.model.ScreenNode
+import app.synckai.android.core.model.Verdict
+import org.junit.Assert.*
+import org.junit.Test
+
+private const val MINUTE = 60_000L
+
+class TrackingEngineTest {
+    private val engine = TrackingEngine()
+
+    private fun disney(number: Int, position: Long, at: Long, playing: Boolean = true) =
+        Playback("ISHURA", "S1:E$number Titre $number", playing, positionMs = position, positionAt = at, durationMs = 20 * MINUTE)
+
+    @Test fun finishedAtTheThresholdOnce() {
+        val start = engine.onPlayback(Platform.DISNEY, disney(1, 0, 0), 0)
+        assertNull(start.finished)
+        assertEquals(17 * MINUTE, start.nextCheckMs)
+        val end = engine.onTimer(Platform.DISNEY, 17 * MINUTE)
+        assertEquals("ISHURA", (end.finished as Verdict.Sure).series)
+        assertNull("une seule fois", engine.onTimer(Platform.DISNEY, 18 * MINUTE).finished)
+        // Retour en arrière dans le même épisode, puis épisode suivant
+        assertNull(engine.onPlayback(Platform.DISNEY, disney(1, 0, 19 * MINUTE), 19 * MINUTE).finished)
+        engine.onPlayback(Platform.DISNEY, disney(2, 0, 40 * MINUTE), 40 * MINUTE)
+        assertNotNull(engine.onTimer(Platform.DISNEY, 57 * MINUTE).finished)
+    }
+
+    /** À l'enchaînement, le nouveau titre arrive avant la nouvelle position. */
+    @Test fun stalePositionOfThePreviousEpisode() {
+        engine.onPlayback(Platform.DISNEY, disney(1, 19 * MINUTE, 0), 0)
+        engine.onTimer(Platform.DISNEY, 10_000)
+        assertNull(engine.onPlayback(Platform.DISNEY, disney(2, 20 * MINUTE, 11_000), 11_000).finished)
+        assertNull(engine.onPlayback(Platform.DISNEY, disney(2, 0, 12_000), 12_000).finished)
+        assertNull(engine.onTimer(Platform.DISNEY, 25_000).finished)
+    }
+
+    @Test fun pauseAndSpeed() {
+        assertNull("en pause, aucun rappel", engine.onPlayback(Platform.DISNEY, disney(1, 0, 0, playing = false), 0).nextCheckMs)
+        assertNull(engine.onTimer(Platform.DISNEY, 60 * MINUTE).finished)
+        val fast = engine.onPlayback(Platform.DISNEY, disney(1, 0, 60 * MINUTE).copy(speed = 2f), 60 * MINUTE)
+        assertEquals(17 * MINUTE / 2, fast.nextCheckMs)
+    }
+
+    /** L'écran lu après la fin : l'épisode est signalé de nouveau, avec sa série. */
+    @Test fun seriesLearnedAfterTheEnd() {
+        val playback = Playback("Choix tabou", null, true, positionMs = 20 * MINUTE, positionAt = 0, durationMs = 20 * MINUTE)
+        engine.onPlayback(Platform.CRUNCHYROLL, playback, 0)
+        assertTrue(engine.onTimer(Platform.CRUNCHYROLL, 10_000).finished is Verdict.Unknown)
+        val screen = listOf(ScreenNode("Black Clover", null, "show_title"), ScreenNode("E182 - Choix tabou", null, "asset_title"))
+        assertEquals(Verdict.Sure::class, engine.onScreen(Platform.CRUNCHYROLL, screen, 20_000).finished!!::class)
+    }
+
+    private val session = Playback(null, null, true)
+    private fun controls(bar: String) = listOf(ScreenNode(null, "Lecteur vidéo"), ScreenNode(null, bar), ScreenNode("X-Ray"), ScreenNode("TOUGEN ANKI"), ScreenNode("S. 1 Ép. 2 T"))
+
+    /** Prime Video : la fin vient du temps restant lu à l'écran, qui ne diminue pas en pause. */
+    @Test fun primeRemainingTime() {
+        engine.onPlayback(Platform.PRIME, session, 0)
+        val shown = engine.onScreen(Platform.PRIME, controls("Il reste 10 minutes"), 0)
+        assertEquals(10 * MINUTE - 216_000, shown.nextCheckMs)
+        engine.onPlayback(Platform.PRIME, session.copy(playing = false), MINUTE)
+        assertNull(engine.onTimer(Platform.PRIME, 60 * MINUTE).finished)
+        engine.onPlayback(Platform.PRIME, session, 61 * MINUTE)
+        assertNull(engine.onTimer(Platform.PRIME, 65 * MINUTE).finished)
+        assertEquals(Episode(1, 2, "T"), (engine.onTimer(Platform.PRIME, 67 * MINUTE).finished as Verdict.Sure).episode)
+    }
+
+    /** Lecteur fermé avant que la page dise l'épisode : « Lire S. 1 Ép. 6 » après « Reprendre S. 1 Ép. 5 ». */
+    @Test fun primeFinishedAfterThePlayerIsClosed() {
+        fun page(button: String) = listOf(ScreenNode("High School DXD"), ScreenNode(null, "Prime Video"), ScreenNode(button), ScreenNode(null, "Back"))
+        engine.onScreen(Platform.PRIME, page("Reprendre S. 1 Ép. 5"), 0)
+        engine.onPlayback(Platform.PRIME, session, 500)
+        engine.onScreen(Platform.PRIME, listOf(ScreenNode(null, "Lecteur vidéo")), 1_000)
+        engine.onStopped(Platform.PRIME, 2_000)
+        val update = engine.onScreen(Platform.PRIME, page("Lire S. 1 Ép. 6"), 3_000)
+        assertNull(update.nowPlaying)
+        assertEquals(5, (update.finished as Verdict.Proposed).episode.number)
+        assertNull("une seule fois", engine.onScreen(Platform.PRIME, page("Lire S. 1 Ép. 6"), 4_000).finished)
+    }
+}

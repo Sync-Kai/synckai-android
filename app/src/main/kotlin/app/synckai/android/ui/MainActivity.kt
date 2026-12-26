@@ -1,0 +1,85 @@
+package app.synckai.android.ui
+
+import android.content.Context
+import android.content.Intent
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.synckai.android.AppContainer
+import app.synckai.android.container
+import app.synckai.android.service.Permissions
+import app.synckai.android.ui.theme.SyncKaiTheme
+import kotlinx.coroutines.launch
+
+private const val MAX_SHARED = 100_000
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val bars = SystemBarStyle.dark(Color.Transparent.toArgb())
+        enableEdgeToEdge(bars, bars)
+        setContent {
+            SyncKaiTheme {
+                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { AppContent(container) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AppContent(container: AppContainer) {
+    val context = LocalContext.current
+    val settings = container.settings.collectAsStateWithLifecycle().value ?: return
+    val nowPlaying by container.tracking.nowPlaying.collectAsStateWithLifecycle()
+    val finished by container.historyStore.data.collectAsStateWithLifecycle(emptyList())
+    var showSettings by rememberSaveable { mutableStateOf(false) }
+
+    // Les autorisations se donnent dans les réglages d'Android : relues à chaque retour
+    var permissions by remember { mutableStateOf(Permissions.read(context)) }
+    LifecycleResumeEffect(Unit) {
+        permissions = Permissions.read(context)
+        onPauseOrDispose {}
+    }
+
+    when {
+        !settings.welcomed -> WelcomeScreen(permissions) {
+            container.scope.launch { container.settingsStore.updateData { it.copy(welcomed = true) } }
+        }
+        showSettings -> {
+            BackHandler { showSettings = false }
+            SettingsScreen(
+                settings,
+                permissions,
+                SettingsActions(
+                    onBack = { showSettings = false },
+                    onChange = { change -> container.scope.launch { container.settingsStore.updateData { change(it) } } },
+                    onClearHistory = { container.scope.launch { container.historyStore.updateData { emptyList() } } },
+                    onShareJournal = { context.shareText(container.journal.read().takeLast(MAX_SHARED)) },
+                    onClearJournal = container.journal::clear,
+                ),
+            )
+        }
+        else -> HomeScreen(nowPlaying, finished, permissions, onSettings = { showSettings = true })
+    }
+}
+
+private fun Context.shareText(text: String) =
+    startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))

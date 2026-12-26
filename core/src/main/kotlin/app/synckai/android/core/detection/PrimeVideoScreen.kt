@@ -1,0 +1,88 @@
+package app.synckai.android.core.detection
+
+import app.synckai.android.core.model.Episode
+import app.synckai.android.core.model.ScreenNode
+import app.synckai.android.core.text.parseEpisodeLabel
+import app.synckai.android.core.text.parseListRow
+
+private val EPISODE_COUNT = Regex("""^.*?\(?(\d+)\s+[ÉE]pisodes?\)?$""", RegexOption.IGNORE_CASE)
+// Bouton d'une page : « Reprendre S. 1 Ép. 1 », « Lire S. 1 Ép. 6 », « Reprendre l'épisode 5 »
+private val BUTTON = Regex("""^(Reprendre|Regarder|Lire)\s+(?:(S\..+)|l['’]épisode (\d+))$""")
+private val XRAY = Regex("""^ Season (\d+) Episode (\d+)(?: (.+))?$""")
+private val PROGRESS_BAR = Regex("""Il reste (?:(\d+) heures?)?\D*(?:(\d+) minutes?)?\D*(?:(\d+) secondes?)?""")
+private val NEXT_CARD = Regex("""^Épisode suivant\s*:\s*(.+)$""")
+private val CLOCK = Regex("""^(-?)\s*(?:(\d+):)?(\d+):(\d{2})$""")
+
+/** Épisode affiché dans le lecteur, et secondes avant la fin si elles sont visibles. */
+internal data class PrimePlayer(val series: String, val episode: Episode, val remaining: Int?)
+
+/** Page d'une série et épisode de son bouton. `resumes` : le bouton dit « Reprendre ». */
+internal data class PrimePage(val series: String, val episode: Episode, val resumes: Boolean)
+
+/** Le lecteur garde cet élément, commandes affichées ou non. */
+internal fun isPrimePlayer(nodes: List<ScreenNode>): Boolean = nodes.any { it.description == "Lecteur vidéo" }
+
+/** Pendant l'animation d'ouverture ou de fermeture, l'écran contient à la fois le lecteur et la page. */
+internal fun isPrimeTransition(nodes: List<ScreenNode>): Boolean = isPrimePlayer(nodes) && nodes.any { it.description == "Back" }
+
+/** Page d'une série, même quand son titre a défilé : bouton de retour, nombre d'épisodes ou lignes de la liste. */
+internal fun isPrimePage(nodes: List<ScreenNode>): Boolean = nodes.any { node ->
+    node.description == "Back" || node.text?.trim()?.let { EPISODE_COUNT.matches(it) || parseListRow(it) != null } == true
+}
+
+/**
+ * Panneau X-Ray à la verticale : « Série Season 1 Episode 5 Titre », en anglais, sur le nom de la série.
+ * Sinon, commandes affichées : « S. 1 Ép. 1 Titre » sous le nom de la série.
+ */
+internal fun readPrimePlayer(nodes: List<ScreenNode>): PrimePlayer? {
+    val remaining = readRemaining(nodes)
+    for (node in nodes) {
+        val series = node.text ?: continue
+        val suffix = node.description?.takeIf { it.startsWith(series) }?.removePrefix(series) ?: continue
+        val (season, number, title) = XRAY.find(suffix)?.destructured ?: continue
+        return PrimePlayer(series, Episode(season.toIntOrNull(), number.toIntOrNull(), title.ifEmpty { null }), remaining)
+    }
+    val texts = visibleTexts(nodes)
+    val at = texts.indices.firstOrNull { parseEpisodeLabel(texts[it])?.title != null && !NEXT_CARD.matches(texts.getOrElse(it - 1) { "" }) } ?: return null
+    if (at < 1 || texts[at - 1] == "X-Ray") return null
+    // Ni lecteur ni position et temps restant : une vignette de l'accueil
+    if (!isPrimePlayer(nodes) && texts.count { CLOCK.matches(it) } < 2) return null
+    return parseEpisodeLabel(texts[at])?.let { PrimePlayer(texts[at - 1], it, remaining) }
+}
+
+/** Carton de fin du lecteur, pendant que l'épisode en cours est encore à l'écran : « Épisode suivant: Série », « S. 1 Ép. 8 Titre ». */
+internal fun readPrimeNextCard(nodes: List<ScreenNode>): PrimePlayer? {
+    val texts = visibleTexts(nodes)
+    val at = texts.indexOfFirst { NEXT_CARD.matches(it) }
+    if (at < 0) return null
+    val series = NEXT_CARD.find(texts[at])?.groupValues?.get(1) ?: return null
+    return parseEpisodeLabel(texts.getOrNull(at + 1))?.let { PrimePlayer(series, it, null) }
+}
+
+/**
+ * Page d'une série : son titre, texte ou image, précède le logo « Prime Video », lui-même au-dessus du bouton.
+ * Pendant l'ouverture, les éléments de l'accueil viennent encore avant : le premier texte ne suffit pas.
+ */
+internal fun readPrimePage(nodes: List<ScreenNode>): PrimePage? {
+    if (nodes.none { it.description == "Back" }) return null
+    val buttonAt = nodes.indexOfFirst { node -> node.text?.trim()?.matches(BUTTON) == true }
+    if (buttonAt < 0) return null
+    val logoAt = nodes.subList(0, buttonAt).indexOfLast { it.description == "Prime Video" }
+    val title = nodes.getOrNull(logoAt - 1)?.let { it.text ?: it.description }?.trim()
+    // Titre défilé hors de l'écran : le menu du bas de la page précédente peut prendre sa place
+    if (title.isNullOrEmpty() || title == "Rechercher") return null
+    val (verb, label, number) = BUTTON.find(nodes[buttonAt].text.orEmpty().trim())?.destructured ?: return null
+    val episode = if (label.isEmpty()) Episode(null, number.toIntOrNull(), null) else parseEpisodeLabel(label) ?: return null
+    return PrimePage(title, episode, resumes = verb == "Reprendre")
+}
+
+/** Secondes avant la fin : « Il reste 23 minutes, 22 secondes » ou « - 23:08 ». */
+private fun readRemaining(nodes: List<ScreenNode>): Int? {
+    val bar = nodes.firstNotNullOfOrNull { node -> node.description?.takeIf { "Il reste" in it }?.let { PROGRESS_BAR.find(it) } }
+    val clock = nodes.firstNotNullOfOrNull { node -> node.text?.trim()?.let { CLOCK.find(it) }?.takeIf { it.groupValues[1] == "-" } }
+    val parts = bar?.groupValues?.drop(1) ?: clock?.groupValues?.drop(2) ?: return null
+    if (parts.all { it.isEmpty() }) return null
+    return parts.fold(0) { total, part -> total * 60 + (part.toIntOrNull() ?: 0) }
+}
+
+private fun visibleTexts(nodes: List<ScreenNode>): List<String> = nodes.mapNotNull { it.text?.trim()?.ifEmpty { null } }

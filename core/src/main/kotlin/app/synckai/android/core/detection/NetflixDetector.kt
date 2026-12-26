@@ -1,0 +1,93 @@
+package app.synckai.android.core.detection
+
+import app.synckai.android.core.model.Episode
+import app.synckai.android.core.model.Playback
+import app.synckai.android.core.model.Reason
+import app.synckai.android.core.model.ScreenNode
+import app.synckai.android.core.model.Verdict
+import app.synckai.android.core.text.parseEpisodeLabel
+import app.synckai.android.core.text.sameEpisode
+import app.synckai.android.core.text.sameText
+
+/** Une vignette touchée ne vaut que pour la lecture qui démarre juste après. */
+internal const val TAP_WINDOW_MS = 30_000L
+
+/**
+ * Netflix : la session donne saison, numéro et titre, jamais la série. Elle vient de la page de la série, de la vignette
+ * touchée, ou de l'épisode précédent quand le numéro se suit.
+ */
+class NetflixDetector : PlatformDetector {
+    private var page: SeriesPage? = null
+    private var tap: Tap? = null
+    private var last: Verdict.Sure? = null
+    private var announced: Episode? = null
+
+    /** `announced` : épisode encore annoncé au moment de l'appui, car la session tarde à passer au suivant. */
+    private data class Tap(val title: String, val at: Long, val announced: Episode?)
+
+    override val memory: String? get() = page?.let { "« ${it.series} », ${it.episodes.size} épisode(s)" }
+
+    override fun onScreen(nodes: List<ScreenNode>, now: Long) {
+        val before = page
+        val read = readNetflixPage(nodes)
+        if (read == null) {
+            page = if (leavesNetflixPage(nodes)) null else before?.with(netflixRows(nodes))
+            return
+        }
+        // Une page ouverte remplace la vignette touchée avant elle, sauf si c'est la même série
+        if (!sameText(tap?.title, read.series)) tap = null
+        // Une autre série est ouverte : le numéro suivant ne prouve plus rien
+        if (!sameText(last?.series, read.series)) last = null
+        page = if (before != null && sameText(before.series, read.series)) read.copy(episodes = before.with(read.episodes).episodes) else read
+    }
+
+    override fun onTap(description: String?, now: Long) {
+        val title = netflixCardTitle(description) ?: return
+        tap = Tap(title, now, announced)
+        // Une autre série est lancée : l'enchaînement avec la précédente est rompu. Un épisode de la page n'en est pas une.
+        if (!sameText(last?.series, title) && !sameText(last?.episode?.title, title) && !isOnPage(title)) last = null
+    }
+
+    override fun onPlayback(playback: Playback, now: Long): Verdict =
+        decide(playback, now).also { if (it is Verdict.Sure) last = it }
+
+    private fun decide(playback: Playback, now: Long): Verdict {
+        val episode = parseEpisodeLabel(playback.subtitle) ?: Episode(null, null, playback.title)
+        // La session se vide entre deux lectures : l'épisode d'avant n'est plus annoncé
+        if (episode.title == null) {
+            announced = null
+            tap = tap?.copy(announced = null)
+            return Verdict.Unknown(null, Reason.EMPTY_SESSION)
+        }
+        announced = episode
+        fromTap(episode, now)?.let { return it }
+        page?.let { page ->
+            page.episodes.find { sameEpisode(it, episode) }?.let { return Verdict.Sure(page.series, merge(episode, it), Reason.SERIES_PAGE) }
+        }
+        last?.let { last ->
+            if (sameEpisode(last.episode, episode)) return last
+            if (follows(last.episode, episode)) return Verdict.Sure(last.series, episode, Reason.NEXT_NUMBER)
+        }
+        return Verdict.Unknown(episode, Reason.NO_SERIES)
+    }
+
+    private fun fromTap(episode: Episode, now: Long): Verdict.Sure? {
+        val (title, at, before) = tap ?: return null
+        if (now - at !in 0..TAP_WINDOW_MS || episode.number == null || episode == before) return null
+        if (!sameText(title, episode.title) && !isOnPage(title)) {
+            if (!sameText(page?.series, title)) page = null
+            return Verdict.Sure(title, episode, Reason.TAPPED_CARD)
+        }
+        tap = null
+        return page?.takeIf { sameText(title, episode.title) }?.let { Verdict.Sure(it.series, episode, Reason.TAPPED_EPISODE) }
+    }
+
+    private fun isOnPage(title: String): Boolean = page?.episodes.orEmpty().any { sameText(it.title, title) }
+
+    private fun SeriesPage.with(more: List<Episode>) = copy(episodes = (episodes + more).distinct())
+
+    private fun follows(previous: Episode, next: Episode): Boolean =
+        previous.number != null && next.season != null && next.season == previous.season && next.number == previous.number + 1
+
+    private fun merge(a: Episode, b: Episode) = Episode(a.season ?: b.season, a.number ?: b.number, a.title ?: b.title)
+}

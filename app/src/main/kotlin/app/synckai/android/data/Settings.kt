@@ -1,0 +1,15 @@
+package app.synckai.android.data
+
+import app.synckai.android.BuildConfig
+import app.synckai.android.core.model.Platform
+import app.synckai.android.core.tracking.DEFAULT_THRESHOLD_PERCENT
+import kotlinx.serialization.Serializable
+
+/** `ignored` plutôt que « suivies » : une plateforme ajoutée plus tard est suivie d'office. */
+@Serializable
+data class Settings(
+    val welcomed: Boolean = false,
+    val ignored: Set<Platform> = emptySet(),
+    val thresholdPercent: Int = DEFAULT_THRESHOLD_PERCENT,
+    val diagnostic: Boolean = BuildConfig.DEBUG,
+)

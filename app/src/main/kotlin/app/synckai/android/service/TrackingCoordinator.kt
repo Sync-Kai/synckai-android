@@ -1,0 +1,117 @@
+package app.synckai.android.service
+
+import android.os.SystemClock
+import androidx.datastore.core.DataStore
+import app.synckai.android.core.model.Episode
+import app.synckai.android.core.model.Platform
+import app.synckai.android.core.model.Playback
+import app.synckai.android.core.model.ScreenNode
+import app.synckai.android.core.model.Verdict
+import app.synckai.android.core.tracking.NowPlaying
+import app.synckai.android.core.tracking.TrackingEngine
+import app.synckai.android.core.tracking.Update
+import app.synckai.android.core.tracking.Watched
+import app.synckai.android.core.tracking.confirm
+import app.synckai.android.core.tracking.record
+import app.synckai.android.core.tracking.toWatched
+import app.synckai.android.data.Journal
+import app.synckai.android.data.Settings
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.launch
+
+/** Reçoit les évènements des deux services, interroge le moteur et enregistre les épisodes terminés. Fil principal seulement. */
+class TrackingCoordinator(
+    private val scope: CoroutineScope,
+    private val settings: StateFlow<Settings?>,
+    private val history: DataStore<List<Watched>>,
+    private val journal: Journal,
+) {
+    private val engine = TrackingEngine()
+    private val current = HashMap<Platform, NowPlaying>()
+    private val timers = HashMap<Platform, Job>()
+    private val _nowPlaying = MutableStateFlow<NowPlaying?>(null)
+    val nowPlaying: StateFlow<NowPlaying?> = _nowPlaying.asStateFlow()
+
+    init {
+        scope.launch {
+            settings.filterNotNull().collect { value ->
+                engine.thresholdPercent = value.thresholdPercent
+                value.ignored.forEach(::forget)
+            }
+        }
+    }
+
+    fun isFollowed(platform: Platform): Boolean = settings.value?.let { platform !in it.ignored } == true
+
+    fun onScreen(platform: Platform, nodes: List<ScreenNode>) {
+        if (!isFollowed(platform)) return
+        apply(platform, engine.onScreen(platform, nodes, now()))
+        journal.log("$platform mémoire", "${platform.label} · en mémoire : ${engine.memory(platform) ?: "rien"}")
+    }
+
+    fun onTap(platform: Platform, description: String?) {
+        if (isFollowed(platform)) engine.onTap(platform, description, now())
+    }
+
+    fun onPlayback(platform: Platform, playback: Playback) {
+        if (isFollowed(platform)) apply(platform, engine.onPlayback(platform, playback, now()))
+    }
+
+    fun onStopped(platform: Platform) {
+        if (isFollowed(platform)) apply(platform, engine.onStopped(platform, now()))
+    }
+
+    private fun apply(platform: Platform, update: Update) {
+        val shown = update.nowPlaying
+        if (shown == null) current.remove(platform) else current[platform] = shown
+        publish()
+        shown?.let { journal.log("$platform verdict", "${platform.label} · ${describe(it.verdict)}") }
+
+        val date = System.currentTimeMillis()
+        val finished = update.finished?.toWatched(platform, date)
+        if (finished != null || update.confirmed.isNotEmpty()) {
+            finished?.let { journal.log("$platform terminé", "${platform.label} · terminé : ${it.series ?: "série inconnue"}, ${describe(it.episode)}") }
+            scope.launch {
+                history.updateData { before ->
+                    val recorded = if (finished == null) before else before.record(finished)
+                    update.confirmed.fold(recorded) { all, proof -> all.confirm(platform, proof, date) }
+                }
+            }
+        }
+
+        timers.remove(platform)?.cancel()
+        update.nextCheckMs?.let { wait ->
+            timers[platform] = scope.launch {
+                delay(wait)
+                apply(platform, engine.onTimer(platform, now()))
+            }
+        }
+    }
+
+    private fun forget(platform: Platform) {
+        timers.remove(platform)?.cancel()
+        current.remove(platform)
+        publish()
+    }
+
+    private fun publish() {
+        _nowPlaying.value = current.values.firstOrNull { it.playing } ?: current.values.firstOrNull()
+    }
+
+    private fun now(): Long = SystemClock.elapsedRealtime()
+
+    private fun describe(verdict: Verdict): String = when (verdict) {
+        is Verdict.Sure -> "✓ ${verdict.series}, ${describe(verdict.episode)} [${verdict.reason}]"
+        is Verdict.Proposed -> "≈ ${verdict.series}, ${describe(verdict.episode)} [${verdict.reason}]"
+        is Verdict.Unknown -> "? ${verdict.episode?.let(::describe) ?: "épisode inconnu"} [${verdict.reason}]"
+    }
+
+    private fun describe(episode: Episode): String =
+        listOfNotNull(episode.season?.let { "saison $it" }, episode.number?.let { "épisode $it" }, episode.title?.let { "« $it »" }).joinToString(", ")
+}

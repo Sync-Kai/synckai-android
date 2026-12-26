@@ -1,0 +1,71 @@
+package app.synckai.android.core.tracking
+
+import app.synckai.android.core.detection.PlatformDetector
+import app.synckai.android.core.detection.detectorFor
+import app.synckai.android.core.model.Platform
+import app.synckai.android.core.model.Playback
+import app.synckai.android.core.model.ScreenNode
+import app.synckai.android.core.model.Verdict
+
+/** Lecture en cours sur une plateforme. `positionMs` et `durationMs` seulement si la plateforme les donne. */
+data class NowPlaying(val platform: Platform, val verdict: Verdict, val playing: Boolean, val positionMs: Long?, val durationMs: Long?)
+
+/** Effets d'un évènement. `nextCheckMs` : rappeler `onTimer` après ce délai. */
+data class Update(
+    val nowPlaying: NowPlaying?,
+    val finished: Verdict?,
+    val confirmed: List<Verdict.Sure>,
+    val nextCheckMs: Long?,
+)
+
+/** Relie, par plateforme, la détection et le suivi. Sans horloge ni Android : `now` est une horloge monotone en millisecondes. */
+class TrackingEngine {
+    private class Channel(val detector: PlatformDetector) {
+        val tracker = WatchTracker()
+        var playback: Playback? = null
+        var active = false
+    }
+
+    private val channels = Platform.entries.associateWith { Channel(detectorFor(it)) }
+
+    var thresholdPercent: Int = DEFAULT_THRESHOLD_PERCENT
+
+    fun memory(platform: Platform): String? = channel(platform).detector.memory
+
+    fun onScreen(platform: Platform, nodes: List<ScreenNode>, now: Long): Update {
+        channel(platform).detector.onScreen(nodes, now)
+        // La série peut arriver après la session (Crunchyroll, Prime Video)
+        return judge(platform, now)
+    }
+
+    fun onTap(platform: Platform, description: String?, now: Long) = channel(platform).detector.onTap(description, now)
+
+    fun onPlayback(platform: Platform, playback: Playback, now: Long): Update {
+        channel(platform).run { this.playback = playback; active = true }
+        return judge(platform, now)
+    }
+
+    /** La session a disparu : le lecteur est fermé, mais la page de la série peut encore dire l'épisode (Prime Video). */
+    fun onStopped(platform: Platform, now: Long): Update {
+        channel(platform).run {
+            playback = playback?.let { it.copy(playing = false, positionMs = it.positionAt(now), positionAt = now) }
+            active = false
+        }
+        return judge(platform, now)
+    }
+
+    fun onTimer(platform: Platform, now: Long): Update = judge(platform, now)
+
+    private fun judge(platform: Platform, now: Long): Update = channel(platform).run {
+        val playback = playback ?: return Update(null, null, emptyList(), null)
+        val verdict = detector.onPlayback(playback, now)
+        val result = tracker.update(verdict, playback, detector.remainingMs(now), thresholdPercent, now)
+        val current = if (active) NowPlaying(platform, verdict, playback.playing, playback.positionAt(now), playback.durationMs) else null
+        Update(current, verdict.takeIf { result.finished }, detector.takeConfirmed(), result.nextCheckMs)
+    }
+
+    private fun channel(platform: Platform): Channel = channels.getValue(platform)
+}
+
+fun Verdict.toWatched(platform: Platform, at: Long): Watched? =
+    episodeOrNull()?.let { Watched(platform, seriesOrNull(), it, confidence(), at) }

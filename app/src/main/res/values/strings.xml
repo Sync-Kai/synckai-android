@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="fr">
+    <string name="app_name">SyncKai</string>
+    <string name="screen_service_description">Lit le nom de la série dans Crunchyroll, Netflix, Disney+ et Prime Video, pour savoir ce que tu regardes. Aucune autre application n\'est lue, et SyncKai n\'appuie sur rien.</string>
+
+    <string name="welcome_title">Bienvenue !</string>
+    <string name="welcome_intro">SyncKai repère l\'épisode que tu regardes dans tes applications de streaming. Il lui faut deux autorisations.</string>
+    <string name="welcome_continue">Commencer</string>
+    <string name="welcome_later">Continuer sans tout autoriser</string>
+
+    <string name="permission_playback_title">Suivi de la lecture</string>
+    <string name="permission_playback_text">Dit où en est l\'épisode. Android appelle cet accès « notifications », mais SyncKai n\'en lit aucune.</string>
+    <string name="permission_screen_title">Lecture de l\'écran</string>
+    <string name="permission_screen_text">Donne le nom de la série. Sans elle, seul Disney+ est reconnu automatiquement.</string>
+    <string name="permission_allow">Autoriser</string>
+    <string name="permission_allowed">Autorisé</string>
+    <string name="permission_missing">Il manque une autorisation</string>
+    <string name="permission_restricted_hint">Si Android refuse, ouvre les informations de l\'application, puis le menu ⋮, et choisis « Autoriser les paramètres restreints ».</string>
+
+    <string name="consent_title">Lire l\'écran de tes applications de streaming ?</string>
+    <string name="consent_text">SyncKai lit le texte affiché par Crunchyroll, Netflix, Disney+ et Prime Video, avec le service d\'accessibilité d\'Android. Il s\'en sert uniquement pour connaître la série et l\'épisode que tu lances.\n\nLe texte est analysé sur ton téléphone et n\'est pas envoyé. SyncKai ne lit pas tes autres applications et n\'appuie sur rien.</string>
+    <string name="consent_accept">J\'accepte</string>
+    <string name="consent_refuse">Refuser</string>
+
+    <string name="home_settings">Réglages</string>
+    <string name="home_not_syncing">Rien n\'est encore écrit dans ta liste AniList : la connexion arrive dans une prochaine version.</string>
+    <string name="home_now_playing">En lecture</string>
+    <string name="home_paused">En pause</string>
+    <string name="home_nothing_playing">Lance un épisode dans une de tes applications, il apparaîtra ici.</string>
+    <string name="home_finished">Épisodes terminés</string>
+    <string name="home_nothing_finished">Les épisodes que tu regardes jusqu\'au bout s\'ajoutent ici.</string>
+    <string name="series_unknown">Série inconnue</string>
+    <string name="confidence_sure">Reconnu</string>
+    <string name="confidence_to_confirm">À confirmer</string>
+    <string name="confidence_unknown">À retrouver</string>
+    <string name="episode_season_number">Saison %1$d, épisode %2$d</string>
+    <string name="episode_number">Épisode %1$d</string>
+    <string name="hint_prime_show_controls">Touche l\'écran pendant la lecture pour que SyncKai voie l\'épisode.</string>
+    <string name="hint_open_series_page">Lance l\'épisode depuis la page de la série pour que SyncKai la reconnaisse.</string>
+
+    <string name="settings_title">Réglages</string>
+    <string name="settings_back">Retour</string>
+    <string name="settings_platforms">Applications suivies</string>
+    <string name="settings_threshold">Fin d\'un épisode</string>
+    <string name="settings_threshold_text">Un épisode est terminé à %1$d %% de sa durée.</string>
+    <string name="settings_permissions">Autorisations</string>
+    <string name="settings_history">Historique</string>
+    <string name="settings_clear_history">Effacer les épisodes terminés</string>
+    <string name="settings_clear_history_confirm">Effacer tous les épisodes terminés ? Cette action est définitive.</string>
+    <string name="settings_diagnostic">Journal de diagnostic</string>
+    <string name="settings_diagnostic_text">Note sur ton téléphone ce que SyncKai reconnaît, pour comprendre une erreur. Rien n\'est envoyé sans toi.</string>
+    <string name="settings_share_journal">Partager le journal</string>
+    <string name="settings_clear_journal">Effacer le journal</string>
+    <string name="settings_version">SyncKai %1$s</string>
+    <string name="settings_affiliation">SyncKai n\'est affilié à aucune de ces plateformes.</string>
+    <string name="action_clear">Effacer</string>
+    <string name="action_cancel">Annuler</string>
+</resources>

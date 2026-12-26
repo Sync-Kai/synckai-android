@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop, 'feature/**', 'bugfix/**', 'hotfix/**', 'chore/**', 'release/**']
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+      - run: ./gradlew --console=plain --continue :core:test :app:testDebugUnitTest -Proborazzi.test.record=true
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: test-reports
+          path: |
+            app/build/outputs/roborazzi
+            app/build/reports/tests
+            core/build/reports/tests
+
+  apk:
+    name: Lint and debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+      - run: ./gradlew --console=plain --continue :app:lintDebug :app:assembleDebug
+      - name: Lint report
+        if: failure()
+        run: cat app/build/reports/lint-results-debug.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: synckai-debug-apk
+          path: app/build/outputs/apk/debug/*.apk

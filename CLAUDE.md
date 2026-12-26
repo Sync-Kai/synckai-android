@@ -1,0 +1,11 @@
+# Instructions
+
+- Reply to the owner in French. Documentation and commit messages in English (Conventional Commits), code comments in French.
+- **Never guess a series.** Only a `Verdict.Sure` may ever be written without asking.
+- `:core` stays pure Kotlin: no Android, no clock (`now` is a parameter). One detector per platform in `core/detection`; a platform's screen rules live only there.
+- A detection bug starts with a failing test that reproduces the texts really observed on the phone, then the fix. Never put a profile name, account id or token in a test or a log.
+- The accessibility service only reads the packages declared in `screen_reader_service.xml`, never acts on the screen, never reads an input field.
+- Screens are stateless composables, colours come from the theme (extension's « Kotatsu » tokens), every text is in `strings.xml`.
+- Gitflow with a linear history (`main`, `develop`, `feature/*`): commit, merge, push, tag and release only on the owner's explicit go.
+- **No mention of Claude** in commits, tags, releases or PRs. Author and committer: `QuentinGeerts`.
+- Before a merge: green CI. Point out what was not tried on a real phone.
