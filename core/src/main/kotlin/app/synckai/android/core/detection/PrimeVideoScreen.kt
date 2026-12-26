@@ -9,7 +9,7 @@ private val EPISODE_COUNT = Regex("""^.*?\(?(\d+)\s+[ÉE]pisodes?\)?$""", RegexO
 // Bouton d'une page : « Reprendre S. 1 Ép. 1 », « Lire S. 1 Ép. 6 », « Reprendre l'épisode 5 »
 private val BUTTON = Regex("""^(Reprendre|Regarder|Lire)\s+(?:(S\..+)|l['’]épisode (\d+))$""")
 private val XRAY = Regex("""^ Season (\d+) Episode (\d+)(?: (.+))?$""")
-private val PROGRESS_BAR = Regex("""Il reste (?:(\d+) heures?)?\D*(?:(\d+) minutes?)?\D*(?:(\d+) secondes?)?""")
+private val AMOUNT = Regex("""(?:(\d+) heures?)?\D*(?:(\d+) minutes?)?\D*(?:(\d+) secondes?)?""")
 private val NEXT_CARD = Regex("""^Épisode suivant\s*:\s*(.+)$""")
 private val CLOCK = Regex("""^(-?)\s*(?:(\d+):)?(\d+):(\d{2})$""")
 
@@ -78,11 +78,21 @@ internal fun readPrimePage(nodes: List<ScreenNode>): PrimePage? {
 
 /** Secondes avant la fin : « Il reste 23 minutes, 22 secondes » ou « - 23:08 ». */
 internal fun readRemaining(nodes: List<ScreenNode>): Int? {
-    val bar = nodes.firstNotNullOfOrNull { node -> node.description?.takeIf { "Il reste" in it }?.let { PROGRESS_BAR.find(it) } }
+    val bar = nodes.firstNotNullOfOrNull { node -> node.description?.takeIf { "Il reste" in it }?.let { AMOUNT.matchAt(it, it.indexOf("Il reste") + "Il reste ".length) } }
     val clock = nodes.firstNotNullOfOrNull { node -> node.text?.trim()?.let { CLOCK.find(it) }?.takeIf { it.groupValues[1] == "-" } }
     val parts = bar?.groupValues?.drop(1) ?: clock?.groupValues?.drop(2) ?: return null
-    if (parts.all { it.isEmpty() }) return null
-    return parts.fold(0) { total, part -> total * 60 + (part.toIntOrNull() ?: 0) }
+    return seconds(parts)
 }
+
+/** Secondes de l'épisode entier, temps écoulé compris : « À 9 minutes, 54 secondes. Il reste 12 minutes, 43 secondes ». */
+internal fun readDuration(nodes: List<ScreenNode>): Int? {
+    val left = readRemaining(nodes) ?: return null
+    val bar = nodes.firstNotNullOfOrNull { node -> node.description?.takeIf { "Il reste" in it } }?.substringBefore("Il reste") ?: return null
+    val from = bar.lastIndexOf("À ").takeIf { it >= 0 } ?: return null
+    return AMOUNT.matchAt(bar, from + 2)?.groupValues?.drop(1)?.let(::seconds)?.plus(left)
+}
+
+private fun seconds(parts: List<String>): Int? =
+    if (parts.all { it.isEmpty() }) null else parts.fold(0) { total, part -> total * 60 + (part.toIntOrNull() ?: 0) }
 
 private fun visibleTexts(nodes: List<ScreenNode>): List<String> = nodes.mapNotNull { it.text?.trim()?.ifEmpty { null } }

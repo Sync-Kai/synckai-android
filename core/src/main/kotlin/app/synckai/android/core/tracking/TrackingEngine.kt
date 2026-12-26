@@ -59,7 +59,7 @@ class TrackingEngine {
     private fun judge(platform: Platform, now: Long): Update = channel(platform).run {
         val playback = playback ?: return Update(null, null, emptyList(), null)
         val verdict = detector.onPlayback(playback, now)
-        val result = tracker.update(verdict, playback, detector.remainingMs(now), thresholdPercent, now)
+        val result = tracker.update(verdict, playback, detector.remainingMs(now), detector.durationMs, thresholdPercent, now)
         val current = if (active) NowPlaying(platform, verdict, playback.playing, playback.positionAt(now), playback.durationMs) else null
         Update(current, verdict.takeIf { result.finished }, detector.takeConfirmed(), result.nextCheckMs)
     }

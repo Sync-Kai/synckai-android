@@ -107,4 +107,16 @@ class TrackingEngineTest {
         assertNull(engine.onScreen(Platform.PRIME, video + ScreenNode(null, "Il reste 10 minutes"), 20_000).finished)
         assertEquals(1, engine.onScreen(Platform.PRIME, video + ScreenNode(null, "Il reste 2 minutes"), 25_000).finished?.episodeOrNull()?.number)
     }
+
+    /** Épisode court et film : la durée est celle de la barre, pas 24 minutes. */
+    @Test fun primeUsesTheRealDuration() {
+        fun finished(bar: String) = TrackingEngine().run {
+            onPlayback(Platform.PRIME, session, 0)
+            onScreen(Platform.PRIME, controls("À 0 seconde. Il reste 9 minutes"), 0)
+            onScreen(Platform.PRIME, controls(bar), 20_000).finished != null
+        }
+        assertFalse("court", finished("Barre de progression du lecteur. À 9 minutes. Il reste 3 minutes"))
+        assertTrue("court, fin", finished("Barre de progression du lecteur. À 10 minutes, 30 secondes. Il reste 1 minute, 30 secondes"))
+        assertTrue("film", finished("Barre de progression du lecteur. À 1 heure, 30 minutes. Il reste 10 minutes"))
+    }
 }

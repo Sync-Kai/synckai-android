@@ -23,6 +23,9 @@ interface PlatformDetector {
     /** Temps restant lu à l'écran, quand la session ne donne pas la position. */
     fun remainingMs(now: Long): Long? = null
 
+    /** Durée lue à l'écran, quand la session ne la donne pas. */
+    val durationMs: Long? get() = null
+
     /** Ce qui est retenu pour la prochaine lecture, pour le journal de diagnostic. */
     val memory: String? get() = null
 }

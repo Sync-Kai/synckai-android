@@ -48,7 +48,8 @@ class ScreenReaderService : AccessibilityService() {
         handler.removeCallbacks(reading)
         // Android peut sinon resservir des éléments périmés
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) clearCache()
-        val root = rootInActiveWindow
+        // Sans préchargement : d'une autre application passée devant, seul le nom de paquet est demandé
+        val root = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) getRootInActiveWindow(0) else rootInActiveWindow
         val platform = Platform.of(root?.packageName)?.takeIf(container.tracking::isFollowed)
         val nodes = if (root != null && platform != null) read(root, platform) else emptyList()
         if (platform == null && container.tracking.isOpen(Platform.PRIME)) container.journal.log(PRIME_SCREEN, "Prime Video · écran illisible")
@@ -64,7 +65,9 @@ class ScreenReaderService : AccessibilityService() {
         if (nodes.isNotEmpty()) container.tracking.onScreen(platform, nodes)
         if (platform == Platform.PRIME) {
             val bar = nodes.any { "Il reste" in it.description.orEmpty() }
-            container.journal.log(PRIME_SCREEN, "Prime Video · écran : ${nodes.size} textes, $hidden masqués, barre ${if (bar) "lue" else "absente"}")
+            val clock = nodes.any { it.text?.trim()?.startsWith("- ") == true }
+            val controls = nodes.any { it.description == "Lecture/Pause" }
+            container.journal.log(PRIME_SCREEN, "Prime Video · écran : ${nodes.size} textes, $hidden masqués, commandes ${if (controls) "lues" else "absentes"}, barre ${if (bar) "lue" else "absente"}, temps ${if (clock) "lu" else "absent"}")
         }
         return nodes
     }

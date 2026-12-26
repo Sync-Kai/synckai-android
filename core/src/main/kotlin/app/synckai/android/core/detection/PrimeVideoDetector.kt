@@ -17,6 +17,8 @@ class PrimeVideoDetector : PlatformDetector {
     private var player: PrimePlayer? = null
     private var remaining: Long? = null
     private var remainingAt = 0L
+    override var durationMs: Long? = null
+        private set
     private var playing = true
     private var inPlayer = false
 
@@ -36,19 +38,21 @@ class PrimeVideoDetector : PlatformDetector {
         if (isPrimeTransition(nodes)) return
         val shown = readPrimePlayer(nodes)
         inPlayer = shown != null || isPrimePlayer(nodes)
-        if (inPlayer) onPlayerScreen(shown, readPrimeNextCard(nodes), readRemaining(nodes), now) else onOtherScreen(nodes, now)
+        if (inPlayer) onPlayerScreen(shown, readPrimeNextCard(nodes), readRemaining(nodes), readDuration(nodes), now) else onOtherScreen(nodes, now)
     }
 
-    private fun onPlayerScreen(shown: PrimePlayer?, card: PrimePlayer?, left: Int?, now: Long) {
+    private fun onPlayerScreen(shown: PrimePlayer?, card: PrimePlayer?, left: Int?, whole: Int?, now: Long) {
         // Le lecteur affiche un épisode : lui seul compte, jusqu'à un nouveau carton
         if (card != null || shown != null) next = card
         nextStarted = card == null && next != null
         proposal = null
         if (shown != null) {
             unread = null
+            if (shown.series != player?.series || shown.episode != player?.episode) durationMs = null
             if (left != null) {
                 remaining = left * 1000L
                 remainingAt = now
+                durationMs = whole?.times(1000L) ?: durationMs
             } else if (shown.series != player?.series || shown.episode != player?.episode) {
                 remaining = null
             }
@@ -58,6 +62,7 @@ class PrimeVideoDetector : PlatformDetector {
             if (left != null && !nextStarted && (timeLeft(now) ?: 0) >= 0) {
                 remaining = left * 1000L
                 remainingAt = now
+                durationMs = whole?.times(1000L) ?: durationMs
             }
             // Un écran vide sépare parfois la page du lecteur ; plus long, la page a vraiment été quittée
             if (player == null && pageLostAt?.let { now - it > PAGE_LOST_MS } != true) unread = page ?: unread
@@ -70,6 +75,7 @@ class PrimeVideoDetector : PlatformDetector {
         nextStarted = false
         player = null
         remaining = null
+        durationMs = null
         if (isPrimePage(nodes)) pageLostAt = null else if (pageLostAt == null) pageLostAt = now
         val read = readPrimePage(nodes) ?: return
         val before = unread
