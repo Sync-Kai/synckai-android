@@ -12,7 +12,8 @@ import app.synckai.android.core.model.ScreenNode
 import app.synckai.android.core.detection.needsPolling
 
 private const val READ_DELAY_MS = 400L
-private const val POLL_DELAY_MS = 5_000L
+private const val POLL_DELAY_MS = 1_000L
+private const val PRIME_SCREEN = "écran Prime"
 private const val MAX_NODES = 800
 private const val MAX_DEPTH = 60
 
@@ -21,6 +22,9 @@ class ScreenReaderService : AccessibilityService() {
     private val handler = Handler(Looper.getMainLooper())
     private val reading = Runnable { read() }
     private var scheduled = false
+
+    /** Éléments écartés de la dernière lecture parce qu'Android les dit invisibles, pour le journal. */
+    private var hidden = 0
 
     override fun onServiceConnected() = container.journal.log("écran", "Lecture de l'écran active")
 
@@ -41,15 +45,28 @@ class ScreenReaderService : AccessibilityService() {
 
     private fun read() {
         scheduled = false
-        // Android ressert sinon des éléments périmés : la barre de Prime Video, ajoutée après le titre, restait absente
+        handler.removeCallbacks(reading)
+        // Android peut sinon resservir des éléments périmés
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) clearCache()
-        val root = rootInActiveWindow ?: return
-        val platform = Platform.of(root.packageName)?.takeIf(container.tracking::isFollowed) ?: return
+        val root = rootInActiveWindow
+        val platform = Platform.of(root?.packageName)?.takeIf(container.tracking::isFollowed)
+        val nodes = if (root != null && platform != null) read(root, platform) else emptyList()
+        if (platform == null && container.tracking.isOpen(Platform.PRIME)) container.journal.log(PRIME_SCREEN, "Prime Video · écran illisible")
+        // Le volet de notifications ou une fenêtre vide ne doit pas arrêter la relecture : Prime Video ne signale pas tous ses changements
+        val open = (platform == null || platform == Platform.PRIME) && container.tracking.isOpen(Platform.PRIME)
+        if (open || platform != null && needsPolling(platform, nodes)) handler.postDelayed(reading, POLL_DELAY_MS)
+    }
+
+    private fun read(root: AccessibilityNodeInfo, platform: Platform): List<ScreenNode> {
+        hidden = 0
         val nodes = ArrayList<ScreenNode>()
         collect(root, nodes, 0)
         if (nodes.isNotEmpty()) container.tracking.onScreen(platform, nodes)
-        handler.removeCallbacks(reading)
-        if (needsPolling(platform, nodes)) handler.postDelayed(reading, POLL_DELAY_MS)
+        if (platform == Platform.PRIME) {
+            val bar = nodes.any { "Il reste" in it.description.orEmpty() }
+            container.journal.log(PRIME_SCREEN, "Prime Video · écran : ${nodes.size} textes, $hidden masqués, barre ${if (bar) "lue" else "absente"}")
+        }
+        return nodes
     }
 
     private fun collect(node: AccessibilityNodeInfo, into: MutableList<ScreenNode>, depth: Int) {
@@ -59,6 +76,8 @@ class ScreenReaderService : AccessibilityService() {
             val text = node.text?.toString()
             val description = node.contentDescription?.toString()
             if (text != null || description != null) into.add(ScreenNode(text, description, node.viewIdResourceName?.substringAfter(":id/")))
+        } else if (!node.isVisibleToUser) {
+            hidden++
         }
         for (i in 0 until node.childCount) node.getChild(i)?.let { collect(it, into, depth + 1) }
     }

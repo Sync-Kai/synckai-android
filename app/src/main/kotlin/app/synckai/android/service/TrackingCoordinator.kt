@@ -54,6 +54,9 @@ class TrackingCoordinator(
 
     fun isFollowed(platform: Platform): Boolean = settings.value?.let { platform !in it.ignored } == true
 
+    /** Une lecture est ouverte, en cours ou en pause. */
+    fun isOpen(platform: Platform): Boolean = platform in current
+
     fun onScreen(platform: Platform, nodes: List<ScreenNode>) {
         if (!isFollowed(platform)) return
         apply(platform, engine.onScreen(platform, nodes, now()))
