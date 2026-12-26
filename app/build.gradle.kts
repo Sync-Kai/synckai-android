@@ -13,13 +13,23 @@ android {
         applicationId = "app.synckai.android"
         minSdk = 29
         targetSdk = 36
-        versionCode = 200
+        // Google Play refuse deux fois le même numéro : celui du build sur GitHub monte tout seul
+        versionCode = 1000 + (providers.environmentVariable("GITHUB_RUN_NUMBER").orNull?.toInt() ?: 0)
         versionName = "0.2.0"
     }
 
     signingConfigs {
         // Clé de développement partagée, sans valeur : chaque build s'installe par-dessus le précédent. La clé de publication n'est jamais dans le dépôt.
         getByName("debug") { storeFile = file("debug.keystore") }
+        // Clé d'envoi vers Google Play, fournie par les secrets du dépôt GitHub (docs/play-testing.md)
+        providers.environmentVariable("UPLOAD_KEYSTORE_FILE").orNull?.let { path ->
+            create("upload") {
+                storeFile = file(path)
+                storePassword = providers.environmentVariable("UPLOAD_PASSWORD").get()
+                keyAlias = "upload"
+                keyPassword = storePassword
+            }
+        }
     }
 
     buildTypes {
@@ -29,6 +39,7 @@ android {
             versionNameSuffix = "-debug"
         }
         release {
+            signingConfig = signingConfigs.findByName("upload")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))

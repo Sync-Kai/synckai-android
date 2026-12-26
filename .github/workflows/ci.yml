@@ -64,19 +64,52 @@ jobs:
           name: synckai-debug-apk
           path: app/build/outputs/apk/debug/*.apk
 
-  # Private install link through Play internal app sharing (docs/play-sharing.md). Skipped until the two variables exist.
+  # Release bundle, signed with the upload key when the secrets exist (docs/play-testing.md)
+  bundle:
+    name: Release bundle
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: false
+      - name: Build
+        env:
+          UPLOAD_KEYSTORE: ${{ secrets.UPLOAD_KEYSTORE }}
+          UPLOAD_PASSWORD: ${{ secrets.UPLOAD_PASSWORD }}
+        run: |
+          if [ -n "$UPLOAD_KEYSTORE" ]; then
+            export UPLOAD_KEYSTORE_FILE="$RUNNER_TEMP/upload.jks"
+            base64 -d <<< "$UPLOAD_KEYSTORE" > "$UPLOAD_KEYSTORE_FILE"
+          fi
+          ./gradlew --console=plain :app:bundleRelease
+      - uses: actions/upload-artifact@v7
+        with:
+          name: synckai-release-bundle
+          path: app/build/outputs/bundle/release/app-release.aab
+
+  # Sends the bundle to the internal testing track. Skipped until the two variables exist.
   play:
-    name: Play internal app sharing
-    needs: [test, apk]
+    name: Play internal testing
+    needs: [test, apk, bundle]
     if: github.event_name == 'push' && vars.PLAY_IDENTITY_PROVIDER != ''
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    concurrency: play
     permissions:
       id-token: write
     steps:
       - uses: actions/download-artifact@v8
         with:
-          name: synckai-debug-apk
+          name: synckai-release-bundle
       - id: auth
         uses: google-github-actions/auth@v3
         with:
@@ -86,14 +119,16 @@ jobs:
           access_token_scopes: https://www.googleapis.com/auth/androidpublisher
           access_token_lifetime: 600s
           create_credentials_file: false
-      - name: Upload the APK
+      - name: Release to internal testing
         env:
           TOKEN: ${{ steps.auth.outputs.access_token }}
         run: |
           set -o pipefail
-          url="https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications/internalappsharing/app.synckai.android.debug/artifacts/apk?uploadType=media"
-          curl --silent --show-error --fail-with-body --max-time 300 \
-            -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/octet-stream" \
-            --data-binary @app-debug.apk "$url" | tee response.json
-          link=$(jq -er .downloadUrl response.json)
-          echo "[Install SyncKai from the Play Store]($link)" >> "$GITHUB_STEP_SUMMARY"
+          app=androidpublisher/v3/applications/app.synckai.android/edits
+          call() { curl --silent --show-error --fail-with-body --max-time 300 -H "Authorization: Bearer $TOKEN" "$@" | tee /dev/stderr; }
+          api=https://androidpublisher.googleapis.com
+          edit=$(call -X POST -H "Content-Length: 0" "$api/$app" | jq -er .id)
+          code=$(call -H "Content-Type: application/octet-stream" --data-binary @app-release.aab "$api/upload/$app/$edit/bundles?uploadType=media" | jq -er .versionCode)
+          call -X PUT -H "Content-Type: application/json" -d "{\"track\":\"internal\",\"releases\":[{\"status\":\"completed\",\"versionCodes\":[\"$code\"]}]}" "$api/$app/$edit/tracks/internal"
+          call -X POST -H "Content-Length: 0" "$api/$app/$edit:commit"
+          echo "Version code $code is on the internal testing track." >> "$GITHUB_STEP_SUMMARY"

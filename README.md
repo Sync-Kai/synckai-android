@@ -35,7 +35,7 @@ Requires JDK 17+ and the Android SDK (platform 37.1).
 ./gradlew :app:lintDebug :app:assembleDebug
 ```
 
-CI runs all of it on every push and keeps the debug APK as an artifact. Once set up, it also sends each APK to Play internal app sharing ([docs/play-sharing.md](docs/play-sharing.md)).
+CI runs all of it on every push and keeps the debug APK as an artifact. Once set up, it also sends each build to the Google Play internal testing track ([docs/play-testing.md](docs/play-testing.md)).
 
 ## Signing
 
