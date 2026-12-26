@@ -119,4 +119,16 @@ class TrackingEngineTest {
         assertTrue("court, fin", finished("Barre de progression du lecteur. À 10 minutes, 30 secondes. Il reste 1 minute, 30 secondes"))
         assertTrue("film", finished("Barre de progression du lecteur. À 1 heure, 30 minutes. Il reste 10 minutes"))
     }
+
+    /** Essai du 2026-12-26, 23 h 23 : la barre est lue, mais Android écrit « 2\u00a0minutes », avec une espace insécable. */
+    @Test fun primeBarWithNoBreakSpaces() {
+        for (space in listOf("\u00a0", "\u202f")) {
+            val engine = TrackingEngine()
+            fun bar(text: String) = controls(text.replace("_", space))
+            engine.onPlayback(Platform.PRIME, session, 0)
+            engine.onScreen(Platform.PRIME, bar("Barre de progression du lecteur. À 34_secondes. Il reste 23_minutes, 6_secondes"), 0)
+            assertEquals("lecteur « TOUGEN ANKI », reste 23 min", engine.memory(Platform.PRIME))
+            assertNotNull(engine.onScreen(Platform.PRIME, bar("Barre de progression du lecteur. À 21_minutes, 40_secondes. Il reste 2_minutes"), 20_000).finished)
+        }
+    }
 }

@@ -6,6 +6,7 @@ import app.synckai.android.core.model.Platform
 import app.synckai.android.core.model.Playback
 import app.synckai.android.core.model.ScreenNode
 import app.synckai.android.core.model.Verdict
+import app.synckai.android.core.text.plainSpaces
 
 /** Lecture en cours sur une plateforme. `positionMs` et `durationMs` seulement si la plateforme les donne. */
 data class NowPlaying(val platform: Platform, val verdict: Verdict, val playing: Boolean, val positionMs: Long?, val durationMs: Long?)
@@ -33,7 +34,7 @@ class TrackingEngine {
     fun memory(platform: Platform): String? = channel(platform).detector.memory
 
     fun onScreen(platform: Platform, nodes: List<ScreenNode>, now: Long): Update {
-        channel(platform).detector.onScreen(nodes, now)
+        channel(platform).detector.onScreen(nodes.map { it.copy(text = it.text?.plainSpaces(), description = it.description?.plainSpaces()) }, now)
         // La série peut arriver après la session (Crunchyroll, Prime Video)
         return judge(platform, now)
     }

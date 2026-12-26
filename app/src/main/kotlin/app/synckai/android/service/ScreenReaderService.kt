@@ -23,9 +23,6 @@ class ScreenReaderService : AccessibilityService() {
     private val reading = Runnable { read() }
     private var scheduled = false
 
-    /** Éléments écartés de la dernière lecture parce qu'Android les dit invisibles, pour le journal. */
-    private var hidden = 0
-
     override fun onServiceConnected() = container.journal.log("écran", "Lecture de l'écran active")
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
@@ -59,7 +56,6 @@ class ScreenReaderService : AccessibilityService() {
     }
 
     private fun read(root: AccessibilityNodeInfo, platform: Platform): List<ScreenNode> {
-        hidden = 0
         val nodes = ArrayList<ScreenNode>()
         collect(root, nodes, 0)
         if (nodes.isNotEmpty()) container.tracking.onScreen(platform, nodes)
@@ -67,7 +63,7 @@ class ScreenReaderService : AccessibilityService() {
             val bar = nodes.any { "Il reste" in it.description.orEmpty() }
             val clock = nodes.any { it.text?.trim()?.startsWith("- ") == true }
             val controls = nodes.any { it.description == "Lecture/Pause" }
-            container.journal.log(PRIME_SCREEN, "Prime Video · écran : ${nodes.size} textes, $hidden masqués, commandes ${if (controls) "lues" else "absentes"}, barre ${if (bar) "lue" else "absente"}, temps ${if (clock) "lu" else "absent"}")
+            container.journal.log(PRIME_SCREEN, "Prime Video · écran : commandes ${if (controls) "lues" else "absentes"}, barre ${if (bar) "lue" else "absente"}, temps ${if (clock) "lu" else "absent"}")
         }
         return nodes
     }
@@ -79,8 +75,6 @@ class ScreenReaderService : AccessibilityService() {
             val text = node.text?.toString()
             val description = node.contentDescription?.toString()
             if (text != null || description != null) into.add(ScreenNode(text, description, node.viewIdResourceName?.substringAfter(":id/")))
-        } else if (!node.isVisibleToUser) {
-            hidden++
         }
         for (i in 0 until node.childCount) node.getChild(i)?.let { collect(it, into, depth + 1) }
     }

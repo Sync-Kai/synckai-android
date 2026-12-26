@@ -24,6 +24,9 @@ fun parseListRow(raw: String?): Episode? =
 
 private fun cleanTitle(raw: String): String? = raw.trim().trim('"', '«', '»', '“', '”', ' ', '\u00a0').ifEmpty { null }
 
+/** En français, Android met une espace insécable entre un nombre et son unité : « 12\u00a0minutes ». */
+fun String.plainSpaces(): String = replace('\u00a0', ' ').replace('\u202f', ' ')
+
 /** Comparaison sans casse, accents ni ponctuation : « High School DXD » = « High School DxD ». */
 fun sameText(a: String?, b: String?): Boolean = a != null && b != null && titleKey(a).let { it.isNotEmpty() && it == titleKey(b) }
 
