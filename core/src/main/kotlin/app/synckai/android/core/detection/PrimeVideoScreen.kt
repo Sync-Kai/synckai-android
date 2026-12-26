@@ -76,11 +76,14 @@ internal fun readPrimePage(nodes: List<ScreenNode>): PrimePage? {
     return PrimePage(title, episode, resumes = verb == "Reprendre")
 }
 
-/** Secondes avant la fin : « Il reste 23 minutes, 22 secondes » ou « - 23:08 ». */
+/**
+ * Secondes avant la fin : « - 23:08 », ou « Il reste 23 minutes, 22 secondes » sur la barre, qui compte aussi les publicités.
+ * shortcut: à la verticale le temps n'est pas affiché, la fin est jugée jusqu'à la durée des publicités trop tard ; à revoir si elle devient lisible
+ */
 internal fun readRemaining(nodes: List<ScreenNode>): Int? {
     val bar = nodes.firstNotNullOfOrNull { node -> node.description?.takeIf { "Il reste" in it }?.let { AMOUNT.matchAt(it, it.indexOf("Il reste") + "Il reste ".length) } }
     val clock = nodes.firstNotNullOfOrNull { node -> node.text?.trim()?.let { CLOCK.find(it) }?.takeIf { it.groupValues[1] == "-" } }
-    val parts = bar?.groupValues?.drop(1) ?: clock?.groupValues?.drop(2) ?: return null
+    val parts = clock?.groupValues?.drop(2) ?: bar?.groupValues?.drop(1) ?: return null
     return seconds(parts)
 }
 

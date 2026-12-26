@@ -211,4 +211,12 @@ class PrimeVideoDetectorTest {
         d.onScreen(dxd("Reprendre S. 1 Ép. 5"), 0); assertNull("page sans genre", d.animeSeries)
         d.onScreen(tougen, 0); assertEquals("TOUGEN ANKI", d.animeSeries)
     }
+
+    /** Relevé du 2026-12-27 : la barre annonce 1 min 24 de plus que le temps affiché, sans doute les publicités. */
+    @Test fun shownClockWinsOverTheBar() {
+        val nodes = listOf(ScreenNode(null, "Barre de progression du lecteur. À 3 minutes, 16 secondes. Il reste 21 minutes, 48 secondes"), ScreenNode("03:15"), ScreenNode("- 20:24"))
+        assertEquals(20 * 60 + 24, readRemaining(nodes))
+        assertEquals(23 * 60 + 40, readDuration(nodes))
+        assertEquals("sans le temps affiché", 21 * 60 + 48, readRemaining(nodes.take(1)))
+    }
 }
