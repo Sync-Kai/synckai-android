@@ -1,6 +1,6 @@
 # SyncKai for Android
 
-Companion of the [SyncKai](https://github.com/Sync-Kai/SyncKai) browser extension: it detects the anime episode you watch in the official Crunchyroll, Netflix, Disney+ and Prime Video apps. Updating the AniList list comes in a later step (see [docs/roadmap.md](docs/roadmap.md)): **this version writes nothing to AniList and has no Internet access.**
+Companion of the [SyncKai](https://github.com/Sync-Kai/SyncKai) browser extension: it detects the anime episode you watch in the official Crunchyroll, Netflix, Disney+ and Prime Video apps. Updating the AniList list comes in a later step (see [docs/roadmap.md](docs/roadmap.md)): **this version writes nothing to AniList.**
 
 ## How it works
 
@@ -14,6 +14,12 @@ Example: you open the page of « Fool Night » on Netflix, then the session anno
 A silent notification shows the episode being played; it can be turned off in Settings.
 
 A verdict is **sure**, **to confirm** or **unknown**. SyncKai never guesses: without proof, the series stays unknown.
+
+## Anime or not
+
+A series is an anime when the platform says so (Crunchyroll, the « Anime » genre of a Prime Video page), or when one AniList entry has the same title, a link to that platform and a compatible duration. The title alone proves nothing: « One Piece » is also a live-action series. If every entry with that title is contradicted by the duration or the episode number, the series is hidden (Settings › Séries masquées shows it again). Otherwise the app asks once.
+
+The Internet access serves this search only: the title is sent to AniList's public API, without any account, once per new series.
 
 ## Modules
 

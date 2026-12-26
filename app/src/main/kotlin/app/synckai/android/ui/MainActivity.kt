@@ -56,6 +56,7 @@ private fun AppContent(container: AppContainer) {
     val nowPlaying by container.tracking.nowPlaying.collectAsStateWithLifecycle()
     val last by container.tracking.last.collectAsStateWithLifecycle()
     val finished by container.historyStore.data.collectAsStateWithLifecycle(emptyList())
+    val answers by container.anime.answers.collectAsStateWithLifecycle()
     var showSettings by rememberSaveable { mutableStateOf(false) }
 
     // Les autorisations se donnent dans les réglages d'Android : relues à chaque retour
@@ -79,6 +80,7 @@ private fun AppContent(container: AppContainer) {
             SettingsScreen(
                 settings,
                 permissions,
+                answers.orEmpty().values.filterNot { it.anime },
                 SettingsActions(
                     onBack = { showSettings = false },
                     onChange = { change -> container.scope.launch { container.settingsStore.updateData { change(it) } } },
@@ -87,13 +89,14 @@ private fun AppContent(container: AppContainer) {
                         // Android ne repose pas la question après un refus : ses réglages marchent toujours
                         if (on && !permissions.notifications) context.startActivity(notificationSettings(context))
                     },
+                    onShowAgain = { container.anime.answer(it.platform, it.series, anime = true) },
                     onClearHistory = { container.scope.launch { container.historyStore.updateData { emptyList() } } },
                     onShareJournal = { context.shareText(container.journal.read().takeLast(MAX_SHARED)) },
                     onClearJournal = container.journal::clear,
                 ),
             )
         }
-        else -> HomeScreen(nowPlaying, last, finished, permissions, onSettings = { showSettings = true })
+        else -> HomeScreen(nowPlaying, last, finished, permissions, answers.orEmpty(), container.anime::answer, onSettings = { showSettings = true })
     }
 }
 

@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -19,7 +20,9 @@ import app.synckai.android.core.model.Verdict
 import app.synckai.android.core.tracking.Confidence
 import app.synckai.android.core.tracking.NowPlaying
 import app.synckai.android.core.tracking.Watched
+import app.synckai.android.data.AnimeAnswer
 import app.synckai.android.data.Settings
+import app.synckai.android.data.with
 import app.synckai.android.service.Permissions
 import app.synckai.android.ui.theme.SyncKaiTheme
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -55,7 +58,7 @@ class ScreensTest {
     }
 
     @Test fun homeWithoutAnything() {
-        show("home-empty") { HomeScreen(null, null, emptyList(), granted) {} }
+        show("home-empty") { HomeScreen(null, null, emptyList(), granted, emptyMap(), { _, _, _ -> }) {} }
         compose.onNodeWithText("Lance un épisode dans une de tes applications, il apparaîtra ici.").assertIsDisplayed()
     }
 
@@ -65,20 +68,33 @@ class ScreensTest {
         val finished = listOf(
             Watched(Platform.CRUNCHYROLL, "Black Clover", Episode(null, 181, "Partenaires"), Confidence.TO_CONFIRM, 1_798_300_000_000),
             Watched(Platform.PRIME, "TOUGEN ANKI", Episode(1, 3, null), Confidence.SURE, 1_798_200_000_000),
+            Watched(Platform.PRIME, "The Boys", Episode(1, 1, null), Confidence.SURE, 1_798_150_000_000),
             Watched(Platform.NETFLIX, null, Episode(1, 5, "Le lièvre et la tortue"), Confidence.UNKNOWN, 1_798_100_000_000),
         )
-        show("home-playing") { HomeScreen(playing, playing, finished, granted) {} }
+        val hidden = AnimeAnswer(Platform.PRIME, "The Boys", anime = false, byUser = true)
+        val answers = emptyMap<String, AnimeAnswer>().with(hidden).with(AnimeAnswer(Platform.PRIME, "TOUGEN ANKI", anime = true, byUser = false))
+        var answered: Pair<String, Boolean>? = null
+        show("home-playing") { HomeScreen(playing, playing, finished, granted, answers, { _, series, anime -> answered = series to anime }) {} }
         compose.onNodeWithText("Sword Art Online").assertIsDisplayed()
         compose.onNodeWithText("Saison 3, épisode 3 · « Les massifs lointains »").assertIsDisplayed()
         compose.onNodeWithText("À confirmer").assertIsDisplayed()
+        compose.onNodeWithText("The Boys").assertDoesNotExist()
+        // Seule la série en cours est inconnue d'AniList : Crunchyroll et TOUGEN ANKI ont déjà leur réponse
+        compose.onNodeWithText("Est-ce un anime ?").assertIsDisplayed()
+        compose.onNodeWithText("Non").performClick()
+        assertEquals("Sword Art Online" to false, answered)
     }
 
     @Test fun settings() {
         var settings = Settings(ignored = setOf(Platform.DISNEY))
-        show("settings") { SettingsScreen(settings, granted, SettingsActions(onChange = { settings = it(settings) })) }
+        val hidden = AnimeAnswer(Platform.PRIME, "The Boys", anime = false, byUser = true)
+        var shown: AnimeAnswer? = null
+        show("settings") { SettingsScreen(settings, granted, listOf(hidden), SettingsActions(onChange = { settings = it(settings) }, onShowAgain = { shown = it })) }
         compose.onNodeWithText("Disney+").assertIsOff().performClick()
         assertTrue(settings.ignored.isEmpty())
         compose.onNodeWithText("Netflix").performClick()
         assertEquals(setOf(Platform.NETFLIX), settings.ignored)
+        compose.onNodeWithContentDescription("Afficher The Boys").performScrollTo().performClick()
+        assertEquals(hidden, shown)
     }
 }

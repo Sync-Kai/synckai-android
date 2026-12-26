@@ -63,6 +63,9 @@ class TrackingCoordinator(
         journal.log("$platform mémoire", "${platform.label} · en mémoire : ${engine.memory(platform) ?: "rien"}")
     }
 
+    /** Série dont la page annonce le genre « Anime ». */
+    fun animeSeries(platform: Platform): String? = engine.animeSeries(platform)
+
     fun onTap(platform: Platform, description: String?) {
         if (isFollowed(platform)) engine.onTap(platform, description, now())
     }

@@ -3,9 +3,12 @@ package app.synckai.android
 import android.app.Application
 import android.content.Context
 import app.synckai.android.core.tracking.Watched
+import app.synckai.android.data.AniListCatalog
+import app.synckai.android.data.AnimeAnswer
 import app.synckai.android.data.Journal
 import app.synckai.android.data.Settings
 import app.synckai.android.data.jsonStore
+import app.synckai.android.service.AnimeRecognizer
 import app.synckai.android.service.NowPlayingNotifier
 import app.synckai.android.service.TrackingCoordinator
 import kotlinx.coroutines.CoroutineScope
@@ -14,12 +17,15 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.MapSerializer
+import kotlinx.serialization.builtins.serializer
 
 class SyncKaiApp : Application() {
     val container: AppContainer by lazy { AppContainer(this) }
 
     override fun onCreate() {
         super.onCreate()
+        container.anime.start(container.tracking.nowPlaying)
         NowPlayingNotifier(this).start(container)
     }
 }
@@ -34,6 +40,13 @@ class AppContainer(context: Context) {
     val settings = settingsStore.data.stateIn(scope, SharingStarted.Eagerly, null)
     val journal = Journal(context) { settings.value?.diagnostic == true }
     val tracking = TrackingCoordinator(scope, settings, historyStore, journal)
+    val anime = AnimeRecognizer(
+        scope,
+        jsonStore(context, "anime.json", MapSerializer(String.serializer(), AnimeAnswer.serializer()), emptyMap()),
+        journal,
+        tracking::animeSeries,
+        AniListCatalog()::search,
+    )
 }
 
 val Context.container: AppContainer get() = (applicationContext as SyncKaiApp).container

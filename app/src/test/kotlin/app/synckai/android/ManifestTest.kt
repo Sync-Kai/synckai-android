@@ -2,7 +2,6 @@ package app.synckai.android
 
 import app.synckai.android.core.model.Platform
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Test
 import java.io.File
 
@@ -14,8 +13,9 @@ class ManifestTest {
         assertEquals(Platform.entries.map { it.packageName }.toSet(), packages)
     }
 
-    /** À retirer avec la connexion à AniList, première raison d'aller sur Internet. */
-    @Test fun noInternetYet() {
-        assertFalse(File("src/main/AndroidManifest.xml").readText().contains("android.permission.INTERNET"))
+    /** Internet sert à chercher un titre sur AniList, rien d'autre n'est demandé. */
+    @Test fun onlyTheNeededPermissions() {
+        val asked = Regex("""<uses-permission android:name="android\.permission\.(\w+)"""").findAll(File("src/main/AndroidManifest.xml").readText())
+        assertEquals(setOf("INTERNET", "POST_NOTIFICATIONS"), asked.map { it.groupValues[1] }.toSet())
     }
 }

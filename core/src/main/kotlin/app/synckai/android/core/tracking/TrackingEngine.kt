@@ -38,6 +38,8 @@ class TrackingEngine {
         return judge(platform, now)
     }
 
+    fun animeSeries(platform: Platform): String? = channel(platform).detector.animeSeries
+
     fun onTap(platform: Platform, description: String?, now: Long) = channel(platform).detector.onTap(description, now)
 
     fun onPlayback(platform: Platform, playback: Playback, now: Long): Update {
@@ -60,7 +62,7 @@ class TrackingEngine {
         val playback = playback ?: return Update(null, null, emptyList(), null)
         val verdict = detector.onPlayback(playback, now)
         val result = tracker.update(verdict, playback, detector.remainingMs(now), detector.durationMs, thresholdPercent, now)
-        val current = if (active) NowPlaying(platform, verdict, playback.playing, playback.positionAt(now), playback.durationMs) else null
+        val current = if (active) NowPlaying(platform, verdict, playback.playing, playback.positionAt(now), playback.durationMs ?: detector.durationMs) else null
         Update(current, verdict.takeIf { result.finished }, detector.takeConfirmed(), result.nextCheckMs)
     }
 

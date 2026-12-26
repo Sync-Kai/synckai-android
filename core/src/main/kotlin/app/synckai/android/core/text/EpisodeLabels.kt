@@ -25,9 +25,10 @@ fun parseListRow(raw: String?): Episode? =
 private fun cleanTitle(raw: String): String? = raw.trim().trim('"', '«', '»', '“', '”', ' ', '\u00a0').ifEmpty { null }
 
 /** Comparaison sans casse, accents ni ponctuation : « High School DXD » = « High School DxD ». */
-fun sameText(a: String?, b: String?): Boolean = a != null && b != null && key(a).let { it.isNotEmpty() && it == key(b) }
+fun sameText(a: String?, b: String?): Boolean = a != null && b != null && titleKey(a).let { it.isNotEmpty() && it == titleKey(b) }
 
-private fun key(text: String): String =
+/** Titre réduit à ses lettres et chiffres, pour comparer ou ranger. */
+fun titleKey(text: String): String =
     Normalizer.normalize(text, Normalizer.Form.NFD).lowercase().filter { it.isLetterOrDigit() }
 
 /** Titres égaux, et aucun numéro contradictoire. */

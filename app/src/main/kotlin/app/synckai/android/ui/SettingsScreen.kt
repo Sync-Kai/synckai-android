@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import app.synckai.android.BuildConfig
 import app.synckai.android.R
 import app.synckai.android.core.model.Platform
+import app.synckai.android.data.AnimeAnswer
 import app.synckai.android.data.Settings
 import app.synckai.android.service.Permissions
 import kotlin.math.roundToInt
@@ -45,13 +46,14 @@ class SettingsActions(
     val onBack: () -> Unit = {},
     val onChange: ((Settings) -> Settings) -> Unit = {},
     val onNotification: (Boolean) -> Unit = {},
+    val onShowAgain: (AnimeAnswer) -> Unit = {},
     val onClearHistory: () -> Unit = {},
     val onShareJournal: () -> Unit = {},
     val onClearJournal: () -> Unit = {},
 )
 
 @Composable
-fun SettingsScreen(settings: Settings, permissions: Permissions, actions: SettingsActions) = Column(
+fun SettingsScreen(settings: Settings, permissions: Permissions, notAnime: List<AnimeAnswer>, actions: SettingsActions) = Column(
     modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).safeDrawingPadding().padding(20.dp),
     verticalArrangement = Arrangement.spacedBy(12.dp),
 ) {
@@ -76,6 +78,14 @@ fun SettingsScreen(settings: Settings, permissions: Permissions, actions: Settin
     Panel {
         SwitchRow(stringResource(R.string.settings_notification_switch), settings.notification && permissions.notifications, onChange = actions.onNotification)
         Text(stringResource(R.string.settings_notification_text), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+
+    if (notAnime.isNotEmpty()) {
+        SectionTitle(stringResource(R.string.settings_not_anime))
+        Panel {
+            Text(stringResource(R.string.settings_not_anime_text), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            notAnime.forEach { HiddenSeriesRow(it) { actions.onShowAgain(it) } }
+        }
     }
 
     SectionTitle(stringResource(R.string.settings_permissions))
@@ -108,6 +118,18 @@ private fun SwitchRow(label: String, checked: Boolean, logo: @Composable () -> U
     logo()
     Text(label, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
     Switch(checked = checked, onCheckedChange = null)
+}
+
+@Composable
+private fun HiddenSeriesRow(hidden: AnimeAnswer, onShowAgain: () -> Unit) = Row(
+    modifier = Modifier.fillMaxWidth(),
+    horizontalArrangement = Arrangement.spacedBy(12.dp),
+    verticalAlignment = Alignment.CenterVertically,
+) {
+    PlatformLogo(hidden.platform, 24.dp)
+    Text(hidden.series, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+    val label = stringResource(R.string.settings_show_again_label, hidden.series)
+    TextButton(onClick = onShowAgain, modifier = Modifier.semantics { contentDescription = label }) { Text(stringResource(R.string.settings_show_again)) }
 }
 
 /** N'enregistre la valeur qu'au relâchement. */

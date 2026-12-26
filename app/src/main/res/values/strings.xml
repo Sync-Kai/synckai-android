@@ -18,7 +18,7 @@
     <string name="permission_restricted_hint">Si Android refuse, ouvre les informations de l\'application, puis le menu ⋮, et choisis « Autoriser les paramètres restreints ».</string>
 
     <string name="consent_title">Lire l\'écran de tes applications de streaming ?</string>
-    <string name="consent_text">SyncKai lit le texte affiché par Crunchyroll, Netflix, Disney+ et Prime Video, avec le service d\'accessibilité d\'Android. Il s\'en sert uniquement pour connaître la série et l\'épisode que tu lances.\n\nLe texte est analysé sur ton téléphone et n\'est pas envoyé. SyncKai ne lit pas tes autres applications et n\'appuie sur rien.</string>
+    <string name="consent_text">SyncKai lit le texte affiché par Crunchyroll, Netflix, Disney+ et Prime Video, avec le service d\'accessibilité d\'Android. Il s\'en sert uniquement pour connaître la série et l\'épisode que tu lances.\n\nLe texte est analysé sur ton téléphone. Seul le titre d\'une série peut être envoyé à AniList, sans ton compte, pour savoir si c\'est un anime. SyncKai ne lit pas tes autres applications et n\'appuie sur rien.</string>
     <string name="consent_accept">J\'accepte</string>
     <string name="consent_refuse">Refuser</string>
 
@@ -39,6 +39,10 @@
     <string name="hint_prime_show_controls">Touche l\'écran pendant la lecture pour que SyncKai voie l\'épisode.</string>
     <string name="hint_open_series_page">Lance l\'épisode depuis la page de la série pour que SyncKai la reconnaisse.</string>
 
+    <string name="anime_question">Est-ce un anime ?</string>
+    <string name="anime_yes">Oui</string>
+    <string name="anime_no">Non</string>
+
     <string name="settings_title">Réglages</string>
     <string name="settings_back">Retour</string>
     <string name="settings_platforms">Applications suivies</string>
@@ -49,6 +53,10 @@
     <string name="settings_notification_text">Une notification silencieuse montre l\'épisode reconnu pendant la lecture.</string>
     <string name="notification_channel">Épisode en cours</string>
     <string name="notification_paused">%1$s · en pause</string>
+    <string name="settings_not_anime">Séries masquées</string>
+    <string name="settings_not_anime_text">Ces séries ne sont pas des animes. Affiche-les de nouveau si SyncKai s\'est trompé.</string>
+    <string name="settings_show_again">Afficher</string>
+    <string name="settings_show_again_label">Afficher %1$s</string>
     <string name="settings_permissions">Autorisations</string>
     <string name="settings_history">Historique</string>
     <string name="settings_clear_history">Effacer les épisodes terminés</string>

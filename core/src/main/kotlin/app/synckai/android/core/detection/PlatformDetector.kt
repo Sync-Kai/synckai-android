@@ -26,6 +26,9 @@ interface PlatformDetector {
     /** Durée lue à l'écran, quand la session ne la donne pas. */
     val durationMs: Long? get() = null
 
+    /** Série dont la page porte le genre « Anime ». Son absence ne prouve rien. */
+    val animeSeries: String? get() = null
+
     /** Ce qui est retenu pour la prochaine lecture, pour le journal de diagnostic. */
     val memory: String? get() = null
 }

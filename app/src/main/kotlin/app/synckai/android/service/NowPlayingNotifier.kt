@@ -8,12 +8,14 @@ import android.content.Context
 import android.content.Intent
 import app.synckai.android.AppContainer
 import app.synckai.android.R
+import app.synckai.android.core.anime.AnimeVerdict
 import app.synckai.android.core.model.Reason
 import app.synckai.android.core.tracking.Confidence
 import app.synckai.android.core.tracking.NowPlaying
 import app.synckai.android.core.tracking.confidence
 import app.synckai.android.core.tracking.episodeOrNull
 import app.synckai.android.core.tracking.seriesOrNull
+import app.synckai.android.data.verdictOf
 import app.synckai.android.ui.MainActivity
 import app.synckai.android.ui.episodeText
 import kotlinx.coroutines.flow.combine
@@ -39,7 +41,10 @@ class NowPlayingNotifier(private val context: Context) {
         container.scope.launch {
             // Netflix vide sa session entre deux épisodes : la notification reste en place au lieu de clignoter
             container.tracking.nowPlaying.filterNot { it?.verdict?.reason == Reason.EMPTY_SESSION }
-                .combine(container.settings.map { it?.notification == true }) { now, enabled -> now?.takeIf { enabled }?.let(::describe) }
+                .combine(container.settings.map { it?.notification == true }) { now, enabled -> now?.takeIf { enabled } }
+                .combine(container.anime.answers) { now, answers ->
+                    now?.takeIf { answers.orEmpty().verdictOf(it.platform, it.verdict.seriesOrNull()) != AnimeVerdict.NOT_ANIME }?.let(::describe)
+                }
                 .distinctUntilChanged()
                 .collect { if (it == null) manager.cancel(NOTIFICATION_ID) else manager.notify(NOTIFICATION_ID, build(it)) }
         }

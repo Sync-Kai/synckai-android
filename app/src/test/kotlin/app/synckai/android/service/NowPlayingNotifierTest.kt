@@ -39,7 +39,14 @@ class NowPlayingNotifierTest {
     @Test fun shownWhileThePlayerIsOpen() {
         val shown = { shadowOf(app.getSystemService(NotificationManager::class.java)).allNotifications.map { it.extras.getString("android.title") } }
         waitFor { app.container.settings.value != null }
+        // Réponse déjà connue : aucune recherche sur AniList
+        app.container.anime.answer(Platform.DISNEY, "ISHURA", anime = true)
+        waitFor { app.container.anime.answers.value?.isNotEmpty() == true }
         app.container.tracking.onPlayback(Platform.DISNEY, Playback("ISHURA", "S1:E1 Titre", true))
+        waitFor { shown() == listOf("ISHURA") }
+        app.container.anime.answer(Platform.DISNEY, "ISHURA", anime = false)
+        waitFor { shown().isEmpty() }
+        app.container.anime.answer(Platform.DISNEY, "ISHURA", anime = true)
         waitFor { shown() == listOf("ISHURA") }
         app.container.tracking.onStopped(Platform.DISNEY)
         waitFor { shown().isEmpty() }

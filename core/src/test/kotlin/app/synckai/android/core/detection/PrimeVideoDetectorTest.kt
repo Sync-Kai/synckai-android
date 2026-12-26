@@ -203,4 +203,12 @@ class PrimeVideoDetectorTest {
         val d = PrimeVideoDetector(); d.onScreen(nodes, 0)
         assertEquals("lecteur « Hunter X Hunter », reste 12 min", d.memory)
     }
+
+    /** Le genre ne vaut que sur la page de la série, pas sur l'accueil. */
+    @Test fun primeAnimeGenre() {
+        val d = PrimeVideoDetector()
+        d.onScreen(listOf(ScreenNode("Accueil"), ScreenNode("Anime")), 0); assertNull(d.animeSeries)
+        d.onScreen(dxd("Reprendre S. 1 Ép. 5"), 0); assertNull("page sans genre", d.animeSeries)
+        d.onScreen(tougen, 0); assertEquals("TOUGEN ANKI", d.animeSeries)
+    }
 }

@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.synckai.android.R
+import app.synckai.android.core.anime.AnimeVerdict
 import app.synckai.android.core.model.Episode
 import app.synckai.android.core.model.Platform
 import app.synckai.android.core.model.Reason
@@ -35,10 +36,20 @@ import app.synckai.android.core.tracking.Watched
 import app.synckai.android.core.tracking.confidence
 import app.synckai.android.core.tracking.episodeOrNull
 import app.synckai.android.core.tracking.seriesOrNull
+import app.synckai.android.data.AnimeAnswers
+import app.synckai.android.data.verdictOf
 import app.synckai.android.service.Permissions
 
 @Composable
-fun HomeScreen(nowPlaying: NowPlaying?, last: NowPlaying?, finished: List<Watched>, permissions: Permissions, onSettings: () -> Unit) = LazyColumn(
+fun HomeScreen(
+    nowPlaying: NowPlaying?,
+    last: NowPlaying?,
+    finished: List<Watched>,
+    permissions: Permissions,
+    answers: AnimeAnswers,
+    onAnswer: (Platform, String, Boolean) -> Unit,
+    onSettings: () -> Unit,
+) = LazyColumn(
     modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
     contentPadding = PaddingValues(20.dp),
     verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -53,21 +64,25 @@ fun HomeScreen(nowPlaying: NowPlaying?, last: NowPlaying?, finished: List<Watche
         item { SectionTitle(stringResource(R.string.permission_missing)) }
         item { PermissionCards(permissions) }
     }
+    fun isHidden(platform: Platform, series: String?) = answers.verdictOf(platform, series) == AnimeVerdict.NOT_ANIME
+    val now = nowPlaying?.takeUnless { isHidden(it.platform, it.verdict.seriesOrNull()) }
+    val before = last?.takeUnless { isHidden(it.platform, it.verdict.seriesOrNull()) }
+    val seen = finished.filterNot { isHidden(it.platform, it.series) }
     val title = when {
-        nowPlaying == null && last != null -> R.string.home_last
-        nowPlaying?.playing == false -> R.string.home_paused
+        now == null && before != null -> R.string.home_last
+        now?.playing == false -> R.string.home_paused
         else -> R.string.home_now_playing
     }
     item { SectionTitle(stringResource(title)) }
-    item { NowPlayingCard(nowPlaying ?: last) }
+    item { NowPlayingCard(now ?: before) { platform, series -> AnimeQuestion(platform, series, answers, onAnswer) } }
     item { SectionTitle(stringResource(R.string.home_finished)) }
     item { Hint(stringResource(R.string.home_not_syncing)) }
-    if (finished.isEmpty()) item { Panel { Hint(stringResource(R.string.home_nothing_finished)) } }
-    items(finished) { WatchedCard(it) }
+    if (seen.isEmpty()) item { Panel { Hint(stringResource(R.string.home_nothing_finished)) } }
+    items(seen) { watched -> WatchedCard(watched) { AnimeQuestion(watched.platform, watched.series, answers, onAnswer) } }
 }
 
 @Composable
-private fun NowPlayingCard(now: NowPlaying?) = Panel {
+private fun NowPlayingCard(now: NowPlaying?, question: @Composable (Platform, String?) -> Unit) = Panel {
     if (now == null) {
         Hint(stringResource(R.string.home_nothing_playing))
         return@Panel
@@ -91,10 +106,22 @@ private fun NowPlayingCard(now: NowPlaying?) = Panel {
         Reason.NO_SERIES -> Hint(stringResource(R.string.hint_open_series_page))
         else -> Unit
     }
+    question(now.platform, verdict.seriesOrNull())
+}
+
+/** Posée seulement si ni la plateforme ni AniList n'ont pu répondre. */
+@Composable
+private fun AnimeQuestion(platform: Platform, series: String?, answers: AnimeAnswers, onAnswer: (Platform, String, Boolean) -> Unit) {
+    if (series == null || answers.verdictOf(platform, series) != AnimeVerdict.UNKNOWN) return
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(stringResource(R.string.anime_question), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+        TextButton(onClick = { onAnswer(platform, series, true) }) { Text(stringResource(R.string.anime_yes)) }
+        TextButton(onClick = { onAnswer(platform, series, false) }) { Text(stringResource(R.string.anime_no)) }
+    }
 }
 
 @Composable
-private fun WatchedCard(watched: Watched) = Panel {
+private fun WatchedCard(watched: Watched, question: @Composable () -> Unit) = Panel {
     EpisodeRow(watched.platform, watched.series, watched.episode)
     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
         ConfidenceBadge(watched.confidence)
@@ -104,6 +131,7 @@ private fun WatchedCard(watched: Watched) = Panel {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
+    question()
 }
 
 @Composable

@@ -15,6 +15,8 @@ private const val PAGE_LOST_MS = 3_000L
 class PrimeVideoDetector : PlatformDetector {
     /** Épisode lu dans le lecteur, et temps restant à `remainingAt`. */
     private var player: PrimePlayer? = null
+    override var animeSeries: String? = null
+        private set
     private var remaining: Long? = null
     private var remainingAt = 0L
     override var durationMs: Long? = null
@@ -78,6 +80,7 @@ class PrimeVideoDetector : PlatformDetector {
         durationMs = null
         if (isPrimePage(nodes)) pageLostAt = null else if (pageLostAt == null) pageLostAt = now
         val read = readPrimePage(nodes) ?: return
+        if (nodes.any { it.text?.trim() == "Anime" }) animeSeries = read.series
         val before = unread
         proposal = if (before != null && sameText(before.series, read.series)) propose(before, read)
             else proposal?.takeIf { sameText(it.series, read.series) }
