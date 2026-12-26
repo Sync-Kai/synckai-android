@@ -77,7 +77,7 @@ internal fun readPrimePage(nodes: List<ScreenNode>): PrimePage? {
 }
 
 /** Secondes avant la fin : « Il reste 23 minutes, 22 secondes » ou « - 23:08 ». */
-private fun readRemaining(nodes: List<ScreenNode>): Int? {
+internal fun readRemaining(nodes: List<ScreenNode>): Int? {
     val bar = nodes.firstNotNullOfOrNull { node -> node.description?.takeIf { "Il reste" in it }?.let { PROGRESS_BAR.find(it) } }
     val clock = nodes.firstNotNullOfOrNull { node -> node.text?.trim()?.let { CLOCK.find(it) }?.takeIf { it.groupValues[1] == "-" } }
     val parts = bar?.groupValues?.drop(1) ?: clock?.groupValues?.drop(2) ?: return null

@@ -81,4 +81,30 @@ class TrackingEngineTest {
         assertEquals(5, (update.finished as Verdict.Proposed).episode.number)
         assertNull("une seule fois", engine.onScreen(Platform.PRIME, page("Lire S. 1 Ép. 6"), 4_000).finished)
     }
+
+    private val video = listOf(ScreenNode(null, "Lecteur vidéo"))
+    private val nextCard = video + ScreenNode("Épisode suivant: Overlord") + ScreenNode("S. 1 Ép. 2 Les gardiens de niveaux")
+    private fun overlord(episode: String, bar: String) = video + ScreenNode(null, bar) + ScreenNode("Overlord") + ScreenNode(episode)
+
+    /** Essai du 2026-12-26, 22 h 33 : avance rapide jusqu'au carton, sans que le temps restant ait été relu. */
+    @Test fun primeNextCardMeansFinished() {
+        val engine = TrackingEngine()
+        engine.onPlayback(Platform.PRIME, session, 0)
+        engine.onScreen(Platform.PRIME, overlord("S. 1 Ép. 1 La Fin et le Commencement", "Il reste 23 minutes, 50 secondes"), 1_000)
+        val finished = engine.onScreen(Platform.PRIME, nextCard, 30_000).finished as Verdict.Sure
+        assertEquals("Overlord" to 1, finished.series to finished.episode.number)
+        assertNull("une seule fois", engine.onScreen(Platform.PRIME, nextCard, 31_000).finished)
+        // L'épisode suivant commence : le temps restant du précédent ne le termine pas
+        assertNull(engine.onScreen(Platform.PRIME, video, 32_000).finished)
+        assertNull(engine.onTimer(Platform.PRIME, 60_000).finished)
+    }
+
+    /** Pendant l'avance rapide, seule la barre est à l'écran. */
+    @Test fun primeBarAloneUpdatesTheRemainingTime() {
+        val engine = TrackingEngine()
+        engine.onPlayback(Platform.PRIME, session, 0)
+        engine.onScreen(Platform.PRIME, overlord("S. 1 Ép. 1 A", "Il reste 23 minutes"), 1_000)
+        assertNull(engine.onScreen(Platform.PRIME, video + ScreenNode(null, "Il reste 10 minutes"), 20_000).finished)
+        assertEquals(1, engine.onScreen(Platform.PRIME, video + ScreenNode(null, "Il reste 2 minutes"), 25_000).finished?.episodeOrNull()?.number)
+    }
 }

@@ -12,6 +12,7 @@ import app.synckai.android.core.tracking.TrackingEngine
 import app.synckai.android.core.tracking.Update
 import app.synckai.android.core.tracking.Watched
 import app.synckai.android.core.tracking.confirm
+import app.synckai.android.core.tracking.episodeOrNull
 import app.synckai.android.core.tracking.record
 import app.synckai.android.core.tracking.toWatched
 import app.synckai.android.data.Journal
@@ -37,6 +38,10 @@ class TrackingCoordinator(
     private val timers = HashMap<Platform, Job>()
     private val _nowPlaying = MutableStateFlow<NowPlaying?>(null)
     val nowPlaying: StateFlow<NowPlaying?> = _nowPlaying.asStateFlow()
+
+    /** Dernier épisode détecté : Prime Video ferme sa lecture dès qu'on change d'application. */
+    private val _last = MutableStateFlow<NowPlaying?>(null)
+    val last: StateFlow<NowPlaying?> = _last.asStateFlow()
 
     init {
         scope.launch {
@@ -71,6 +76,7 @@ class TrackingCoordinator(
         val shown = update.nowPlaying
         if (shown == null) current.remove(platform) else current[platform] = shown
         publish()
+        shown?.takeIf { it.verdict.episodeOrNull() != null }?.let { _last.value = it.copy(playing = false) }
         shown?.let { journal.log("$platform verdict", "${platform.label} · ${describe(it.verdict)}") }
 
         val date = System.currentTimeMillis()
@@ -97,6 +103,7 @@ class TrackingCoordinator(
     private fun forget(platform: Platform) {
         timers.remove(platform)?.cancel()
         current.remove(platform)
+        if (_last.value?.platform == platform) _last.value = null
         publish()
     }
 

@@ -38,7 +38,7 @@ import app.synckai.android.core.tracking.seriesOrNull
 import app.synckai.android.service.Permissions
 
 @Composable
-fun HomeScreen(nowPlaying: NowPlaying?, finished: List<Watched>, permissions: Permissions, onSettings: () -> Unit) = LazyColumn(
+fun HomeScreen(nowPlaying: NowPlaying?, last: NowPlaying?, finished: List<Watched>, permissions: Permissions, onSettings: () -> Unit) = LazyColumn(
     modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
     contentPadding = PaddingValues(20.dp),
     verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -53,8 +53,13 @@ fun HomeScreen(nowPlaying: NowPlaying?, finished: List<Watched>, permissions: Pe
         item { SectionTitle(stringResource(R.string.permission_missing)) }
         item { PermissionCards(permissions) }
     }
-    item { SectionTitle(stringResource(if (nowPlaying?.playing == false) R.string.home_paused else R.string.home_now_playing)) }
-    item { NowPlayingCard(nowPlaying) }
+    val title = when {
+        nowPlaying == null && last != null -> R.string.home_last
+        nowPlaying?.playing == false -> R.string.home_paused
+        else -> R.string.home_now_playing
+    }
+    item { SectionTitle(stringResource(title)) }
+    item { NowPlayingCard(nowPlaying ?: last) }
     item { SectionTitle(stringResource(R.string.home_finished)) }
     item { Hint(stringResource(R.string.home_not_syncing)) }
     if (finished.isEmpty()) item { Panel { Hint(stringResource(R.string.home_nothing_finished)) } }

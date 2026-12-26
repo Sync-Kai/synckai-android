@@ -30,30 +30,35 @@ class PrimeVideoDetector : PlatformDetector {
     private var next: PrimePlayer? = null
     private var nextStarted = false
 
-    override val memory: String? get() = player?.let { "lecteur « ${it.series} »" } ?: page?.let { "page « ${it.series} »" }
+    override val memory: String? get() = player?.let { p -> "lecteur « ${p.series} »" + remaining?.let { ", reste ${it / 60_000} min" }.orEmpty() } ?: page?.let { "page « ${it.series} »" }
 
     override fun onScreen(nodes: List<ScreenNode>, now: Long) {
         if (isPrimeTransition(nodes)) return
         val shown = readPrimePlayer(nodes)
         inPlayer = shown != null || isPrimePlayer(nodes)
-        if (inPlayer) onPlayerScreen(shown, readPrimeNextCard(nodes), now) else onOtherScreen(nodes, now)
+        if (inPlayer) onPlayerScreen(shown, readPrimeNextCard(nodes), readRemaining(nodes), now) else onOtherScreen(nodes, now)
     }
 
-    private fun onPlayerScreen(shown: PrimePlayer?, card: PrimePlayer?, now: Long) {
+    private fun onPlayerScreen(shown: PrimePlayer?, card: PrimePlayer?, left: Int?, now: Long) {
         // Le lecteur affiche un épisode : lui seul compte, jusqu'à un nouveau carton
         if (card != null || shown != null) next = card
         nextStarted = card == null && next != null
         proposal = null
         if (shown != null) {
             unread = null
-            if (shown.remaining != null) {
-                remaining = shown.remaining * 1000L
+            if (left != null) {
+                remaining = left * 1000L
                 remainingAt = now
             } else if (shown.series != player?.series || shown.episode != player?.episode) {
                 remaining = null
             }
             player = shown
         } else {
+            // Avance rapide : la barre reste seule à l'écran. Après la fin prévue, elle peut être celle de l'épisode suivant
+            if (left != null && !nextStarted && (timeLeft(now) ?: 0) >= 0) {
+                remaining = left * 1000L
+                remainingAt = now
+            }
             // Un écran vide sépare parfois la page du lecteur ; plus long, la page a vraiment été quittée
             if (player == null && pageLostAt?.let { now - it > PAGE_LOST_MS } != true) unread = page ?: unread
             page = null
@@ -82,12 +87,15 @@ class PrimeVideoDetector : PlatformDetector {
         return Verdict.Proposed(after.series, after.episode.copy(number = number - 1, title = null), Reason.FINISHED_BUTTON)
     }
 
-    override fun remainingMs(now: Long): Long? = remaining?.let { if (playing) it - (now - remainingAt) else it }
+    /** Le carton n'apparaît qu'au générique de fin ; une fois l'enchaînement fait, le temps lu est celui de l'épisode précédent. */
+    override fun remainingMs(now: Long): Long? = if (next == null) timeLeft(now) else if (nextStarted) null else 0
+
+    private fun timeLeft(now: Long): Long? = remaining?.let { if (playing) it - (now - remainingAt) else it }
 
     override fun onPlayback(playback: Playback, now: Long): Verdict {
         // En pause, le temps restant ne diminue plus
         if (playback.playing != playing) {
-            remaining = remainingMs(now)
+            remaining = timeLeft(now)
             remainingAt = now
             playing = playback.playing
         }

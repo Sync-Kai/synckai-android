@@ -55,7 +55,7 @@ class ScreensTest {
     }
 
     @Test fun homeWithoutAnything() {
-        show("home-empty") { HomeScreen(null, emptyList(), granted) {} }
+        show("home-empty") { HomeScreen(null, null, emptyList(), granted) {} }
         compose.onNodeWithText("Lance un épisode dans une de tes applications, il apparaîtra ici.").assertIsDisplayed()
     }
 
@@ -67,7 +67,7 @@ class ScreensTest {
             Watched(Platform.PRIME, "TOUGEN ANKI", Episode(1, 3, null), Confidence.SURE, 1_798_200_000_000),
             Watched(Platform.NETFLIX, null, Episode(1, 5, "Le lièvre et la tortue"), Confidence.UNKNOWN, 1_798_100_000_000),
         )
-        show("home-playing") { HomeScreen(playing, finished, granted) {} }
+        show("home-playing") { HomeScreen(playing, playing, finished, granted) {} }
         compose.onNodeWithText("Sword Art Online").assertIsDisplayed()
         compose.onNodeWithText("Saison 3, épisode 3 · « Les massifs lointains »").assertIsDisplayed()
         compose.onNodeWithText("À confirmer").assertIsDisplayed()

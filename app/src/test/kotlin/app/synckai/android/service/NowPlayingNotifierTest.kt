@@ -9,6 +9,7 @@ import app.synckai.android.core.model.Playback
 import app.synckai.android.core.model.Reason
 import app.synckai.android.core.model.Verdict
 import app.synckai.android.core.tracking.NowPlaying
+import app.synckai.android.core.tracking.seriesOrNull
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -42,6 +43,7 @@ class NowPlayingNotifierTest {
         waitFor { shown() == listOf("ISHURA") }
         app.container.tracking.onStopped(Platform.DISNEY)
         waitFor { shown().isEmpty() }
+        assertEquals("ISHURA", app.container.tracking.last.value?.verdict?.seriesOrNull())
     }
 
     private fun waitFor(condition: () -> Boolean) {

@@ -54,6 +54,7 @@ private fun AppContent(container: AppContainer) {
     val context = LocalContext.current
     val settings = container.settings.collectAsStateWithLifecycle().value ?: return
     val nowPlaying by container.tracking.nowPlaying.collectAsStateWithLifecycle()
+    val last by container.tracking.last.collectAsStateWithLifecycle()
     val finished by container.historyStore.data.collectAsStateWithLifecycle(emptyList())
     var showSettings by rememberSaveable { mutableStateOf(false) }
 
@@ -92,7 +93,7 @@ private fun AppContent(container: AppContainer) {
                 ),
             )
         }
-        else -> HomeScreen(nowPlaying, finished, permissions, onSettings = { showSettings = true })
+        else -> HomeScreen(nowPlaying, last, finished, permissions, onSettings = { showSettings = true })
     }
 }
 

@@ -26,6 +26,7 @@
     <string name="home_not_syncing">Rien n\'est encore écrit dans ta liste AniList : la connexion arrive dans une prochaine version.</string>
     <string name="home_now_playing">En lecture</string>
     <string name="home_paused">En pause</string>
+    <string name="home_last">Dernier épisode détecté</string>
     <string name="home_nothing_playing">Lance un épisode dans une de tes applications, il apparaîtra ici.</string>
     <string name="home_finished">Épisodes terminés</string>
     <string name="home_nothing_finished">Les épisodes que tu regardes jusqu\'au bout s\'ajoutent ici.</string>
