@@ -4,6 +4,7 @@ import app.synckai.android.core.detection.PlatformDetector
 import app.synckai.android.core.detection.detectorFor
 import app.synckai.android.core.model.Platform
 import app.synckai.android.core.model.Playback
+import app.synckai.android.core.model.Reason
 import app.synckai.android.core.model.ScreenNode
 import app.synckai.android.core.model.Verdict
 import app.synckai.android.core.text.plainSpaces
@@ -63,7 +64,9 @@ class TrackingEngine {
         val playback = playback ?: return Update(null, null, emptyList(), null)
         val verdict = detector.onPlayback(playback, now)
         val result = tracker.update(verdict, playback, detector.remainingMs(now), detector.durationMs, thresholdPercent, now)
-        val current = if (active) NowPlaying(platform, verdict, playback.playing, playback.positionAt(now), playback.durationMs ?: detector.durationMs) else null
+        // Prime Video laisse sa session en pause après la sortie du lecteur : plus rien n'est regardé
+        val left = !playback.playing && verdict.reason == Reason.OUTSIDE_PLAYER
+        val current = if (active && !left) NowPlaying(platform, verdict, playback.playing, playback.positionAt(now), playback.durationMs ?: detector.durationMs) else null
         Update(current, verdict.takeIf { result.finished }, detector.takeConfirmed(), result.nextCheckMs)
     }
 

@@ -34,7 +34,8 @@ class TrackingCoordinator(
     private val journal: Journal,
 ) {
     private val engine = TrackingEngine()
-    private val current = HashMap<Platform, NowPlaying>()
+    /** Lectures ouvertes, la dernière à avoir bougé à la fin. */
+    private val current = LinkedHashMap<Platform, NowPlaying>()
     private val timers = HashMap<Platform, Job>()
     private val _nowPlaying = MutableStateFlow<NowPlaying?>(null)
     val nowPlaying: StateFlow<NowPlaying?> = _nowPlaying.asStateFlow()
@@ -80,7 +81,8 @@ class TrackingCoordinator(
 
     private fun apply(platform: Platform, update: Update) {
         val shown = update.nowPlaying
-        if (shown == null) current.remove(platform) else current[platform] = shown
+        current.remove(platform)
+        if (shown != null) current[platform] = shown
         publish()
         shown?.takeIf { it.verdict.episodeOrNull() != null }?.let { _last.value = it.copy(playing = false) }
         shown?.let { journal.log("$platform verdict", "${platform.label} · ${describe(it.verdict)}") }
@@ -114,7 +116,7 @@ class TrackingCoordinator(
     }
 
     private fun publish() {
-        _nowPlaying.value = current.values.firstOrNull { it.playing } ?: current.values.firstOrNull()
+        _nowPlaying.value = current.values.lastOrNull { it.playing } ?: current.values.lastOrNull()
     }
 
     private fun now(): Long = SystemClock.elapsedRealtime()

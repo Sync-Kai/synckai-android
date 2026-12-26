@@ -131,4 +131,16 @@ class TrackingEngineTest {
             assertNotNull(engine.onScreen(Platform.PRIME, bar("Barre de progression du lecteur. À 21_minutes, 40_secondes. Il reste 2_minutes"), 20_000).finished)
         }
     }
+
+    /** Essai du 2026-12-26, 23 h 44 : lecteur quitté, Prime Video laisse sa session ouverte en pause. */
+    @Test fun primeSessionLeftOpenOutsideThePlayerIsNotNowPlaying() {
+        val engine = TrackingEngine()
+        val home = listOf(ScreenNode(text = "Accueil"))
+        engine.onPlayback(Platform.PRIME, session, 0)
+        engine.onScreen(Platform.PRIME, controls("Barre de progression du lecteur. À 21 minutes. Il reste 2 minutes"), 0)
+        val paused = session.copy(playing = false)
+        assertNotNull(engine.onPlayback(Platform.PRIME, paused, 1_000).nowPlaying)
+        assertNull(engine.onScreen(Platform.PRIME, home, 2_000).nowPlaying)
+        assertNotNull(engine.onScreen(Platform.PRIME, controls("Barre de progression du lecteur. À 21 minutes. Il reste 2 minutes"), 3_000).nowPlaying)
+    }
 }
