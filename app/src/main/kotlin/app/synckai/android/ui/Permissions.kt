@@ -1,8 +1,10 @@
 package app.synckai.android.ui
 
 import android.content.ActivityNotFoundException
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -21,6 +23,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.synckai.android.R
 import app.synckai.android.service.Permissions
+import app.synckai.android.service.PlaybackListenerService
 
 /** Les deux autorisations, avec leur utilité et leur état. L'accessibilité passe d'abord par un consentement séparé. */
 @Composable
@@ -29,7 +32,7 @@ fun PermissionCards(permissions: Permissions) {
     var asking by rememberSaveable { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         PermissionCard(stringResource(R.string.permission_playback_title), stringResource(R.string.permission_playback_text), permissions.playback) {
-            context.open(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+            context.openPlaybackAccess()
         }
         PermissionCard(stringResource(R.string.permission_screen_title), stringResource(R.string.permission_screen_text), permissions.screen) { asking = true }
         if (!permissions.all) {
@@ -55,6 +58,17 @@ fun ScreenReadingConsent(onAccept: () -> Unit, onRefuse: () -> Unit) = AlertDial
     confirmButton = { Button(onClick = onAccept) { Text(stringResource(R.string.consent_accept)) } },
     dismissButton = { TextButton(onClick = onRefuse) { Text(stringResource(R.string.consent_refuse)) } },
 )
+
+/** La page de SyncKai directement (Android 11 et plus), sinon la liste des applications. */
+private fun Context.openPlaybackAccess() {
+    if (Build.VERSION.SDK_INT < 30) return open(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+    val service = ComponentName(this, PlaybackListenerService::class.java).flattenToString()
+    try {
+        startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS).putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, service))
+    } catch (_: ActivityNotFoundException) {
+        open(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+    }
+}
 
 private fun Context.open(action: String) = try {
     startActivity(Intent(action))

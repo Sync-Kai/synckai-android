@@ -47,7 +47,7 @@
     <string name="settings_back">Retour</string>
     <string name="settings_platforms">Applications suivies</string>
     <string name="settings_threshold">Fin d\'un épisode</string>
-    <string name="settings_threshold_text">Un épisode est terminé à %1$d %% de sa durée.</string>
+    <string name="settings_threshold_text">Un épisode est terminé à %1$d\u00a0%% de sa durée.</string>
     <string name="settings_notification">Notification</string>
     <string name="settings_notification_switch">Afficher l\'épisode en cours</string>
     <string name="settings_notification_text">Une notification silencieuse montre l\'épisode reconnu pendant la lecture.</string>

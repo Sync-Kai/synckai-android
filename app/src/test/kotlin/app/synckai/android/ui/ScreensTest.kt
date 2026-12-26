@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.test.core.app.ApplicationProvider
 import app.synckai.android.core.model.Episode
 import app.synckai.android.core.model.Platform
 import app.synckai.android.core.model.Reason
@@ -32,6 +33,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -96,5 +98,23 @@ class ScreensTest {
         assertEquals(setOf(Platform.NETFLIX), settings.ignored)
         compose.onNodeWithContentDescription("Afficher The Boys").performScrollTo().performClick()
         assertEquals(hidden, shown)
+    }
+
+    @Test fun clearingTheHistoryAsksFirst() {
+        var cleared = 0
+        show("settings-clear") { SettingsScreen(Settings(), granted, emptyList(), SettingsActions(onClearHistory = { cleared++ })) }
+        compose.onNodeWithText("Effacer les épisodes terminés").performScrollTo().performClick()
+        compose.onNodeWithText("Annuler").performClick()
+        assertEquals(0, cleared)
+        compose.onNodeWithText("Effacer les épisodes terminés").performClick()
+        compose.onNodeWithText("Effacer").performClick()
+        assertEquals(1, cleared)
+    }
+
+    @Test fun playbackAccessOpensTheAppPage() {
+        show("welcome-playback") { WelcomeScreen(Permissions(playback = false, screen = true)) {} }
+        compose.onNodeWithText("Autoriser").performScrollTo().performClick()
+        val opened = shadowOf(ApplicationProvider.getApplicationContext<android.app.Application>()).nextStartedActivity
+        assertEquals(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS, opened.action)
     }
 }

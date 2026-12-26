@@ -54,7 +54,7 @@ class SettingsActions(
 
 @Composable
 fun SettingsScreen(settings: Settings, permissions: Permissions, notAnime: List<AnimeAnswer>, actions: SettingsActions) = Column(
-    modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).safeDrawingPadding().padding(20.dp),
+    modifier = Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp),
     verticalArrangement = Arrangement.spacedBy(12.dp),
 ) {
     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {

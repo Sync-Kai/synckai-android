@@ -26,7 +26,7 @@ import app.synckai.android.service.Permissions
 
 @Composable
 fun WelcomeScreen(permissions: Permissions, onContinue: () -> Unit) = Column(
-    modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).safeDrawingPadding().padding(20.dp),
+    modifier = Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp),
     verticalArrangement = Arrangement.spacedBy(16.dp),
 ) {
     Image(painterResource(R.drawable.kai), contentDescription = null, modifier = Modifier.size(80.dp))
