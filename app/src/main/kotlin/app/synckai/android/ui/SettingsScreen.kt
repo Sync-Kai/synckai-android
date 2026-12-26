@@ -44,6 +44,7 @@ import kotlin.math.roundToInt
 class SettingsActions(
     val onBack: () -> Unit = {},
     val onChange: ((Settings) -> Settings) -> Unit = {},
+    val onNotification: (Boolean) -> Unit = {},
     val onClearHistory: () -> Unit = {},
     val onShareJournal: () -> Unit = {},
     val onClearJournal: () -> Unit = {},
@@ -70,6 +71,12 @@ fun SettingsScreen(settings: Settings, permissions: Permissions, actions: Settin
 
     SectionTitle(stringResource(R.string.settings_threshold))
     Panel { ThresholdSlider(settings.thresholdPercent) { value -> actions.onChange { it.copy(thresholdPercent = value) } } }
+
+    SectionTitle(stringResource(R.string.settings_notification))
+    Panel {
+        SwitchRow(stringResource(R.string.settings_notification_switch), settings.notification && permissions.notifications, onChange = actions.onNotification)
+        Text(stringResource(R.string.settings_notification_text), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
 
     SectionTitle(stringResource(R.string.settings_permissions))
     PermissionCards(permissions)

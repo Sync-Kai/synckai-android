@@ -11,5 +11,6 @@ data class Settings(
     val welcomed: Boolean = false,
     val ignored: Set<Platform> = emptySet(),
     val thresholdPercent: Int = DEFAULT_THRESHOLD_PERCENT,
+    val notification: Boolean = true,
     val diagnostic: Boolean = BuildConfig.DEBUG,
 )

@@ -11,6 +11,8 @@ Two sources are combined, one alone is never enough except on Disney+:
 
 Example: you open the page of « Fool Night » on Netflix, then the session announces « S1 : E2 - Baie de saphir ». That episode was on the page, so the series is known for sure. At 85 % of the duration, the episode counts as finished.
 
+A silent notification shows the episode being played; it can be turned off in Settings.
+
 A verdict is **sure**, **to confirm** or **unknown**. SyncKai never guesses: without proof, the series stays unknown.
 
 ## Modules

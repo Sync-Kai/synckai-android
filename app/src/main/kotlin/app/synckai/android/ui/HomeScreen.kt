@@ -21,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -108,7 +109,7 @@ private fun EpisodeRow(platform: Platform, series: String?, episode: Episode?) =
     PlatformLogo(platform)
     Column {
         Text(series ?: stringResource(R.string.series_unknown), style = MaterialTheme.typography.titleMedium)
-        val details = listOfNotNull(episode?.let { episodeLabel(it) }, episode?.title?.let { "« $it »" }).joinToString(" · ")
+        val details = LocalResources.current.episodeText(episode)
         if (details.isNotEmpty()) Text(details, style = MaterialTheme.typography.bodyMedium)
         Text(platform.label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }

@@ -6,6 +6,7 @@ import app.synckai.android.core.tracking.Watched
 import app.synckai.android.data.Journal
 import app.synckai.android.data.Settings
 import app.synckai.android.data.jsonStore
+import app.synckai.android.service.NowPlayingNotifier
 import app.synckai.android.service.TrackingCoordinator
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -16,6 +17,11 @@ import kotlinx.serialization.builtins.ListSerializer
 
 class SyncKaiApp : Application() {
     val container: AppContainer by lazy { AppContainer(this) }
+
+    override fun onCreate() {
+        super.onCreate()
+        NowPlayingNotifier(this).start(container)
+    }
 }
 
 /** Objets partagés par l'interface et les deux services, qui vivent dans le même processus. */

@@ -7,7 +7,8 @@ import android.content.Context
 import android.view.accessibility.AccessibilityManager
 
 /** Autorisations accordées dans les réglages d'Android. */
-data class Permissions(val playback: Boolean, val screen: Boolean) {
+data class Permissions(val playback: Boolean, val screen: Boolean, val notifications: Boolean = true) {
+    /** Les deux qui servent à reconnaître un épisode. */
     val all: Boolean get() = playback && screen
 
     companion object {
@@ -17,6 +18,7 @@ data class Permissions(val playback: Boolean, val screen: Boolean) {
             screen = context.getSystemService(AccessibilityManager::class.java)
                 .getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK)
                 .any { it.resolveInfo.serviceInfo.packageName == context.packageName },
+            notifications = context.getSystemService(NotificationManager::class.java).areNotificationsEnabled(),
         )
     }
 }

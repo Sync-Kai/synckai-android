@@ -1,13 +1,18 @@
 package app.synckai.android.ui
 
+import android.Manifest
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -59,8 +64,13 @@ private fun AppContent(container: AppContainer) {
         onPauseOrDispose {}
     }
 
+    val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        permissions = Permissions.read(context)
+    }
+
     when {
         !settings.welcomed -> WelcomeScreen(permissions) {
+            if (!permissions.notifications && Build.VERSION.SDK_INT >= 33) askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
             container.scope.launch { container.settingsStore.updateData { it.copy(welcomed = true) } }
         }
         showSettings -> {
@@ -71,6 +81,11 @@ private fun AppContent(container: AppContainer) {
                 SettingsActions(
                     onBack = { showSettings = false },
                     onChange = { change -> container.scope.launch { container.settingsStore.updateData { change(it) } } },
+                    onNotification = { on ->
+                        container.scope.launch { container.settingsStore.updateData { it.copy(notification = on) } }
+                        // Android ne repose pas la question après un refus : ses réglages marchent toujours
+                        if (on && !permissions.notifications) context.startActivity(notificationSettings(context))
+                    },
                     onClearHistory = { container.scope.launch { container.historyStore.updateData { emptyList() } } },
                     onShareJournal = { context.shareText(container.journal.read().takeLast(MAX_SHARED)) },
                     onClearJournal = container.journal::clear,
@@ -80,6 +95,9 @@ private fun AppContent(container: AppContainer) {
         else -> HomeScreen(nowPlaying, finished, permissions, onSettings = { showSettings = true })
     }
 }
+
+private fun notificationSettings(context: Context) =
+    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
 
 private fun Context.shareText(text: String) =
     startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))

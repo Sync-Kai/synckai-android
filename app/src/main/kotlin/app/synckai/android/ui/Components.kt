@@ -28,7 +28,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.synckai.android.R
-import app.synckai.android.core.model.Episode
 import app.synckai.android.core.model.Platform
 import app.synckai.android.core.tracking.Confidence
 import app.synckai.android.ui.theme.Palette
@@ -77,14 +76,6 @@ fun ConfidenceBadge(confidence: Confidence) {
         Box(Modifier.size(8.dp).background(color, CircleShape))
         Text(stringResource(label), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
-}
-
-/** « Saison 1, épisode 3 », « Épisode 181 », ou `null` sans numéro. */
-@Composable
-fun episodeLabel(episode: Episode): String? {
-    val number = episode.number ?: return null
-    val season = episode.season
-    return if (season == null) stringResource(R.string.episode_number, number) else stringResource(R.string.episode_season_number, season, number)
 }
 
 @Composable

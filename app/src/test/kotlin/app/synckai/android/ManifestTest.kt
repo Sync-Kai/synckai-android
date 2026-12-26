@@ -16,6 +16,6 @@ class ManifestTest {
 
     /** À retirer avec la connexion à AniList, première raison d'aller sur Internet. */
     @Test fun noInternetYet() {
-        assertFalse(File("src/main/AndroidManifest.xml").readText().contains("uses-permission"))
+        assertFalse(File("src/main/AndroidManifest.xml").readText().contains("android.permission.INTERNET"))
     }
 }
