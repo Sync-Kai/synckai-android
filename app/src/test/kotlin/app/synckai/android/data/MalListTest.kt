@@ -79,11 +79,20 @@ class MalListTest {
         val page = AnimePage(10, "X", malId = 1)
         fun fill(entry: String) = page.withMal(json("""{"id":1,"title":"X"$entry}"""))
         assertEquals("absente de la liste : à ajouter", page, fill(""))
-        val entry = ""","my_list_status":{"status":"completed","score":8,"num_episodes_watched":12,"is_rewatching":false,"num_times_rewatched":1,"comments":" Bien ","start_date":"2026-10","finish_date":"2026-12-27"}"""
-        assertEquals(page.copy(listed = ListEntry(ListStatus.COMPLETED, 12, 1, 8.0), comment = "Bien", myScore = 8.0, startedOn = PartialDate(2026, 10), finishedOn = PartialDate(2026, 12, 27)), fill(entry))
+        val entry = ""","my_list_status":{"status":"completed","score":8,"num_episodes_watched":12,"is_rewatching":false,"num_times_rewatched":1,"comments":" Tr&egrave;s bien ","start_date":"2026-10","finish_date":"2026-12-27"}"""
+        assertEquals(page.copy(listed = ListEntry(ListStatus.COMPLETED, 12, 1, 8.0), comment = "Très bien", myScore = 8.0, startedOn = PartialDate(2026, 10), finishedOn = PartialDate(2026, 12, 27)), fill(entry))
         val bare = fill(""","my_list_status":{"status":"plan_to_watch","score":0,"num_episodes_watched":0,"comments":""}""")!!
         assertEquals("ni note, ni date, ni commentaire", listOf(ListStatus.PLANNING, null, null, null), listOf(bare.listed?.status, bare.myScore, bare.startedOn, bare.comment))
         assertNull("statut inconnu : rien n'est proposé", fill(entry.replace("completed", "new")))
+    }
+
+    @Test fun readsTheCommentAsItWasWritten() {
+        fun notes(text: String) = parseMalNotes(json("""{"id":1,"my_list_status":{"comments":"$text"}}"""))
+        assertEquals("é & \"l'été\" <3", notes("&eacute; &amp; &quot;l&#039;&#xe9;t&eacute;&quot; &lt;3"))
+        assertEquals("les lignes restent", "a\nb\nc", notes("a\\nb&#10;c"))
+        assertEquals("décodé une seule fois", "&eacute;", notes("&amp;eacute;"))
+        assertEquals("rien à décoder", "R&B; & co", notes("R&B; & co"))
+        assertEquals("sans entrée", "", parseMalNotes(json("""{"id":1}""")))
     }
 
     @Test fun readsTheLatestChanges() {

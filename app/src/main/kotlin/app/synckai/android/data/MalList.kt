@@ -15,6 +15,7 @@ import kotlinx.serialization.builtins.ListSerializer
 import app.synckai.android.core.list.Series
 import app.synckai.android.core.list.AiringStatus
 import android.net.Uri
+import android.text.Html
 import app.synckai.android.core.list.ScoreFormat
 import app.synckai.android.core.profile.ProfileStats
 import app.synckai.android.core.profile.daysWatched
@@ -158,7 +159,7 @@ class MalList(val account: MalAccount, private val api: MalApi, private val cata
         val malId = idOf(mediaId) ?: return null
         if (malId == NO_ID) return ""
         val data = call(session, "GET", "/anime/$malId$MAL_COMMENTS")?.ok ?: return null
-        return (data["my_list_status"] as? JsonObject)?.get("comments")?.jsonPrimitive?.contentOrNull.orEmpty()
+        return parseMalNotes(data)
     }
 
     /** `false` : le retrait n'est pas passé. Une série déjà absente est un succès. */
@@ -217,10 +218,22 @@ internal fun parseMalMedia(data: JsonObject): ListMedia? = try {
 internal fun AnimePage.withMal(data: JsonObject): AnimePage? = try {
     val entry = apiJson.decodeFromJsonElement(MalAnime.serializer(), data).entry
     if (entry == null) this else entry.toEntry()?.let {
-        copy(listed = it, comment = entry.comments?.trim()?.ifEmpty { null }, myScore = it.score.takeIf { score -> score > 0 }, startedOn = parsePartialDate(entry.start), finishedOn = parsePartialDate(entry.finish))
+        copy(listed = it, comment = entry.comments?.unescaped()?.trim()?.ifEmpty { null }, myScore = it.score.takeIf { score -> score > 0 }, startedOn = parsePartialDate(entry.start), finishedOn = parsePartialDate(entry.finish))
     }
 } catch (_: SerializationException) {
     null
+}
+
+internal fun parseMalNotes(data: JsonObject): String =
+    (data["my_list_status"] as? JsonObject)?.get("comments")?.jsonPrimitive?.contentOrNull.orEmpty().unescaped()
+
+private val ENTITY = Regex("&(?:#(\\d{1,7})|#?\\w+);")
+
+/** MyAnimeList rend ses commentaires échappés (« &eacute; ») : enregistrés ainsi, ils seraient abîmés. */
+private fun String.unescaped(): String = ENTITY.replace(this) { found ->
+    // Html retirerait un retour à la ligne écrit « &#10; »
+    found.groupValues[1].toIntOrNull()?.takeIf(Character::isValidCodePoint)?.let { String(Character.toChars(it)) }
+        ?: Html.fromHtml(found.value, Html.FROM_HTML_MODE_LEGACY).toString()
 }
 
 /** « 2026-12-27 », « 2026-12 » ou « 2026 ». */
