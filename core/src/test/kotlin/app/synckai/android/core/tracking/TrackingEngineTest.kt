@@ -194,4 +194,24 @@ class TrackingEngineTest {
         engine.onPlayback(Platform.CRUNCHYROLL, crunchyroll("Cher Shinpei"), 0)
         assertNull(engine.remember(Platform.CRUNCHYROLL, 0))
     }
+
+    /** Audit du 2026-12-27 : deux séries, ou deux saisons, ont le même « Épisode 1 ». */
+    @Test fun sharedEpisodeTitle() {
+        fun first(series: String, season: Int, at: Long) = Playback(series, "S$season:E1 Épisode 1", true, positionMs = 0, positionAt = at, durationMs = 20 * MINUTE)
+        listOf("Série A" to 1, "Série B" to 1, "Série B" to 2).forEachIndexed { i, (series, season) ->
+            val start = i * 30 * MINUTE
+            assertNull(engine.onPlayback(Platform.DISNEY, first(series, season, start), start).finished)
+            val finished = engine.onTimer(Platform.DISNEY, start + 17 * MINUTE).finished as Verdict.Sure
+            assertEquals(series to season, finished.series to finished.episode.season)
+        }
+    }
+
+    /** Plateforme désactivée pendant la lecture, puis réactivée deux heures plus tard. */
+    @Test fun aForgottenPlaybackDoesNotGoOn() {
+        engine.onPlayback(Platform.DISNEY, disney(3, 0, 0), 0)
+        engine.forget(Platform.DISNEY)
+        val update = engine.onScreen(Platform.DISNEY, listOf(ScreenNode("Accueil")), 120 * MINUTE)
+        assertNull(update.finished)
+        assertNull(update.nowPlaying)
+    }
 }

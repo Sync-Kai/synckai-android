@@ -533,4 +533,5 @@
     <string name="feed_rewatched_episode">Ha vuelto a ver el episodio %1$s</string>
     <string name="feed_rewatched">Ha vuelto a ver</string>
     <string name="staff_voice">Doblaje</string>
+    <string name="series_other_kept">%1$s: %2$s está al día. Tu comentario en %3$s es distinto y no se modificó.</string>
 </resources>

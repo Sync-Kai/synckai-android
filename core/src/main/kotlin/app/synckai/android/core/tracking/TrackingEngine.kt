@@ -40,7 +40,7 @@ class TrackingEngine {
         var remembered: Remembered? = null
     }
 
-    private val channels = Platform.entries.associateWith { Channel(detectorFor(it)) }
+    private val channels = Platform.entries.associateWithTo(HashMap()) { Channel(detectorFor(it)) }
 
     var thresholdPercent: Int = DEFAULT_THRESHOLD_PERCENT
 
@@ -88,6 +88,11 @@ class TrackingEngine {
             active = false
         }
         return judge(platform, now)
+    }
+
+    /** Plateforme plus suivie : sa lecture, restée ouverte ici, ne doit pas avancer sans être vue. */
+    fun forget(platform: Platform) {
+        channels[platform] = Channel(detectorFor(platform))
     }
 
     fun onTimer(platform: Platform, now: Long): Update = judge(platform, now)

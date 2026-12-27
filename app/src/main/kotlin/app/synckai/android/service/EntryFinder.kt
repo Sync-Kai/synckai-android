@@ -7,6 +7,7 @@ import app.synckai.android.core.matching.CatalogRequest
 import app.synckai.android.core.matching.EntryAnswer
 import app.synckai.android.core.matching.EntryAnswers
 import app.synckai.android.core.matching.EntryChoice
+import app.synckai.android.core.matching.Match
 import app.synckai.android.core.matching.MatchEngine
 import app.synckai.android.core.matching.MatchQuery
 import app.synckai.android.core.matching.MatchStatus
@@ -24,7 +25,9 @@ import app.synckai.android.data.AnimeAnswers
 import app.synckai.android.data.Journal
 import app.synckai.android.data.verdictOf
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collect
@@ -32,6 +35,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonArray
 import java.time.LocalDate
@@ -48,12 +52,14 @@ class EntryFinder(
     private val store: DataStore<EntryAnswers>,
     private val journal: Journal,
     private val catalog: suspend (CatalogRequest) -> List<JsonArray>?,
+    private val match: suspend (MatchQuery) -> Match? = { MatchEngine.find(it, catalog) },
 ) {
     /** `null` tant que les réponses ne sont pas lues. */
     val answers: StateFlow<EntryAnswers?> = store.data.stateIn(scope, SharingStarted.Eagerly, null)
 
     // Fil principal seulement
     private val notBefore = HashMap<MatchQuery, Long>()
+    private val retries = MutableStateFlow(0)
 
     fun start(nowPlaying: Flow<NowPlaying?>, anime: Flow<AnimeAnswers?>, finished: Flow<List<Watched>>, account: Flow<Account?>) {
         scope.launch {
@@ -63,11 +69,17 @@ class EntryFinder(
         }
         // Terminé avant d'avoir sa fiche : réseau coupé, ou « anime » répondu trop tard
         scope.launch {
-            combine(finished, anime.filterNotNull(), answers.filterNotNull(), account.filterNotNull()) { all, animes, known, session ->
+            combine(finished, anime.filterNotNull(), answers.filterNotNull(), account.filterNotNull(), retries) { all, animes, known, session, _ ->
                 val from = maxOf(session.since, System.currentTimeMillis() - FINISHED_MS)
                 if (session.connected) all.filter { it.at >= from && it.sync == null }.forEach { find(it.platform, it.series, it.episode, it.minutes, animes, known, over = true) }
             }.collect()
         }
+    }
+
+    /** « Réessayer » : sans attendre le délai après un échec. */
+    fun retry() {
+        notBefore.values.removeAll { it != Long.MAX_VALUE }
+        retries.update { it + 1 }
     }
 
     /** Rend la main quand le choix est visible de tous : un envoi demandé juste après part vers la bonne fiche. */
@@ -80,7 +92,7 @@ class EntryFinder(
     /** Fiches trouvées avec un autre titre, tapé par la personne ; `null` si AniList ne répond pas. */
     suspend fun search(question: EntryAnswer, title: String): List<EntryChoice>? {
         val query = MatchQuery(question.platform, title.trim(), question.season, question.number, title = null, minutes = null, anime = true, LocalDate.now().toEpochDay())
-        val found = MatchEngine.find(query, catalog)?.toAnswer(question.platform, question.series, question.season, question.number)?.choices
+        val found = match(query)?.toAnswer(question.platform, question.series, question.season, question.number)?.choices
         journal.log("fiche", "${question.platform.label} · ${question.series}, épisode ${question.number} : « ${query.series} » cherché, ${found?.size ?: "?"} proposée(s)")
         return found
     }
@@ -103,9 +115,17 @@ class EntryFinder(
         if (time < (notBefore[key] ?: 0)) return
         notBefore[key] = time + RETRY_MS
         scope.launch {
-            val match = MatchEngine.find(query, catalog)
+            val match = match(query)
             val name = "${platform.label} · $series, épisode $number"
-            if (match == null) return@launch journal.log("fiche", "$name : AniList ne répond pas")
+            if (match == null) {
+                journal.log("fiche", "$name : AniList ne répond pas")
+                // Terminé, plus rien d'autre ne relancerait la recherche
+                if (over) {
+                    delay(RETRY_MS)
+                    retries.update { it + 1 }
+                }
+                return@launch
+            }
             journal.log("fiche", "$name : fiche ${match.mediaId ?: "?"}, épisode ${match.progress ?: "?"}, ${match.status}, ${match.reason}, ${match.choices.size} proposée(s)")
             // Durée pas encore lue : elle peut éviter la question, la recherche reprend dès qu'elle arrive
             if (minutes == null && !over && match.status != MatchStatus.SURE) return@launch

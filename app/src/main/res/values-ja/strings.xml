@@ -509,4 +509,5 @@
     <string name="feed_rewatched_episode">第%1$s話を再視聴</string>
     <string name="feed_rewatched">再視聴完了</string>
     <string name="staff_voice">声優</string>
+    <string name="series_other_kept">%1$s：%2$sは更新済みです。%3$sのコメントは内容が違うため、変更していません。</string>
 </resources>

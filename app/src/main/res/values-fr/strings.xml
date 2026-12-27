@@ -532,4 +532,5 @@
     <string name="feed_rewatched_episode">A revu l\'épisode %1$s</string>
     <string name="feed_rewatched">A tout revu</string>
     <string name="staff_voice">Doublage</string>
+    <string name="series_other_kept">%1$s : %2$s est à jour. Ton commentaire sur %3$s est différent, il n\'a pas été modifié.</string>
 </resources>

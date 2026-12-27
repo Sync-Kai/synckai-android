@@ -5,6 +5,7 @@ import app.synckai.android.core.model.Playback
 import app.synckai.android.core.model.Reason
 import app.synckai.android.core.model.ScreenNode
 import app.synckai.android.core.model.Verdict
+import app.synckai.android.core.text.isOnlyNumber
 import app.synckai.android.core.text.parseEpisodeLabel
 import app.synckai.android.core.text.sameEpisode
 import app.synckai.android.core.text.sameText
@@ -22,6 +23,8 @@ private const val CHAIN_PERCENT = 80
  */
 class NetflixDetector : PlatformDetector {
     private var page: SeriesPage? = null
+    private var pageAt = 0L
+    private var startedAt = 0L
     private var tap: Tap? = null
     private var last: Verdict.Sure? = null
     private var lastPlayback: Playback? = null
@@ -40,6 +43,7 @@ class NetflixDetector : PlatformDetector {
             page = if (leavesNetflixPage(nodes)) null else before?.with(netflixRows(nodes))
             return
         }
+        pageAt = now
         // Une page ouverte remplace la vignette touchée avant elle, sauf si c'est la même série
         if (!sameText(tap?.title, read.series)) tap = null
         // Une autre série est ouverte : le numéro suivant ne prouve plus rien
@@ -77,17 +81,20 @@ class NetflixDetector : PlatformDetector {
             tap = tap?.copy(announced = null)
             return Verdict.Unknown(null, Reason.EMPTY_SESSION)
         }
+        if (episode != announced) startedAt = now
         announced = episode
         fromTap(episode, now)?.let { return it }
-        page?.let { page ->
-            page.episodes.find { sameEpisode(it, episode) }?.let { return Verdict.Sure(page.series, merge(episode, it), Reason.SERIES_PAGE) }
-        }
+        val listed = page?.let { page -> page.episodes.find { sameEpisode(it, episode) }?.let { page.series to merge(episode, it) } }
+        // « Épisode 1 » est dans bien des séries : la page ne le prouve que si la lecture est partie d'elle
+        val shared = isOnlyNumber(episode.title)
+        if (listed != null && (!shared || startedAt - pageAt in 0..TAP_WINDOW_MS)) return Verdict.Sure(listed.first, listed.second, Reason.SERIES_PAGE)
         last?.let { last ->
-            if (sameEpisode(last.episode, episode)) return last
+            if (sameEpisode(last.episode, episode) && (!shared || hasSameDuration(playback))) return last
             if (follows(last.episode, episode)) {
                 return if (hasJustEnded(now)) Verdict.Sure(last.series, episode, Reason.NEXT_NUMBER) else Verdict.Proposed(last.series, episode, Reason.NEXT_NUMBER)
             }
         }
+        if (listed != null) return Verdict.Proposed(listed.first, listed.second, Reason.SERIES_PAGE)
         return Verdict.Unknown(episode, Reason.NO_SERIES)
     }
 
@@ -113,6 +120,12 @@ class NetflixDetector : PlatformDetector {
         val duration = before.durationMs ?: return true
         val position = before.positionAt(now) ?: return true
         return position >= duration * CHAIN_PERCENT / 100
+    }
+
+    /** Une durée pas encore annoncée ne contredit rien. */
+    private fun hasSameDuration(playback: Playback): Boolean {
+        val before = lastPlayback?.durationMs
+        return before == null || playback.durationMs == null || before == playback.durationMs
     }
 
     private fun follows(previous: Episode, next: Episode): Boolean =

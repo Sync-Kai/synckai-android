@@ -38,4 +38,10 @@ class WatchedTest {
         val proof = Verdict.Sure("Black Clover", partners, Reason.CHECKED_CHAIN)
         assertEquals(24.0, listOf(proposed.copy(minutes = 24.0)).confirm(Platform.CRUNCHYROLL, proof, 2_000).single().minutes!!, 0.0)
     }
+
+    @Test fun sameTitleInAnotherSeason() {
+        val first = proposed.copy(episode = Episode(1, 1, "Épisode 1"))
+        val second = proposed.copy(episode = Episode(2, 1, "Épisode 1"), at = 2_000)
+        assertEquals(listOf(second, first), listOf(first).record(second))
+    }
 }

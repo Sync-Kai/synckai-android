@@ -34,17 +34,20 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-private class MemoryStore<T>(value: T) : DataStore<T> {
+internal class MemoryStore<T>(value: T) : DataStore<T> {
     override val data = MutableStateFlow(value)
     override suspend fun updateData(transform: suspend (t: T) -> T): T = transform(data.value).also { data.value = it }
 }
 
 /** Un service en mémoire. `listed` : ses entrées, par numéro d'AniList (négatif : inconnue d'AniList). */
-private class FakeService(override val name: String, private val format: ScoreFormat, val listed: MutableMap<Int, ListEntry>, connected: Boolean = true) : ListService {
+private class FakeService(override val name: String, var format: ScoreFormat, val listed: MutableMap<Int, ListEntry>, connected: Boolean = true) : ListService {
     override val account = MutableStateFlow<Account?>(if (connected) Account(token = "x", expiresAt = Long.MAX_VALUE, since = 1) else Account())
     override val writing = Mutex()
     val rated = mutableMapOf<Int, Double>()
+    val comments = mutableMapOf<Int, String>()
+    val formats = mutableListOf<ScoreFormat>()
     var down = false
+    var refuses = false
 
     override fun view(watched: Watched) = watched
     override fun withResult(watched: Watched, sync: ListSync) = watched
@@ -58,10 +61,11 @@ private class FakeService(override val name: String, private val format: ScoreFo
     override suspend fun watching(session: Account, viewer: Viewer) = listed.filter { it.value.status == ListStatus.CURRENT }.map { (id, entry) -> Series(id, "$name $id", progress = entry.progress) }
     override suspend fun rate(session: Account, mediaId: Int, score: Double, format: ScoreFormat): Boolean {
         rated[mediaId] = score
+        formats += format
         return true
     }
-    override suspend fun notes(session: Account, mediaId: Int) = ""
-    override suspend fun comment(session: Account, mediaId: Int, notes: String) = true
+    override suspend fun notes(session: Account, mediaId: Int) = comments[mediaId].orEmpty()
+    override suspend fun comment(session: Account, mediaId: Int, notes: String) = !refuses.also { if (!it) comments[mediaId] = notes }
     override suspend fun remove(session: Account, mediaId: Int): Boolean {
         listed.remove(mediaId)
         return true
@@ -151,5 +155,56 @@ class SeriesListTest {
         assertEquals(1, list.wait { it.series?.size == 1 }.series?.size)
         list.wait { it.busy.isEmpty() }
         assertEquals(emptyMap<Int, ListEntry>(), aniList.listed)
+    }
+
+    /** Audit du 2026-12-27 : revue sur un compte, terminée sur l'autre. */
+    @Test fun aSeriesCompletedElsewhereStaysCompleted() {
+        val done = ListEntry(ListStatus.COMPLETED, 12)
+        aniList.listed[1] = done
+        val list = open()
+        list.edit(list.read().first(), ListEdit.Step(-1))
+        assertEquals(2, list.wait { it.busy.isEmpty() && it.series?.first()?.progress == 2 }.series?.first()?.progress)
+        list.edit(list.read().first(), ListEdit.Status(ListStatus.DROPPED))
+        list.wait { it.notice?.result == SeriesNotice.Result.DROPPED }
+        assertEquals(done, aniList.listed.getValue(1))
+    }
+
+    private fun SeriesList.comment(text: String): SeriesNotice? {
+        val series = read().first()
+        openNotes(series)
+        wait { it.notes?.text != null }
+        saveNotes(series, text)
+        return wait { it.busy.isEmpty() && it.notice != null }.notice
+    }
+
+    @Test fun commentsOfTheTwoAccountsAreNotMixed() {
+        mal.comments[1] = "de MyAnimeList"
+        settings.value = Settings()
+        val list = open()
+        list.openNotes(list.read().first())
+        assertEquals("celui de l'autre compte n'est pas proposé", "", list.wait { it.notes?.text != null }.notes?.text)
+        assertEquals(SeriesNotice.Result.OTHER_KEPT, list.comment("nouveau")?.result)
+        assertEquals("nouveau" to "de MyAnimeList", aniList.comments[1] to mal.comments[1])
+        mal.comments[1] = "nouveau"
+        assertEquals("le même des deux côtés", SeriesNotice.Result.NOTED, list.comment("suite")?.result)
+        assertEquals("suite" to "suite", aniList.comments[1] to mal.comments[1])
+    }
+
+    @Test fun aCommentNotSentIsGivenBack() {
+        mal.refuses = true
+        val list = open()
+        assertEquals(SeriesNotice.Result.FAILED, list.comment("long texte")?.result)
+        assertEquals("long texte", list.state.value.notes?.draft)
+    }
+
+    @Test fun ratesInTheCurrentFormatOfTheProfile() {
+        settings.value = Settings()
+        aniList.format = ScoreFormat.POINT_10_DECIMAL
+        val list = open()
+        val series = list.read().first()
+        aniList.format = ScoreFormat.POINT_100
+        list.rate(series, 8.5)
+        list.wait { it.notice?.result == SeriesNotice.Result.RATED }
+        assertEquals(listOf(ScoreFormat.POINT_100), aniList.formats)
     }
 }

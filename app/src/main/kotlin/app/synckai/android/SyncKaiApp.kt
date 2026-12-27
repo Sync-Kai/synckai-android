@@ -59,6 +59,10 @@ import app.synckai.android.service.TrackingCoordinator
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -152,6 +156,12 @@ class AppContainer(context: Context) {
         val me = listApi.viewer(token).data()?.let(::parseViewer)?.id ?: return@FeedReader null
         listApi.ownFeed(token, me, before).data()?.let { parseFeed(it, me) }?.merged()
     }
+
+    init {
+        // Autre compte : son fil n'est plus à montrer. Pas depuis l'écran, qui l'effacerait à chaque rotation
+        scope.launch { account.account.filterNotNull().map { it.since }.distinctUntilChanged().drop(1).collect { feed.clear() } }
+    }
+
     val person = PersonReader(scope, listApi)
     val translator = SynopsisTranslator(scope, OnDeviceTranslator, journal)
     val similar = SimilarReader(scope, account, listApi, journal)

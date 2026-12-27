@@ -238,6 +238,7 @@ fun Notice(notice: SeriesNotice) {
         SeriesNotice.Result.UNCHANGED -> R.string.series_unchanged
         SeriesNotice.Result.FAILED -> R.string.series_not_saved
         SeriesNotice.Result.OTHER_FAILED -> R.string.series_other_failed
+        SeriesNotice.Result.OTHER_KEPT -> R.string.series_other_kept
     }
     val failed = notice.result == SeriesNotice.Result.FAILED || notice.result == SeriesNotice.Result.OTHER_FAILED
     Text(
@@ -546,7 +547,7 @@ private const val NOTES_MAX = 6000
 
 @Composable
 private fun NotesDialog(notes: SeriesNotes, actions: SeriesActions) {
-    var text by remember(notes.series.id, notes.text) { mutableStateOf(notes.text.orEmpty()) }
+    var text by rememberSaveable(notes.series.id, notes.text, notes.draft) { mutableStateOf(notes.draft ?: notes.text.orEmpty()) }
     AlertDialog(
         onDismissRequest = actions.onCloseNotes,
         title = { Text(notes.series.title, style = MaterialTheme.typography.titleLarge) },

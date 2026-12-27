@@ -225,7 +225,6 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
     var forYou by rememberSaveable { mutableStateOf(false) }
     var searching by rememberSaveable { mutableStateOf(false) }
     var tab by rememberSaveable { mutableStateOf(ActivityTab.SYNCKAI) }
-    LaunchedEffect(session.since) { container.feed.clear() }
     LaunchedEffect(requested) {
         if (requested != null) {
             forYou = false
@@ -379,7 +378,10 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                                 },
                                 onSearch = container.entries::search,
                                 onAbandon = container.list::abandon,
-                                onRetry = container.list::retry,
+                                onRetry = {
+                                    container.entries.retry()
+                                    container.list.retry()
+                                },
                                 onOpen = openFromList,
                                 onAdd = container.announced::add,
                                 onHide = container.announced::hide,

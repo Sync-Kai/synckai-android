@@ -185,4 +185,22 @@ class NetflixDetectorTest {
         assertTrue("arrêté au milieu", after(600_000, 5_000) is Verdict.Proposed)
         assertTrue("le lendemain", after(1_300_000, 86_400_000) is Verdict.Proposed)
     }
+
+    private fun numbered(durationMs: Long) = Playback("Épisode 1", "S1 : E1 - Épisode 1", true, durationMs = durationMs)
+
+    /** Audit du 2026-12-27 : la page d'une série parcourue après coup ne prouve pas un « Épisode 1 ». */
+    @Test fun netflixSharedTitleIsNotAProof() {
+        val d = NetflixDetector(); d.onPlayback(numbered(1_400_000), 0)
+        d.onScreen(netflixPage("Autre série", "1. Épisode 1"), 5_000_000)
+        assertEquals("Autre série", (d.onPlayback(numbered(1_400_000), 5_000_000) as Verdict.Proposed).series)
+    }
+
+    /** Lancé depuis la page, il reste reconnu, même après une longue pause ; une autre durée est une autre série. */
+    @Test fun netflixSharedTitleFromItsPage() {
+        val d = NetflixDetector(); d.onScreen(netflixPage("Fool Night", "1. Épisode 1"), 0)
+        assertEquals("Fool Night", sure(d.onPlayback(numbered(1_400_000), 2_000)).series)
+        d.onScreen(netflixPage("Fool Night", "1. Épisode 1"), 4_000_000)
+        assertEquals("Fool Night", sure(d.onPlayback(numbered(1_400_000), 4_000_000)).series)
+        assertTrue(d.onPlayback(numbered(1_500_000), 4_100_000) is Verdict.Proposed)
+    }
 }

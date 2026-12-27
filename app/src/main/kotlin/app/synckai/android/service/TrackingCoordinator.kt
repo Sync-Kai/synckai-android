@@ -147,6 +147,7 @@ class TrackingCoordinator(
     }
 
     private fun forget(platform: Platform) {
+        engine.forget(platform)
         timers.remove(platform)?.cancel()
         current.remove(platform)
         publish()

@@ -523,4 +523,5 @@
     <string name="feed_rewatched_episode">Rewatched episode %1$s</string>
     <string name="feed_rewatched">Rewatched</string>
     <string name="staff_voice">Voice acting</string>
+    <string name="series_other_kept">%1$s: %2$s is up to date. Your comment on %3$s is different, so it was left as it is.</string>
 </resources>

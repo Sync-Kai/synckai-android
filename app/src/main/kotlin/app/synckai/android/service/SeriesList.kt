@@ -41,13 +41,13 @@ data class SeriesCache(val session: Long = 0, val viewer: Viewer? = null, val se
     fun of(key: Long) = if (session == key) this else SeriesCache(key)
 }
 
-/** Résultat d'une action, à dire à la personne. `done` et `missed` : le service à jour et celui qui n'a pas suivi (`OTHER_FAILED`). */
+/** Résultat d'une action, à dire à la personne. `done` et `missed` : le service à jour et celui qui n'a pas suivi (`OTHER_FAILED`), ou dont le commentaire, différent, est gardé (`OTHER_KEPT`). */
 data class SeriesNotice(val title: String, val result: Result, val done: String = "", val missed: String = "") {
-    enum class Result { SAVED, COMPLETED, PAUSED, DROPPED, RATED, UNCHANGED, NOTED, REMOVED, FAILED, OTHER_FAILED }
+    enum class Result { SAVED, COMPLETED, PAUSED, DROPPED, RATED, UNCHANGED, NOTED, REMOVED, FAILED, OTHER_FAILED, OTHER_KEPT }
 }
 
-/** Commentaire ouvert dans l'éditeur. `text` : `null` pendant la lecture. */
-data class SeriesNotes(val series: Series, val text: String? = null, val failed: Boolean = false)
+/** Commentaire ouvert dans l'éditeur. `text` : `null` pendant la lecture ; `draft` : ce que la personne avait écrit, si l'envoi a échoué. */
+data class SeriesNotes(val series: Series, val text: String? = null, val failed: Boolean = false, val draft: String? = null)
 
 /** `series` : `null` tant que rien n'a été lu avec ce compte. `busy` : séries dont un changement est en route. */
 data class SeriesState(
@@ -78,8 +78,9 @@ private class Shelf(val service: ListService, val store: DataStore<SeriesCache>)
         store.updateData { change(it.of(service.key(session))) }
     }
 
-    suspend fun viewer(session: Account): Viewer? =
-        cache(session).viewer ?: service.viewer(session)?.also { viewer -> update(session) { it.copy(viewer = viewer) } }
+    /** `fresh` : le format des notes a pu changer dans le profil. */
+    suspend fun viewer(session: Account, fresh: Boolean = false): Viewer? =
+        cache(session).viewer?.takeUnless { fresh } ?: service.viewer(session)?.also { viewer -> update(session) { it.copy(viewer = viewer) } }
 }
 
 /**
@@ -123,7 +124,7 @@ class SeriesList(
         if (shown.value.loading) return
         shown.update { it.copy(loading = true, failed = false) }
         scope.launch {
-            val done = (!force && System.currentTimeMillis() - shelf.cache(session).at in 0 until FRESH_MS) || load(shelf, session)
+            val done = (!force && System.currentTimeMillis() - shelf.cache(session).at in 0 until FRESH_MS) || load(shelf, session, force)
             shown.update { it.copy(loading = false, failed = !done) }
         }
     }
@@ -142,9 +143,9 @@ class SeriesList(
         scope.launch { for (shelf in listOf(aniList, mal)) shelf.store.updateData { if (it.at > 0) it.copy(at = 1) else it } }
     }
 
-    private suspend fun load(shelf: Shelf, session: Account): Boolean {
+    private suspend fun load(shelf: Shelf, session: Account, fresh: Boolean = false): Boolean {
         val service = shelf.service
-        val viewer = shelf.viewer(session) ?: return false
+        val viewer = shelf.viewer(session, fresh) ?: return false
         val series = service.watching(session, viewer) ?: return false
         if (shelf.session?.let(service::key) != service.key(session)) return false
         shelf.update(session) { it.copy(viewer = viewer, series = series, at = System.currentTimeMillis()) }
@@ -161,8 +162,12 @@ class SeriesList(
         scope.launch { aniList.store.updateData { it.copy(toRate = it.toRate - series) } }
     }
 
-    fun edit(series: Series, edit: ListEdit) = act(series) { shelf, session, main ->
-        onEntry(shelf, session, series, main) { entry, episodes ->
+    fun edit(series: Series, edit: ListEdit) {
+        var reopens = false
+        act(series) { shelf, session, main -> onEntry(shelf, session, series, main) { entry, episodes ->
+            if (main) reopens = entry.status == ListStatus.COMPLETED
+            // Terminée sur l'autre compte seulement : la personne ne la voit pas, elle ne demande pas de la rouvrir
+            if (!main && entry.status == ListStatus.COMPLETED && !reopens) return@onEntry SeriesNotice.Result.UNCHANGED
             // Relue juste avant d'écrire : la liste a pu changer sur un autre appareil
             val update = if (main && series.isOutdated(entry)) null else edit.decide(entry, episodes)
             when {
@@ -179,7 +184,7 @@ class SeriesList(
                     }
                 }
             }
-        }
+        } }
     }
 
     /** D'une série terminée : AniList d'abord, c'est lui qui l'a proposée. */
@@ -190,7 +195,8 @@ class SeriesList(
 
     private fun rate(series: Series, score: Double, first: Shelf) = act(series, first) { shelf, session, main ->
         onEntry(shelf, session, series, main) { _, _ ->
-            val format = shelf.viewer(session)?.mediaListOptions?.scoreFormat
+            // Dans un ancien format, 8,5 deviendrait 8 sur 100
+            val format = shelf.viewer(session, fresh = true)?.mediaListOptions?.scoreFormat
             if (format == null || !shelf.service.rate(session, series.id, score, format)) return@onEntry null
             shelf.change(session, series.id) { it.copy(score = format.encode(score), updatedAt = System.currentTimeMillis()) }
             if (shelf === aniList) shelf.update(session) { cache -> cache.copy(toRate = cache.toRate.filterNot { it.id == series.id }) }
@@ -198,16 +204,14 @@ class SeriesList(
         }
     }
 
-    /** Ouvre l'éditeur, puis y met le commentaire du service affiché, sinon celui de l'autre. */
+    /** Ouvre l'éditeur, puis y met le commentaire du service affiché. Celui de l'autre n'y est pas mêlé : il serait recopié. */
     fun openNotes(series: Series) {
         val first = chosen()
         val session = first.session ?: return
         val opened = SeriesNotes(series)
         shown.update { it.copy(notes = opened) }
         scope.launch {
-            val own = first.service.notes(session, series.id)
-            val other = other(first, series)
-            val text = if (own?.isBlank() == true) other?.session?.let { other.service.notes(it, series.id) } ?: own else own
+            val text = first.service.notes(session, series.id)
             // Fermé ou ouvert sur une autre série entre-temps
             shown.update { if (it.notes == opened) it.copy(notes = opened.copy(text = text, failed = text == null)) else it }
         }
@@ -217,12 +221,24 @@ class SeriesList(
 
     /** `text` vide : le commentaire est effacé. Seule une série encore dans la liste est commentée : l'écriture l'y ajouterait. */
     fun saveNotes(series: Series, text: String) {
+        val opened = shown.value.notes ?: return
         closeNotes()
-        val notes = text.replace("\r\n", "\n").trim()
+        val notes = text.plain()
         act(series) { shelf, session, main ->
-            onEntry(shelf, session, series, main) { _, _ -> if (shelf.service.comment(session, series.id, notes)) SeriesNotice.Result.NOTED else null }
+            onEntry(shelf, session, series, main) { _, _ ->
+                // Un autre commentaire sur l'autre compte n'a pas été montré : il est gardé
+                if (!main) {
+                    val there = shelf.service.notes(session, series.id) ?: return@onEntry null
+                    if (there.plain() != opened.text.orEmpty().plain()) return@onEntry SeriesNotice.Result.OTHER_KEPT
+                }
+                if (shelf.service.comment(session, series.id, notes)) return@onEntry SeriesNotice.Result.NOTED
+                if (main) shown.update { if (it.notes == null) it.copy(notes = opened.copy(draft = text)) else it }
+                null
+            }
         }
     }
+
+    private fun String.plain() = replace("\r\n", "\n").trim()
 
     /** « Retirer de la liste », de chaque compte connecté. */
     fun remove(series: Series) = act(series) { shelf, session, _ ->
@@ -245,10 +261,12 @@ class SeriesList(
             journal.log("liste", "Mes séries · fiche ${series.id}, ${first.service.name} : ${result ?: SeriesNotice.Result.FAILED}")
             // Après le premier seulement : un nouvel essai après un échec ne compte pas deux fois
             val other = if (result == null || result == SeriesNotice.Result.UNCHANGED) null else other(first, series)
-            val followed = other?.session?.let { other.service.writing.withLock { work(other, it, false) } != null } ?: true
+            val there = other?.session?.let { other.service.writing.withLock { work(other, it, false) } ?: SeriesNotice.Result.FAILED }
+            val followed = there != SeriesNotice.Result.FAILED
             if (other != null) journal.log("liste", "Mes séries · fiche ${series.id}, ${other.service.name} : ${if (followed) "à jour" else "pas à jour"}")
             val notice = when {
                 !followed -> SeriesNotice(series.title, SeriesNotice.Result.OTHER_FAILED, first.service.name, other?.service?.name.orEmpty())
+                there == SeriesNotice.Result.OTHER_KEPT -> SeriesNotice(series.title, there, first.service.name, other.service.name)
                 // Un « + » se voit déjà à la progression
                 result == SeriesNotice.Result.SAVED -> null
                 else -> SeriesNotice(series.title, result ?: SeriesNotice.Result.FAILED)

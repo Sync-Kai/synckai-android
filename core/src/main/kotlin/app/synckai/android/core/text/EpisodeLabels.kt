@@ -34,6 +34,11 @@ fun sameText(a: String?, b: String?): Boolean = a != null && b != null && titleK
 fun titleKey(text: String): String =
     Normalizer.normalize(text, Normalizer.Form.NFD).lowercase().filter { it.isLetterOrDigit() }
 
+private val NUMBER_ONLY = Regex("(episode|episodio|folge|odcinek|chapter|chapitre|capitulo|part|partie|${titleKey("エピソード")})?\\d+|第\\d+[話集]")
+
+/** « Épisode 1 » : un titre que des centaines de séries partagent. */
+fun isOnlyNumber(title: String?): Boolean = title != null && NUMBER_ONLY.matches(titleKey(title))
+
 /** Titres égaux, et aucun numéro contradictoire. */
 fun sameEpisode(a: Episode, b: Episode): Boolean =
     sameText(a.title, b.title) && compatible(a.season, b.season) && compatible(a.number, b.number)
