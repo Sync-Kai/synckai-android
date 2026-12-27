@@ -1,5 +1,16 @@
 package app.synckai.android.ui
 
+import org.junit.Assert.assertNull
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.isDialog
+import app.synckai.android.data.BackupError
+import app.synckai.android.data.Backup
+import app.synckai.android.service.Aligning
+import app.synckai.android.service.Aligned
+import app.synckai.android.service.CompareState
+import app.synckai.android.core.list.Comparison
+import app.synckai.android.core.list.Difference
+import app.synckai.android.core.list.ListDiff
 import app.synckai.android.core.list.Delays
 import androidx.compose.ui.test.isPopup
 import android.content.res.Configuration
@@ -465,6 +476,67 @@ class ScreensTest {
         assertEquals(excluded, reactivated)
         compose.onNodeWithContentDescription("Retour à Synchronisation").performClick()
         compose.onNodeWithText("PAR SÉRIE").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test fun comparesTheLists() {
+        fun entry(progress: Int, score: Double = 0.0, status: ListStatus = ListStatus.CURRENT) = ListEntry(status, progress, score = score)
+        val behind = ListDiff(1, "Sousou no Frieren", null, entry(5, 8.5), entry(3, 7.0), setOf(Difference.PROGRESS, Difference.SCORE))
+        val missing = ListDiff(2, "Undead Unluck", null, entry(24, status = ListStatus.COMPLETED), null, setOf(Difference.ONLY_ANILIST))
+        val only = ListDiff(3, "Zom 100", null, null, entry(2), setOf(Difference.ONLY_MAL))
+        var state by mutableStateOf(CompareState())
+        val asked = mutableListOf<List<ListDiff>>()
+        var analyses = 0
+        val both = listOf(profileOf(connected), profileOf(connected, service = Tracker.MAL))
+        show("compare-home") { SettingsScreen(Settings(), granted, emptyList(), both, SettingsActions(compare = CompareActions({ analyses++ }, { asked += it })), compare = state) }
+        compose.onNodeWithText("Mes données", useUnmergedTree = true).performScrollTo().performClick()
+        compose.onNodeWithText("Écarts AniList ↔ MAL", useUnmergedTree = true).performClick()
+        compose.onNodeWithText("Analyser").performClick()
+        assertEquals(1, analyses)
+        state = CompareState(Comparison(listOf(behind, missing, only), 120, 2))
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/compare.png")
+        listOf("120 séries comparées · 3 écarts · 2 non comparables", "Ép. AL 5 · MAL 3", "Note AL 8,5 · MAL 7", "Absente de MAL", "Absente d'AniList").forEach { compose.onNodeWithText(it).assertExists() }
+        compose.onAllNodesWithText("Garder AniList").assertCountEquals(2)
+        compose.onNodeWithContentDescription("Sousou no Frieren : garder AniList (écrit sur MyAnimeList)").performScrollTo().performClick()
+        assertEquals(listOf(listOf(behind)), asked)
+        compose.onNodeWithText("Tout aligner sur AniList").performScrollTo().performClick()
+        compose.onNode(isDialog()).captureRoboImage("build/outputs/roborazzi/compare-confirm.png")
+        compose.onNodeWithText("Annuler").performClick()
+        assertEquals("rien sans confirmation", 1, asked.size)
+        compose.onNodeWithText("Progression · 1").performScrollTo().performClick().assertIsSelected()
+        compose.onNodeWithText("Undead Unluck").assertDoesNotExist()
+        compose.onNodeWithText("Aligner ce filtre sur AniList").performClick()
+        compose.onNodeWithText("Aligner").performClick()
+        assertEquals(listOf(behind), asked.last())
+        state = state.copy(aligned = Aligned(6, 1, 1, stopped = false))
+        compose.onNodeWithText("Alignement terminé · 6 séries alignées · 1 ignorée · 1 échec").assertExists()
+        state = CompareState(state.comparison, aligning = Aligning(3, 10))
+        compose.onNodeWithText("Alignement… 3 / 10").assertExists()
+        compose.onNodeWithText("Aligner ce filtre sur AniList").assertIsNotEnabled()
+    }
+
+    @Test fun backupIsConfirmedFirst() {
+        val backup = Backup("f", 1, 1_798_340_000_000L, "0.32.0", Settings(excluded = mapOf(3588 to "Soul Eater")), emptyMap(), emptyMap(), listOf(seen("Frieren", 5)))
+        var state by mutableStateOf(BackupState())
+        var exported = 0
+        var restored: Boolean? = null
+        val actions = SettingsActions(backup = BackupActions({ exported++ }, { state = BackupState(pending = backup) }, { restored = it }, { state = BackupState() }))
+        show("backup-home") { SettingsScreen(Settings(), granted, emptyList(), emptyList(), actions, backup = state) }
+        compose.onNodeWithText("Mes données", useUnmergedTree = true).performScrollTo().performClick()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/settings-data.png")
+        compose.onNodeWithText("Exporter").performClick()
+        assertEquals(1, exported)
+        compose.onNodeWithText("Importer").performClick()
+        compose.onNode(isDialog()).captureRoboImage("build/outputs/roborazzi/backup-restore.png")
+        compose.onNodeWithText("Séries exclues · 1").assertIsDisplayed()
+        compose.onNodeWithText("Annuler").performClick()
+        assertNull(restored)
+        compose.onNodeWithText("Importer").performClick()
+        compose.onNodeWithText("Importer aussi les réglages").performClick()
+        compose.onNode(hasText("Importer") and hasAnyAncestor(isDialog())).performClick()
+        assertEquals(false, restored)
+        state = BackupState(BackupError.CORRUPTED.message, failed = true)
+        compose.onNodeWithText("La sauvegarde est incomplète ou corrompue.").assertIsDisplayed()
     }
 
     @Test fun syncAndDisplaySettings() {

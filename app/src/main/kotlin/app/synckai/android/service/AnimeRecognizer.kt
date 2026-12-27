@@ -1,5 +1,6 @@
 package app.synckai.android.service
 
+import app.synckai.android.data.restoredFrom
 import android.os.SystemClock
 import androidx.datastore.core.DataStore
 import app.synckai.android.core.anime.AnimeVerdict
@@ -51,6 +52,10 @@ class AnimeRecognizer(
     }
 
     fun answer(platform: Platform, series: String, anime: Boolean) = save(AnimeAnswer(platform, series, anime, byUser = true))
+
+    suspend fun restore(file: AnimeAnswers) {
+        store.updateData { it.restoredFrom(file) }
+    }
 
     private fun recognize(now: NowPlaying, known: AnimeAnswers) {
         val series = now.verdict.seriesOrNull() ?: return

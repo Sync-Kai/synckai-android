@@ -180,6 +180,10 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
         permissions = Permissions.read(context)
     }
 
+    val comparison by container.compare.state.collectAsStateWithLifecycle()
+    var backup by remember { mutableStateOf(BackupState()) }
+    val backupActions = rememberBackup(container) { backup = it }
+
     val signIn = { context.openPage(container.account.signInPage().toString()) }
     val signInMal = { context.openPage(container.malAccount.signInPage().toString()) }
 
@@ -464,6 +468,8 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                             onShowAgain = container::reactivate,
                             onReactivate = container::reactivate,
                             onForget = container.entries::forget,
+                            backup = backupActions,
+                            compare = CompareActions(container.compare::analyze, container.compare::align, container.compare::stop),
                             onClearHistory = {
                                 container.tracking.forgetEpisodes()
                                 // Le journal nomme aussi les épisodes terminés
@@ -485,6 +491,8 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                         stringResource(beforeSettings.label),
                         leave,
                         found.chosen(),
+                        backup,
+                        comparison,
                     )
                 } } }) { beside ->
                     if (opened == null) return@ListAndPage

@@ -597,4 +597,99 @@
     <string name="settings_matches_text">The match will be recomputed at the next episode</string>
     <string name="settings_matches_forget">Forget</string>
     <string name="settings_matches_forget_label">Forget %1$s</string>
+    <string name="backup_title">Backup</string>
+    <string name="backup_help">Settings, matches, excluded series and history in one file. Never your AniList or MyAnimeList sign-ins.</string>
+    <string name="backup_export">Export</string>
+    <string name="backup_import">Import</string>
+    <string name="backup_exported">Exported</string>
+    <string name="backup_export_failed">Export failed. Try again.</string>
+    <string name="backup_too_large">The file is larger than 5 MB.</string>
+    <string name="backup_invalid">The file isn\'t valid JSON.</string>
+    <string name="backup_other_file">This file isn\'t a SyncKai backup.</string>
+    <string name="backup_version">This backup comes from an unsupported version of SyncKai.</string>
+    <string name="backup_corrupted">The backup is incomplete or corrupted.</string>
+    <string name="backup_file">synckai-backup-%1$s.json</string>
+    <string name="backup_contents">File contents</string>
+    <string name="backup_exported_at">exported on %1$s (v%2$s)</string>
+    <string name="backup_merge">Adds without overwriting</string>
+    <string name="backup_with_settings">Also import settings</string>
+    <string name="backup_done">Import complete</string>
+    <string name="backup_failed">Import failed. Try again.</string>
+    <string name="backup_unreadable">The file couldn\'t be read. Try again.</string>
+    <string name="compare_title">AniList ↔ MAL differences</string>
+    <string name="compare_not_connected">Connect AniList and MyAnimeList to compare your lists.</string>
+    <string name="compare_intro">Compares your two full lists: progress, status, score and series missing on one side. Nothing changes without your approval.</string>
+    <string name="compare_not_comparable_hint">AniList series without a MyAnimeList entry (or the reverse) can\'t be compared.</string>
+    <string name="compare_failed">Unexpected error while comparing the lists.</string>
+    <string name="compare_running">Matching… %1$d / %2$d</string>
+    <string name="compare_stop">Stop</string>
+    <string name="compare_analyzing">Analyzing both lists…</string>
+    <string name="compare_analyze">Analyze</string>
+    <string name="compare_rerun">Run again</string>
+    <string name="compare_none">No differences: your lists match.</string>
+    <string name="compare_all">Match all to AniList</string>
+    <string name="compare_all_filtered">Match filter to AniList</string>
+    <string name="compare_filter_empty">No series for this filter.</string>
+    <string name="compare_more">Show more (%1$d)</string>
+    <string name="compare_stopped">Matching stopped</string>
+    <string name="compare_done">Matching finished</string>
+    <string name="compare_filter_all">All</string>
+    <string name="compare_filter_only_anilist">Not on MAL</string>
+    <string name="compare_filter_only_mal">Not on AniList</string>
+    <string name="compare_filter_progress">Progress</string>
+    <string name="compare_filter_status">Status</string>
+    <string name="compare_filter_score">Score</string>
+    <string name="compare_keep_label">%1$s: keep %2$s (writes to %3$s)</string>
+    <string name="compare_keep">Keep AniList</string>
+    <string name="compare_missing_mal">Not on MAL</string>
+    <string name="compare_missing_anilist">Not on AniList</string>
+    <string name="compare_entry">%1$s %2$s · ep. %3$d</string>
+    <string name="compare_progress">Ep. AL %1$d · MAL %2$d</string>
+    <string name="compare_status">AL %1$s · MAL %2$s</string>
+    <string name="compare_score">Score AL %1$s · MAL %2$s</string>
+    <string name="compare_align">Align</string>
+    <plurals name="compare_compared">
+        <item quantity="one">%1$d series compared</item>
+        <item quantity="other">%1$d series compared</item>
+    </plurals>
+    <plurals name="compare_diffs">
+        <item quantity="one">%1$d difference</item>
+        <item quantity="other">%1$d differences</item>
+    </plurals>
+    <plurals name="compare_not_comparable">
+        <item quantity="one">%1$d not comparable</item>
+        <item quantity="other">%1$d not comparable</item>
+    </plurals>
+    <plurals name="compare_updated">
+        <item quantity="one">%1$d series matched</item>
+        <item quantity="other">%1$d series matched</item>
+    </plurals>
+    <plurals name="compare_changed">
+        <item quantity="one">%1$d skipped</item>
+        <item quantity="other">%1$d skipped</item>
+    </plurals>
+    <plurals name="compare_failures">
+        <item quantity="one">%1$d failed</item>
+        <item quantity="other">%1$d failed</item>
+    </plurals>
+    <plurals name="compare_question">
+        <item quantity="one">Match %1$d series to %2$s? On %3$s:</item>
+        <item quantity="other">Match %1$d series to %2$s? On %3$s:</item>
+    </plurals>
+    <plurals name="compare_created">
+        <item quantity="one">%1$d series will be added to %2$s</item>
+        <item quantity="other">%1$d series will be added to %2$s</item>
+    </plurals>
+    <plurals name="compare_changed_progress">
+        <item quantity="one">%1$d progress changed</item>
+        <item quantity="other">%1$d progress values changed</item>
+    </plurals>
+    <plurals name="compare_changed_status">
+        <item quantity="one">%1$d status changed</item>
+        <item quantity="other">%1$d statuses changed</item>
+    </plurals>
+    <plurals name="compare_changed_score">
+        <item quantity="one">%1$d score changed</item>
+        <item quantity="other">%1$d scores changed</item>
+    </plurals>
 </resources>

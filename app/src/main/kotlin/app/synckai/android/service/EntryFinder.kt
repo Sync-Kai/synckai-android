@@ -1,5 +1,6 @@
 package app.synckai.android.service
 
+import app.synckai.android.data.withChoicesOf
 import app.synckai.android.core.matching.without
 import android.os.SystemClock
 import androidx.datastore.core.DataStore
@@ -81,6 +82,10 @@ class EntryFinder(
     fun retry() {
         notBefore.values.removeAll { it != Long.MAX_VALUE }
         retries.update { it + 1 }
+    }
+
+    suspend fun restore(file: EntryAnswers) {
+        store.updateData { it.withChoicesOf(file) }
     }
 
     /** Rend la main quand le choix est visible de tous : un envoi demandé juste après part vers la bonne fiche. */

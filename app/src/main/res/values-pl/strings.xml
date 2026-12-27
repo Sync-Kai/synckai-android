@@ -619,4 +619,121 @@
     <string name="settings_matches_text">Dopasowanie zostanie ustalone na nowo przy następnym odcinku</string>
     <string name="settings_matches_forget">Zapomnij</string>
     <string name="settings_matches_forget_label">Zapomnij o dopasowaniu: %1$s</string>
+    <string name="backup_title">Kopia zapasowa</string>
+    <string name="backup_help">Ustawienia, dopasowania, wykluczone serie i historia w jednym pliku. Nigdy Twoje dane logowania AniList ani MyAnimeList.</string>
+    <string name="backup_export">Eksportuj</string>
+    <string name="backup_import">Importuj</string>
+    <string name="backup_exported">Wyeksportowano</string>
+    <string name="backup_export_failed">Eksport nie powiódł się. Spróbuj ponownie.</string>
+    <string name="backup_too_large">Plik jest większy niż 5 MB.</string>
+    <string name="backup_invalid">To nie jest prawidłowy plik JSON.</string>
+    <string name="backup_other_file">Ten plik nie jest kopią zapasową SyncKai.</string>
+    <string name="backup_version">Ta kopia zapasowa pochodzi z nieobsługiwanej wersji SyncKai.</string>
+    <string name="backup_corrupted">Kopia zapasowa jest niekompletna lub uszkodzona.</string>
+    <string name="backup_file">synckai-kopia-zapasowa-%1$s.json</string>
+    <string name="backup_contents">Zawartość pliku</string>
+    <string name="backup_exported_at">wyeksportowano %1$s (v%2$s)</string>
+    <string name="backup_merge">Dodaje bez nadpisywania</string>
+    <string name="backup_with_settings">Importuj też ustawienia</string>
+    <string name="backup_done">Import zakończony</string>
+    <string name="backup_failed">Import nie powiódł się. Spróbuj ponownie.</string>
+    <string name="backup_unreadable">Nie udało się odczytać pliku. Spróbuj ponownie.</string>
+    <string name="compare_title">Różnice AniList ↔ MAL</string>
+    <string name="compare_not_connected">Połącz konta AniList i MyAnimeList, aby porównać swoje listy.</string>
+    <string name="compare_intro">Porównuje Twoje dwie pełne listy: postęp, status, ocenę i serie brakujące po jednej stronie. Bez Twojej zgody nic się nie zmieni.</string>
+    <string name="compare_not_comparable_hint">Serii z AniList bez wpisu na MyAnimeList (lub odwrotnie) nie da się porównać.</string>
+    <string name="compare_failed">Nieoczekiwany błąd podczas porównywania list.</string>
+    <string name="compare_running">Ujednolicanie… %1$d / %2$d</string>
+    <string name="compare_stop">Zatrzymaj</string>
+    <string name="compare_analyzing">Analizowanie obu list…</string>
+    <string name="compare_analyze">Analizuj</string>
+    <string name="compare_rerun">Odśwież</string>
+    <string name="compare_none">Brak różnic: Twoje listy są zgodne.</string>
+    <string name="compare_all">Wszystko jak na AniList</string>
+    <string name="compare_all_filtered">Widoczne jak na AniList</string>
+    <string name="compare_filter_empty">Brak serii dla tego filtra.</string>
+    <string name="compare_more">Pokaż więcej (%1$d)</string>
+    <string name="compare_stopped">Ujednolicanie zatrzymane</string>
+    <string name="compare_done">Ujednolicanie zakończone</string>
+    <string name="compare_filter_all">Wszystkie</string>
+    <string name="compare_filter_only_anilist">Brak na MAL</string>
+    <string name="compare_filter_only_mal">Brak na AniList</string>
+    <string name="compare_filter_progress">Postęp</string>
+    <string name="compare_filter_status">Status</string>
+    <string name="compare_filter_score">Ocena</string>
+    <string name="compare_keep_label">%1$s: zachowaj %2$s (zapisuje na %3$s)</string>
+    <string name="compare_keep">Zachowaj AniList</string>
+    <string name="compare_missing_mal">Brak na MAL</string>
+    <string name="compare_missing_anilist">Brak na AniList</string>
+    <string name="compare_entry">%1$s %2$s · odc. %3$d</string>
+    <string name="compare_progress">Odc. AL %1$d · MAL %2$d</string>
+    <string name="compare_status">AL %1$s · MAL %2$s</string>
+    <string name="compare_score">Ocena AL %1$s · MAL %2$s</string>
+    <string name="compare_align">Ujednolić</string>
+    <plurals name="compare_compared">
+        <item quantity="one">%1$d seria porównana</item>
+        <item quantity="few">%1$d serie porównane</item>
+        <item quantity="many">%1$d serii porównanych</item>
+        <item quantity="other">%1$d serii porównanej</item>
+    </plurals>
+    <plurals name="compare_diffs">
+        <item quantity="one">%1$d różnica</item>
+        <item quantity="few">%1$d różnice</item>
+        <item quantity="many">%1$d różnic</item>
+        <item quantity="other">%1$d różnicy</item>
+    </plurals>
+    <plurals name="compare_not_comparable">
+        <item quantity="one">%1$d nieporównywalna</item>
+        <item quantity="few">%1$d nieporównywalne</item>
+        <item quantity="many">%1$d nieporównywalnych</item>
+        <item quantity="other">%1$d nieporównywalnej</item>
+    </plurals>
+    <plurals name="compare_updated">
+        <item quantity="one">%1$d seria zaktualizowana</item>
+        <item quantity="few">%1$d serie zaktualizowane</item>
+        <item quantity="many">%1$d serii zaktualizowanych</item>
+        <item quantity="other">%1$d serii zaktualizowanej</item>
+    </plurals>
+    <plurals name="compare_changed">
+        <item quantity="one">%1$d pominięta</item>
+        <item quantity="few">%1$d pominięte</item>
+        <item quantity="many">%1$d pominiętych</item>
+        <item quantity="other">%1$d pominiętej</item>
+    </plurals>
+    <plurals name="compare_failures">
+        <item quantity="one">%1$d błąd</item>
+        <item quantity="few">%1$d błędy</item>
+        <item quantity="many">%1$d błędów</item>
+        <item quantity="other">%1$d błędu</item>
+    </plurals>
+    <plurals name="compare_question">
+        <item quantity="one">Ujednolicić %1$d serię według %2$s? Na %3$s:</item>
+        <item quantity="few">Ujednolicić %1$d serie według %2$s? Na %3$s:</item>
+        <item quantity="many">Ujednolicić %1$d serii według %2$s? Na %3$s:</item>
+        <item quantity="other">Ujednolicić %1$d serii według %2$s? Na %3$s:</item>
+    </plurals>
+    <plurals name="compare_created">
+        <item quantity="one">%1$d seria zostanie dodana do %2$s</item>
+        <item quantity="few">%1$d serie zostaną dodane do %2$s</item>
+        <item quantity="many">%1$d serii zostanie dodanych do %2$s</item>
+        <item quantity="other">%1$d serii zostanie dodane do %2$s</item>
+    </plurals>
+    <plurals name="compare_changed_progress">
+        <item quantity="one">%1$d zmiana postępu</item>
+        <item quantity="few">%1$d zmiany postępu</item>
+        <item quantity="many">%1$d zmian postępu</item>
+        <item quantity="other">%1$d zmiany postępu</item>
+    </plurals>
+    <plurals name="compare_changed_status">
+        <item quantity="one">%1$d zmiana statusu</item>
+        <item quantity="few">%1$d zmiany statusu</item>
+        <item quantity="many">%1$d zmian statusu</item>
+        <item quantity="other">%1$d zmiany statusu</item>
+    </plurals>
+    <plurals name="compare_changed_score">
+        <item quantity="one">%1$d zmiana oceny</item>
+        <item quantity="few">%1$d zmiany oceny</item>
+        <item quantity="many">%1$d zmian oceny</item>
+        <item quantity="other">%1$d zmiany oceny</item>
+    </plurals>
 </resources>

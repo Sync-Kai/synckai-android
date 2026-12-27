@@ -19,13 +19,13 @@ fun ScoreFormat.encode(score: Double): Double {
     }
 }
 
-/** Valeur lue vers la note sur 10, au demi-point le plus proche. */
-fun ScoreFormat.decode(raw: Double): Double {
-    val on10 = when (this) {
-        ScoreFormat.POINT_100 -> raw / 10
-        ScoreFormat.POINT_10_DECIMAL, ScoreFormat.POINT_10 -> raw
-        ScoreFormat.POINT_5 -> raw * 2
-        ScoreFormat.POINT_3 -> raw / 3 * 10
-    }
-    return ((on10 * 2).roundToInt() / 2.0).coerceIn(0.5, 10.0)
+/** Valeur lue vers la note sur 10, sans arrondi. */
+internal fun ScoreFormat.on10(raw: Double): Double = when (this) {
+    ScoreFormat.POINT_100 -> raw / 10
+    ScoreFormat.POINT_10_DECIMAL, ScoreFormat.POINT_10 -> raw
+    ScoreFormat.POINT_5 -> raw * 2
+    ScoreFormat.POINT_3 -> raw / 3 * 10
 }
+
+/** Valeur lue vers la note sur 10, au demi-point le plus proche. */
+fun ScoreFormat.decode(raw: Double): Double = ((on10(raw) * 2).roundToInt() / 2.0).coerceIn(0.5, 10.0)

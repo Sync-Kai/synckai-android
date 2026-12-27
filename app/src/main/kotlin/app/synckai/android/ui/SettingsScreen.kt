@@ -1,5 +1,6 @@
 package app.synckai.android.ui
 
+import app.synckai.android.service.CompareState
 import androidx.compose.foundation.layout.widthIn
 import app.synckai.android.core.list.DELAYS
 import app.synckai.android.core.list.DELAY_STEP
@@ -88,6 +89,8 @@ class SettingsActions(
     /** Correspondance choisie par la personne. */
     val onForget: (EntryAnswer) -> Unit = {},
     val onClearHistory: () -> Unit = {},
+    val backup: BackupActions = BackupActions(),
+    val compare: CompareActions = CompareActions(),
     val onRestoreReco: () -> Unit = {},
     val onShareJournal: () -> Unit = {},
     val onClearJournal: () -> Unit = {},
@@ -107,12 +110,13 @@ private enum class Page(@StringRes val title: Int, val parent: Page? = null) {
     PERMISSIONS(R.string.settings_permissions, HOME),
     LANGUAGE(R.string.settings_language, HOME),
     DATA(R.string.settings_data, HOME),
+    COMPARE(R.string.compare_title, DATA),
     HELP(R.string.settings_help, HOME),
 }
 
 /** `from` : la section d'où l'on vient. */
 @Composable
-fun SettingsScreen(settings: Settings, permissions: Permissions, notAnime: List<AnimeAnswer>, profiles: List<ServiceProfile>, actions: SettingsActions, dismissed: Int = 0, language: String? = null, phoneLanguage: String = "en", from: String? = null, onBack: () -> Unit = {}, matches: List<EntryAnswer> = emptyList()) {
+fun SettingsScreen(settings: Settings, permissions: Permissions, notAnime: List<AnimeAnswer>, profiles: List<ServiceProfile>, actions: SettingsActions, dismissed: Int = 0, language: String? = null, phoneLanguage: String = "en", from: String? = null, onBack: () -> Unit = {}, matches: List<EntryAnswer> = emptyList(), backup: BackupState = BackupState(), compare: CompareState = CompareState()) {
     var page by rememberSaveable { mutableStateOf(Page.HOME) }
     val parent = page.parent
     BackHandler(enabled = parent != null) { page = parent ?: Page.HOME }
@@ -179,6 +183,11 @@ fun SettingsScreen(settings: Settings, permissions: Permissions, notAnime: List<
                 Page.PERMISSIONS -> PermissionCards(permissions)
                 Page.LANGUAGE -> LanguagePage(language, phoneLanguage, actions.onLanguage)
                 Page.DATA -> {
+                    SettingsCard {
+                        SettingsRow(stringResource(R.string.compare_title), listOf(R.string.compare_filter_progress, R.string.compare_filter_status, R.string.compare_filter_score).map { stringResource(it) }.joinToString(" · "), summary = compare.comparison?.items?.size?.let { numberText(it) }) { page = Page.COMPARE }
+                    }
+                    SectionTitle(stringResource(R.string.backup_title))
+                    BackupPanel(backup, actions.backup)
                     SectionTitle(stringResource(R.string.settings_history))
                     ClearHistoryButton(actions.onClearHistory)
                     if (dismissed > 0) {
@@ -186,6 +195,7 @@ fun SettingsScreen(settings: Settings, permissions: Permissions, notAnime: List<
                         SecondaryButton(onClick = actions.onRestoreReco, modifier = Modifier.fillMaxWidth()) { Text(pluralStringResource(R.plurals.settings_reco_restore, dismissed, dismissed)) }
                     }
                 }
+                Page.COMPARE -> CompareLists(compare, profiles.size > 1 && profiles.all { it.account.connected }, actions.compare)
                 Page.HELP -> Help(settings, actions)
             }
         }
@@ -240,7 +250,7 @@ private fun Home(settings: Settings, permissions: Permissions, profiles: List<Se
         SettingsRow(stringResource(Page.LANGUAGE.title), language, R.drawable.ic_globe, Palette.Lavender) { onOpen(Page.LANGUAGE) }
     }
     SettingsCard {
-        SettingsRow(stringResource(Page.DATA.title), stringResource(R.string.settings_history), R.drawable.ic_folder, Palette.Muted) { onOpen(Page.DATA) }
+        SettingsRow(stringResource(Page.DATA.title), listOf(R.string.settings_history, R.string.backup_title).map { stringResource(it) }.joinToString(" · "), R.drawable.ic_folder, Palette.Muted) { onOpen(Page.DATA) }
         RowDivider()
         SettingsRow(stringResource(Page.HELP.title), stringResource(R.string.settings_version, BuildConfig.VERSION_NAME), R.drawable.ic_help, Palette.Muted) { onOpen(Page.HELP) }
     }

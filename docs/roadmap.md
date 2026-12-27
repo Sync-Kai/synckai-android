@@ -26,7 +26,7 @@
    19. Likes, comments and replies in the activity feed (`feature/feed-talk`).
    20. All of AniList's statistics on the profile and the anime page (`feature/full-stats`).
    21. More of the extension's settings: auto sync, rating prompt, preferred platform, release delays, dormant series, opening tab, remembered matches (`feature/more-settings`).
-   22. Comparison of the lists, backup.
+   22. Backup file, comparison of the two lists (`feature/backup-compare`).
 
    Not portable as they are: side panel, keyboard shortcuts, « On this page », history imports (they live in the browser).
 5. **Release**: privacy policy, accessibility declaration, Google Play.

@@ -1,0 +1,48 @@
+package app.synckai.android.core.list
+
+import app.synckai.android.core.sync.ListEntry
+import app.synckai.android.core.sync.ListStatus.COMPLETED
+import app.synckai.android.core.sync.ListStatus.CURRENT
+import app.synckai.android.core.sync.ListStatus.PLANNING
+import app.synckai.android.core.sync.ListStatus.REPEATING
+import app.synckai.android.core.sync.ListUpdate
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class CompareTest {
+    private fun listed(malId: Int?, entry: ListEntry, title: String = "Série $malId") = Listed(malId, title, null, entry)
+    private fun diff(aniList: ListEntry?, mal: ListEntry?, format: ScoreFormat = ScoreFormat.POINT_10_DECIMAL) =
+        compareLists(listOfNotNull(aniList?.let { listed(1, it) }), listOfNotNull(mal?.let { listed(1, it) }), format).items.singleOrNull()
+
+    @Test fun pairsTheTwoLists() {
+        val seen = ListEntry(CURRENT, 3)
+        val result = compareLists(
+            listOf(listed(1, seen), listed(2, seen, "b"), listed(null, seen), listed(2, seen, "doublon"), listed(3, seen, "A")),
+            listOf(listed(1, seen), listed(2, seen.copy(progress = 2)), listed(9, seen, "c")),
+            ScoreFormat.POINT_10,
+        )
+        assertEquals(listOf("A" to setOf(Difference.ONLY_ANILIST), "b" to setOf(Difference.PROGRESS), "c" to setOf(Difference.ONLY_MAL)), result.items.map { it.title to it.differences })
+        assertEquals("comparées, non comparables", 4 to 2, result.compared to result.skipped)
+    }
+
+    @Test fun aRoundedScoreIsNotADifference() {
+        fun same(format: ScoreFormat, raw: Double, mal: Double) = diff(ListEntry(COMPLETED, 12, score = raw), ListEntry(COMPLETED, 12, score = mal), format) == null
+        assertEquals(listOf(true, false, true, false), listOf(8.5 to 8.0, 8.5 to 9.0, 0.0 to 0.0, 0.0 to 8.0).map { (raw, mal) -> same(ScoreFormat.POINT_10_DECIMAL, raw, mal) })
+        assertEquals("78 sur 100 vaut 7, pas 8", listOf(true, false), listOf(7.0, 8.0).map { same(ScoreFormat.POINT_100, 78.0, it) })
+        assertEquals("2 smileys valent 5 à 7", listOf(false, true, true, true, false), listOf(4.0, 5.0, 6.0, 7.0, 8.0).map { same(ScoreFormat.POINT_3, 2.0, it) })
+        assertEquals("4 étoiles valent 7 ou 8", listOf(true, true, false), listOf(7.0, 8.0, 9.0).map { same(ScoreFormat.POINT_5, 4.0, it) })
+    }
+
+    @Test fun copiesOnlyWhatDiffers() {
+        val here = ListEntry(COMPLETED, 12, 1, 85.0)
+        fun copy(aniList: ListEntry?, mal: ListEntry?) = diff(aniList, mal, ScoreFormat.POINT_100)?.toCopy()
+        assertEquals("absente : tout", ListCopy(ListUpdate.Write(12, COMPLETED, 1), 8.5), copy(here, null))
+        assertEquals("sans note ni revisionnage", ListCopy(ListUpdate.Write(0, PLANNING), null), copy(ListEntry(PLANNING), null))
+        assertEquals("statut et progression ensemble", ListCopy(ListUpdate.Write(12, COMPLETED), null), copy(here, ListEntry(COMPLETED, 11, 1, 8.0)))
+        assertEquals("la note seule", ListCopy(null, 8.5), copy(here, ListEntry(COMPLETED, 12, 1, 6.0)))
+        assertEquals(ListCopy(ListUpdate.Write(2, REPEATING, 0), null), copy(ListEntry(REPEATING, 2), ListEntry(REPEATING, 1, 4)))
+        assertNull("une note de MyAnimeList n'est jamais effacée", copy(here.copy(score = 0.0), ListEntry(COMPLETED, 12, 1, 6.0)))
+        assertNull("absente d'AniList : rien n'est retiré", copy(null, here))
+    }
+}

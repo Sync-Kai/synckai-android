@@ -583,4 +583,88 @@
     <string name="settings_matches_text">次のエピソードで紐付けをやり直します</string>
     <string name="settings_matches_forget">解除</string>
     <string name="settings_matches_forget_label">%1$sの紐付けを解除</string>
+    <string name="backup_title">バックアップ</string>
+    <string name="backup_help">設定、紐付け、除外した作品、履歴を1つのファイルに。AniListやMyAnimeListのログイン情報は含まれません。</string>
+    <string name="backup_export">エクスポート</string>
+    <string name="backup_import">インポート</string>
+    <string name="backup_exported">エクスポート完了</string>
+    <string name="backup_export_failed">エクスポートに失敗しました。もう一度お試しください。</string>
+    <string name="backup_too_large">ファイルが5MBを超えています。</string>
+    <string name="backup_invalid">ファイルが有効なJSONではありません。</string>
+    <string name="backup_other_file">このファイルはSyncKaiのバックアップではありません。</string>
+    <string name="backup_version">このバックアップは、対応していないバージョンのSyncKaiで作成されています。</string>
+    <string name="backup_corrupted">バックアップが不完全か、破損しています。</string>
+    <string name="backup_file">synckai-バックアップ-%1$s.json</string>
+    <string name="backup_contents">ファイルの内容</string>
+    <string name="backup_exported_at">%1$sにエクスポート（v%2$s）</string>
+    <string name="backup_merge">上書きせずに追加します</string>
+    <string name="backup_with_settings">設定もインポートする</string>
+    <string name="backup_done">インポートが完了しました</string>
+    <string name="backup_failed">インポートに失敗しました。もう一度お試しください。</string>
+    <string name="backup_unreadable">ファイルを読み込めませんでした。もう一度お試しください。</string>
+    <string name="compare_title">AniList ↔ MALの差異</string>
+    <string name="compare_not_connected">リストを比較するには、AniListとMyAnimeListの両方と連携してください。</string>
+    <string name="compare_intro">AniListとMyAnimeListのリスト全体を比較し、進捗・ステータス・評価の違いと、片方にしかない作品を表示します。承認しない限り、何も変更されません。</string>
+    <string name="compare_not_comparable_hint">MyAnimeListに作品ページがないAniListの作品（またはその逆）は比較できません。</string>
+    <string name="compare_failed">リストの比較中に予期しないエラーが発生しました。</string>
+    <string name="compare_running">反映中… %1$d / %2$d</string>
+    <string name="compare_stop">停止</string>
+    <string name="compare_analyzing">両方のリストを分析中…</string>
+    <string name="compare_analyze">分析する</string>
+    <string name="compare_rerun">再分析</string>
+    <string name="compare_none">差異はありません。リストは一致しています。</string>
+    <string name="compare_all">AniListに合わせる</string>
+    <string name="compare_all_filtered">表示中をAniListに合わせる</string>
+    <string name="compare_filter_empty">この条件に該当する作品はありません。</string>
+    <string name="compare_more">さらに表示（%1$d）</string>
+    <string name="compare_stopped">反映を停止しました</string>
+    <string name="compare_done">反映が完了しました</string>
+    <string name="compare_filter_all">すべて</string>
+    <string name="compare_filter_only_anilist">MAL未登録</string>
+    <string name="compare_filter_only_mal">AniList未登録</string>
+    <string name="compare_filter_progress">進捗</string>
+    <string name="compare_filter_status">ステータス</string>
+    <string name="compare_filter_score">評価</string>
+    <string name="compare_keep_label">%1$s：%2$sを採用（%3$sに書き込み）</string>
+    <string name="compare_keep">AniListを採用</string>
+    <string name="compare_missing_mal">MAL未登録</string>
+    <string name="compare_missing_anilist">AniList未登録</string>
+    <string name="compare_entry">%1$s %2$s · %3$d話</string>
+    <string name="compare_progress">話数 AL %1$d · MAL %2$d</string>
+    <string name="compare_status">AL %1$s · MAL %2$s</string>
+    <string name="compare_score">評価 AL %1$s · MAL %2$s</string>
+    <string name="compare_align">合わせる</string>
+    <plurals name="compare_compared">
+        <item quantity="other">%1$d作品を比較</item>
+    </plurals>
+    <plurals name="compare_diffs">
+        <item quantity="other">差異 %1$d件</item>
+    </plurals>
+    <plurals name="compare_not_comparable">
+        <item quantity="other">比較不可 %1$d件</item>
+    </plurals>
+    <plurals name="compare_updated">
+        <item quantity="other">%1$d作品を更新</item>
+    </plurals>
+    <plurals name="compare_changed">
+        <item quantity="other">%1$d件スキップ</item>
+    </plurals>
+    <plurals name="compare_failures">
+        <item quantity="other">%1$d件失敗</item>
+    </plurals>
+    <plurals name="compare_question">
+        <item quantity="other">%1$d作品を%2$sに合わせますか？%3$sでの変更：</item>
+    </plurals>
+    <plurals name="compare_created">
+        <item quantity="other">%2$sに%1$d作品を追加</item>
+    </plurals>
+    <plurals name="compare_changed_progress">
+        <item quantity="other">%1$d作品の進捗を変更</item>
+    </plurals>
+    <plurals name="compare_changed_status">
+        <item quantity="other">%1$d作品のステータスを変更</item>
+    </plurals>
+    <plurals name="compare_changed_score">
+        <item quantity="other">%1$d作品の評価を変更</item>
+    </plurals>
 </resources>

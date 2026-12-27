@@ -1,5 +1,11 @@
 package app.synckai.android
 
+import app.synckai.android.data.restoredFrom
+import app.synckai.android.data.Backup
+import app.synckai.android.data.backupOf
+import app.synckai.android.service.BothLists
+import app.synckai.android.service.bothAccounts
+import app.synckai.android.service.ListComparer
 import android.app.Application
 import android.content.Context
 import app.synckai.android.core.anime.animeKey
@@ -88,6 +94,8 @@ class AppContainer(context: Context) {
     val settingsStore = jsonStore(context, "settings.json", Settings.serializer(), Settings())
     val historyStore = jsonStore(context, "history.json", ListSerializer(Watched.serializer()), emptyList())
 
+    private val history = historyStore.data.stateIn(scope, SharingStarted.Eagerly, null)
+
     /** `null` tant que les réglages ne sont pas lus : rien n'est suivi avant de savoir ce qui est autorisé. */
     val settings = settingsStore.data.stateIn(scope, SharingStarted.Eagerly, null)
     val journal = Journal(context) { settings.value?.diagnostic == true }
@@ -165,6 +173,22 @@ class AppContainer(context: Context) {
         if (onAniList && toRate) series.askScore(session, ToRate(entry.id, entry.title, entry.cover))
         // Une seule notification par épisode : celle d'AniList quand les deux comptes sont connectés
         if (onAniList || account.account.value?.connected != true) syncNotifier.saved(watched, entry, toRate && onAniList && settings.value?.ratingPrompt != false, service.name)
+    }
+
+    /** Écarts AniList ↔ MAL. */
+    val compare = ListComparer(scope, bothAccounts(account.account, malAccount.account), BothLists(aniListService, malList))
+
+    fun backup(): String? {
+        val now = settings.value ?: return null
+        return backupOf(now, anime.answers.value ?: return null, entries.answers.value ?: return null, history.value ?: return null, BuildConfig.VERSION_NAME, System.currentTimeMillis())
+    }
+
+    /** Ajoute le contenu du fichier à ce qui est déjà là. L'historique d'abord : aucun de ses épisodes ne part. */
+    suspend fun restore(backup: Backup, withSettings: Boolean) {
+        historyStore.updateData { it.restoredFrom(backup.history) }
+        settingsStore.updateData { if (withSettings) it.restoredFrom(backup.settings) else it.copy(excluded = backup.settings.excluded + it.excluded) }
+        anime.restore(backup.animes)
+        entries.restore(backup.entries)
     }
 
     /** Dans la langue du moment. */

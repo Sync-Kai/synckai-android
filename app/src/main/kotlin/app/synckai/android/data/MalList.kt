@@ -1,5 +1,7 @@
 package app.synckai.android.data
 
+import app.synckai.android.core.list.ListCopy
+import app.synckai.android.core.list.Listed
 import java.time.format.DateTimeParseException
 import java.time.OffsetDateTime
 import kotlinx.serialization.builtins.ListSerializer
@@ -29,10 +31,16 @@ private const val MAL_ENTRY = "?fields=num_episodes,my_list_status%7Bstatus,scor
 private const val MAL_COMMENTS = "?fields=my_list_status%7Bcomments%7D"
 /** Une page suffit pour une liste « en cours ». Sans `nsfw`, MyAnimeList tait certaines séries. */
 private const val MAL_WATCHING = "/users/@me/animelist?status=watching&sort=list_updated_at&limit=1000&nsfw=true&fields=list_status,num_episodes,main_picture,status"
+/** Liste complète, page par page. */
+private const val MAL_ALL = "/users/@me/animelist?limit=$MAL_PAGE&nsfw=true&fields=list_status%7Bstatus,score,num_episodes_watched,is_rewatching,num_times_rewatched%7D,main_picture"
+private const val MAL_PAGE = 1000
 private const val CATALOG_PAGE = 50
 /** La série n'a pas de fiche sur MyAnimeList. */
 private const val NO_ID = 0
 private const val MAL_VIEWER = "/users/@me?fields=picture,anime_statistics"
+
+/** `CHANGED` : l'entrée n'est plus celle qui était attendue, rien n'est écrit. */
+enum class CopyResult { DONE, CHANGED, FAILED }
 
 /** Lecture d'une fiche avant d'écrire. `Absent` : MyAnimeList n'a pas cette série. */
 sealed interface Reading {
@@ -98,6 +106,29 @@ class MalList(private val account: MalAccount, private val api: MalApi, private 
             parseByMal(reply.data)?.forEach { series -> series.malId?.let { known.putIfAbsent(it, series) } } ?: return null
         }
         return listed.map { it.with(known[it.malId]) }.onEach { series -> series.malId?.let { if (series.id > 0) ids[series.id] = it } }
+    }
+
+    /** Liste complète. `null` en cas d'échec : une liste incomplète ferait croire à des séries absentes. */
+    suspend fun all(session: Account): List<Listed>? {
+        val listed = mutableListOf<Listed>()
+        while (true) {
+            val page = call(session, "GET", "$MAL_ALL&offset=${listed.size}")?.ok ?: return null
+            val items = parseMalListed(page) ?: return null
+            listed += items
+            if ((page["paging"] as? JsonObject)?.get("next") == null || items.isEmpty()) return listed.distinctBy { it.malId }
+        }
+    }
+
+    /** Copie une entrée d'AniList, si celle d'ici est toujours `before`. */
+    suspend fun copy(session: Account, malId: Int, before: ListEntry?, copy: ListCopy): CopyResult = writing.withLock {
+        when (val reading = read(session, -malId)) {
+            is Reading.Found -> when {
+                reading.media.entry != before -> CopyResult.CHANGED
+                save(session, -malId, copy.update?.toMalForm().orEmpty() + copy.score?.let(::malScoreForm).orEmpty()) -> CopyResult.DONE
+                else -> CopyResult.FAILED
+            }
+            else -> CopyResult.FAILED
+        }
     }
 
     /** Commentaire de l'entrée, vide sans commentaire ; `null` en cas d'échec. */
@@ -169,6 +200,11 @@ internal fun parseMalProfile(data: JsonObject): Profile? = try {
 /** Séries en cours de MyAnimeList, sans rien d'AniList : `id` est leur numéro en négatif. */
 internal fun parseMalWatching(data: JsonObject): List<Series>? = data.read("data", ListSerializer(MalListed.serializer()))?.map { it.toSeries() }
 
+/** `null` si une entrée est illisible : dans le doute, rien n'est comparé. */
+internal fun parseMalListed(data: JsonObject): List<Listed>? = data.read("data", ListSerializer(MalListed.serializer()))?.map {
+    Listed(it.node.id, it.node.title, it.node.cover, it.entry.toEntry() ?: return null)
+}
+
 /** Ce que MyAnimeList ne dit pas vient de la fiche publique d'AniList ; titre, image et progression restent les siens. */
 internal fun Series.with(known: Series?): Series = if (known == null) this else known.copy(
     title = title,
@@ -191,14 +227,16 @@ private val MAL_AIRING = mapOf(
 @Serializable private data class MalPicture(val medium: String? = null, val large: String? = null)
 
 @Serializable
-private data class MalNode(val id: Int, val title: String, @SerialName("num_episodes") val episodes: Int = 0, @SerialName("main_picture") val picture: MalPicture? = null, val status: String? = null)
+private data class MalNode(val id: Int, val title: String, @SerialName("num_episodes") val episodes: Int = 0, @SerialName("main_picture") val picture: MalPicture? = null, val status: String? = null) {
+    val cover get() = picture?.let { it.large ?: it.medium }?.takeIf { it.startsWith("https://") }
+}
 
 @Serializable
 private data class MalListed(val node: MalNode, @SerialName("list_status") val entry: MalEntry) {
     fun toSeries() = Series(
         id = -node.id,
         title = node.title,
-        cover = node.picture?.let { it.large ?: it.medium }?.takeIf { it.startsWith("https://") },
+        cover = node.cover,
         progress = entry.progress,
         episodes = node.episodes.takeIf { it > 0 },
         updatedAt = entry.updatedAt?.let(::parseMalDate) ?: 0,

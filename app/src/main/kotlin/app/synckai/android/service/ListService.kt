@@ -1,5 +1,11 @@
 package app.synckai.android.service
 
+import app.synckai.android.data.CopyResult
+import app.synckai.android.core.list.toCopy
+import app.synckai.android.core.list.ListDiff
+import app.synckai.android.core.list.Comparison
+import app.synckai.android.core.list.compareLists
+import app.synckai.android.data.parseCompared
 import app.synckai.android.core.list.ScoreFormat
 import app.synckai.android.core.list.Series
 import app.synckai.android.core.list.encode
@@ -79,6 +85,8 @@ class AniListService(private val session: AniListAccount, private val list: AniL
     override suspend fun notes(session: Account, mediaId: Int) = own(session, mediaId)?.let { it.entry?.notes.orEmpty() }
     override suspend fun comment(session: Account, mediaId: Int, notes: String) = call(session) { list.saveNotes(it, mediaId, notes) }?.let(::parseSaved) != null
 
+    suspend fun compared(session: Account, viewer: Viewer) = call(session) { list.compared(it, viewer.id) }?.let(::parseCompared)
+
     override suspend fun remove(session: Account, mediaId: Int): Boolean {
         val media = own(session, mediaId) ?: return false
         val entry = media.entry ?: return true
@@ -115,4 +123,20 @@ class MalService(override val account: StateFlow<Account?>, private val list: Ma
     override suspend fun notes(session: Account, mediaId: Int) = list.notes(session, mediaId)
     override suspend fun comment(session: Account, mediaId: Int, notes: String) = list.save(session, mediaId, mapOf("comments" to notes))
     override suspend fun remove(session: Account, mediaId: Int) = list.remove(session, mediaId)
+}
+
+/** Les deux listes complètes. AniList est seulement lu : MyAnimeList n'y est jamais recopié. */
+class BothLists(private val aniList: AniListService, private val mal: MalList) : ListsToCompare {
+    override suspend fun compare(): Comparison? {
+        val session = aniList.account.value?.takeIf { it.connected } ?: return null
+        val malSession = mal.session ?: return null
+        val viewer = aniList.viewer(session) ?: return null
+        val listed = aniList.compared(session, viewer) ?: return null
+        return compareLists(listed, mal.all(malSession) ?: return null, viewer.mediaListOptions.scoreFormat)
+    }
+
+    override suspend fun copy(diff: ListDiff): CopyResult {
+        val session = mal.session ?: return CopyResult.FAILED
+        return mal.copy(session, diff.malId, diff.mal, diff.toCopy() ?: return CopyResult.CHANGED)
+    }
 }
