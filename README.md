@@ -21,7 +21,7 @@ A series is an anime when the platform says so (Crunchyroll, the « Anime » gen
 
 ### Which AniList entry
 
-The extension's matching engine ([engine/](engine/README.md)) finds the AniList entry and the episode number in it, for example « Tokyo Revengers » season 2 episode 14 on Disney+ is episode 1 of the second entry. When it is not proven (Crunchyroll's app never shows the season), the app asks and remembers the choice. The finished-episode list shows the result.
+The extension's matching engine ([engine/](engine/README.md)) finds the AniList entry and the episode number in it, for example « Tokyo Revengers » season 2 episode 14 on Disney+ is episode 1 of the second entry. When it is not proven (Crunchyroll's app never shows the season), the app asks and remembers the choice. When AniList does not know the platform's title (« Ippo le challenger » on Netflix is « Hajime no Ippo »), the person searches with another title. The finished-episode list shows the result.
 
 ### Updating the list
 

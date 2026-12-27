@@ -7,12 +7,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import app.synckai.android.core.matching.EntryAnswer
 import app.synckai.android.core.matching.EntryChoice
@@ -142,6 +146,31 @@ class ScreensTest {
         compose.onNodeWithText("Sousou no Frieren 2nd Season").performClick()
         assertEquals(second, chosen)
         compose.onNodeWithText("Sousou no Frieren").assertDoesNotExist()
+    }
+
+    /** « Ippo le challenger » sur Netflix : aucune fiche à ce titre. */
+    @Test fun searchingWithAnotherTitle() {
+        val question = EntryAnswer(Platform.NETFLIX, "Ippo le challenger", 1, 1, null, emptyList())
+        val finished = listOf(Watched(Platform.NETFLIX, "Ippo le challenger", Episode(1, 1, "Épisode 1"), Confidence.SURE, 1_798_337_036_728))
+        val anime = emptyMap<String, AnimeAnswer>().with(AnimeAnswer(Platform.NETFLIX, "Ippo le challenger", anime = true, byUser = true))
+        val found = EntryChoice(263, "Hajime no Ippo: THE FIGHTING!", "TV", 75, 2000, 1)
+        var searched: Pair<EntryAnswer, String>? = null
+        var chosen: Pair<EntryAnswer, EntryChoice>? = null
+        val actions = HomeActions(
+            onSearch = { asked, title -> searched = asked to title; if (title == "Hajime no Ippo") listOf(found) else emptyList() },
+            onChoose = { asked, choice -> chosen = asked to choice },
+        )
+        show("home-search") { HomeScreen(null, null, finished, granted, anime, emptyMap<String, EntryAnswer>().with(question), connected, actions) }
+        compose.onNodeWithText("Rechercher").performClick()
+        compose.onNodeWithText("Autre titre").performTextInput("Hajime")
+        compose.onNode(hasText("Rechercher") and hasAnyAncestor(isDialog())).performClick()
+        compose.onNodeWithText("Aucune fiche pour ce titre. Essaies-en un autre.").assertIsDisplayed()
+        compose.onNodeWithText("Hajime").performTextInput(" no Ippo")
+        compose.onNode(hasText("Rechercher") and hasAnyAncestor(isDialog())).performClick()
+        compose.onNode(isDialog()).captureRoboImage("build/outputs/roborazzi/entry-search.png")
+        compose.onNodeWithText("Hajime no Ippo: THE FIGHTING!").performClick()
+        assertEquals(question to "Hajime no Ippo", searched)
+        assertEquals(question.copy(choices = listOf(found)) to found, chosen)
     }
 
     @Test fun episodesSentToTheList() {

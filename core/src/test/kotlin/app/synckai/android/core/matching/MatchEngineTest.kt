@@ -107,4 +107,11 @@ class MatchEngineTest {
         val found = find(Platform.NETFLIX, "Gloutons & Dragons", 1, 2)
         assertEquals(Triple(MatchStatus.SURE, 153518, 2), Triple(found.status, found.mediaId, found.progress))
     }
+
+    /** Journal du 2026-12-27 : AniList ne connaît pas le titre français de Netflix. Avec un autre titre, la bonne fiche est proposée. */
+    @Test fun aTitleUnknownToAniListIsFoundWithAnother() {
+        assertTrue(find(Platform.NETFLIX, "Ippo le challenger", 1, 1).choices.isEmpty())
+        val choices = find(Platform.NETFLIX, "Hajime no Ippo", 1, 1, minutes = null).toAnswer(Platform.NETFLIX, "Ippo le challenger", 1, 1).choices
+        assertTrue(263 to 1 in choices.map { it.id to it.progress })
+    }
 }

@@ -8,70 +8,112 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import app.synckai.android.R
 import app.synckai.android.core.matching.EntryAnswer
 import app.synckai.android.core.matching.EntryChoice
+import kotlinx.coroutines.launch
 
 /** Fiche AniList de l'épisode, ou la question si elle n'est pas prouvée. Rien tant que la recherche n'a pas répondu. */
 @Composable
-fun EntryLine(answer: EntryAnswer?, onChoose: (EntryAnswer, EntryChoice) -> Unit) {
+fun EntryLine(answer: EntryAnswer?, onSearch: suspend (EntryAnswer, String) -> List<EntryChoice>?, onChoose: (EntryAnswer, EntryChoice) -> Unit) {
     if (answer == null) return
     var choosing by remember(answer.series, answer.number) { mutableStateOf(false) }
     val entry = answer.entry
-    val text = when {
-        entry != null -> stringResource(R.string.entry_found, entry.title, entry.progress ?: 1)
-        answer.choices.isEmpty() -> stringResource(R.string.entry_not_found)
-        else -> stringResource(R.string.entry_question)
+    val (text, action) = when {
+        entry != null -> stringResource(R.string.entry_found, entry.title, entry.progress ?: 1) to R.string.entry_change
+        answer.choices.isEmpty() -> stringResource(R.string.entry_not_found) to R.string.entry_search
+        else -> stringResource(R.string.entry_question) to R.string.entry_choose
     }
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
         Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-        if (answer.choices.size > 1 || (entry == null && answer.choices.isNotEmpty())) {
-            TextButton(onClick = { choosing = true }) { Text(stringResource(if (entry == null) R.string.entry_choose else R.string.entry_change)) }
-        }
+        TextButton(onClick = { choosing = true }) { Text(stringResource(action)) }
     }
     if (choosing) {
-        EntryDialog(answer.choices, onDismiss = { choosing = false }) {
+        EntryDialog(answer.choices, onDismiss = { choosing = false }, onSearch = { onSearch(answer, it) }) { choice, choices ->
             choosing = false
-            onChoose(answer, it)
+            onChoose(answer.copy(choices = choices), choice)
         }
     }
 }
 
+/** Fiches proposées, et recherche avec un autre titre : la plateforme peut en utiliser un qu'AniList ne connaît pas. */
 @Composable
-private fun EntryDialog(choices: List<EntryChoice>, onDismiss: () -> Unit, onChoose: (EntryChoice) -> Unit) = AlertDialog(
-    onDismissRequest = onDismiss,
-    title = { Text(stringResource(R.string.entry_question), style = MaterialTheme.typography.titleLarge) },
-    text = {
-        Column(Modifier.verticalScroll(rememberScrollState())) {
-            choices.forEach { choice ->
-                Column(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { onChoose(choice) }.padding(vertical = 8.dp)) {
-                    Text(choice.title, style = MaterialTheme.typography.titleMedium)
-                    val details = listOfNotNull(
-                        choice.format,
-                        choice.year?.toString(),
-                        choice.episodes?.let { pluralStringResource(R.plurals.entry_episodes, it, it) },
-                        choice.progress?.let { stringResource(R.string.entry_progress, it) },
-                    )
-                    Text(details.joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun EntryDialog(
+    proposed: List<EntryChoice>,
+    onDismiss: () -> Unit,
+    onSearch: suspend (String) -> List<EntryChoice>?,
+    onChoose: (EntryChoice, List<EntryChoice>) -> Unit,
+) {
+    var choices by remember { mutableStateOf(proposed) }
+    var title by remember { mutableStateOf("") }
+    var message by remember { mutableStateOf<Int?>(R.string.entry_search_hint.takeIf { proposed.isEmpty() }) }
+    var searching by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val canSearch = title.isNotBlank() && !searching
+    fun search() {
+        searching = true
+        message = R.string.entry_searching
+        scope.launch {
+            val found = onSearch(title)
+            choices = found.orEmpty()
+            message = when {
+                found == null -> R.string.entry_search_failed
+                found.isEmpty() -> R.string.entry_search_empty
+                else -> null
+            }
+            searching = false
+        }
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.entry_question), style = MaterialTheme.typography.titleLarge) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                OutlinedTextField(
+                    title,
+                    onValueChange = { title = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.entry_other_title)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { if (canSearch) search() }),
+                )
+                message?.let { Text(stringResource(it), Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium) }
+                choices.forEach { choice ->
+                    Column(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { onChoose(choice, choices) }.padding(vertical = 8.dp)) {
+                        Text(choice.title, style = MaterialTheme.typography.titleMedium)
+                        val details = listOfNotNull(
+                            choice.format,
+                            choice.year?.toString(),
+                            choice.episodes?.let { pluralStringResource(R.plurals.entry_episodes, it, it) },
+                            choice.progress?.let { stringResource(R.string.entry_progress, it) },
+                        )
+                        Text(details.joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
             }
-        }
-    },
-    confirmButton = {},
-    dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
-)
+        },
+        confirmButton = { TextButton(onClick = ::search, enabled = canSearch) { Text(stringResource(R.string.entry_search)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
+}

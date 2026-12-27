@@ -63,6 +63,12 @@
     <string name="entry_question">Quelle est la bonne fiche AniList ?</string>
     <string name="entry_choose">Choisir</string>
     <string name="entry_change">Changer</string>
+    <string name="entry_search">Rechercher</string>
+    <string name="entry_other_title">Autre titre</string>
+    <string name="entry_search_hint">Essaie le titre japonais ou anglais, par exemple « Hajime no Ippo » pour « Ippo le challenger ».</string>
+    <string name="entry_searching">Recherche…</string>
+    <string name="entry_search_empty">Aucune fiche pour ce titre. Essaies-en un autre.</string>
+    <string name="entry_search_failed">AniList ne répond pas. Réessaie dans un instant.</string>
     <string name="entry_progress">Épisode %1$d</string>
     <plurals name="entry_episodes">
         <item quantity="one">%1$d épisode</item>

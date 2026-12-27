@@ -74,6 +74,14 @@ class EntryFinder(
         save(question.copy(entry = choice, byUser = true))
     }
 
+    /** Fiches trouvées avec un autre titre, tapé par la personne ; `null` si AniList ne répond pas. */
+    suspend fun search(question: EntryAnswer, title: String): List<EntryChoice>? {
+        val query = MatchQuery(question.platform, title.trim(), question.season, question.number, title = null, minutes = null, anime = true, LocalDate.now().toEpochDay())
+        val found = MatchEngine.find(query, catalog)?.toAnswer(question.platform, question.series, question.season, question.number)?.choices
+        journal.log("fiche", "${question.platform.label} · ${question.series}, épisode ${question.number} : « ${query.series} » cherché, ${found?.size ?: "?"} proposée(s)")
+        return found
+    }
+
     /** `over` : l'épisode est terminé, sa durée n'arrivera plus. */
     private fun find(platform: Platform, series: String?, episode: Episode?, minutes: Double?, animes: AnimeAnswers, known: EntryAnswers, over: Boolean = false) {
         val number = episode?.number ?: return

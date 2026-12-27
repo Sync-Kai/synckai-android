@@ -64,6 +64,12 @@
     <string name="entry_question">Which AniList entry is the right one?</string>
     <string name="entry_choose">Choose</string>
     <string name="entry_change">Change</string>
+    <string name="entry_search">Search</string>
+    <string name="entry_other_title">Another title</string>
+    <string name="entry_search_hint">Try the Japanese or English title, for example “Hajime no Ippo”.</string>
+    <string name="entry_searching">Searching…</string>
+    <string name="entry_search_empty">No entry for this title. Try another one.</string>
+    <string name="entry_search_failed">AniList is not answering. Try again in a moment.</string>
     <string name="entry_progress">Episode %1$d</string>
     <plurals name="entry_episodes">
         <item quantity="one">%1$d episode</item>

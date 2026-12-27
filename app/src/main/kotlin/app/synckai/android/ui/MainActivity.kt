@@ -139,7 +139,7 @@ private fun AppContent(container: AppContainer) {
             answers.orEmpty(),
             entries.orEmpty(),
             account,
-            HomeActions(container.anime::answer, container.entries::choose, container.list::confirm, signIn, onSettings = { showSettings = true }),
+            HomeActions(container.anime::answer, container.entries::choose, container.entries::search, container.list::confirm, signIn, onSettings = { showSettings = true }),
         )
     }
 }

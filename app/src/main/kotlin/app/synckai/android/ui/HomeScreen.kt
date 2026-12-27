@@ -50,6 +50,7 @@ import app.synckai.android.service.Permissions
 class HomeActions(
     val onAnswer: (Platform, String, Boolean) -> Unit = { _, _, _ -> },
     val onChoose: (EntryAnswer, EntryChoice) -> Unit = { _, _ -> },
+    val onSearch: suspend (EntryAnswer, String) -> List<EntryChoice>? = { _, _ -> null },
     val onConfirm: (Watched) -> Unit = {},
     val onSignIn: () -> Unit = {},
     val onSettings: () -> Unit = {},
@@ -93,7 +94,7 @@ fun HomeScreen(
     item {
         NowPlayingCard(now ?: before) { platform, series, episode ->
             AnimeQuestion(platform, series, answers, actions.onAnswer)
-            EntryLine(entries.of(platform, series, episode), actions.onChoose)
+            EntryLine(entries.of(platform, series, episode), actions.onSearch, actions.onChoose)
         }
     }
     item { SectionTitle(stringResource(R.string.home_finished)) }
@@ -102,7 +103,7 @@ fun HomeScreen(
     items(seen) { watched ->
         WatchedCard(watched) {
             AnimeQuestion(watched.platform, watched.series, answers, actions.onAnswer)
-            EntryLine(entries.of(watched.platform, watched.series, watched.episode), actions.onChoose)
+            EntryLine(entries.of(watched.platform, watched.series, watched.episode), actions.onSearch, actions.onChoose)
             if (account?.connected == true && answers.verdictOf(watched.platform, watched.series) == AnimeVerdict.ANIME) {
                 ListLine(watched, watched.sendState(entries, account.since)) { actions.onConfirm(watched) }
             }
