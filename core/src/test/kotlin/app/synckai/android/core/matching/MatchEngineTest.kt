@@ -17,6 +17,9 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+/** 2026-12-27, jour de l'essai sur l'émulateur */
+private const val TODAY = 20_814L
+
 /** Cas réels de l'extension (`corpus.json`, exporté de son corpus) : AniList est remplacé par ses réponses enregistrées. */
 class MatchEngineTest {
     private val corpus = Json.parseToJsonElement(javaClass.getResource("/corpus.json")!!.readText()).jsonObject
@@ -35,8 +38,8 @@ class MatchEngineTest {
         }
     }
 
-    private fun find(platform: Platform, series: String, season: Int?, number: Int, minutes: Double? = 24.0) =
-        runBlocking { MatchEngine.find(MatchQuery(platform, series, season, number, null, minutes, anime = true), ::answer)!! }
+    private fun find(platform: Platform, series: String, season: Int?, number: Int, minutes: Double? = 24.0, day: Long = TODAY) =
+        runBlocking { MatchEngine.find(MatchQuery(platform, series, season, number, null, minutes, anime = true, day), ::answer)!! }
 
     @Test fun sameResultsAsTheExtension() = runBlocking {
         val cases = corpus.getValue("cases").jsonArray.map { it.jsonObject }
@@ -66,13 +69,13 @@ class MatchEngineTest {
             val number = (if (onCrunchyroll) episode.int("displayedEpisodeNumber") else null) ?: episode.int("seasonEpisodeNumber") ?: continue
             val minutes = expected.int("mediaId")?.let { media[it.toString()]?.jsonObject?.int("duration") }?.toDouble()
             val isAnime = onCrunchyroll || episode["primeAnime"]?.jsonPrimitive?.contentOrNull == "anime"
-            val query = MatchQuery(platform, episode.getValue("animeTitle").jsonPrimitive.content, if (onCrunchyroll) null else episode.int("seasonNumber"), number, null, minutes, isAnime)
+            val query = MatchQuery(platform, episode.getValue("animeTitle").jsonPrimitive.content, if (onCrunchyroll) null else episode.int("seasonNumber"), number, null, minutes, isAnime, TODAY)
             val found = MatchEngine.find(query, ::answer)!!
             if (found.status != MatchStatus.SURE) continue
             sure++
             assertEquals(case.getValue("id").jsonPrimitive.content, expected.int("mediaId") to expected.int("progress"), found.mediaId to found.progress)
         }
-        assertTrue("reconnus : $sure", sure >= 19)
+        assertTrue("reconnus : $sure", sure >= 21)
     }
 
     @Test fun seasonsOfDisney() {
@@ -88,7 +91,14 @@ class MatchEngineTest {
         assertNull(found.toAnswer(Platform.CRUNCHYROLL, "Frieren", null, 5).entry)
     }
 
+    /** Vu sur l'émulateur : la saison 2, prévue en 2027, et des mini-épisodes de 3 minutes faisaient poser la question. */
+    @Test fun anUnreleasedSeasonIsNotProposed() {
+        val found = find(Platform.CRUNCHYROLL, "Berserk of Gluttony", null, 2)
+        assertEquals(Triple(MatchStatus.SURE, 156039, 2), Triple(found.status, found.mediaId, found.progress))
+        assertTrue(found.choices.none { it.id == 211495 })
+    }
+
     @Test fun noAnswerFromAniList() = runBlocking {
-        assertNull(MatchEngine.find(MatchQuery(Platform.DISNEY, "ISHURA", 1, 1, null, 24.0, anime = true)) { null })
+        assertNull(MatchEngine.find(MatchQuery(Platform.DISNEY, "ISHURA", 1, 1, null, 24.0, anime = true, TODAY)) { null })
     }
 }

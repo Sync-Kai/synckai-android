@@ -13,7 +13,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 
-/** Épisode à retrouver. `minutes` : durée ; `anime` : la plateforme ou la personne l'a dit. */
+/** Épisode à retrouver. `minutes` : durée ; `anime` : la plateforme ou la personne l'a dit ; `day` : aujourd'hui, en jours depuis 1970. */
 @Serializable
 data class MatchQuery(
     val platform: String,
@@ -23,9 +23,10 @@ data class MatchQuery(
     val title: String?,
     val minutes: Double?,
     val anime: Boolean,
+    val day: Long,
 ) {
-    constructor(platform: Platform, series: String, season: Int?, number: Int?, title: String?, minutes: Double?, anime: Boolean) :
-        this(platform.name.lowercase(), series, season, number, title, minutes, anime)
+    constructor(platform: Platform, series: String, season: Int?, number: Int?, title: String?, minutes: Double?, anime: Boolean, day: Long) :
+        this(platform.name.lowercase(), series, season, number, title, minutes, anime, day)
 }
 
 @Serializable

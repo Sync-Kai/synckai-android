@@ -32,9 +32,11 @@ import app.synckai.android.AppContainer
 import app.synckai.android.container
 import app.synckai.android.service.Permissions
 import app.synckai.android.ui.theme.SyncKaiTheme
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private const val MAX_SHARED = 100_000
+private const val REFRESH_MS = 5_000L
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -65,6 +67,16 @@ private fun AppContent(container: AppContainer) {
     LifecycleResumeEffect(Unit) {
         permissions = Permissions.read(context)
         onPauseOrDispose {}
+    }
+
+    LifecycleResumeEffect(container) {
+        val ticker = container.scope.launch {
+            while (true) {
+                container.tracking.refresh()
+                delay(REFRESH_MS)
+            }
+        }
+        onPauseOrDispose { ticker.cancel() }
     }
 
     val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {

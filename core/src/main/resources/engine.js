@@ -2213,7 +2213,17 @@ var engine = (function(exports) {
 	var MAX_CHOICES = 8;
 	/** Écart de durée admis, comme la concordance de l'extension */
 	var DURATION_TOLERANCE = .3;
+	/** Marge pour une fiche qu'AniList n'a pas encore passée « en cours » le jour de sa sortie, ou une avant-première */
+	var RELEASE_MARGIN_DAYS = 7;
+	var DAY_MS = 864e5;
 	var run = null;
+	var today = null;
+	/** Sans jour précis, une sortie annoncée n'est pas imminente. */
+	function isFuture({ status, startDate }, day) {
+		if (status !== "NOT_YET_RELEASED") return false;
+		if (!startDate?.year || !startDate.month || !startDate.day) return true;
+		return Date.UTC(startDate.year, startDate.month - 1, startDate.day) / DAY_MS > day + RELEASE_MARGIN_DAYS;
+	}
 	function* collect(episode, known) {
 		const steps = candidateSteps(episode);
 		let step = steps.next([]);
@@ -2290,15 +2300,17 @@ var engine = (function(exports) {
 		};
 	}
 	/** Ce que l'extension prouve par la page, et que le téléphone doit prouver autrement. */
-	function phoneDoubt({ platform, series, season, number, minutes, anime }, candidates, target) {
-		const chosen = candidates.find((c) => c.id === target.mediaId);
+	function phoneDoubt({ platform, series, season, number, minutes, anime }, all, target) {
+		const chosen = all.find((c) => c.id === target.mediaId);
+		const candidates = all.filter((c) => c === chosen || sameDuration(minutes, c.duration ?? null));
 		if (season === null && (groupSeasons(seasonPool(candidates, series)).length > 1 || candidates.some((c) => c.id !== target.mediaId && couldHold(c, series, number)))) return "phone.seasonUnknown";
 		if (season !== null && target.reason === "match.absoluteSplit") return "phone.beyondSeason";
 		const isGeneralist = platform !== "crunchyroll" && !(platform === "prime" && anime);
 		const duration = chosen?.duration ?? null;
-		if (minutes !== null && duration !== null && Math.abs(minutes - duration) > duration * DURATION_TOLERANCE) return "phone.duration";
+		if (!sameDuration(minutes, duration)) return "phone.duration";
 		return isGeneralist && (minutes === null || duration === null) ? "phone.durationUnknown" : null;
 	}
+	var sameDuration = (minutes, duration) => minutes === null || duration === null || Math.abs(minutes - duration) <= duration * DURATION_TOLERANCE;
 	/** Autre œuvre au nom de la série où ce numéro existe aussi (« One Piece HEROINES », une saison à part sur Crunchyroll) */
 	function couldHold(candidate, series, number) {
 		if (candidate.format === "MUSIC" || candidate.format === "MOVIE") return false;
@@ -2351,16 +2363,19 @@ var engine = (function(exports) {
 		return JSON.stringify(output);
 	}
 	function start(episode) {
-		run = resolvePhone(JSON.parse(episode));
+		const phone = JSON.parse(episode);
+		today = phone.day;
+		run = resolvePhone(phone);
 		return advance([]);
 	}
 	function startFull(episode) {
+		today = null;
 		run = resolveFull(JSON.parse(episode));
 		return advance([]);
 	}
 	/** Une liste de fiches par recherche, ou une seule pour des identifiants. */
 	function next(answer) {
-		return advance(JSON.parse(answer).map((list) => list.map(parseMedia)));
+		return advance(JSON.parse(answer).map((list) => list.filter((raw) => today === null || !isFuture(raw, today)).map(parseMedia)));
 	}
 	exports.next = next;
 	exports.start = start;

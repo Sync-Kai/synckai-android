@@ -76,7 +76,16 @@ class TrackingCoordinator(
     }
 
     fun onStopped(platform: Platform) {
-        if (isFollowed(platform)) apply(platform, engine.onStopped(platform, now()))
+        if (!isFollowed(platform)) return
+        refresh(platform)
+        apply(platform, engine.onStopped(platform, now()))
+    }
+
+    /** Disney+ ne redonne pas sa position pendant la lecture : recalculée quand on la montre, ou avant de l'oublier. */
+    fun refresh() = current.keys.toList().forEach(::refresh)
+
+    private fun refresh(platform: Platform) {
+        if (current[platform]?.playing == true) apply(platform, engine.onTimer(platform, now()))
     }
 
     private fun apply(platform: Platform, update: Update) {

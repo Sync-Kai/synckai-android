@@ -26,6 +26,8 @@ interface PhoneEpisode {
   minutes: number | null;
   /** La plateforme ou la personne a dit que c'est un anime */
   anime: boolean;
+  /** Aujourd'hui, en jours depuis 1970 : une fiche prévue plus tard ne peut pas être celle qu'on regarde */
+  day: number;
 }
 
 interface Choice {
@@ -46,8 +48,20 @@ const MAX_CHOICES = 8;
 /** Écart de durée admis, comme la concordance de l'extension */
 const DURATION_TOLERANCE = 0.3;
 
+/** Marge pour une fiche qu'AniList n'a pas encore passée « en cours » le jour de sa sortie, ou une avant-première */
+const RELEASE_MARGIN_DAYS = 7;
+const DAY_MS = 86_400_000;
+
 type Run = Generator<CatalogRequest, Result, readonly (readonly AniListMedia[])[]>;
 let run: Run | null = null;
+let today: number | null = null;
+
+/** Sans jour précis, une sortie annoncée n'est pas imminente. */
+function isFuture({ status, startDate }: RawMedia, day: number): boolean {
+  if (status !== 'NOT_YET_RELEASED') return false;
+  if (!startDate?.year || !startDate.month || !startDate.day) return true;
+  return Date.UTC(startDate.year, startDate.month - 1, startDate.day) / DAY_MS > day + RELEASE_MARGIN_DAYS;
+}
 
 function* collect(episode: EpisodeInfo, known: Map<string, readonly (readonly AniListMedia[])[]>): Generator<CatalogRequest, CollectedCandidates, readonly (readonly AniListMedia[])[]> {
   const steps: CandidateSteps = candidateSteps(episode);
@@ -121,16 +135,21 @@ function seriesOf({ platform, series }: PhoneEpisode, media: readonly AniListMed
 }
 
 /** Ce que l'extension prouve par la page, et que le téléphone doit prouver autrement. */
-function phoneDoubt({ platform, series, season, number, minutes, anime }: PhoneEpisode, candidates: readonly MediaCandidate[], target: SyncTarget): string | null {
-  const chosen = candidates.find((c) => c.id === target.mediaId);
+function phoneDoubt({ platform, series, season, number, minutes, anime }: PhoneEpisode, all: readonly MediaCandidate[], target: SyncTarget): string | null {
+  const chosen = all.find((c) => c.id === target.mediaId);
+  // Une fiche d'une tout autre durée (mini-épisodes) ne peut pas être celle qu'on regarde
+  const candidates = all.filter((c) => c === chosen || sameDuration(minutes, c.duration ?? null));
   if (season === null && (groupSeasons(seasonPool(candidates, series)).length > 1 || candidates.some((c) => c.id !== target.mediaId && couldHold(c, series, number)))) return 'phone.seasonUnknown';
   // La plateforme donne la saison : un numéro au-delà de sa fiche ne se compte pas depuis le début de la série
   if (season !== null && target.reason === 'match.absoluteSplit') return 'phone.beyondSeason';
   const isGeneralist = platform !== 'crunchyroll' && !(platform === 'prime' && anime);
   const duration = chosen?.duration ?? null;
-  if (minutes !== null && duration !== null && Math.abs(minutes - duration) > duration * DURATION_TOLERANCE) return 'phone.duration';
+  if (!sameDuration(minutes, duration)) return 'phone.duration';
   return isGeneralist && (minutes === null || duration === null) ? 'phone.durationUnknown' : null;
 }
+
+const sameDuration = (minutes: number | null, duration: number | null): boolean =>
+  minutes === null || duration === null || Math.abs(minutes - duration) <= duration * DURATION_TOLERANCE;
 
 /** Autre œuvre au nom de la série où ce numéro existe aussi (« One Piece HEROINES », une saison à part sur Crunchyroll) */
 function couldHold(candidate: MediaCandidate, series: string, number: number | null): boolean {
@@ -175,16 +194,19 @@ function advance(answer: readonly (readonly AniListMedia[])[]): string {
 }
 
 export function start(episode: string): string {
-  run = resolvePhone(JSON.parse(episode) as PhoneEpisode);
+  const phone = JSON.parse(episode) as PhoneEpisode;
+  today = phone.day;
+  run = resolvePhone(phone);
   return advance([]);
 }
 
 export function startFull(episode: string): string {
+  today = null;
   run = resolveFull(JSON.parse(episode) as EpisodeInfo);
   return advance([]);
 }
 
 /** Une liste de fiches par recherche, ou une seule pour des identifiants. */
 export function next(answer: string): string {
-  return advance((JSON.parse(answer) as Answer).map((list) => list.map(parseMedia)));
+  return advance((JSON.parse(answer) as Answer).map((list) => list.filter((raw) => today === null || !isFuture(raw, today)).map(parseMedia)));
 }

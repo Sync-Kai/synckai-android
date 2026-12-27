@@ -9,6 +9,7 @@ import app.synckai.android.core.matching.EntryAnswers
 import app.synckai.android.core.matching.EntryChoice
 import app.synckai.android.core.matching.MatchEngine
 import app.synckai.android.core.matching.MatchQuery
+import app.synckai.android.core.matching.MatchStatus
 import app.synckai.android.core.matching.of
 import app.synckai.android.core.matching.toAnswer
 import app.synckai.android.core.matching.with
@@ -27,6 +28,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonArray
+import java.time.LocalDate
 
 /** Après un échec (pas de réseau, AniList saturé), délai avant de chercher de nouveau le même épisode. */
 private const val RETRY_MS = 10 * 60_000L
@@ -50,7 +52,10 @@ class EntryFinder(
         }
     }
 
-    fun choose(question: EntryAnswer, choice: EntryChoice) = save(question.copy(entry = choice, byUser = true))
+    fun choose(question: EntryAnswer, choice: EntryChoice) {
+        journal.log("fiche", "${question.platform.label} · ${question.series}, épisode ${question.number} : fiche ${choice.id}, épisode ${choice.progress}, choisie")
+        save(question.copy(entry = choice, byUser = true))
+    }
 
     private fun find(now: NowPlaying, animes: AnimeAnswers, known: EntryAnswers) {
         val series = now.verdict.seriesOrNull() ?: return
@@ -63,7 +68,7 @@ class EntryFinder(
             return
         }
         val minutes = now.durationMs?.let { it / 60_000.0 }
-        val query = MatchQuery(now.platform, series, episode.season, number, episode.title, minutes, anime = true)
+        val query = MatchQuery(now.platform, series, episode.season, number, episode.title, minutes, anime = true, LocalDate.now().toEpochDay())
         // La durée s'affine pendant la lecture : seule compte sa présence
         val key = query.copy(title = null, minutes = minutes?.let { 1.0 })
         val time = SystemClock.elapsedRealtime()
@@ -74,8 +79,8 @@ class EntryFinder(
             val name = "${now.platform.label} · $series, épisode $number"
             if (match == null) return@launch journal.log("fiche", "$name : AniList ne répond pas")
             journal.log("fiche", "$name : fiche ${match.mediaId ?: "?"}, épisode ${match.progress ?: "?"}, ${match.status}, ${match.reason}, ${match.choices.size} proposée(s)")
-            // Durée pas encore lue (Prime Video) : la recherche reprend dès qu'elle arrive
-            if (match.reason != "phone.durationUnknown") save(match.toAnswer(now.platform, series, episode.season, number))
+            // Durée pas encore lue : elle peut éviter la question, la recherche reprend dès qu'elle arrive
+            if (minutes != null || match.status == MatchStatus.SURE) save(match.toAnswer(now.platform, series, episode.season, number))
         }
     }
 
