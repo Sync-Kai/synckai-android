@@ -1,5 +1,7 @@
 package app.synckai.android.data
 
+import app.synckai.android.core.list.PartialDate
+import app.synckai.android.core.list.AnimePage
 import app.synckai.android.core.list.FeedItem
 import app.synckai.android.core.list.FeedAction
 import app.synckai.android.core.list.fits
@@ -33,6 +35,7 @@ import java.net.HttpURLConnection
 
 /** Accolades encodées : `java.net.URL` les laisserait telles quelles. */
 private const val MAL_ENTRY = "?fields=num_episodes,my_list_status%7Bstatus,score,num_episodes_watched,is_rewatching,num_times_rewatched%7D"
+private const val MAL_PAGE = "?fields=my_list_status%7Bstatus,score,num_episodes_watched,is_rewatching,num_times_rewatched,comments,start_date,finish_date%7D"
 private const val MAL_COMMENTS = "?fields=my_list_status%7Bcomments%7D"
 /** Une page suffit pour une liste « en cours ». Sans `nsfw`, MyAnimeList tait certaines séries. */
 private const val MAL_WATCHING = "/users/@me/animelist?status=watching&sort=list_updated_at&limit=1000&nsfw=true&fields=list_status,num_episodes,main_picture,status"
@@ -146,6 +149,10 @@ class MalList(val account: MalAccount, private val api: MalApi, private val cata
         }
     }
 
+    /** La fiche d'AniList, lue sans le compte, avec l'entrée de la personne chez MyAnimeList. */
+    suspend fun fill(session: Account, page: AnimePage): AnimePage =
+        page.malId?.let { call(session, "GET", "/anime/$it$MAL_PAGE") }?.ok?.let(page::withMal) ?: page.copy(canList = false)
+
     /** Commentaire de l'entrée, vide sans commentaire ; `null` en cas d'échec. */
     suspend fun notes(session: Account, mediaId: Int): String? {
         val malId = idOf(mediaId) ?: return null
@@ -204,6 +211,22 @@ internal fun parseMalMedia(data: JsonObject): ListMedia? = try {
     apiJson.decodeFromJsonElement(MalAnime.serializer(), data).toMedia()
 } catch (_: SerializationException) {
     null
+}
+
+/** `null` si la réponse n'a pas la forme attendue. Sans entrée, la fiche est rendue telle quelle. */
+internal fun AnimePage.withMal(data: JsonObject): AnimePage? = try {
+    val entry = apiJson.decodeFromJsonElement(MalAnime.serializer(), data).entry
+    if (entry == null) this else entry.toEntry()?.let {
+        copy(listed = it, comment = entry.comments?.trim()?.ifEmpty { null }, myScore = it.score.takeIf { score -> score > 0 }, startedOn = parsePartialDate(entry.start), finishedOn = parsePartialDate(entry.finish))
+    }
+} catch (_: SerializationException) {
+    null
+}
+
+/** « 2026-12-27 », « 2026-12 » ou « 2026 ». */
+private fun parsePartialDate(text: String?): PartialDate? {
+    val parts = text?.split('-')?.map { it.toIntOrNull() } ?: return null
+    return PartialDate(parts[0] ?: return null, parts.getOrNull(1)?.takeIf { it in 1..12 }, parts.getOrNull(2)?.takeIf { it > 0 })
 }
 
 internal fun parseMalProfile(data: JsonObject): Profile? = try {
@@ -301,6 +324,9 @@ private data class MalEntry(
     @SerialName("is_rewatching") val rewatching: Boolean = false,
     @SerialName("num_times_rewatched") val repeat: Int = 0,
     @SerialName("updated_at") val updatedAt: String? = null,
+    val comments: String? = null,
+    @SerialName("start_date") val start: String? = null,
+    @SerialName("finish_date") val finish: String? = null,
 ) {
     fun toEntry(): ListEntry? {
         val known = MAL_STATUS.entries.find { it.value == status }?.key ?: return null

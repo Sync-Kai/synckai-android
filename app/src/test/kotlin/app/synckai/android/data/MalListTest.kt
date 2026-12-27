@@ -1,5 +1,7 @@
 package app.synckai.android.data
 
+import app.synckai.android.core.list.PartialDate
+import app.synckai.android.core.list.AnimePage
 import app.synckai.android.core.list.FeedItem
 import app.synckai.android.core.list.FeedAction
 import app.synckai.android.core.list.Listed
@@ -71,6 +73,17 @@ class MalListTest {
         assertEquals("inconnue d'AniList", listed, listed.with(null))
         assertNull("réponse inattendue", parseMalWatching(json("""{"error":"x"}""")))
         assertEquals("liste vide", emptyList<Series>(), parseMalWatching(json("""{"data":[]}""")))
+    }
+
+    @Test fun fillsTheAnimePage() {
+        val page = AnimePage(10, "X", malId = 1)
+        fun fill(entry: String) = page.withMal(json("""{"id":1,"title":"X"$entry}"""))
+        assertEquals("absente de la liste : à ajouter", page, fill(""))
+        val entry = ""","my_list_status":{"status":"completed","score":8,"num_episodes_watched":12,"is_rewatching":false,"num_times_rewatched":1,"comments":" Bien ","start_date":"2026-10","finish_date":"2026-12-27"}"""
+        assertEquals(page.copy(listed = ListEntry(ListStatus.COMPLETED, 12, 1, 8.0), comment = "Bien", myScore = 8.0, startedOn = PartialDate(2026, 10), finishedOn = PartialDate(2026, 12, 27)), fill(entry))
+        val bare = fill(""","my_list_status":{"status":"plan_to_watch","score":0,"num_episodes_watched":0,"comments":""}""")!!
+        assertEquals("ni note, ni date, ni commentaire", listOf(ListStatus.PLANNING, null, null, null), listOf(bare.listed?.status, bare.myScore, bare.startedOn, bare.comment))
+        assertNull("statut inconnu : rien n'est proposé", fill(entry.replace("completed", "new")))
     }
 
     @Test fun readsTheLatestChanges() {

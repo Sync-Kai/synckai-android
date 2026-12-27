@@ -1354,6 +1354,21 @@ class ScreensTest {
         assertEquals("textes coupés", "", cut.joinToString("\n"))
     }
 
+    /** MyAnimeList seul : la fiche dit où en est sa liste, ou propose l'ajout, sauf si elle n'a pas pu être lue. */
+    @Test fun animeWithMalAlone() {
+        val listed = frierenPage.copy(listed = ListEntry(ListStatus.COMPLETED, 28, 0, 8.0), myScore = 8.0)
+        var page by mutableStateOf(listed)
+        var added = 0
+        show("anime-mal") { AnimeScreen(AnimePageState(1, page), null, false, null, now, "Activité", EntryLinks(mal = true, aniList = false), AnimeActions(onAdd = { added++ })) }
+        compose.onNodeWithText("Ta liste").assertExists()
+        compose.onNodeWithContentDescription("Ajouter Sousou no Frieren à À regarder").assertDoesNotExist()
+        page = frierenPage
+        compose.onNodeWithContentDescription("Ajouter Sousou no Frieren à À regarder").performScrollTo().performClick()
+        assertEquals(1, added)
+        page = frierenPage.copy(canList = false)
+        compose.onNodeWithContentDescription("Ajouter Sousou no Frieren à À regarder").assertDoesNotExist()
+    }
+
     private val frierenPage = AnimePage(
         1, "Sousou no Frieren", "Frieren: Beyond Journey's End", color = "#5078e4", format = "TV", season = AnimeSeason.FALL, year = 2023, episodes = 28, minutes = 24, score = 91, studio = "MADHOUSE",
         genres = listOf("Adventure", "Drama", "Fantasy"), synopsis = "The adventure is over but life goes on for an elf mage just beginning to learn what living is all about. ".repeat(5), airing = AiringStatus.FINISHED,

@@ -59,7 +59,7 @@ The same job looks every hour for the new episodes of the entries in progress (`
 
 ### Anime page
 
-Touching an anime, on any screen, opens its page in the app (`ui/AnimeScreen.kt`): cover, dates, episodes, genres, studio, AniList score, the entry of the list (−/+ for an entry of « My series », « + Plan to watch » for an absent one), where to watch, synopsis, watch order and similar series. The page is read from AniList each time it opens (`service/AnimePageReader.kt`), without an account too, and is not kept. The synopsis only exists in English; the phone translates it on demand (ML Kit). The person's own comment is shown and edited there. An entry unknown to AniList opens on MyAnimeList.
+Touching an anime, on any screen, opens its page in the app (`ui/AnimeScreen.kt`): cover, dates, episodes, genres, studio, AniList score, the entry of the list (−/+ for an entry of « My series », « + Plan to watch » for an absent one), where to watch, synopsis, watch order and similar series. The page is read from AniList each time it opens (`service/AnimePageReader.kt`), without an account too, and is not kept. With MyAnimeList alone, the entry, its score, dates and comment come from there (`MalList.fill`), and « + Plan to watch » writes there. The synopsis only exists in English; the phone translates it on demand (ML Kit). The person's own comment is shown and edited there. An entry unknown to AniList opens on MyAnimeList.
 
 Characters, voices, staff, studios and AniList members open the same way (`ui/PersonScreen.kt`).
 

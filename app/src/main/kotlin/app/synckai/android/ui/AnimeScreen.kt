@@ -162,7 +162,7 @@ private fun Heading(page: AnimePage, now: Long, onPerson: (PersonKind, Int) -> U
     }
 }
 
-/** L'entrée de « Mes séries » se modifie ici ; les autres disent seulement où en est la liste AniList. */
+/** L'entrée de « Mes séries » se modifie ici ; les autres disent seulement où en est la liste. */
 @Composable
 private fun YourList(state: AnimePageState, page: AnimePage, series: Series?, busy: Boolean, notice: SeriesNotice?, links: EntryLinks, actions: AnimeActions) {
     val listed = page.listed
@@ -188,7 +188,7 @@ private fun YourList(state: AnimePageState, page: AnimePage, series: Series?, bu
             Comment(page, Series(page.id, page.title, page.cover), actions.onComment)
             notice?.let { Notice(it) }
         }
-        links.aniList -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        page.canList && (links.aniList || links.mal) -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val label = stringResource(R.string.announced_add_label, page.title)
             PrimaryButton(onClick = actions.onAdd, Modifier.fillMaxWidth().semantics { contentDescription = label }, enabled = !state.adding) { Text(stringResource(if (state.notAdded) R.string.action_retry else R.string.announced_add)) }
             if (state.notAdded) Text(stringResource(R.string.announced_not_added), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error, modifier = live)
@@ -196,7 +196,7 @@ private fun YourList(state: AnimePageState, page: AnimePage, series: Series?, bu
     }
 }
 
-/** Note, dates et revisionnages de la personne sur AniList. */
+/** Note, dates et revisionnages de la personne. */
 @Composable
 private fun Mine(page: AnimePage) = Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
     val resources = LocalResources.current

@@ -565,7 +565,7 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                     // Le commentaire vient de la fiche : relue dès qu'il change
                     LaunchedEffect(series.notice) { if (series.notice?.result in COMMENTED) container.page.open(openedAnime) }
                     // Relue aussi quand la série entre dans « Mes séries » ou en sort
-                    LifecycleResumeEffect(openedAnime, session.since, entry != null) {
+                    LifecycleResumeEffect(openedAnime, session.since, malSession.since, entry != null) {
                         container.page.open(openedAnime)
                         container.series.refresh()
                         onPauseOrDispose {}

@@ -146,7 +146,7 @@ class AppContainer(context: Context) {
     val nowPlayingNotifier = NowPlayingNotifier(context)
     val announced = AnnouncedReader(scope, jsonStore(context, "announced.json", AnnouncedCache.serializer(), AnnouncedCache()), account, listApi, malList, journal) { syncNotifier.sequels(it) }
     val alerts = EpisodeAlerts(jsonStore(context, "alerts.json", AlertCache.serializer(), AlertCache()), session, series, schedule, journal) { syncNotifier.episodes(it) }
-    val page = AnimePageReader(scope, account, listApi, journal)
+    val page = AnimePageReader(scope, account, listApi, malList, journal)
     val search = AnimeSearch(scope) { text, filters, page ->
         suspend fun find(words: String) = account.readPublic { listApi.find(it, words, filters, page) }?.let(::parseFound)
         // AniList range les accents à part : « pokémon » ne donne que deux titres mineurs, « pokemon » toute la série

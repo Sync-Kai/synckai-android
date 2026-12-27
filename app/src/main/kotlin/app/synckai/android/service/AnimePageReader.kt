@@ -1,5 +1,6 @@
 package app.synckai.android.service
 
+import app.synckai.android.data.MalList
 import android.util.LruCache
 import app.synckai.android.core.list.AnimePage
 import app.synckai.android.core.sync.ListEntry
@@ -22,8 +23,8 @@ private const val MAX_RECENT = 10
 /** `page` : `null` pendant la première lecture. `adding`, `notAdded` : « + À regarder ». */
 data class AnimePageState(val id: Int, val page: AnimePage? = null, val failed: Boolean = false, val adding: Boolean = false, val notAdded: Boolean = false)
 
-/** Fiche d'un anime, lue sur AniList à chaque ouverture : rien n'est gardé sur le téléphone, sauf les dernières en mémoire. */
-class AnimePageReader(private val scope: CoroutineScope, private val account: AniListAccount, private val list: AniListList, private val journal: Journal) {
+/** Fiche d'un anime, lue sur AniList à chaque ouverture, avec l'entrée de MyAnimeList quand il est seul connecté : rien n'est gardé sur le téléphone, sauf les dernières en mémoire. */
+class AnimePageReader(private val scope: CoroutineScope, private val account: AniListAccount, private val list: AniListList, private val mal: MalList, private val journal: Journal) {
     private val shown = MutableStateFlow<AnimePageState?>(null)
     private var reading: Job? = null
     val state = shown.asStateFlow()
@@ -57,7 +58,11 @@ class AnimePageReader(private val scope: CoroutineScope, private val account: An
         }
     }
 
-    private suspend fun read(id: Int): AnimePage? = account.readPublic { list.page(it, id) }?.let(::parseAnimePage)
+    private suspend fun read(id: Int): AnimePage? {
+        val page = account.readPublic { list.page(it, id) }?.let(::parseAnimePage) ?: return null
+        val session = mal.session?.takeIf { account.account.value?.connected != true } ?: return page
+        return mal.fill(session, page)
+    }
 }
 
 /** Lecture publique, que la session complète par la liste de la personne. Refusée, la lecture reste publique. */

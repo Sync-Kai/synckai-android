@@ -28,7 +28,9 @@ data class AnimePage(
     val links: List<PlatformLink> = emptyList(),
     val malId: Int? = null,
     val listed: ListEntry? = null,
-    /** Commentaire de la personne sur AniList. */
+    /** `false` : on ne sait pas s'il est dans la liste, ou elle n'a pas de place pour lui. */
+    val canList: Boolean = true,
+    /** Commentaire de la personne. */
     val comment: String? = null,
     /** Note de la personne, sur 10, et ses dates. */
     val myScore: Double? = null,
