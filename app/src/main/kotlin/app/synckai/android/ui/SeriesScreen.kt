@@ -386,7 +386,8 @@ fun RowScope.ProgressStepper(series: Series, busy: Boolean, onEdit: (Series, Lis
         modifier = Modifier.padding(end = 4.dp),
     )
     RowButton(R.drawable.ic_minus, stringResource(R.string.series_minus, series.title), !busy && series.progress > 0, 24.dp) { onEdit(series, ListEdit.Step(-1)) }
-    Spacer(Modifier.width(8.dp))
+    // Un appui à côté changerait la liste : chacun a ses 40 dp
+    Spacer(Modifier.width(16.dp))
     RowButton(R.drawable.ic_plus, stringResource(R.string.series_plus, series.title), !busy && (total == null || series.progress < total), 24.dp) { onEdit(series, ListEdit.Step(1)) }
 }
 

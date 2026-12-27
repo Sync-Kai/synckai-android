@@ -100,7 +100,8 @@ jobs:
   play:
     name: Play internal testing
     needs: [test, apk, bundle]
-    if: github.event_name == 'push' && vars.PLAY_IDENTITY_PROVIDER != ''
+    # An older branch would get a higher version code and replace a newer build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/develop' && vars.PLAY_IDENTITY_PROVIDER != ''
     runs-on: ubuntu-latest
     timeout-minutes: 10
     concurrency: play

@@ -76,7 +76,7 @@ fun EntryPicker(proposed: List<EntryChoice>, onSearch: suspend (String) -> List<
             Column(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { onChoose(choice, choices) }.padding(vertical = 8.dp)) {
                 Text(choice.title, style = MaterialTheme.typography.titleMedium)
                 val details = listOfNotNull(
-                    choice.format,
+                    choice.format?.let { formatText(it) },
                     choice.year?.toString(),
                     choice.episodes?.let { pluralStringResource(R.plurals.entry_episodes, it, it) },
                     choice.progress?.let { stringResource(R.string.entry_progress, it) },

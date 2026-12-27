@@ -440,6 +440,8 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                             onReactivate = container::reactivate,
                             onClearHistory = {
                                 container.tracking.forgetEpisodes()
+                                // Le journal nomme aussi les épisodes terminés
+                                container.journal.clear()
                                 container.scope.launch { container.historyStore.updateData { emptyList() } }
                             },
                             onRestoreReco = { container.reco.restore(reopen = false) },

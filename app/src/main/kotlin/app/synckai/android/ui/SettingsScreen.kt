@@ -54,6 +54,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -353,6 +354,8 @@ private fun ExcludedRow(series: String, platform: Platform?, onReactivate: () ->
 private fun ThresholdSlider(value: Int, onChange: (Int) -> Unit) {
     var shown by remember(value) { mutableFloatStateOf(value.toFloat()) }
     val label = stringResource(R.string.settings_threshold)
+    // Sinon un lecteur d'écran dit la place sur la barre : 60 % pour 85 %
+    val percent = "${shown.roundToInt()} %"
     Text(stringResource(R.string.settings_threshold_text, shown.roundToInt()), style = MaterialTheme.typography.bodyMedium)
     Slider(
         value = shown,
@@ -360,7 +363,10 @@ private fun ThresholdSlider(value: Int, onChange: (Int) -> Unit) {
         onValueChangeFinished = { onChange(shown.roundToInt()) },
         valueRange = 70f..95f,
         steps = 4,
-        modifier = Modifier.semantics { contentDescription = label },
+        modifier = Modifier.semantics {
+            contentDescription = label
+            stateDescription = percent
+        },
         colors = sliderColors(),
     )
 }
