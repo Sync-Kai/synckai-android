@@ -1,5 +1,6 @@
 package app.synckai.android.service
 
+import android.util.LruCache
 import app.synckai.android.core.list.AnimePage
 import app.synckai.android.core.sync.ListEntry
 import app.synckai.android.core.sync.ListStatus
@@ -15,21 +16,29 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+private const val MAX_RECENT = 10
+
 /** `page` : `null` pendant la première lecture. `adding`, `notAdded` : « + À regarder ». */
 data class AnimePageState(val id: Int, val page: AnimePage? = null, val failed: Boolean = false, val adding: Boolean = false, val notAdded: Boolean = false)
 
-/** Fiche d'un anime, lue sur AniList à chaque ouverture : rien n'est gardé sur le téléphone. */
+/** Fiche d'un anime, lue sur AniList à chaque ouverture : rien n'est gardé sur le téléphone, sauf les dernières en mémoire. */
 class AnimePageReader(private val scope: CoroutineScope, private val account: AniListAccount, private val list: AniListList, private val journal: Journal) {
     private val shown = MutableStateFlow<AnimePageState?>(null)
     private var reading: Job? = null
     val state = shown.asStateFlow()
 
+    /** Les dernières lues, pour que « retour » retrouve la fiche précédente là où on l'a quittée. */
+    private val recent = LruCache<Int, AnimePage>(MAX_RECENT)
+
+    fun recent(id: Int): AnimePage? = recent[id]
+
     /** La fiche déjà affichée reste visible pendant sa relecture. */
     fun open(id: Int) {
         reading?.cancel()
-        shown.update { if (it?.id == id) it.copy(failed = false) else AnimePageState(id) }
+        shown.update { if (it?.id == id) it.copy(failed = false) else AnimePageState(id, recent[id]) }
         reading = scope.launch {
             val page = read(id)
+            if (page != null) recent.put(id, page)
             shown.update { if (it?.id == id) it.copy(page = page ?: it.page, failed = page == null && it.page == null) else it }
             journal.log("liste", "Fiche $id : ${if (page == null) "échec" else "lue"}")
         }

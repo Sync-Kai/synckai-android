@@ -503,4 +503,5 @@
     <string name="staff_composition">Composição da série</string>
     <string name="staff_character_design">Design de personagens</string>
     <string name="staff_music">Música</string>
+    <string name="page_since">Desde %1$s</string>
 </resources>

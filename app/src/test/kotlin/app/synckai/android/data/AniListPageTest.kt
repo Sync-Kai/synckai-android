@@ -55,7 +55,7 @@ class AniListPageTest {
 
     @Test fun details() {
         val details = page(
-            """{"id":1,"title":{"userPreferred":"Sousou no Frieren","english":"Frieren","native":"葬送のフリーレン"},"synonyms":["Frieren","Frieren at the Funeral",""],"source":"MANGA",
+            """{"id":1,"title":{"userPreferred":"Sousou no Frieren","english":"Frieren","native":"葬送のフリーレン"},"synonyms":["Frieren","Frieren at the Funeral","Фрирен","芙莉蓮",""],"averageScore":91,"source":"MANGA",
             "startDate":{"year":2023,"month":9,"day":29},"endDate":{"year":2024,"month":3,"day":null},"popularity":400000,"favourites":0,"trailer":{"id":"qgQY_UTtbCA","site":"youtube"},
             "rankings":[{"rank":1,"type":"RATED","allTime":false,"season":"FALL","year":2023},{"rank":2,"type":"RATED","allTime":true,"season":null,"year":null},{"rank":7,"type":"POPULAR","allTime":false,"season":null,"year":2023},{"rank":140,"type":"POPULAR","allTime":true}],
             "tags":[{"name":"Travel","rank":80,"isMediaSpoiler":false,"isGeneralSpoiler":false},{"name":"Elf","rank":96},{"name":"Death","rank":99,"isMediaSpoiler":true}],

@@ -988,6 +988,16 @@ class ScreensTest {
         trailer = "https://www.youtube.com/watch?v=x", related = listOf(RelatedAnime(182255, "Sousou no Frieren 2nd Season", null, Relation.SEQUEL)),
     )
 
+    @Test @Config(qualifiers = "fr-w411dp-h1600dp-xhdpi") fun animePageOfALongRun() {
+        val staff = List(6) { StaffMember("Accessoiriste $it", "Prop Design") } + StaffMember("Kounosuke Uda", "Director (eps 1-278)")
+        val page = frierenPage.copy(airing = AiringStatus.RELEASING, details = AnimeDetails(start = PartialDate(1999, 10, 20), staff = staff))
+        show("anime-long-run") { AnimeScreen(AnimePageState(1, page), null, false, null, now, "Hotaru no Yomeiri 2nd Season", EntryLinks(), AnimeActions()) }
+        listOf("Depuis le 20 oct. 1999", "Réalisation (eps 1-278)", "Accessoiriste 3").forEach { compose.onNodeWithText(it, useUnmergedTree = true).assertExists() }
+        compose.onNodeWithText("Accessoiriste 5", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithText("Voir tout").performScrollTo().performClick()
+        compose.onNodeWithText("Accessoiriste 5", useUnmergedTree = true).assertExists()
+    }
+
     @Test @Config(qualifiers = "fr-w411dp-h2600dp-xhdpi") fun denseAnimePage() {
         val opened = mutableListOf<Any>()
         show("anime-dense") { AnimeScreen(AnimePageState(1, frierenPage.copy(details = frierenDetails)), null, false, null, now, "Agenda", EntryLinks(), AnimeActions(onOpen = opened::add, onAnime = opened::add)) }

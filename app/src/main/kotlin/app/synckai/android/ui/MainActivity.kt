@@ -197,12 +197,17 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
     val listSession = if (malFirst) malSession else mainSession
     // Fiches ouvertes l'une depuis l'autre : « retour » les referme une à une
     var pages by rememberSaveable { mutableStateOf(emptyList<Int>()) }
+    // La liste et chaque fiche gardent leur place pendant qu'une autre fiche est ouverte
+    val screens = rememberSaveableStateHolder()
     fun open(page: String, before: List<Int>) {
         val id = ANILIST_ENTRY.find(page)?.groupValues?.get(1)?.toIntOrNull()
         if (id == null) context.openPage(page) else {
             container.similar.close()
             container.franchise.close()
-            if (id != pages.lastOrNull()) pages = before + id
+            if (id != pages.lastOrNull()) {
+                pages = before + id
+                screens.removeState(pageKey(pages))
+            }
         }
     }
     val openEntry = { page: String -> open(page, pages) }
@@ -214,8 +219,6 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
     )
     var section by rememberSaveable { mutableStateOf(Section.WATCHING) }
     var forYou by rememberSaveable { mutableStateOf(false) }
-    // La liste garde sa place pendant qu'une fiche est ouverte
-    val screens = rememberSaveableStateHolder()
     LaunchedEffect(requested) {
         if (requested != null) {
             forYou = false
@@ -431,16 +434,18 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                         container.series.refresh()
                         onPauseOrDispose {}
                     }
-                    AnimeScreen(
-                        state?.takeIf { it.id == opened } ?: AnimePageState(opened),
+                    // Ouverte depuis une autre fiche : « retour » y revient
+                    val previous = pages.getOrNull(pages.lastIndex - 1)?.let { container.page.recent(it)?.title ?: stringResource(R.string.page_title) }
+                    screens.SaveableStateProvider(pageKey(pages)) { AnimeScreen(
+                        state?.takeIf { it.id == opened } ?: AnimePageState(opened, container.page.recent(opened)),
                         entry,
                         opened in series.busy,
                         series.notice?.takeIf { it.title == entry?.title },
                         now,
-                        if (beside) null else stringResource(section.label),
+                        previous ?: if (beside) null else stringResource(section.label),
                         links,
                         AnimeActions(
-                            onBack = { pages = if (beside) emptyList() else pages.dropLast(1) },
+                            onBack = { pages = pages.dropLast(1) },
                             onRetry = { container.page.open(opened) },
                             onAdd = { container.page.add(container.announced::plan) },
                             onEdit = container.series::edit,
@@ -452,7 +457,7 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                             onAnime = { openEntry(aniListPage(it)) },
                         ),
                         translation?.takeIf { it.id == opened && it.language == language },
-                    )
+                    ) }
                 }
                 similar?.let { open ->
                     SimilarSheet(open, SimilarActions({ container.similar.open(open.id, open.title, dismissed) }, openEntry) { container.similar.add(it, container.announced::plan) }, container.similar::close)
@@ -463,6 +468,9 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
         }
     }
 }
+
+/** Le même anime peut être ouvert deux fois à la suite d'un autre. */
+private fun pageKey(pages: List<Int>) = "page-${pages.size}-${pages.lastOrNull()}"
 
 @Composable
 private fun minuteClock(): State<Long> = produceState(System.currentTimeMillis()) {

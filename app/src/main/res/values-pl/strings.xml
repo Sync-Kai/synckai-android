@@ -515,4 +515,5 @@
     <string name="staff_composition">Kompozycja serii</string>
     <string name="staff_character_design">Projekty postaci</string>
     <string name="staff_music">Muzyka</string>
+    <string name="page_since">Od %1$s</string>
 </resources>

@@ -26,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -53,6 +54,7 @@ import coil3.compose.AsyncImage
 
 private const val FEW_TAGS = 8
 private const val FEW_RELATED = 3
+private const val FEW_STAFF = 5
 
 /** Note, popularité et favoris sur une ligne, puis les classements. */
 @Composable
@@ -100,7 +102,7 @@ fun Details(details: AnimeDetails, onAnime: (Int) -> Unit) {
     // Deux ou trois affiches laisseraient la rangée presque vide
     if (details.related.size in 1..FEW_RELATED) Titled(R.string.page_related) { details.related.forEach { RelatedRow(it) { onAnime(it.id) } } }
     else if (details.related.isNotEmpty()) Strip(R.string.page_related) { details.related.forEach { Related(it) { onAnime(it.id) } } }
-    if (details.staff.isNotEmpty()) Titled(R.string.page_staff) { details.staff.forEach { Member(it) } }
+    if (details.staff.isNotEmpty()) Staff(details.staff)
     if (details.scores.isNotEmpty()) Titled(R.string.profile_scores) {
         BarColumns(details.scores.map { (score, count) -> BarColumn(score.toString(), count, "${stringResource(R.string.series_score_value, score.toString())} · ${numberText(count)}") }, Caps.PEAK)
     }
@@ -133,9 +135,9 @@ private fun Strip(@StringRes title: Int, content: @Composable () -> Unit) = Surf
 @Composable
 private fun Character(character: AnimeCharacter) = Column(Modifier.width(88.dp).semantics(mergeDescendants = true) {}) {
     Portrait(character.image)
-    Text(character.name, style = MaterialTheme.typography.labelMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
     val small = MaterialTheme.typography.labelSmall
     Text(stringResource(if (character.main) R.string.page_role_main else R.string.page_role_supporting), style = small, color = if (character.main) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(character.name, style = MaterialTheme.typography.labelMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
     character.voice?.let { Text(stringResource(R.string.page_voice, it), style = small, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis) }
 }
 
@@ -167,7 +169,19 @@ private fun Tags(tags: List<AnimeTag>) = Titled(R.string.page_tags) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         (if (all) tags else tags.take(FEW_TAGS)).forEach { Pill("${it.name} · ${stringResource(R.string.percent, it.percent)}") }
     }
-    if (tags.size > FEW_TAGS) PlainButton(onClick = { all = !all }, Modifier.offset(x = (-12).dp)) { Text(stringResource(if (all) R.string.page_less else R.string.page_show_all)) }
+    if (tags.size > FEW_TAGS) ShowAll(all) { all = !all }
+}
+
+@Composable
+private fun ShowAll(all: Boolean, onClick: () -> Unit) = PlainButton(onClick = onClick, Modifier.offset(x = (-12).dp)) { Text(stringResource(if (all) R.string.page_less else R.string.page_show_all)) }
+
+/** Les rôles principaux d'abord. */
+@Composable
+private fun Staff(staff: List<StaffMember>) = Titled(R.string.page_staff) {
+    var all by rememberSaveable { mutableStateOf(false) }
+    val sorted = remember(staff) { staff.sortedBy { member -> ROLES.keys.indexOf(member.role.substringBefore(" (")).let { if (it < 0) ROLES.size else it } } }
+    (if (all) sorted else sorted.take(FEW_STAFF)).forEach { Member(it) }
+    if (staff.size > FEW_STAFF) ShowAll(all) { all = !all }
 }
 
 @Composable
@@ -210,13 +224,15 @@ fun sourceText(source: String?): String? = when (source) {
 @Composable
 private fun roleText(role: String): String {
     val name = role.substringBefore(" (")
-    val text = when (name) {
-        "Director" -> R.string.staff_director
-        "Original Creator", "Original Story" -> R.string.staff_creator
-        "Series Composition" -> R.string.staff_composition
-        "Character Design" -> R.string.staff_character_design
-        "Music" -> R.string.staff_music
-        else -> return role
-    }
-    return stringResource(text) + role.removePrefix(name)
+    return stringResource(ROLES[name] ?: return role) + role.removePrefix(name)
 }
+
+/** Dans l'ordre où ils sont montrés. */
+private val ROLES = mapOf(
+    "Original Creator" to R.string.staff_creator,
+    "Original Story" to R.string.staff_creator,
+    "Director" to R.string.staff_director,
+    "Series Composition" to R.string.staff_composition,
+    "Character Design" to R.string.staff_character_design,
+    "Music" to R.string.staff_music,
+)

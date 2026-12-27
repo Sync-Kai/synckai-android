@@ -126,20 +126,22 @@ private fun Heading(page: AnimePage, now: Long) = Surface(Modifier.fillMaxWidth(
                     val episodes = page.episodes?.takeIf { it > 1 }?.let { pluralStringResource(R.plurals.entry_episodes, it, it) }
                     Text(listOfNotNull(page.format?.let { formatText(it) }, period, episodes, page.minutes?.let { timeText(it) }).joinToString(" · "), style = small, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     page.studio?.let { Text(it, style = small, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                    page.details.start?.let { start ->
+                    // L'année seule est déjà écrite plus haut
+                    page.details.start?.takeUnless { it.month == null && it.year == page.year }?.let { start ->
                         val resources = LocalResources.current
+                        val first = resources.dateText(start)
                         val end = page.details.end?.takeIf { it != start }
-                        val dates = resources.dateText(start) + if (end != null) " – ${resources.dateText(end)}" else if (page.airing == AiringStatus.RELEASING) " –" else ""
+                        val dates = if (end != null) "$first – ${resources.dateText(end)}" else if (page.airing == AiringStatus.RELEASING && start.day != null) stringResource(R.string.page_since, first) else first
                         Text(dates, style = small, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     sourceText(page.details.source)?.let { Text(stringResource(R.string.page_origin, it), style = small, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 }
             }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+            if (page.airing != null) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                 page.airing?.let { AiringChip(it) }
                 page.next?.takeIf { it.at > now }?.let { Text(badgeText(Badge.Upcoming(it.episode, it.at - now)), style = MaterialTheme.typography.labelMedium, color = Palette.Lavender) }
-                page.genres.forEach { Pill(genreText(it)) }
             }
+            if (page.genres.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { page.genres.forEach { Pill(genreText(it)) } }
             Figures(page)
         }
     }

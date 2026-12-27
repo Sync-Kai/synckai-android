@@ -479,4 +479,5 @@
     <string name="staff_composition">シリーズ構成</string>
     <string name="staff_character_design">キャラクターデザイン</string>
     <string name="staff_music">音楽</string>
+    <string name="page_since">%1$sから</string>
 </resources>

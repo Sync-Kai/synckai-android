@@ -26,7 +26,10 @@ internal const val ANIME_PAGE = "query(\$id:Int!){Media(id:\$id,type:ANIME){id i
 
 internal fun parseAnimePage(data: JsonObject): AnimePage? = data.read("Media", PageMedia.serializer())?.toPage()
 
-private const val MAX_TITLES = 6
+private const val MAX_TITLES = 3
+
+/** Les autres écritures ne serviraient pas aux langues de l'application ; le titre original est à part. */
+private val LATIN = Regex("""[\p{IsLatin}\P{L}]+""")
 private const val MAX_RELATED = 12
 private const val MAX_RANK = 100
 private val YOUTUBE_ID = Regex("[\\w-]{6,20}")
@@ -101,7 +104,7 @@ private data class PageMedia(
 
     private fun details(shown: String) = AnimeDetails(
         native = title.native?.takeIf { it.isNotBlank() && it != shown },
-        otherTitles = synonyms.filter { it.isNotBlank() && it != shown && it != title.english && it != title.native }.distinct().take(MAX_TITLES),
+        otherTitles = synonyms.filter { it.isNotBlank() && it != shown && it != title.english && it != title.native && LATIN.matches(it) }.distinct().take(MAX_TITLES),
         source = source,
         start = startDate.toDate(),
         end = endDate.toDate(),
@@ -111,8 +114,8 @@ private data class PageMedia(
         tags = tags.filter { it.isMediaSpoiler != true && it.isGeneralSpoiler != true && it.rank != null }.sortedByDescending { it.rank }.map { AnimeTag(it.name, it.rank ?: 0) },
         characters = characters.edges.mapNotNull { edge -> edge.node.name.full?.let { AnimeCharacter(it, edge.node.image?.medium.image(), edge.role == "MAIN", edge.voiceActors?.firstNotNullOfOrNull { voice -> voice.name.full }) } },
         staff = staff.edges.mapNotNull { edge -> edge.node.name.full?.let { StaffMember(it, edge.role.orEmpty()) } },
-        // AniList compte de 10 en 10, sur 100 ; une note que personne n'a donnée manque
-        scores = stats?.scoreDistribution.orEmpty().associate { it.score / 10 to it.amount }.let { given -> if (given.values.sum() == 0) emptyMap() else (1..10).associateWith { given[it] ?: 0 } },
+        // AniList compte de 10 en 10, sur 100 ; une note que personne n'a donnée manque. Sans moyenne, il y a trop peu de votes
+        scores = stats?.scoreDistribution.orEmpty().associate { it.score / 10 to it.amount }.let { given -> if (averageScore == null || given.values.sum() == 0) emptyMap() else (1..10).associateWith { given[it] ?: 0 } },
         trailer = trailer?.takeIf { it.site == "youtube" }?.id?.takeIf { YOUTUBE_ID.matches(it) }?.let { "https://www.youtube.com/watch?v=$it" },
         related = relations.edges.mapNotNull { edge ->
             val relation = Relation.entries.find { it.name == edge.relationType }
