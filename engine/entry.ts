@@ -55,6 +55,18 @@ const DAY_MS = 86_400_000;
 type Run = Generator<CatalogRequest, Result, readonly (readonly AniListMedia[])[]>;
 let run: Run | null = null;
 let today: number | null = null;
+let series = '';
+
+/** « & » se lit « et », « and »… : la plateforme et AniList n'écrivent pas toujours le même. L'extension s'en passe, elle a l'identifiant de la série. */
+const AND = ['et', 'and', 'y', 'und', 'e'];
+const spellings = (title: string): string[] => (title.includes('&') ? AND.map((word) => normalizeTitle(title.replaceAll('&', ` ${word} `))) : [normalizeTitle(title)]);
+
+/** Ajoute à la fiche le titre de la plateforme s'il n'en diffère que par « & ». */
+function withPlatformTitle(media: AniListMedia): AniListMedia {
+  const wanted = spellings(series);
+  const same = media.titles.some((title) => (title.includes('&') || series.includes('&')) && spellings(title).some((spelling) => wanted.includes(spelling)));
+  return same ? { ...media, titles: [...media.titles, series] } : media;
+}
 
 /** Sans jour précis, une sortie annoncée n'est pas imminente. */
 function isFuture({ status, startDate }: RawMedia, day: number): boolean {
@@ -196,17 +208,19 @@ function advance(answer: readonly (readonly AniListMedia[])[]): string {
 export function start(episode: string): string {
   const phone = JSON.parse(episode) as PhoneEpisode;
   today = phone.day;
+  series = phone.series;
   run = resolvePhone(phone);
   return advance([]);
 }
 
 export function startFull(episode: string): string {
   today = null;
+  series = '';
   run = resolveFull(JSON.parse(episode) as EpisodeInfo);
   return advance([]);
 }
 
 /** Une liste de fiches par recherche, ou une seule pour des identifiants. */
 export function next(answer: string): string {
-  return advance((JSON.parse(answer) as Answer).map((list) => list.filter((raw) => today === null || !isFuture(raw, today)).map(parseMedia)));
+  return advance((JSON.parse(answer) as Answer).map((list) => list.filter((raw) => today === null || !isFuture(raw, today)).map((raw) => withPlatformTitle(parseMedia(raw)))));
 }

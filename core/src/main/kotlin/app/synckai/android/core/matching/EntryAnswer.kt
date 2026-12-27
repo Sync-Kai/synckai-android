@@ -23,11 +23,11 @@ data class EntryAnswer(
 /** Réponses rangées par `keyOf`. */
 typealias EntryAnswers = Map<String, EntryAnswer>
 
-/** `number` : seulement sans saison (Crunchyroll), pour une réponse qui ne vaut que pour cet épisode. */
+/** `number` : pour une réponse qui ne vaut que pour cet épisode, une question ou, sans saison (Crunchyroll), un choix. */
 private fun keyOf(platform: Platform, series: String, season: Int?, number: Int? = null) =
     "${animeKey(platform, series)}:${season ?: ""}" + (number?.let { ":$it" } ?: "")
 
-private fun EntryAnswer.key() = keyOf(platform, series, season, number.takeIf { season == null && (byUser || entry == null) })
+private fun EntryAnswer.key() = keyOf(platform, series, season, number.takeIf { entry == null || (season == null && byUser) })
 
 /** Même fiche, `offset` épisodes plus loin ; `null` hors de la fiche. */
 private fun EntryChoice.movedBy(offset: Int): EntryChoice? =
@@ -44,12 +44,13 @@ private fun EntryAnswer.at(wanted: Int): EntryAnswer? = when {
 fun EntryAnswers.of(platform: Platform, series: String?, episode: Episode?): EntryAnswer? {
     val number = episode?.number ?: return null
     if (series == null) return null
+    val asked = this[keyOf(platform, series, episode.season, number)]
     if (episode.season == null) {
-        this[keyOf(platform, series, null, number)]?.let { return it }
+        asked?.let { return it }
         // Le choix de la personne ne vaut que pour la suite immédiate : un autre numéro peut être d'une autre saison
         this[keyOf(platform, series, null, number - 1)]?.takeIf { it.byUser }?.at(number)?.let { return it }
     }
-    return this[keyOf(platform, series, episode.season)]?.at(number)
+    return this[keyOf(platform, series, episode.season)]?.at(number)?.takeIf { it.entry != null } ?: asked
 }
 
 /** Un choix de la personne n'est remplacé par une recherche que pour un épisode qu'il ne couvre pas. */

@@ -30,7 +30,7 @@ private const val SAME_DURATION = 0.3
  */
 fun judgeAnime(show: WatchedShow, found: List<CatalogEntry>): AnimeVerdict {
     if (alwaysAnime(show.platform)) return AnimeVerdict.ANIME
-    val sameTitle = found.filter { entry -> entry.titles.any { sameText(it, show.series) } }
+    val sameTitle = found.filter { entry -> entry.titles.any { sameTitle(it, show.series) } }
     if (sameTitle.isEmpty()) return AnimeVerdict.UNKNOWN
     val possible = sameTitle.filterNot { contradicts(show, it) }
     return when {
@@ -45,6 +45,13 @@ fun alwaysAnime(platform: Platform): Boolean = platform == Platform.CRUNCHYROLL
 
 /** Une réponse vaut pour une série d'une plateforme, quelle que soit la façon dont son titre est écrit. */
 fun animeKey(platform: Platform, series: String): String = "${platform.name}:${titleKey(series)}"
+
+/** « & » se lit « et », « and »… : Netflix écrit « Gloutons & Dragons », AniList « Gloutons et Dragons ». */
+private val AND = listOf("et", "and", "y", "und", "e")
+
+private fun spellings(title: String): List<String> = if ('&' in title) AND.map { titleKey(title.replace("&", it)) } else listOf(titleKey(title))
+
+private fun sameTitle(a: String, b: String): Boolean = sameText(a, b) || (('&' in a || '&' in b) && spellings(a).any { it in spellings(b) })
 
 private fun contradicts(show: WatchedShow, entry: CatalogEntry): Boolean {
     val tooMany = show.episode != null && entry.episodes != null && !entry.hasSequel && show.episode > entry.episodes + EPISODE_TOLERANCE

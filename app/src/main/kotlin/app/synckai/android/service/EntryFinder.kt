@@ -13,9 +13,13 @@ import app.synckai.android.core.matching.MatchStatus
 import app.synckai.android.core.matching.of
 import app.synckai.android.core.matching.toAnswer
 import app.synckai.android.core.matching.with
+import app.synckai.android.core.model.Episode
+import app.synckai.android.core.model.Platform
 import app.synckai.android.core.tracking.NowPlaying
+import app.synckai.android.core.tracking.Watched
 import app.synckai.android.core.tracking.episodeOrNull
 import app.synckai.android.core.tracking.seriesOrNull
+import app.synckai.android.data.Account
 import app.synckai.android.data.AnimeAnswers
 import app.synckai.android.data.Journal
 import app.synckai.android.data.verdictOf
@@ -23,6 +27,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.stateIn
@@ -32,6 +37,9 @@ import java.time.LocalDate
 
 /** Après un échec (pas de réseau, AniList saturé), délai avant de chercher de nouveau le même épisode. */
 private const val RETRY_MS = 10 * 60_000L
+
+/** Les épisodes terminés plus anciens ne sont plus cherchés. */
+private const val FINISHED_MS = 7 * 24 * 3_600_000L
 
 /** Cherche la fiche AniList de l'épisode en lecture, une fois par saison, et retient les choix de la personne. */
 class EntryFinder(
@@ -46,9 +54,18 @@ class EntryFinder(
     // Fil principal seulement
     private val notBefore = HashMap<MatchQuery, Long>()
 
-    fun start(nowPlaying: Flow<NowPlaying?>, anime: Flow<AnimeAnswers?>) {
+    fun start(nowPlaying: Flow<NowPlaying?>, anime: Flow<AnimeAnswers?>, finished: Flow<List<Watched>>, account: Flow<Account?>) {
         scope.launch {
-            combine(nowPlaying.filterNotNull(), anime.filterNotNull(), answers.filterNotNull(), ::Triple).collect { (now, animes, known) -> find(now, animes, known) }
+            combine(nowPlaying.filterNotNull(), anime.filterNotNull(), answers.filterNotNull(), ::Triple).collect { (now, animes, known) ->
+                find(now.platform, now.verdict.seriesOrNull(), now.verdict.episodeOrNull(), now.durationMs?.let { it / 60_000.0 }, animes, known)
+            }
+        }
+        // Terminé avant d'avoir sa fiche : réseau coupé, ou « anime » répondu trop tard
+        scope.launch {
+            combine(finished, anime.filterNotNull(), answers.filterNotNull(), account.filterNotNull()) { all, animes, known, session ->
+                val from = maxOf(session.since, System.currentTimeMillis() - FINISHED_MS)
+                if (session.connected) all.filter { it.at >= from && it.sync == null }.forEach { find(it.platform, it.series, it.episode, it.minutes, animes, known, over = true) }
+            }.collect()
         }
     }
 
@@ -57,18 +74,18 @@ class EntryFinder(
         save(question.copy(entry = choice, byUser = true))
     }
 
-    private fun find(now: NowPlaying, animes: AnimeAnswers, known: EntryAnswers) {
-        val series = now.verdict.seriesOrNull() ?: return
-        val episode = now.verdict.episodeOrNull() ?: return
-        val number = episode.number ?: return
-        if (animes.verdictOf(now.platform, series) != AnimeVerdict.ANIME) return
-        known.of(now.platform, series, episode)?.let { answer ->
+    /** `over` : l'épisode est terminé, sa durée n'arrivera plus. */
+    private fun find(platform: Platform, series: String?, episode: Episode?, minutes: Double?, animes: AnimeAnswers, known: EntryAnswers, over: Boolean = false) {
+        val number = episode?.number ?: return
+        if (series == null || animes.verdictOf(platform, series) != AnimeVerdict.ANIME) return
+        val answer = known.of(platform, series, episode)
+        if (answer?.entry != null) {
             // L'épisode suivant devient le point de départ : sans saison, un choix n'avance que d'un épisode à la fois
             if (answer.byUser && answer !in known.values) save(answer)
             return
         }
-        val minutes = now.durationMs?.let { it / 60_000.0 }
-        val query = MatchQuery(now.platform, series, episode.season, number, episode.title, minutes, anime = true, LocalDate.now().toEpochDay())
+        // Une question restée sans réponse est cherchée de nouveau à chaque démarrage : AniList ou l'application ont pu changer
+        val query = MatchQuery(platform, series, episode.season, number, episode.title, minutes, anime = true, LocalDate.now().toEpochDay())
         // La durée s'affine pendant la lecture : seule compte sa présence
         val key = query.copy(title = null, minutes = minutes?.let { 1.0 })
         val time = SystemClock.elapsedRealtime()
@@ -76,11 +93,13 @@ class EntryFinder(
         notBefore[key] = time + RETRY_MS
         scope.launch {
             val match = MatchEngine.find(query, catalog)
-            val name = "${now.platform.label} · $series, épisode $number"
+            val name = "${platform.label} · $series, épisode $number"
             if (match == null) return@launch journal.log("fiche", "$name : AniList ne répond pas")
             journal.log("fiche", "$name : fiche ${match.mediaId ?: "?"}, épisode ${match.progress ?: "?"}, ${match.status}, ${match.reason}, ${match.choices.size} proposée(s)")
             // Durée pas encore lue : elle peut éviter la question, la recherche reprend dès qu'elle arrive
-            if (minutes != null || match.status == MatchStatus.SURE) save(match.toAnswer(now.platform, series, episode.season, number))
+            if (minutes == null && !over && match.status != MatchStatus.SURE) return@launch
+            notBefore[key] = Long.MAX_VALUE
+            save(match.toAnswer(platform, series, episode.season, number))
         }
     }
 

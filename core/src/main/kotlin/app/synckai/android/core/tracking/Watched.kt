@@ -13,7 +13,7 @@ private const val MAX_ENTRIES = 200
 /** Dans l'ordre croissant de certitude. */
 enum class Confidence { UNKNOWN, TO_CONFIRM, SURE }
 
-/** Épisode terminé. `at` : date en millisecondes ; `sync` : son envoi vers AniList ; `confirmed` : envoi demandé par la personne. */
+/** Épisode terminé. `at` : date en millisecondes ; `sync` : son envoi vers AniList ; `confirmed` : envoi demandé par la personne ; `minutes` : durée. */
 @Serializable
 data class Watched(
     val platform: Platform,
@@ -23,6 +23,7 @@ data class Watched(
     val at: Long,
     val sync: ListSync? = null,
     val confirmed: Boolean = false,
+    val minutes: Double? = null,
 )
 
 fun Verdict.episodeOrNull(): Episode? = when (this) {

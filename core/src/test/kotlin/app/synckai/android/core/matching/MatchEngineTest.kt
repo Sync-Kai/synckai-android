@@ -101,4 +101,10 @@ class MatchEngineTest {
     @Test fun noAnswerFromAniList() = runBlocking {
         assertNull(MatchEngine.find(MatchQuery(Platform.DISNEY, "ISHURA", 1, 1, null, 24.0, anime = true, TODAY)) { null })
     }
+
+    /** Journal du 2026-12-27 : Netflix écrit « & » là où AniList écrit « et ». */
+    @Test fun ampersandIsAWord() {
+        val found = find(Platform.NETFLIX, "Gloutons & Dragons", 1, 2)
+        assertEquals(Triple(MatchStatus.SURE, 153518, 2), Triple(found.status, found.mediaId, found.progress))
+    }
 }

@@ -97,7 +97,7 @@ class TrackingCoordinator(
         shown?.let { journal.log("$platform verdict", "${platform.label} · ${describe(it.verdict)}") }
 
         val date = System.currentTimeMillis()
-        val finished = update.finished?.toWatched(platform, date)
+        val finished = update.finished?.toWatched(platform, date)?.copy(minutes = shown?.durationMs?.let { it / 60_000.0 })
         if (finished != null || update.confirmed.isNotEmpty()) {
             finished?.let { journal.log("$platform terminé", "${platform.label} · terminé : ${it.series ?: "série inconnue"}, ${describe(it.episode)}") }
             scope.launch {

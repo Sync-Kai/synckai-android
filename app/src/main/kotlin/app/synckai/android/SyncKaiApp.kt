@@ -33,7 +33,7 @@ class SyncKaiApp : Application() {
     override fun onCreate() {
         super.onCreate()
         container.anime.start(container.tracking.nowPlaying)
-        container.entries.start(container.tracking.nowPlaying, container.anime.answers)
+        container.entries.start(container.tracking.nowPlaying, container.anime.answers, container.historyStore.data, container.account.account)
         container.list.start()
         NowPlayingNotifier(this).start(container)
     }

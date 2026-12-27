@@ -2218,6 +2218,24 @@ var engine = (function(exports) {
 	var DAY_MS = 864e5;
 	var run = null;
 	var today = null;
+	var series = "";
+	/** « & » se lit « et », « and »… : la plateforme et AniList n'écrivent pas toujours le même. L'extension s'en passe, elle a l'identifiant de la série. */
+	var AND = [
+		"et",
+		"and",
+		"y",
+		"und",
+		"e"
+	];
+	var spellings = (title) => title.includes("&") ? AND.map((word) => normalizeTitle(title.replaceAll("&", ` ${word} `))) : [normalizeTitle(title)];
+	/** Ajoute à la fiche le titre de la plateforme s'il n'en diffère que par « & ». */
+	function withPlatformTitle(media) {
+		const wanted = spellings(series);
+		return media.titles.some((title) => (title.includes("&") || series.includes("&")) && spellings(title).some((spelling) => wanted.includes(spelling))) ? {
+			...media,
+			titles: [...media.titles, series]
+		} : media;
+	}
 	/** Sans jour précis, une sortie annoncée n'est pas imminente. */
 	function isFuture({ status, startDate }, day) {
 		if (status !== "NOT_YET_RELEASED") return false;
@@ -2365,17 +2383,19 @@ var engine = (function(exports) {
 	function start(episode) {
 		const phone = JSON.parse(episode);
 		today = phone.day;
+		series = phone.series;
 		run = resolvePhone(phone);
 		return advance([]);
 	}
 	function startFull(episode) {
 		today = null;
+		series = "";
 		run = resolveFull(JSON.parse(episode));
 		return advance([]);
 	}
 	/** Une liste de fiches par recherche, ou une seule pour des identifiants. */
 	function next(answer) {
-		return advance(JSON.parse(answer).map((list) => list.filter((raw) => today === null || !isFuture(raw, today)).map(parseMedia)));
+		return advance(JSON.parse(answer).map((list) => list.filter((raw) => today === null || !isFuture(raw, today)).map((raw) => withPlatformTitle(parseMedia(raw)))));
 	}
 	exports.next = next;
 	exports.start = start;

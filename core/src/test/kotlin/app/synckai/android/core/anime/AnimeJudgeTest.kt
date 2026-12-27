@@ -52,4 +52,12 @@ class AnimeJudgeTest {
         assertNotEquals(animeKey(Platform.PRIME, "One Piece"), animeKey(Platform.NETFLIX, "One Piece"))
         assertNotEquals("titres japonais", animeKey(Platform.PRIME, "進撃の巨人"), animeKey(Platform.PRIME, "桃源暗鬼"))
     }
+
+    /** Journal du 2026-12-27 : Netflix écrit « & » là où AniList écrit « et ». */
+    @Test fun ampersandIsAWord() {
+        val dungeon = CatalogEntry(listOf("Dungeon Meshi", "Delicious in Dungeon", "Gloutons et Dragons"), "TV", 24, 25, true, listOf("https://www.netflix.com/title/81564899"))
+        assertEquals(ANIME, judge("Gloutons & Dragons", 1, 25.0, dungeon))
+        assertEquals(ANIME, judge("Gloutons et Dragons", 1, 25.0, dungeon.copy(titles = listOf("Gloutons & Dragons"))))
+        assertEquals(UNKNOWN, judge("Gloutons Dragons", 1, 25.0, dungeon))
+    }
 }

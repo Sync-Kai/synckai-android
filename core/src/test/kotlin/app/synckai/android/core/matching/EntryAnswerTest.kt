@@ -58,4 +58,15 @@ class EntryAnswerTest {
         assertNull(answers.of(Platform.CRUNCHYROLL, "Série", Episode(null, 6, null)))
         assertEquals(1, match.copy(status = MatchStatus.SURE).toAnswer(Platform.CRUNCHYROLL, "Série", null, 5).entry?.id)
     }
+
+    /** Deux épisodes de la même saison attendent chacun leur réponse ; un seul choix répond aux deux. */
+    @Test fun questionsOfASeasonDoNotReplaceEachOther() {
+        fun question(number: Int) = EntryAnswer(Platform.NETFLIX, "Série", 1, number, null, listOf(choice(1, 24, number)))
+        val asked = emptyMap<String, EntryAnswer>().with(question(1)).with(question(2))
+        assertEquals(question(1), asked.of(Platform.NETFLIX, "Série", Episode(1, 1, null)))
+        assertEquals(question(2), asked.of(Platform.NETFLIX, "Série", Episode(1, 2, null)))
+        val answers = asked.with(question(2).copy(entry = choice(1, 24, 2), byUser = true))
+        assertEquals(1 to 1, answers.progress(Platform.NETFLIX, 1, 1))
+        assertEquals(1 to 2, answers.progress(Platform.NETFLIX, 1, 2))
+    }
 }
