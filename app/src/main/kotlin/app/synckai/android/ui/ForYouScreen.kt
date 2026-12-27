@@ -208,20 +208,22 @@ private fun Reason(reason: RecoReason, genres: List<String>) = Column(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun Where(links: List<PlatformLink>, onOpen: (String) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-    Text(stringResource(R.string.reco_where), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+fun Where(links: List<PlatformLink>, onOpen: (String) -> Unit, trailer: String? = null) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    if (links.isNotEmpty()) Text(stringResource(R.string.reco_where), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        links.forEach { link ->
-            Row(
-                Modifier.heightIn(min = 36.dp).clip(CircleShape).border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape).clickable(role = Role.Button) { onOpen(link.url) }.padding(horizontal = 12.dp),
-                Arrangement.spacedBy(8.dp),
-                Alignment.CenterVertically,
-            ) {
-                PlatformLogo(link.platform, 18.dp)
-                Text(link.platform.label, style = MaterialTheme.typography.labelMedium)
-            }
-        }
+        links.forEach { link -> LinkPill(link.platform.label, { onOpen(link.url) }) { PlatformLogo(link.platform, 18.dp) } }
+        trailer?.let { LinkPill(stringResource(R.string.page_trailer), { onOpen(it) }) { SmallIcon(R.drawable.ic_external, null, 14.dp, MaterialTheme.colorScheme.onSurfaceVariant) } }
     }
+}
+
+@Composable
+private fun LinkPill(text: String, onClick: () -> Unit, icon: @Composable () -> Unit) = Row(
+    Modifier.heightIn(min = 36.dp).clip(CircleShape).border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 12.dp),
+    Arrangement.spacedBy(8.dp),
+    Alignment.CenterVertically,
+) {
+    icon()
+    Text(text, style = MaterialTheme.typography.labelMedium)
 }
 
 @Composable

@@ -1001,7 +1001,7 @@ class ScreensTest {
     @Test @Config(qualifiers = "fr-w411dp-h2600dp-xhdpi") fun denseAnimePage() {
         val opened = mutableListOf<Any>()
         show("anime-dense") { AnimeScreen(AnimePageState(1, frierenPage.copy(details = frierenDetails)), null, false, null, now, "Agenda", EntryLinks(), AnimeActions(onOpen = opened::add, onAnime = opened::add)) }
-        listOf("29 sept. 2023 – 22 mars 2024", "Œuvre d'origine : manga", "Dans les listes", "N° 1 des mieux notés · de tous les temps", "N° 2 des plus populaires · Automne 2023", "Voix : Atsumi Tanezaki", "Réalisation", "Œuvre originale (manga)", "葬送のフリーレン").forEach { compose.onNodeWithText(it, useUnmergedTree = true).assertExists() }
+        listOf("29 sept. 2023 – 22 mars 2024", "Dans les listes", "MADHOUSE · Œuvre d'origine : manga", "N° 1 des mieux notés · de tous les temps", "N° 2 des plus populaires · Automne 2023", "Voix : Atsumi Tanezaki", "Réalisation", "Auteur (manga)", "葬送のフリーレン").forEach { compose.onNodeWithText(it, useUnmergedTree = true).assertExists() }
         compose.onNodeWithText("Tag 11", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Voir tout").performScrollTo().performClick()
         compose.onNodeWithText("Tag 11", substring = true).assertExists()

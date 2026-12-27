@@ -84,14 +84,7 @@ private fun rankingText(ranking: Ranking): String {
 @Composable
 fun Watch(page: AnimePage, onOpen: (String) -> Unit) {
     val trailer = page.details.trailer
-    if (page.links.isEmpty() && trailer == null) return
-    Panel {
-        if (page.links.isNotEmpty()) Where(page.links, onOpen)
-        if (trailer != null) SecondaryButton(onClick = { onOpen(trailer) }, Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.page_trailer), Modifier.weight(1f))
-            SmallIcon(R.drawable.ic_external, null, 14.dp, MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
+    if (page.links.isNotEmpty() || trailer != null) Panel { Where(page.links, onOpen, trailer) }
 }
 
 /** Les blocs sous le synopsis. Un bloc sans donnée n'est pas affiché. */
@@ -121,6 +114,22 @@ fun PanelTitle(@StringRes title: Int, modifier: Modifier = Modifier) =
 private fun Titled(@StringRes title: Int, content: @Composable ColumnScope.() -> Unit) = Panel {
     PanelTitle(title)
     content()
+}
+
+/** Liste repliée : « Voir tout » est à côté du titre, pour ne pas prendre une ligne. */
+@Composable
+private fun <T> Folded(@StringRes title: Int, items: List<T>, few: Int, content: @Composable (List<T>) -> Unit) {
+    if (items.size <= few) return Titled(title) { content(items) }
+    var all by rememberSaveable { mutableStateOf(false) }
+    Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+        Column(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                PanelTitle(title, Modifier.weight(1f))
+                PlainButton(onClick = { all = !all }, Modifier.offset(x = 12.dp)) { Text(stringResource(if (all) R.string.page_less else R.string.page_show_all)) }
+            }
+            content(if (all) items else items.take(few))
+        }
+    }
 }
 
 /** Rangée qui défile sur le côté, jusqu'aux bords de la carte. */
@@ -164,24 +173,17 @@ private fun Portrait(url: String?, modifier: Modifier = Modifier.padding(bottom 
 /** Écrits en anglais par AniList. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Tags(tags: List<AnimeTag>) = Titled(R.string.page_tags) {
-    var all by rememberSaveable { mutableStateOf(false) }
+private fun Tags(tags: List<AnimeTag>) = Folded(R.string.page_tags, tags, FEW_TAGS) { shown ->
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        (if (all) tags else tags.take(FEW_TAGS)).forEach { Pill("${it.name} · ${stringResource(R.string.percent, it.percent)}") }
+        shown.forEach { Pill("${it.name} · ${stringResource(R.string.percent, it.percent)}") }
     }
-    if (tags.size > FEW_TAGS) ShowAll(all) { all = !all }
 }
-
-@Composable
-private fun ShowAll(all: Boolean, onClick: () -> Unit) = PlainButton(onClick = onClick, Modifier.offset(x = (-12).dp)) { Text(stringResource(if (all) R.string.page_less else R.string.page_show_all)) }
 
 /** Les rôles principaux d'abord. */
 @Composable
-private fun Staff(staff: List<StaffMember>) = Titled(R.string.page_staff) {
-    var all by rememberSaveable { mutableStateOf(false) }
+private fun Staff(staff: List<StaffMember>) {
     val sorted = remember(staff) { staff.sortedBy { member -> ROLES.keys.indexOf(member.role.substringBefore(" (")).let { if (it < 0) ROLES.size else it } } }
-    (if (all) sorted else sorted.take(FEW_STAFF)).forEach { Member(it) }
-    if (staff.size > FEW_STAFF) ShowAll(all) { all = !all }
+    Folded(R.string.page_staff, sorted, FEW_STAFF) { shown -> Column { shown.forEach { Member(it) } } }
 }
 
 @Composable
@@ -191,9 +193,9 @@ private fun Member(member: StaffMember) = Row(Modifier.fillMaxWidth().heightIn(m
 }
 
 @Composable
-private fun Info(@StringRes label: Int, value: String) = Column(Modifier.semantics(mergeDescendants = true) {}) {
-    Text(stringResource(label), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    Text(value, style = MaterialTheme.typography.bodyMedium)
+private fun Info(@StringRes label: Int, value: String) = Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, Arrangement.spacedBy(12.dp)) {
+    Text(stringResource(label), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+    Text(value, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.End, modifier = Modifier.weight(2f))
 }
 
 private val Relation.label

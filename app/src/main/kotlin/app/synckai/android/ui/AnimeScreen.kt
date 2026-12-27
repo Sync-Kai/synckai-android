@@ -125,7 +125,6 @@ private fun Heading(page: AnimePage, now: Long) = Surface(Modifier.fillMaxWidth(
                     val period = page.year?.let { if (page.season != null) periodText(page.season, it) else it.toString() }
                     val episodes = page.episodes?.takeIf { it > 1 }?.let { pluralStringResource(R.plurals.entry_episodes, it, it) }
                     Text(listOfNotNull(page.format?.let { formatText(it) }, period, episodes, page.minutes?.let { timeText(it) }).joinToString(" · "), style = small, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    page.studio?.let { Text(it, style = small, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     // L'année seule est déjà écrite plus haut
                     page.details.start?.takeUnless { it.month == null && it.year == page.year }?.let { start ->
                         val resources = LocalResources.current
@@ -134,7 +133,8 @@ private fun Heading(page: AnimePage, now: Long) = Surface(Modifier.fillMaxWidth(
                         val dates = if (end != null) "$first – ${resources.dateText(end)}" else if (page.airing == AiringStatus.RELEASING && start.day != null) stringResource(R.string.page_since, first) else first
                         Text(dates, style = small, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    sourceText(page.details.source)?.let { Text(stringResource(R.string.page_origin, it), style = small, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    val origin = sourceText(page.details.source)?.let { stringResource(R.string.page_origin, it) }
+                    listOfNotNull(page.studio, origin).takeIf { it.isNotEmpty() }?.let { Text(it.joinToString(" · "), style = small, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 }
             }
             if (page.airing != null) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
