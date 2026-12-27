@@ -1,0 +1,22 @@
+package app.synckai.android.core.list
+
+/** Ce qu'un membre a fait d'un anime de sa liste. */
+enum class FeedAction { WATCHED, COMPLETED, PLANNED, DROPPED, PAUSED, REWATCHED_EPISODE, REWATCHED }
+
+/** Une ligne du fil d'AniList. `at` : en millisecondes ; `episodes` : « 5 », ou « 5 - 7 » ; `mine` : la personne elle-même. */
+data class FeedItem(val id: Int, val at: Long, val member: PersonLink, val action: FeedAction, val episodes: String?, val anime: Int, val title: String, val cover: String?, val mine: Boolean = false)
+
+/** Réponse d'une requête. `oldest` : sa plus ancienne activité, même non montrée ; `full` : il y en a sans doute d'autres. */
+data class FeedPart(val items: List<FeedItem>, val oldest: Long?, val full: Boolean)
+
+/** `before` : demander la suite à partir de cette date, `null` à la fin du fil. */
+data class FeedPage(val items: List<FeedItem>, val before: Long?)
+
+/**
+ * Réunit plusieurs fils en un seul, du plus récent au plus ancien. Une partie incomplète s'arrête à sa plus ancienne
+ * activité : au-delà, des lignes manqueraient, elles viendront avec la page suivante.
+ */
+fun List<FeedPart>.merged(): FeedPage {
+    val limit = filter { it.full }.mapNotNull { it.oldest }.maxOrNull()
+    return FeedPage(flatMap { it.items }.filter { limit == null || it.at >= limit }.distinctBy { it.id }.sortedByDescending { it.at }, limit)
+}

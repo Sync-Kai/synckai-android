@@ -67,6 +67,7 @@ import app.synckai.android.data.Settings as AppSettings
 import app.synckai.android.data.verdictOf
 import app.synckai.android.R
 import app.synckai.android.service.AnimePageState
+import app.synckai.android.service.FeedState
 import app.synckai.android.service.Permissions
 import app.synckai.android.service.PersonState
 import app.synckai.android.service.SeriesState
@@ -223,10 +224,13 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
     var section by rememberSaveable { mutableStateOf(Section.WATCHING) }
     var forYou by rememberSaveable { mutableStateOf(false) }
     var searching by rememberSaveable { mutableStateOf(false) }
+    var tab by rememberSaveable { mutableStateOf(ActivityTab.SYNCKAI) }
+    LaunchedEffect(session.since) { container.feed.clear() }
     LaunchedEffect(requested) {
         if (requested != null) {
             forYou = false
             searching = false
+            tab = ActivityTab.SYNCKAI
             pages = emptyList()
             section = requested
             onOpened()
@@ -336,7 +340,20 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                             }
                         }
                     }
-                    Section.ACTIVITY -> {
+                    Section.ACTIVITY -> if (tab != ActivityTab.SYNCKAI && session.connected) {
+                        val global = tab == ActivityTab.GLOBAL
+                        val now by minuteClock()
+                        val feed by container.feed.state.collectAsStateWithLifecycle()
+                        LifecycleResumeEffect(tab, session.since) {
+                            container.feed.open(global)
+                            onPauseOrDispose {}
+                        }
+                        FeedScreen(
+                            feed.takeIf { it.global == global } ?: FeedState(global),
+                            now,
+                            FeedActions({ container.feed.open(global, force = true) }, container.feed::more, { openFromList(aniListPage(it)) }, { openFromList(personPage(PersonKind.MEMBER, it)) }),
+                        ) { ActivityTabs(tab) { tab = it } }
+                    } else {
                         LifecycleResumeEffect(session) {
                             container.announced.refresh()
                             // Le format des notes du profil
@@ -372,6 +389,7 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                             ),
                             series,
                             main,
+                            if (session.connected) ({ ActivityTabs(ActivityTab.SYNCKAI) { tab = it } }) else null,
                         )
                     }
                     Section.AGENDA -> Agenda(container, series, settings, listSession, session, if (listSession === malSession) Tracker.MAL else Tracker.ANILIST, { if (it == Tracker.MAL) signInMal() else signIn() }, openFromList)

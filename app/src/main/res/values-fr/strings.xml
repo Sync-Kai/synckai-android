@@ -517,4 +517,18 @@
     <string name="person_jobs">Métiers</string>
     <string name="person_favourite_anime">Animes favoris</string>
     <string name="person_favourite_characters">Personnages favoris</string>
+    <string name="feed_following">Abonnements</string>
+    <string name="feed_global">Global</string>
+    <string name="feed_loading">Chargement de l\'activité…</string>
+    <string name="feed_empty">Aucune activité récente.</string>
+    <string name="feed_more">Voir plus</string>
+    <string name="feed_you">Toi</string>
+    <string name="feed_watched">A regardé l\'épisode %1$s</string>
+    <string name="feed_watched_many">A regardé les épisodes %1$s</string>
+    <string name="feed_completed">A terminé</string>
+    <string name="feed_planned">Veut regarder</string>
+    <string name="feed_dropped">A abandonné</string>
+    <string name="feed_paused">A mis en pause</string>
+    <string name="feed_rewatched_episode">A revu l\'épisode %1$s</string>
+    <string name="feed_rewatched">A tout revu</string>
 </resources>

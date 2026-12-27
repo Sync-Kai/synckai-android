@@ -71,9 +71,9 @@ class ActivityActions(
 /** Suites montrées avant « N autres suites annoncées ». */
 private const val COLLAPSED = 3
 
-/** Sections de l'extension, dans son ordre : en attente, à vérifier, à noter, suites annoncées, dernières synchros. */
+/** `tabs` : le choix du fil, avec un compte AniList. Sections de l'extension, dans son ordre : en attente, à vérifier, à noter, suites annoncées, dernières synchros. */
 @Composable
-fun ActivityScreen(activity: Activity, entries: EntryAnswers, announced: AnnouncedState, isExcluded: (Watched) -> Boolean, account: Account, actions: ActivityActions, series: SeriesState = SeriesState(), service: Tracker = Tracker.ANILIST) {
+fun ActivityScreen(activity: Activity, entries: EntryAnswers, announced: AnnouncedState, isExcluded: (Watched) -> Boolean, account: Account, actions: ActivityActions, series: SeriesState = SeriesState(), service: Tracker = Tracker.ANILIST, tabs: (@Composable () -> Unit)? = null) {
     // Synchros rouvertes par « Corriger »
     var correcting by remember { mutableStateOf(emptySet<Long>()) }
     var all by rememberSaveable { mutableStateOf(false) }
@@ -85,6 +85,7 @@ fun ActivityScreen(activity: Activity, entries: EntryAnswers, announced: Announc
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         item { ScreenTitle(stringResource(R.string.nav_activity)) }
+        tabs?.let { item { it() } }
         if (!account.connected) item { AccountPanel(account, actions.onSignIn, service) }
         if (shown.waiting.isNotEmpty()) {
             item { SectionTitle(counted(R.string.activity_waiting, shown.waiting.size), color = MaterialTheme.colorScheme.secondary) }

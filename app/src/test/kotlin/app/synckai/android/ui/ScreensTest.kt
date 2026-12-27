@@ -62,6 +62,8 @@ import app.synckai.android.core.list.Relation
 import app.synckai.android.core.list.StaffMember
 import app.synckai.android.core.list.AnimeSeason
 import app.synckai.android.core.list.Announced
+import app.synckai.android.core.list.FeedAction
+import app.synckai.android.core.list.FeedItem
 import app.synckai.android.core.list.Franchise
 import app.synckai.android.core.list.FranchiseEntry
 import app.synckai.android.core.list.ListEdit
@@ -107,6 +109,7 @@ import app.synckai.android.data.Settings
 import app.synckai.android.service.AnimePageState
 import app.synckai.android.service.SearchState
 import app.synckai.android.service.AnnouncedState
+import app.synckai.android.service.FeedState
 import app.synckai.android.service.OrderState
 import app.synckai.android.service.Permissions
 import app.synckai.android.service.PersonState
@@ -867,6 +870,20 @@ class ScreensTest {
         val member = Person(PersonKind.MEMBER, 5, "Membre", "https://anilist.co/user/Membre", works = listOf(PersonRole(1, "Sousou no Frieren", null, 2023)), characters = listOf(PersonLink(PersonKind.CHARACTER, 7, "Frieren")), stats = ProfileStats(animes = 258, episodes = 3120, days = 54.0))
         show("person-member") { PersonScreen(PersonState("user/5", member), PersonKind.MEMBER, null, PersonActions()) }
         listOf("Animes favoris", "Personnages favoris", "Membre AniList").forEach { compose.onNodeWithText(it).assertExists() }
+    }
+
+    @Test fun activityFeed() {
+        val opened = mutableListOf<Int>()
+        fun item(id: Int, minutes: Long, action: FeedAction, episodes: String? = null, mine: Boolean = false) =
+            FeedItem(id, now - minutes * 60_000, PersonLink(PersonKind.MEMBER, 100 + id, "Membre $id"), action, episodes, id, "Anime $id", null, mine)
+        val items = listOf(item(1, 0, FeedAction.WATCHED, "5"), item(2, 5, FeedAction.WATCHED, "5 - 7", mine = true), item(3, 180, FeedAction.PLANNED), item(4, 3000, FeedAction.COMPLETED))
+        var tab by mutableStateOf(ActivityTab.FOLLOWING)
+        show("activity-feed") { FeedScreen(FeedState(items = items, before = 1), now, FeedActions(onMore = { opened += -1 }, onAnime = opened::add, onMember = opened::add)) { ActivityTabs(tab) { tab = it } } }
+        listOf("A regardé l'épisode 5", "A regardé les épisodes 5 - 7", "Toi", "Veut regarder", "maintenant").forEach { compose.onNodeWithText(it, useUnmergedTree = true).assertExists() }
+        compose.onNodeWithText("Anime 1", useUnmergedTree = true).performClick()
+        compose.onNodeWithText("Membre 1", useUnmergedTree = true).performClick()
+        compose.onNodeWithText("Global").performClick()
+        assertEquals(listOf(1, 101) to ActivityTab.GLOBAL, opened to tab)
     }
 
     @Test fun searchAnime() {

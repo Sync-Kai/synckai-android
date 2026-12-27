@@ -69,6 +69,14 @@ class AniListList(private val api: AniListApi) {
     /** Fiche complète ; `token` ajoute l'entrée de la personne. */
     suspend fun page(token: String?, mediaId: Int): ApiReply = api.query(ANIME_PAGE, token) { put("id", mediaId) }
 
+    /** Tout AniList, lu sans le compte. `before` : en ms. */
+    suspend fun globalFeed(before: Long?): ApiReply = api.query(GLOBAL_FEED) { before?.let { put("before", it / 1000) } }
+
+    suspend fun ownFeed(token: String, userId: Int, before: Long?): ApiReply = api.query(OWN_FEED, token) {
+        put("me", userId)
+        before?.let { put("before", it / 1000) }
+    }
+
     /** Fiche publique, lue sans le compte. */
     suspend fun person(kind: PersonKind, id: Int): ApiReply = api.query(personQuery(kind)) { put("id", id) }
 

@@ -1,0 +1,124 @@
+package app.synckai.android.ui
+
+import android.icu.text.DisplayContext
+import android.icu.text.RelativeDateTimeFormatter
+import android.icu.text.RelativeDateTimeFormatter.Direction
+import android.icu.text.RelativeDateTimeFormatter.RelativeUnit
+import android.icu.util.ULocale
+import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import app.synckai.android.core.list.FeedAction
+import app.synckai.android.core.list.FeedItem
+import app.synckai.android.R
+import app.synckai.android.service.FeedState
+import coil3.compose.AsyncImage
+import java.util.Locale
+
+private const val MINUTE_MS = 60_000L
+
+class FeedActions(val onRefresh: () -> Unit = {}, val onMore: () -> Unit = {}, val onAnime: (Int) -> Unit = {}, val onMember: (Int) -> Unit = {})
+
+/** Les synchros de SyncKai, puis les deux fils d'AniList. */
+enum class ActivityTab { SYNCKAI, FOLLOWING, GLOBAL }
+
+@Composable
+fun ActivityTabs(shown: ActivityTab, onSelect: (ActivityTab) -> Unit) =
+    Segmented(listOf(stringResource(R.string.app_name), stringResource(R.string.feed_following), stringResource(R.string.feed_global)), shown.ordinal) { onSelect(ActivityTab.entries[it]) }
+
+/** Fil d'activité d'AniList, en lecture seule. `tabs` : le choix du fil, sous le titre. */
+@Composable
+fun FeedScreen(state: FeedState, now: Long, actions: FeedActions, tabs: @Composable () -> Unit) = LazyColumn(
+    modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
+    contentPadding = PaddingValues(horizontal = sideMargin(), vertical = 16.dp),
+    verticalArrangement = Arrangement.spacedBy(8.dp),
+) {
+    item { ScreenTitle(stringResource(R.string.nav_activity)) { RowButton(R.drawable.ic_retry, stringResource(R.string.series_refresh), !state.loading, 48.dp, actions.onRefresh) } }
+    item { tabs() }
+    val items = state.items
+    if (items == null && !state.failed) item { Hint(stringResource(R.string.feed_loading)) }
+    if (state.failed && items == null) item { StateCard(stringResource(R.string.entry_search_failed), actions.onRefresh) }
+    if (items?.isEmpty() == true) item { Hint(stringResource(R.string.feed_empty)) }
+    items(items.orEmpty(), key = { it.id }) { FeedRow(it, now, actions) }
+    if (state.failed && items != null) item { Hint(stringResource(R.string.entry_search_failed)) }
+    if (state.before != null) item { SecondaryButton(onClick = actions.onMore, Modifier.fillMaxWidth(), enabled = !state.loading) { Text(stringResource(if (state.loading) R.string.feed_loading else R.string.feed_more)) } }
+}
+
+@Composable
+private fun FeedRow(item: FeedItem, now: Long, actions: FeedActions) = Surface(
+    Modifier.fillMaxWidth(),
+    shape = MaterialTheme.shapes.medium,
+    color = if (isOpen(item.anime)) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surface,
+    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+) {
+    Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+        val muted = MaterialTheme.colorScheme.onSurfaceVariant
+        Row(Modifier.fillMaxWidth().heightIn(min = 40.dp).clip(MaterialTheme.shapes.small).clickable(role = Role.Button) { actions.onMember(item.member.id) }, Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+            // Décoratif : le nom est écrit à côté
+            AsyncImage(item.member.picture, null, Modifier.size(28.dp).clip(CircleShape).background(MaterialTheme.colorScheme.outlineVariant), contentScale = ContentScale.Crop)
+            Text(if (item.mine) stringResource(R.string.feed_you) else item.member.name, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            Text(agoText(now - item.at, LocalConfiguration.current.locales[0]), style = MaterialTheme.typography.labelSmall, color = muted)
+        }
+        Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable(role = Role.Button) { actions.onAnime(item.anime) }.padding(vertical = 4.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+            SmallCover(item.cover)
+            Column(Modifier.weight(1f)) {
+                Text(actionText(item), style = MaterialTheme.typography.bodySmall, color = muted)
+                Text(item.title, style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+}
+
+@Composable
+private fun actionText(item: FeedItem): String {
+    val episodes = item.episodes
+    return when (item.action) {
+        FeedAction.WATCHED -> if (episodes == null) stringResource(R.string.nav_watching) else stringResource(if ('-' in episodes) R.string.feed_watched_many else R.string.feed_watched, episodes)
+        FeedAction.REWATCHED_EPISODE -> if (episodes == null) stringResource(R.string.feed_rewatched) else stringResource(R.string.feed_rewatched_episode, episodes)
+        FeedAction.COMPLETED -> stringResource(R.string.feed_completed)
+        FeedAction.PLANNED -> stringResource(R.string.feed_planned)
+        FeedAction.DROPPED -> stringResource(R.string.feed_dropped)
+        FeedAction.PAUSED -> stringResource(R.string.feed_paused)
+        FeedAction.REWATCHED -> stringResource(R.string.feed_rewatched)
+    }
+}
+
+/** « il y a 5 min », dans la langue de SyncKai. Une horloge en retard ne donne pas une date à venir. */
+internal fun agoText(ms: Long, locale: Locale): String {
+    val formatter = RelativeDateTimeFormatter.getInstance(ULocale.forLocale(locale), null, RelativeDateTimeFormatter.Style.SHORT, DisplayContext.CAPITALIZATION_NONE)
+    val minutes = (ms / MINUTE_MS).coerceAtLeast(0)
+    return when {
+        minutes < 1 -> formatter.format(Direction.PLAIN, RelativeDateTimeFormatter.AbsoluteUnit.NOW)
+        minutes < 60 -> formatter.format(minutes.toDouble(), Direction.LAST, RelativeUnit.MINUTES)
+        minutes < 24 * 60 -> formatter.format((minutes / 60).toDouble(), Direction.LAST, RelativeUnit.HOURS)
+        else -> formatter.format((minutes / (24 * 60)).toDouble(), Direction.LAST, RelativeUnit.DAYS)
+    }
+}
