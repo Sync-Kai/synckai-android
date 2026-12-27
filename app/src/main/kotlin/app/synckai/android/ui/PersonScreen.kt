@@ -81,15 +81,24 @@ private fun Content(person: Person, actions: PersonActions, translation: Synopsi
     person.stats?.let { Tiles(it) }
     person.about?.let { Synopsis(R.string.person_about, it, translation, actions.onTranslate, actions.onKeepOriginal) }
     if (person.roles.isNotEmpty()) Folded(if (person.kind == PersonKind.STAFF) R.string.person_voices else R.string.person_appears, person.roles, FEW_ROLES) { Roles(it, actions) }
-    if (person.works.isNotEmpty()) Folded(person.kind.works, person.works, FEW_ROLES) { Roles(it, actions) }
-    if (person.characters.isNotEmpty()) Strip(R.string.person_favourite_characters) { person.characters.forEach { Favourite(it) { actions.onPerson(it.kind, it.id) } } }
-    person.stats?.let { Blocks(it) }
+    if (person.kind == PersonKind.MEMBER) Favourites(person, actions.onAnime, actions.onPerson)
+    else if (person.works.isNotEmpty()) Folded(person.kind.works, person.works, FEW_ROLES) { Roles(it, actions) }
+    person.stats?.let { Blocks(it, actions.onPerson) }
     val label = stringResource(R.string.series_open_title_on, person.name, Tracker.ANILIST.label)
     SecondaryButton(onClick = { actions.onOpen(person.page) }, Modifier.fillMaxWidth().semantics { contentDescription = label }) {
         TrackerLogo(Tracker.ANILIST, 18.dp)
         Text(Tracker.ANILIST.label, Modifier.weight(1f).padding(start = 12.dp))
         SmallIcon(R.drawable.ic_external, null, 14.dp, MaterialTheme.colorScheme.onSurfaceVariant)
     }
+}
+
+/** Favoris d'un membre, ou de la personne sur son profil. */
+@Composable
+internal fun Favourites(person: Person, onAnime: (Int) -> Unit, onPerson: (PersonKind, Int) -> Unit) {
+    if (person.works.isNotEmpty()) Folded(R.string.person_favourite_anime, person.works, FEW_ROLES) { Roles(it, PersonActions(onAnime = onAnime, onPerson = onPerson)) }
+    if (person.characters.isNotEmpty()) Strip(R.string.person_favourite_characters) { person.characters.forEach { Favourite(it) { onPerson(it.kind, it.id) } } }
+    if (person.people.isNotEmpty()) Strip(R.string.person_favourite_staff) { person.people.forEach { Favourite(it) { onPerson(it.kind, it.id) } } }
+    if (person.studios.isNotEmpty()) Titled(R.string.person_favourite_studios) { person.studios.forEach { LinkRow(null, it) { onPerson(it.kind, it.id) } } }
 }
 
 @Composable
@@ -158,7 +167,6 @@ private fun Favourite(link: PersonLink, onClick: () -> Unit) = Column(Modifier.w
 
 private val PersonKind.works
     get() = when (this) {
-        PersonKind.MEMBER -> R.string.person_favourite_anime
         PersonKind.STUDIO -> R.string.profile_animes
         else -> R.string.person_works
     }

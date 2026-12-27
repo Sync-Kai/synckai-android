@@ -51,6 +51,7 @@ import app.synckai.android.core.list.PersonLink
 import app.synckai.android.core.list.Ranking
 import app.synckai.android.core.list.RelatedAnime
 import app.synckai.android.core.list.Relation
+import app.synckai.android.core.list.Review
 import app.synckai.android.core.list.StaffMember
 import app.synckai.android.R
 import app.synckai.android.ui.theme.Palette
@@ -103,9 +104,13 @@ fun Details(details: AnimeDetails, actions: AnimeActions) {
     if (details.staff.isNotEmpty()) Staff(details.staff, actions.onPerson)
     if (details.scores.isNotEmpty()) Titled(R.string.profile_scores) {
         BarColumns(details.scores.map { (score, count) -> BarColumn(score.toString(), count, "${stringResource(R.string.series_score_value, score.toString())} · ${numberText(count)}") }, Caps.PEAK)
+        details.mean?.let { Info(R.string.page_mean, stringResource(R.string.percent, it)) }
     }
-    if (details.native != null || details.otherTitles.isNotEmpty() || details.studios.isNotEmpty()) Titled(R.string.page_info) {
+    if (details.statuses.isNotEmpty()) Titled(R.string.page_statuses) { StatusBars(details.statuses) }
+    if (details.reviews.isNotEmpty()) Titled(R.string.page_reviews) { details.reviews.forEach { ReviewRow(it) { actions.onOpen("https://anilist.co/review/${it.id}") } } }
+    if (details.native != null || details.otherTitles.isNotEmpty() || details.studios.isNotEmpty() || details.producers.isNotEmpty()) Titled(R.string.page_info) {
         details.studios.forEach { LinkRow(R.string.person_studio, it) { actions.onPerson(it.kind, it.id) } }
+        details.producers.forEach { LinkRow(R.string.page_producers, it) { actions.onPerson(it.kind, it.id) } }
         details.native?.let { Info(R.string.page_native, it) }
         if (details.otherTitles.isNotEmpty()) Info(R.string.page_other_titles, details.otherTitles.joinToString("\n"))
     }
@@ -202,10 +207,20 @@ private fun Member(member: StaffMember, onPerson: (PersonKind, Int) -> Unit) = R
 private fun Modifier.opens(id: Int?, onOpen: (Int) -> Unit) =
     if (id == null) semantics(mergeDescendants = true) {} else clickable(role = Role.Button) { onOpen(id) }
 
+/** Le résumé de la critique ; le texte entier est sur AniList. */
 @Composable
-private fun LinkRow(@StringRes label: Int, link: PersonLink, onClick: () -> Unit) = Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).heightIn(min = 36.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-    Text(stringResource(label), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
-    Text(link.name, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.End, modifier = Modifier.weight(2f))
+private fun ReviewRow(review: Review, onClick: () -> Unit) = Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable(role = Role.Button, onClick = onClick).heightIn(min = 48.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+    Column(Modifier.weight(1f)) {
+        Text(review.summary, style = MaterialTheme.typography.bodyMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
+        Text(listOfNotNull(review.member.ifEmpty { null }, review.score?.let { stringResource(R.string.percent, it) }).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    SmallIcon(R.drawable.ic_external, null, 14.dp, MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+@Composable
+internal fun LinkRow(@StringRes label: Int?, link: PersonLink, onClick: () -> Unit) = Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).heightIn(min = 36.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+    if (label != null) Text(stringResource(label), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+    Text(link.name, style = MaterialTheme.typography.labelLarge, textAlign = if (label == null) TextAlign.Start else TextAlign.End, modifier = Modifier.weight(2f))
     Box(Modifier.rotate(-90f)) { SmallIcon(R.drawable.ic_chevron_down, null, 14.dp, MaterialTheme.colorScheme.onSurfaceVariant) }
 }
 

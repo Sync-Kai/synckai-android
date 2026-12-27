@@ -1,5 +1,12 @@
 package app.synckai.android.ui
 
+import app.synckai.android.core.profile.Tally
+import app.synckai.android.core.list.PersonKind
+import java.util.Locale
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.annotation.StringRes
@@ -63,7 +70,7 @@ import java.time.ZoneId
 
 /** Écran « Stats » de l'extension, avec le compte au-dessus. `remaining` : minutes à rattraper de chaque série en cours. */
 @Composable
-fun ProfileScreen(profiles: List<ServiceProfile>, history: List<Watched>, remaining: List<Int>, today: LocalDate, zone: ZoneId, default: Tracker = Tracker.ANILIST) = Column(
+fun ProfileScreen(profiles: List<ServiceProfile>, history: List<Watched>, remaining: List<Int>, today: LocalDate, zone: ZoneId, default: Tracker = Tracker.ANILIST, onAnime: (Int) -> Unit = {}, onPerson: (PersonKind, Int) -> Unit = { _, _ -> }) = Column(
     modifier = Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal = sideMargin(), vertical = 16.dp),
     verticalArrangement = Arrangement.spacedBy(12.dp),
 ) {
@@ -89,7 +96,8 @@ fun ProfileScreen(profiles: List<ServiceProfile>, history: List<Watched>, remain
         shown.state.profile?.let {
             AllTimeDivider(shown.service)
             Tiles(it.stats)
-            Blocks(it.stats)
+            Blocks(it.stats, onPerson)
+            it.favourites?.let { person -> Favourites(person, onAnime, onPerson) }
         }
     }
 }
@@ -153,12 +161,10 @@ fun Tile(value: String, label: String, modifier: Modifier) = Column(
     Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
 }
 
-/** Les blocs de l'extension, dans son ordre. Un bloc vide n'est pas affiché. */
+/** Les blocs de l'extension, dans son ordre, puis ceux qu'AniList compte de plus. Un bloc vide n'est pas affiché. */
 @Composable
-internal fun Blocks(stats: ProfileStats) {
-    if (stats.statuses.isNotEmpty()) Block(R.string.profile_statuses) {
-        BarRows(stats.statuses.map { (status, count) -> Bar(stringResource(status.label), count, status.color) })
-    }
+internal fun Blocks(stats: ProfileStats, onPerson: (PersonKind, Int) -> Unit) {
+    if (stats.statuses.isNotEmpty()) Block(R.string.profile_statuses) { StatusBars(stats.statuses) }
     // MyAnimeList ne donne ni la répartition des notes ni les autres blocs
     val rewatched = stats.rewatched
     if (rewatched != null) Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), Arrangement.spacedBy(8.dp)) {
@@ -170,16 +176,30 @@ internal fun Blocks(stats: ProfileStats) {
             stats.mean?.let { MeanScore(it, stats.format) }
             if (stats.scores.isNotEmpty()) Box(Modifier.weight(1f)) { BarColumns(stats.scores.columns(), Caps.NONE) }
         }
+        stats.deviation?.let { Text(stringResource(R.string.profile_deviation, numberText(meanIn(stats.format, it).value)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
-    if (stats.genres.isNotEmpty()) Block(R.string.profile_genres) {
-        BarRows(stats.genres.map { genre -> Bar(genreText(genre.name), genre.count, mean = genre.mean?.let { numberText(meanIn(stats.format, it).value) }) })
-    }
+    val rated: @Composable (Tally, String) -> Bar = { tally, name -> Bar(name, tally.count, mean = tally.mean?.let { numberText(meanIn(stats.format, it).value) }) }
+    if (stats.genres.isNotEmpty()) Block(R.string.profile_genres) { BarRows(stats.genres.map { rated(it, genreText(it.name)) }) }
+    if (stats.tags.isNotEmpty()) Block(R.string.page_tags) { BarRows(stats.tags.map { rated(it, it.name) }) }
     if (stats.formats.isNotEmpty()) Block(R.string.profile_formats) {
         BarRows(stats.formats.map { Bar(formatText(it.name), it.count) })
     }
-    if (stats.studios.isNotEmpty()) Block(R.string.profile_studios) { BarRows(stats.studios.map { Bar(it.name, it.count) }) }
+    if (stats.studios.isNotEmpty()) Block(R.string.profile_studios) { BarRows(stats.studios.linked(onPerson)) }
+    if (stats.voices.isNotEmpty()) Block(R.string.profile_voices) { BarRows(stats.voices.linked(onPerson)) }
+    if (stats.staff.isNotEmpty()) Block(R.string.page_staff) { BarRows(stats.staff.linked(onPerson)) }
+    if (stats.lengths.isNotEmpty()) Block(R.string.profile_lengths) { BarRows(stats.lengths.map { Bar(it.name.replace('-', '–'), it.count) }) }
+    if (stats.countries.isNotEmpty()) Block(R.string.profile_countries) {
+        val locale = LocalConfiguration.current.locales[0]
+        BarRows(stats.countries.map { Bar(Locale.Builder().setRegion(it.name).build().getDisplayCountry(locale), it.count) })
+    }
     if (stats.decades.isNotEmpty()) Block(R.string.profile_decades) { BarColumns(stats.decades.columns(), Caps.ALL) }
+    if (stats.started.isNotEmpty()) Block(R.string.profile_started) { BarColumns(stats.started.columns(), if (stats.started.size > MAX_LABELS) Caps.PEAK else Caps.ALL) }
 }
+
+private fun List<Tally>.linked(onPerson: (PersonKind, Int) -> Unit) = map { tally -> Bar(tally.name, tally.count, onClick = tally.link?.let { { onPerson(it.kind, it.id) } }) }
+
+@Composable
+internal fun StatusBars(statuses: Map<ListStatus, Int>) = BarRows(statuses.map { (status, count) -> Bar(stringResource(status.label), count, status.color) })
 
 @Composable
 private fun Block(@StringRes title: Int, content: @Composable ColumnScope.() -> Unit) {
@@ -194,8 +214,8 @@ private fun MeanScore(mean: Double, format: ScoreFormat) = Column(Modifier.seman
     Text(stringResource(R.string.profile_mean), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
-/** `color` : ton d'un statut, rappelé par un point devant son nom. `mean` : note moyenne déjà écrite. */
-private class Bar(val label: String, val count: Int, val color: Color? = null, val mean: String? = null)
+/** `color` : ton d'un statut, rappelé par un point devant son nom. `mean` : note moyenne déjà écrite ; `onClick` : ouvre sa fiche. */
+private class Bar(val label: String, val count: Int, val color: Color? = null, val mean: String? = null, val onClick: (() -> Unit)? = null)
 
 /** Les colonnes gardent la même largeur d'une ligne à l'autre : les barres se comparent. TalkBack lit le nom et le nombre. */
 @Composable
@@ -203,7 +223,8 @@ private fun BarRows(bars: List<Bar>) {
     val max = bars.maxOf { it.count }.coerceAtLeast(1)
     val rated = bars.any { it.mean != null }
     bars.forEach { bar ->
-        Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+        val press = bar.onClick?.let { Modifier.clip(MaterialTheme.shapes.small).clickable(role = Role.Button, onClick = it).heightIn(min = 40.dp) } ?: Modifier.semantics(mergeDescendants = true) {}
+        Row(Modifier.fillMaxWidth().then(press), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
             Row(Modifier.weight(0.38f), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                 bar.color?.let { Box(Modifier.size(8.dp).background(it, CircleShape)) }
                 Text(bar.label, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)

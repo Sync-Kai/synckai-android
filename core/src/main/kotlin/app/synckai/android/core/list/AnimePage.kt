@@ -1,6 +1,7 @@
 package app.synckai.android.core.list
 
 import app.synckai.android.core.sync.ListEntry
+import app.synckai.android.core.sync.ListStatus
 
 /** Fiche complète d'un anime. `listed` : entrée dans la liste AniList de la personne, `null` si absente ou sans compte. */
 data class AnimePage(
@@ -29,6 +30,10 @@ data class AnimePage(
     val listed: ListEntry? = null,
     /** Commentaire de la personne sur AniList. */
     val comment: String? = null,
+    /** Note de la personne, sur 10, et ses dates. */
+    val myScore: Double? = null,
+    val startedOn: PartialDate? = null,
+    val finishedOn: PartialDate? = null,
     val details: AnimeDetails = AnimeDetails(),
 )
 
@@ -54,7 +59,17 @@ data class AnimeDetails(
     val trailer: String? = null,
     val related: List<RelatedAnime> = emptyList(),
     val studios: List<PersonLink> = emptyList(),
+    /** Ceux qui l'ont financé ou diffusé. */
+    val producers: List<PersonLink> = emptyList(),
+    /** Moyenne sans la pondération d'AniList, sur 100. */
+    val mean: Int? = null,
+    /** Nombre de membres par statut. */
+    val statuses: Map<ListStatus, Int> = emptyMap(),
+    val reviews: List<Review> = emptyList(),
 )
+
+/** Critique d'un membre, en anglais le plus souvent. `score` : sur 100. */
+data class Review(val id: Int, val member: String, val summary: String, val score: Int?)
 
 /** `month` et `day` manquent tant que la date n'est pas arrêtée. */
 data class PartialDate(val year: Int, val month: Int? = null, val day: Int? = null)

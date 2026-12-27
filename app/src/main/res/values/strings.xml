@@ -559,4 +559,18 @@
     <string name="talk_delete_button">Delete</string>
     <string name="talk_spoiler">Show the spoiler</string>
     <string name="talk_open">Open on AniList</string>
+    <string name="profile_countries">Countries</string>
+    <string name="profile_lengths">By number of episodes</string>
+    <string name="profile_started">By year watched</string>
+    <string name="profile_voices">Voice actors</string>
+    <string name="profile_deviation">Standard deviation: %1$s</string>
+    <string name="person_favourite_staff">Favourite people</string>
+    <string name="person_favourite_studios">Favourite studios</string>
+    <string name="page_statuses">In AniList members\' lists</string>
+    <string name="page_mean">Unweighted average</string>
+    <string name="page_your_score">Your score</string>
+    <string name="page_started">Started</string>
+    <string name="page_finished">Finished</string>
+    <string name="page_producers">Production</string>
+    <string name="page_reviews">Reviews</string>
 </resources>

@@ -63,6 +63,7 @@ import app.synckai.android.core.list.Reply
 import app.synckai.android.core.list.Ranking
 import app.synckai.android.core.list.RelatedAnime
 import app.synckai.android.core.list.Relation
+import app.synckai.android.core.list.Review
 import app.synckai.android.core.list.StaffMember
 import app.synckai.android.core.list.AnimeSeason
 import app.synckai.android.core.list.Announced
@@ -711,6 +712,23 @@ class ScreensTest {
         compose.onNodeWithText("Annoncées").assertDoesNotExist()
     }
 
+    @Test @Config(qualifiers = "fr-w411dp-h2800dp-xhdpi") fun profileWithAllOfAniList() {
+        val voice = PersonLink(PersonKind.STAFF, 5, "Atsumi Tanezaki")
+        val stats = ProfileStats(
+            258, 940, 54.0, ScoreFormat.POINT_10, 76.2, deviation = 12.4,
+            tags = listOf(Tally("Magic", 60, 78.0)), countries = listOf(Tally("JP", 250), Tally("CN", 8)), lengths = listOf(Tally("2-6", 12), Tally("101+", 4)),
+            started = mapOf(2024 to 40, 2025 to 0, 2026 to 12), voices = listOf(Tally(voice.name, 14, link = voice)), staff = listOf(Tally("Sans fiche", 3)),
+        )
+        val favourites = Person(PersonKind.MEMBER, 9, "Exemple", "https://anilist.co/user/Exemple", works = listOf(PersonRole(154587, "Sousou no Frieren", null, 2023)), people = listOf(PersonLink(PersonKind.STAFF, 8, "Keiichirou Saitou")), studios = listOf(PersonLink(PersonKind.STUDIO, 11, "MADHOUSE")))
+        val opened = mutableListOf<Any>()
+        show("profile-anilist") {
+            ProfileScreen(listOf(ServiceProfile(Tracker.ANILIST, connected, ProfileState(Profile("Exemple", null, "https://anilist.co/user/Exemple", stats, favourites)), ProfileActions())), emptyList(), emptyList(), sunday, zone, onAnime = opened::add, onPerson = { kind, id -> opened += kind to id })
+        }
+        listOf("Écart type : 1,2", "Magic", "Japon", "Chine", "2–6", "101+", "Sans fiche").forEach { compose.onNodeWithText(it, useUnmergedTree = true).assertExists() }
+        listOf("Atsumi Tanezaki", "Sousou no Frieren", "Keiichirou Saitou", "MADHOUSE").forEach { compose.onNodeWithText(it, useUnmergedTree = true).performScrollTo().performClick() }
+        assertEquals(listOf<Any>(PersonKind.STAFF to 5, 154587, PersonKind.STAFF to 8, PersonKind.STUDIO to 11), opened)
+    }
+
     /** Écran plus haut que le téléphone : l'image montre tous les blocs. */
     @Test @Config(qualifiers = "fr-w411dp-h1900dp-xhdpi") fun profile() {
         val stats = ProfileStats(
@@ -1103,6 +1121,7 @@ class ScreensTest {
         characters = listOf(AnimeCharacter("Frieren", null, true, "Atsumi Tanezaki"), AnimeCharacter("Himmel", null, false, "Nobuhiko Okamoto"), AnimeCharacter("Fern", null, true, null), AnimeCharacter("Stark", null, true, null), AnimeCharacter("Eisen", null, false, null)),
         staff = listOf(StaffMember("Keiichirou Saitou", "Director"), StaffMember("Kanehito Yamada", "Original Creator (manga)")), scores = (1..10).associateWith { it * it * 100 },
         trailer = "https://www.youtube.com/watch?v=x", related = listOf(RelatedAnime(182255, "Sousou no Frieren 2nd Season", null, Relation.SEQUEL)),
+        mean = 89, statuses = mapOf(ListStatus.CURRENT to 41_200, ListStatus.COMPLETED to 310_000, ListStatus.PLANNING to 61_000), reviews = listOf(Review(3, "Membre 4", "A quiet and moving journey.", 95)), producers = listOf(PersonLink(PersonKind.STUDIO, 17, "Aniplex")),
     )
 
     @Test @Config(qualifiers = "fr-w411dp-h1600dp-xhdpi") fun animePageOfALongRun() {
@@ -1118,7 +1137,7 @@ class ScreensTest {
     @Test @Config(qualifiers = "fr-w411dp-h2600dp-xhdpi") fun denseAnimePage() {
         val opened = mutableListOf<Any>()
         show("anime-dense") { AnimeScreen(AnimePageState(1, frierenPage.copy(details = frierenDetails)), null, false, null, now, "Agenda", EntryLinks(), AnimeActions(onOpen = opened::add, onAnime = opened::add)) }
-        listOf("29 sept. 2023 – 22 mars 2024", "Dans les listes", "· Œuvre d'origine : manga", "N° 1 des mieux notés · de tous les temps", "N° 2 des plus populaires · Automne 2023", "Voix : Atsumi Tanezaki", "Réalisation", "Auteur (manga)", "葬送のフリーレン").forEach { compose.onNodeWithText(it, useUnmergedTree = true).assertExists() }
+        listOf("29 sept. 2023 – 22 mars 2024", "Dans les listes", "· Œuvre d'origine : manga", "N° 1 des mieux notés · de tous les temps", "N° 2 des plus populaires · Automne 2023", "Voix : Atsumi Tanezaki", "Réalisation", "Auteur (manga)", "葬送のフリーレン", "Moyenne brute", "A quiet and moving journey.", "Aniplex").forEach { compose.onNodeWithText(it, useUnmergedTree = true).assertExists() }
         compose.onNodeWithText("Tag 11", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Voir tout").performScrollTo().performClick()
         compose.onNodeWithText("Tag 11", substring = true).assertExists()

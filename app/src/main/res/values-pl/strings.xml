@@ -581,4 +581,18 @@
     <string name="talk_delete_button">Usuń</string>
     <string name="talk_spoiler">Pokaż spoiler</string>
     <string name="talk_open">Otwórz na AniList</string>
+    <string name="profile_countries">Kraje</string>
+    <string name="profile_lengths">Według liczby odcinków</string>
+    <string name="profile_started">Według roku oglądania</string>
+    <string name="profile_voices">Aktorzy głosowi</string>
+    <string name="profile_deviation">Odchylenie standardowe: %1$s</string>
+    <string name="person_favourite_staff">Ulubione osoby</string>
+    <string name="person_favourite_studios">Ulubione studia</string>
+    <string name="page_statuses">Na listach użytkowników AniList</string>
+    <string name="page_mean">Średnia nieważona</string>
+    <string name="page_your_score">Twoja ocena</string>
+    <string name="page_started">Rozpoczęto</string>
+    <string name="page_finished">Ukończono</string>
+    <string name="page_producers">Produkcja</string>
+    <string name="page_reviews">Recenzje</string>
 </resources>

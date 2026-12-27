@@ -14,6 +14,8 @@ import app.synckai.android.core.list.plainSynopsis
 import app.synckai.android.core.list.Ranking
 import app.synckai.android.core.list.RelatedAnime
 import app.synckai.android.core.list.Relation
+import app.synckai.android.core.list.Review
+import app.synckai.android.core.profile.orderedStatuses
 import app.synckai.android.core.list.StaffMember
 import app.synckai.android.core.sync.ListEntry
 import app.synckai.android.core.sync.ListStatus
@@ -22,8 +24,8 @@ import kotlinx.serialization.Serializable
 
 /** Publique ; `mediaListEntry` reste vide sans compte. */
 internal const val ANIME_PAGE = "query(\$id:Int!){Media(id:\$id,type:ANIME){id idMal title{userPreferred english native}synonyms coverImage{extraLarge color}bannerImage format season seasonYear startDate{year month day}endDate{year month day}" +
-    "episodes duration averageScore genres status description(asHtml:false)nextAiringEpisode{episode airingAt}studios(isMain:true){nodes{id name}}externalLinks{url}mediaListEntry{status progress repeat notes}" +
-    "source(version:3)popularity favourites trailer{id site}rankings{rank type allTime season year}tags{name rank isMediaSpoiler isGeneralSpoiler}stats{scoreDistribution{score amount}}" +
+    "episodes duration averageScore genres status description(asHtml:false)nextAiringEpisode{episode airingAt}studios(isMain:true){nodes{id name}}producers:studios(isMain:false){nodes{id name}}externalLinks{url}mediaListEntry{status progress repeat notes score(format:POINT_10_DECIMAL)startedAt{year month day}completedAt{year month day}}" +
+    "source(version:3)popularity favourites trailer{id site}rankings{rank type allTime season year}tags{name rank isMediaSpoiler isGeneralSpoiler}meanScore stats{scoreDistribution{score amount}statusDistribution{status amount}}reviews(sort:RATING_DESC,perPage:3){nodes{id summary score user{name}}}" +
     "characters(sort:[ROLE,RELEVANCE,ID],perPage:12){edges{role node{id name{full}image{medium}}voiceActors(language:JAPANESE,sort:[RELEVANCE,ID]){name{full}}}}" +
     "staff(sort:[RELEVANCE,ID],perPage:8){edges{role node{id name{full}}}}relations{edges{relationType(version:2)node{id type title{userPreferred}coverImage{large}}}}}}"
 
@@ -47,7 +49,11 @@ internal fun String?.image() = this?.takeIf { it.startsWith("https://") }
 @Serializable private data class PageTrailer(val id: String? = null, val site: String? = null)
 @Serializable private data class PageRanking(val rank: Int, val type: String? = null, val allTime: Boolean? = null, val season: AnimeSeason? = null, val year: Int? = null)
 @Serializable private data class PageTag(val name: String, val rank: Int? = null, val isMediaSpoiler: Boolean? = null, val isGeneralSpoiler: Boolean? = null)
-@Serializable private data class PageStats(val scoreDistribution: List<PageScore>? = null)
+@Serializable private data class PageStats(val scoreDistribution: List<PageScore>? = null, val statusDistribution: List<PageStatus>? = null)
+@Serializable private data class PageStatus(val status: ListStatus? = null, val amount: Int = 0)
+@Serializable private data class PageReviews(val nodes: List<PageReview> = emptyList())
+@Serializable private data class PageReview(val id: Int, val summary: String? = null, val score: Int? = null, val user: PageMember? = null)
+@Serializable private data class PageMember(val name: String? = null)
 @Serializable private data class PageScore(val score: Int, val amount: Int)
 @Serializable private data class PageName(val full: String? = null)
 @Serializable private data class PageImage(val medium: String? = null)
@@ -59,8 +65,10 @@ internal fun String?.image() = this?.takeIf { it.startsWith("https://") }
 @Serializable private data class PageRelated(val id: Int, val type: String? = null, val title: PageTitle = PageTitle(), val coverImage: PageCover = PageCover())
 @Serializable private data class PageAiring(val episode: Int, val airingAt: Long)
 @Serializable private data class PageStudios(val nodes: List<PageStudio> = emptyList())
-@Serializable private data class PageStudio(val id: Int? = null, val name: String? = null)
-@Serializable private data class PageEntry(val status: ListStatus, val progress: Int = 0, val repeat: Int = 0, val notes: String? = null)
+@Serializable private data class PageStudio(val id: Int? = null, val name: String? = null) {
+    fun toLink() = if (id == null || name == null) null else PersonLink(PersonKind.STUDIO, id, name)
+}
+@Serializable private data class PageEntry(val status: ListStatus, val progress: Int = 0, val repeat: Int = 0, val notes: String? = null, val score: Double = 0.0, val startedAt: PageDate = PageDate(), val completedAt: PageDate = PageDate())
 @Serializable private data class PageLink(val url: String? = null)
 
 @Serializable
@@ -82,6 +90,9 @@ private data class PageMedia(
     val description: String? = null,
     val nextAiringEpisode: PageAiring? = null,
     val studios: PageStudios = PageStudios(),
+    val producers: PageStudios = PageStudios(),
+    val meanScore: Int? = null,
+    val reviews: PageReviews = PageReviews(),
     val externalLinks: List<PageLink> = emptyList(),
     val mediaListEntry: PageEntry? = null,
     val synonyms: List<String> = emptyList(),
@@ -102,7 +113,8 @@ private data class PageMedia(
         return AnimePage(
             id, name, title.english?.takeUnless { it.equals(name, ignoreCase = true) }, coverImage.extraLarge.image(), bannerImage.image(), coverImage.color, format,
             season.takeIf { seasonYear != null }, seasonYear ?: startDate.year, episodes, duration, averageScore, studios.nodes.firstNotNullOfOrNull { it.name }, genres,
-            plainSynopsis(description), status, nextAiringEpisode?.let { NextEpisode(it.episode, it.airingAt * 1000) }, externalLinks.map { it.url }.toPlatformLinks(), idMal, mediaListEntry?.let { ListEntry(it.status, it.progress, it.repeat) }, mediaListEntry?.notes?.trim()?.ifEmpty { null }, details(name),
+            plainSynopsis(description), status, nextAiringEpisode?.let { NextEpisode(it.episode, it.airingAt * 1000) }, externalLinks.map { it.url }.toPlatformLinks(), idMal, mediaListEntry?.let { ListEntry(it.status, it.progress, it.repeat) }, mediaListEntry?.notes?.trim()?.ifEmpty { null },
+            mediaListEntry?.score?.takeIf { it > 0 }, mediaListEntry?.startedAt?.toDate(), mediaListEntry?.completedAt?.toDate(), details(name),
         )
     }
 
@@ -126,7 +138,11 @@ private data class PageMedia(
             val anime = edge.node?.takeIf { it.type == "ANIME" }
             if (relation == null || anime == null) null else RelatedAnime(anime.id, anime.title.userPreferred ?: "#${anime.id}", anime.coverImage.large.image(), relation)
         }.sortedBy { it.relation }.take(MAX_RELATED),
-        studios = studios.nodes.mapNotNull { studio -> if (studio.id == null || studio.name == null) null else PersonLink(PersonKind.STUDIO, studio.id, studio.name) },
+        studios = studios.nodes.mapNotNull { it.toLink() },
+        producers = producers.nodes.mapNotNull { it.toLink() }.distinctBy { it.id },
+        mean = meanScore?.takeIf { it > 0 },
+        statuses = orderedStatuses(stats?.statusDistribution.orEmpty().mapNotNull { row -> row.status?.let { it to row.amount } }.toMap()),
+        reviews = reviews.nodes.mapNotNull { review -> review.summary?.trim()?.ifEmpty { null }?.let { Review(review.id, review.user?.name.orEmpty(), it, review.score) } },
     )
 
     /** Un classement par popularité et un par note, le plus large d'abord : de tous les temps, de l'année, de la saison. Au-delà du centième, il n'apprend rien. */

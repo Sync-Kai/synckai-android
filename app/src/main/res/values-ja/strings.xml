@@ -545,4 +545,18 @@
     <string name="talk_delete_button">削除</string>
     <string name="talk_spoiler">ネタバレを表示</string>
     <string name="talk_open">AniListで開く</string>
+    <string name="profile_countries">国</string>
+    <string name="profile_lengths">話数別</string>
+    <string name="profile_started">視聴した年別</string>
+    <string name="profile_voices">声優</string>
+    <string name="profile_deviation">標準偏差: %1$s</string>
+    <string name="person_favourite_staff">お気に入りの人物</string>
+    <string name="person_favourite_studios">お気に入りのスタジオ</string>
+    <string name="page_statuses">AniListメンバーのリストでの状況</string>
+    <string name="page_mean">単純平均</string>
+    <string name="page_your_score">あなたのスコア</string>
+    <string name="page_started">視聴開始</string>
+    <string name="page_finished">視聴完了</string>
+    <string name="page_producers">製作</string>
+    <string name="page_reviews">レビュー</string>
 </resources>

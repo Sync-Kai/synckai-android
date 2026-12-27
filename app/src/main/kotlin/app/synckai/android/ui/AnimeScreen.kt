@@ -174,6 +174,7 @@ private fun YourList(state: AnimePageState, page: AnimePage, series: Series?, bu
                 Text(stringResource(series.status.label), style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
                 ProgressStepper(series, busy, actions.onEdit)
             }
+            Mine(page)
             Comment(page, series, actions.onComment)
             notice?.let { Notice(it) }
         }
@@ -183,6 +184,7 @@ private fun YourList(state: AnimePageState, page: AnimePage, series: Series?, bu
                 Text(stringResource(listed.status.label), style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
                 if (listed.progress > 0) Text(progressText(listed.progress, page.episodes), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+            Mine(page)
             Comment(page, Series(page.id, page.title, page.cover), actions.onComment)
             notice?.let { Notice(it) }
         }
@@ -192,6 +194,16 @@ private fun YourList(state: AnimePageState, page: AnimePage, series: Series?, bu
             if (state.notAdded) Text(stringResource(R.string.announced_not_added), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error, modifier = live)
         }
     }
+}
+
+/** Note, dates et revisionnages de la personne sur AniList. */
+@Composable
+private fun Mine(page: AnimePage) = Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    val resources = LocalResources.current
+    page.myScore?.let { Info(R.string.page_your_score, stringResource(R.string.series_score_value, numberText(it))) }
+    page.startedOn?.let { Info(R.string.page_started, resources.dateText(it)) }
+    page.finishedOn?.let { Info(R.string.page_finished, resources.dateText(it)) }
+    page.listed?.repeat?.takeIf { it > 0 }?.let { Text(pluralStringResource(R.plurals.profile_rewatched, it, it), style = MaterialTheme.typography.bodySmall) }
 }
 
 /** Commentaire de la personne : entier, il n'est lu que par elle. */

@@ -34,6 +34,9 @@ data class Person(
     val works: List<PersonRole> = emptyList(),
     /** Personnages favoris d'un membre. */
     val characters: List<PersonLink> = emptyList(),
+    /** Personnes et studios favoris d'un membre. */
+    val people: List<PersonLink> = emptyList(),
+    val studios: List<PersonLink> = emptyList(),
     val stats: ProfileStats? = null,
 )
 

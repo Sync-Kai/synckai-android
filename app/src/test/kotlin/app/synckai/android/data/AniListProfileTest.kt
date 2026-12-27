@@ -1,5 +1,7 @@
 package app.synckai.android.data
 
+import app.synckai.android.core.list.PersonLink
+import app.synckai.android.core.list.PersonKind
 import app.synckai.android.core.list.ScoreFormat
 import app.synckai.android.core.profile.ProfileStats
 import app.synckai.android.core.profile.Tally
@@ -31,13 +33,28 @@ class AniListProfileTest {
             decades = mapOf(2020 to 5),
         )
         val viewer = """{"Viewer":{"id":9,"name":"Exemple","siteUrl":"https://anilist.co/user/Exemple","avatar":{"medium":"https://s4.anilist.co/x.png"},"mediaListOptions":{"scoreFormat":"POINT_10_DECIMAL"},"statistics":{"anime":$anime}}}"""
-        assertEquals(Profile("Exemple", "https://s4.anilist.co/x.png", "https://anilist.co/user/Exemple", stats), parseProfile(json(viewer)))
+        assertEquals(Profile("Exemple", "https://s4.anilist.co/x.png", "https://anilist.co/user/Exemple", stats), parseProfile(json(viewer))?.copy(favourites = null))
     }
 
     @Test fun aNewAccountHasNoBlock() {
         val viewer = """{"Viewer":{"id":9,"name":"Exemple","siteUrl":"https://evil.example/user/Exemple","avatar":{"medium":"http://s4.anilist.co/x.png"},"mediaListOptions":null,"statistics":null}}"""
-        assertEquals(Profile("Exemple", null, "https://anilist.co/user/9", ProfileStats()), parseProfile(json(viewer)))
+        assertEquals(Profile("Exemple", null, "https://anilist.co/user/9", ProfileStats()), parseProfile(json(viewer))?.copy(favourites = null))
         assertNull(parseProfile(json("""{"Viewer":null}""")))
+    }
+
+    @Test fun whatAniListCountsToo() {
+        val anime = """{"count":3,"meanScore":70,"standardDeviation":12.5,"tags":[{"tag":{"name":"Magic"},"count":2,"meanScore":80}],"countries":[{"country":"JP","count":3},{"country":"?","count":1}],
+            "lengths":[{"length":"101+","count":1},{"length":"17-28","count":1},{"length":"2-6","count":1},{"length":null,"count":4}],"startYears":[{"startYear":2024,"count":1},{"startYear":2022,"count":2}],
+            "voiceActors":[{"voiceActor":{"id":5,"name":{"full":"Voix"}},"count":2}],"staff":[{"staff":{"id":6,"name":{"full":"Équipe"}},"count":1}],"studios":[{"studio":{"id":7,"name":"Studio"},"count":1}]}"""
+        val favourites = """{"anime":{"nodes":[{"id":1,"title":{"userPreferred":"T"}}]},"staff":{"nodes":[{"id":8,"name":{"full":"Favori"}}]},"studios":{"nodes":[{"id":7,"name":"Studio"}]}}"""
+        val profile = parseProfile(json("""{"Viewer":{"id":9,"name":"Exemple","mediaListOptions":{"scoreFormat":"POINT_10"},"statistics":{"anime":$anime},"favourites":$favourites}}"""))!!
+        val stats = profile.stats
+        assertEquals(12.5, stats.deviation!!, 0.0)
+        assertEquals(listOf(Tally("Magic", 2, 80.0)) to listOf(Tally("JP", 3)), stats.tags to stats.countries)
+        assertEquals(listOf("2-6", "17-28", "101+"), stats.lengths.map { it.name })
+        assertEquals("une année vide se voit", mapOf(2022 to 2, 2023 to 0, 2024 to 1), stats.started)
+        assertEquals(PersonLink(PersonKind.STAFF, 5, "Voix") to PersonLink(PersonKind.STUDIO, 7, "Studio"), stats.voices.single().link to stats.studios.single().link)
+        assertEquals(listOf("T", "Favori", "Studio"), profile.favourites!!.run { works.map { it.title } + people.map { it.name } + studios.map { it.name } })
     }
 
     /** Sans le format, le sens des notes est inconnu. */

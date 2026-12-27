@@ -430,6 +430,8 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                             today = LocalDate.now(),
                             zone = ZoneId.systemDefault(),
                             default = if (settings.malFirst) Tracker.MAL else Tracker.ANILIST,
+                            onAnime = { openFromList(aniListPage(it)) },
+                            onPerson = { kind, id -> openFromList(personPage(kind, id)) },
                         )
                     }
                     Section.SETTINGS -> SettingsScreen(
