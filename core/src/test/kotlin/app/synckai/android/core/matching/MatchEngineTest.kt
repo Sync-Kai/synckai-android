@@ -114,4 +114,14 @@ class MatchEngineTest {
         val choices = find(Platform.NETFLIX, "Hajime no Ippo", 1, 1, minutes = null).toAnswer(Platform.NETFLIX, "Ippo le challenger", 1, 1).choices
         assertTrue(263 to 1 in choices.map { it.id to it.progress })
     }
+
+    /** Vu sur le téléphone le 2026-12-27 : seules les fiches de 1989 et 1993 étaient proposées pour la série de 2024. */
+    @Test fun theVersionStreamedByThePlatformIsProposedFirst() {
+        val found = find(Platform.NETFLIX, "Ranma1/2", 1, 6)
+        // Deux séries du même nom : la bonne en tête, mais la question reste posée
+        assertEquals(Triple(MatchStatus.TO_CONFIRM, 178533, 6), Triple(found.status, found.mediaId, found.progress))
+        val choices = found.toAnswer(Platform.NETFLIX, "Ranma1/2", 1, 6).choices
+        assertEquals(listOf(178533, 185731, 209872, 210, 149939), choices.map { it.id }.take(5))
+        assertEquals(listOf(2024, 2025, 2026, 1989, 1989), choices.map { it.year }.take(5))
+    }
 }

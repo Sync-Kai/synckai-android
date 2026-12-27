@@ -61,10 +61,13 @@ let series = '';
 const AND = ['et', 'and', 'y', 'und', 'e'];
 const spellings = (title: string): string[] => (title.includes('&') ? AND.map((word) => normalizeTitle(title.replaceAll('&', ` ${word} `))) : [normalizeTitle(title)]);
 
-/** Ajoute à la fiche le titre de la plateforme s'il n'en diffère que par « & ». */
+/** « Ranma1/2 (2024) » : AniList ajoute l'année d'une nouvelle version, la plateforme non. */
+const withoutYear = (title: string): string => title.replace(/\s*\(\d{4}\)$/, '');
+
+/** Ajoute à la fiche le titre de la plateforme s'il n'en diffère que par « & » ou par l'année. */
 function withPlatformTitle(media: AniListMedia): AniListMedia {
   const wanted = spellings(series);
-  const same = media.titles.some((title) => (title.includes('&') || series.includes('&')) && spellings(title).some((spelling) => wanted.includes(spelling)));
+  const same = media.titles.some((title) => spellings(withoutYear(title)).some((spelling) => wanted.includes(spelling)));
   return same ? { ...media, titles: [...media.titles, series] } : media;
 }
 
@@ -152,6 +155,8 @@ function phoneDoubt({ platform, series, season, number, minutes, anime }: PhoneE
   // Une fiche d'une tout autre durée (mini-épisodes) ne peut pas être celle qu'on regarde
   const candidates = all.filter((c) => c === chosen || sameDuration(minutes, c.duration ?? null));
   if (season === null && (groupSeasons(seasonPool(candidates, series)).length > 1 || candidates.some((c) => c.id !== target.mediaId && couldHold(c, series, number)))) return 'phone.seasonUnknown';
+  // Deux versions du même nom (« Ranma 1/2 » de 1989 et de 2024) : le lien d'AniList met la bonne en tête, sans le prouver
+  if (all.filter((c) => SERIES_FORMATS.has(c.format ?? '') && c.titles.some((title) => compact(title) === compact(series))).length > 1) return 'phone.sameTitle';
   // La plateforme donne la saison : un numéro au-delà de sa fiche ne se compte pas depuis le début de la série
   if (season !== null && target.reason === 'match.absoluteSplit') return 'phone.beyondSeason';
   const isGeneralist = platform !== 'crunchyroll' && !(platform === 'prime' && anime);
@@ -159,6 +164,8 @@ function phoneDoubt({ platform, series, season, number, minutes, anime }: PhoneE
   if (!sameDuration(minutes, duration)) return 'phone.duration';
   return isGeneralist && (minutes === null || duration === null) ? 'phone.durationUnknown' : null;
 }
+
+const compact = (title: string): string => normalizeTitle(withoutYear(title)).replaceAll(' ', '');
 
 const sameDuration = (minutes: number | null, duration: number | null): boolean =>
   minutes === null || duration === null || Math.abs(minutes - duration) <= duration * DURATION_TOLERANCE;
@@ -172,12 +179,17 @@ function couldHold(candidate: MediaCandidate, series: string, number: number | n
 
 const ofSeries = (candidate: MediaCandidate, series: string): boolean => isLinked(candidate) || hasSeriesTitle(candidate.titles, series);
 
-/** Fiches proposées : celle retenue, puis les saisons de la série dans l'ordre de diffusion, puis le reste. */
-function toResult(result: ResolveResult, { candidates, media }: CollectedCandidates, { animeTitle: series, displayedEpisodeNumber: number }: EpisodeInfo): Result {
+/**
+ * Fiches proposées : celle retenue, puis celles que la plateforme diffuse d'après AniList, puis les autres ; dans chaque
+ * groupe, les saisons de la série dans l'ordre de diffusion d'abord. Seules celles où l'épisode existe.
+ */
+function toResult(result: ResolveResult, { candidates, media }: CollectedCandidates, { platform, animeTitle: series, displayedEpisodeNumber: number }: EpisodeInfo): Result {
   const target = result.ok ? result.target : null;
   const start = (m: AniListMedia): number => (m.startDate?.year ?? 9999) * 100 + (m.startDate?.month ?? 0);
   const own = new Set(candidates.filter((c) => ofSeries(c, series)).map((c) => c.id));
   const rank = (m: AniListMedia): number => (m.id === target?.mediaId ? 0 : own.has(m.id) ? (SERIES_FORMATS.has(m.format ?? '') ? 1 : 2) : 3);
+  const { seriesIdInLink } = policyOf(platform);
+  const elsewhere = (m: AniListMedia): number => (m.id === target?.mediaId || m.externalLinkUrls.some((url) => seriesIdInLink(url) !== null) ? 0 : 1);
   const seasons = media.filter((m) => own.has(m.id) && SERIES_FORMATS.has(m.format ?? '')).sort((a, b) => start(a) - start(b));
   // Numéro compté dans la saison, sinon depuis le début de la série
   const progressIn = ({ id, episodes }: AniListMedia): number | null => {
@@ -189,8 +201,8 @@ function toResult(result: ResolveResult, { candidates, media }: CollectedCandida
     return rest >= 1 && rest <= episodes ? rest : null;
   };
   const choices = media
-    .filter((m) => m.format !== 'MUSIC')
-    .sort((a, b) => rank(a) - rank(b) || start(a) - start(b))
+    .filter((m) => m.format !== 'MUSIC' && progressIn(m) !== null)
+    .sort((a, b) => elsewhere(a) - elsewhere(b) || rank(a) - rank(b) || start(a) - start(b))
     .slice(0, MAX_CHOICES)
     .map((m) => ({ id: m.id, title: m.displayTitle, format: m.format, episodes: m.episodes, year: m.year, progress: progressIn(m) }));
   if (target) return { status: target.confidence, mediaId: target.mediaId, progress: target.progress, reason: target.reason, choices };

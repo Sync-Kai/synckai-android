@@ -2228,10 +2228,12 @@ var engine = (function(exports) {
 		"e"
 	];
 	var spellings = (title) => title.includes("&") ? AND.map((word) => normalizeTitle(title.replaceAll("&", ` ${word} `))) : [normalizeTitle(title)];
-	/** Ajoute à la fiche le titre de la plateforme s'il n'en diffère que par « & ». */
+	/** « Ranma1/2 (2024) » : AniList ajoute l'année d'une nouvelle version, la plateforme non. */
+	var withoutYear = (title) => title.replace(/\s*\(\d{4}\)$/, "");
+	/** Ajoute à la fiche le titre de la plateforme s'il n'en diffère que par « & » ou par l'année. */
 	function withPlatformTitle(media) {
 		const wanted = spellings(series);
-		return media.titles.some((title) => (title.includes("&") || series.includes("&")) && spellings(title).some((spelling) => wanted.includes(spelling))) ? {
+		return media.titles.some((title) => spellings(withoutYear(title)).some((spelling) => wanted.includes(spelling))) ? {
 			...media,
 			titles: [...media.titles, series]
 		} : media;
@@ -2322,12 +2324,14 @@ var engine = (function(exports) {
 		const chosen = all.find((c) => c.id === target.mediaId);
 		const candidates = all.filter((c) => c === chosen || sameDuration(minutes, c.duration ?? null));
 		if (season === null && (groupSeasons(seasonPool(candidates, series)).length > 1 || candidates.some((c) => c.id !== target.mediaId && couldHold(c, series, number)))) return "phone.seasonUnknown";
+		if (all.filter((c) => SERIES_FORMATS.has(c.format ?? "") && c.titles.some((title) => compact(title) === compact(series))).length > 1) return "phone.sameTitle";
 		if (season !== null && target.reason === "match.absoluteSplit") return "phone.beyondSeason";
 		const isGeneralist = platform !== "crunchyroll" && !(platform === "prime" && anime);
 		const duration = chosen?.duration ?? null;
 		if (!sameDuration(minutes, duration)) return "phone.duration";
 		return isGeneralist && (minutes === null || duration === null) ? "phone.durationUnknown" : null;
 	}
+	var compact = (title) => normalizeTitle(withoutYear(title)).replaceAll(" ", "");
 	var sameDuration = (minutes, duration) => minutes === null || duration === null || Math.abs(minutes - duration) <= duration * DURATION_TOLERANCE;
 	/** Autre œuvre au nom de la série où ce numéro existe aussi (« One Piece HEROINES », une saison à part sur Crunchyroll) */
 	function couldHold(candidate, series, number) {
@@ -2336,12 +2340,17 @@ var engine = (function(exports) {
 		return candidate.titles.some((title) => `${normalizeTitle(title)} `.startsWith(key)) && (candidate.episodes === null || number === null || candidate.episodes >= number);
 	}
 	var ofSeries = (candidate, series) => isLinked(candidate) || hasSeriesTitle(candidate.titles, series);
-	/** Fiches proposées : celle retenue, puis les saisons de la série dans l'ordre de diffusion, puis le reste. */
-	function toResult(result, { candidates, media }, { animeTitle: series, displayedEpisodeNumber: number }) {
+	/**
+	* Fiches proposées : celle retenue, puis celles que la plateforme diffuse d'après AniList, puis les autres ; dans chaque
+	* groupe, les saisons de la série dans l'ordre de diffusion d'abord. Seules celles où l'épisode existe.
+	*/
+	function toResult(result, { candidates, media }, { platform, animeTitle: series, displayedEpisodeNumber: number }) {
 		const target = result.ok ? result.target : null;
 		const start = (m) => (m.startDate?.year ?? 9999) * 100 + (m.startDate?.month ?? 0);
 		const own = new Set(candidates.filter((c) => ofSeries(c, series)).map((c) => c.id));
 		const rank = (m) => m.id === target?.mediaId ? 0 : own.has(m.id) ? SERIES_FORMATS.has(m.format ?? "") ? 1 : 2 : 3;
+		const { seriesIdInLink } = policyOf(platform);
+		const elsewhere = (m) => m.id === target?.mediaId || m.externalLinkUrls.some((url) => seriesIdInLink(url) !== null) ? 0 : 1;
 		const seasons = media.filter((m) => own.has(m.id) && SERIES_FORMATS.has(m.format ?? "")).sort((a, b) => start(a) - start(b));
 		const progressIn = ({ id, episodes }) => {
 			if (id === target?.mediaId) return target.progress;
@@ -2350,7 +2359,7 @@ var engine = (function(exports) {
 			const rest = number - seasons.slice(0, Math.max(0, seasons.findIndex((m) => m.id === id))).reduce((sum, m) => sum + (m.episodes ?? number), 0);
 			return rest >= 1 && rest <= episodes ? rest : null;
 		};
-		const choices = media.filter((m) => m.format !== "MUSIC").sort((a, b) => rank(a) - rank(b) || start(a) - start(b)).slice(0, MAX_CHOICES).map((m) => ({
+		const choices = media.filter((m) => m.format !== "MUSIC" && progressIn(m) !== null).sort((a, b) => elsewhere(a) - elsewhere(b) || rank(a) - rank(b) || start(a) - start(b)).slice(0, MAX_CHOICES).map((m) => ({
 			id: m.id,
 			title: m.displayTitle,
 			format: m.format,
