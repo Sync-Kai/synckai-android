@@ -39,11 +39,15 @@ The Internet access serves AniList only. For the searches, titles, and the ids o
 
 « Agenda » shows the releases of the week for the entries in progress, with the extension's rules (`core/list/Schedule.kt`): the day is the one of the Japanese broadcast in local time, and the time on the platform is an estimate, one hour later. The ids of these entries are sent to AniList's public calendar, without the account; the answer stays in memory.
 
+### Profile
+
+« Profil » shows the AniList profile and its statistics, with the extension's blocks (`core/profile/`). It is read at most once an hour, kept in memory only and forgotten on sign-out; nothing of it goes to the log.
+
 ## Modules
 
 | Module | Role |
 | --- | --- |
-| `:core` | Pure Kotlin, no Android. `detection/` holds one detector per platform, `tracking/` decides when an episode is finished, `matching/` runs the engine that finds the AniList entry, `sync/` decides what is written to the list, `list/` holds the rules of « Mes séries ». |
+| `:core` | Pure Kotlin, no Android. `detection/` holds one detector per platform, `tracking/` decides when an episode is finished, `matching/` runs the engine that finds the AniList entry, `sync/` decides what is written to the list, `list/` holds the rules of « Mes séries », `profile/` those of the profile statistics. |
 | `:app` | Services, storage (DataStore) and Compose screens. |
 
 The screens read by the detectors were captured in French on a real phone (all platforms) and in English on an emulator (Prime Video and Crunchyroll). Netflix pages are read in French only, and Disney+ in English was never observed. Another language stays unknown until its screens are captured.

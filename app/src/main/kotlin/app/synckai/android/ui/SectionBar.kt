@@ -23,12 +23,16 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import app.synckai.android.R
 
@@ -37,6 +41,7 @@ enum class Section(@get:StringRes val label: Int, @get:DrawableRes val icon: Int
     WATCHING(R.string.nav_watching, R.drawable.ic_list),
     ACTIVITY(R.string.nav_activity, R.drawable.ic_history),
     AGENDA(R.string.nav_schedule, R.drawable.ic_calendar),
+    PROFILE(R.string.nav_profile, R.drawable.ic_user),
     SETTINGS(R.string.settings_title, R.drawable.ic_gear),
 }
 
@@ -44,7 +49,7 @@ enum class Section(@get:StringRes val label: Int, @get:DrawableRes val icon: Int
 @Composable
 fun SectionBar(selected: Section, onSelect: (Section) -> Unit) = Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-    Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 6.dp).selectableGroup(), Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 4.dp, vertical = 6.dp).selectableGroup()) {
         Section.entries.forEach { Item(it, it == selected) { onSelect(it) } }
     }
 }
@@ -65,6 +70,10 @@ private fun RowScope.Item(section: Section, selected: Boolean, onClick: () -> Un
                 .border(BorderStroke(1.dp, if (selected) MaterialTheme.colorScheme.outline else Color.Transparent), shape),
             Alignment.Center,
         ) { Icon(painterResource(section.icon), contentDescription = null, tint = color, modifier = Modifier.size(20.dp)) }
-        Text(stringResource(section.label), style = MaterialTheme.typography.labelSmall, color = color)
+        // Cinq noms sur une ligne : au-delà de 1,3, le titre de l'écran grandit à leur place
+        val density = LocalDensity.current
+        CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(1.3f))) {
+            Text(stringResource(section.label), style = MaterialTheme.typography.labelSmall, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
     }
 }

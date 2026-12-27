@@ -142,7 +142,6 @@
 
     <string name="schedule_loading">Chargement de la semaine…</string>
     <string name="schedule_failed">AniList ne répond pas. L\'agenda n\'est peut-être pas à jour.</string>
-    <string name="schedule_retry">Réessayer</string>
     <string name="schedule_empty">Aucun épisode cette semaine pour tes séries en cours.</string>
     <string name="schedule_day_none">Aucun épisode</string>
     <string name="schedule_today">Aujourd\'hui</string>
@@ -150,6 +149,46 @@
     <string name="schedule_out">Sorti</string>
     <string name="schedule_japan">Japon %1$s</string>
     <string name="schedule_note">« Japon » : diffusion au Japon, à ton heure locale. L\'heure sur la plateforme est une estimation, une heure plus tard.</string>
+
+    <string name="nav_profile">Profil</string>
+    <string name="profile_connected">%1$s · connecté</string>
+    <string name="profile_loading">Chargement de ton profil…</string>
+    <string name="profile_open">Voir mon profil</string>
+    <string name="profile_animes">Animes</string>
+    <string name="profile_episodes">Épisodes</string>
+    <string name="profile_days">Jours visionnés</string>
+    <string name="profile_statuses">Statuts</string>
+    <string name="profile_scores">Notes</string>
+    <string name="profile_mean">Note moyenne</string>
+    <string name="profile_genres">Genres</string>
+    <string name="profile_formats">Formats</string>
+    <string name="profile_studios">Studios</string>
+    <string name="profile_decades">Décennies</string>
+    <string name="status_completed">Terminé</string>
+    <string name="status_paused">En pause</string>
+    <string name="status_dropped">Abandonné</string>
+    <string name="status_planning">À regarder</string>
+    <string name="status_repeating">Revisionnage</string>
+    <string name="format_movie">Film</string>
+    <string name="format_special">Spécial</string>
+    <string name="format_tv_short">TV court</string>
+    <string name="genre_adventure">Aventure</string>
+    <string name="genre_comedy">Comédie</string>
+    <string name="genre_drama">Drame</string>
+    <string name="genre_horror">Horreur</string>
+    <string name="genre_music">Musique</string>
+    <string name="genre_mystery">Mystère</string>
+    <string name="genre_psychological">Psychologique</string>
+    <string name="genre_sci_fi">Science-fiction</string>
+    <string name="genre_slice_of_life">Tranche de vie</string>
+    <string name="genre_sports">Sport</string>
+    <string name="genre_supernatural">Surnaturel</string>
+    <string name="action_retry">Réessayer</string>
+    <plurals name="profile_anime_count">
+        <item quantity="one">%1$s, %2$d anime</item>
+        <item quantity="many">%1$s, %2$d animes</item>
+        <item quantity="other">%1$s, %2$d animes</item>
+    </plurals>
 
     <string name="settings_title">Réglages</string>
     <string name="settings_platforms">Applications suivies</string>

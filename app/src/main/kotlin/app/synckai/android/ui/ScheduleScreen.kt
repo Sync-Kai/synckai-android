@@ -78,7 +78,7 @@ fun ScheduleScreen(days: List<ScheduleDay>?, today: LocalDate, failed: Boolean, 
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Hint(stringResource(R.string.schedule_failed))
-                    SecondaryButton(onClick = onRetry) { Text(stringResource(R.string.schedule_retry)) }
+                    SecondaryButton(onClick = onRetry) { Text(stringResource(R.string.action_retry)) }
                 }
             }
         }

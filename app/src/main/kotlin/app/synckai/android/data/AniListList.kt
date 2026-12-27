@@ -41,6 +41,8 @@ class AniListList(private val api: AniListApi) {
 
     suspend fun viewer(token: String): ApiReply = api.query(VIEWER, token)
 
+    suspend fun profile(token: String): ApiReply = api.query(PROFILE, token)
+
     suspend fun watching(token: String, userId: Int): ApiReply = api.query(WATCHING, token) { put("user", userId) }
 
     /** Calendrier public, lu sans le compte. `from` (compris) et `to` (exclu) en ms. */
@@ -85,7 +87,7 @@ internal data class ReleasePage(val releases: List<Release>, val more: Boolean)
 internal fun parseReleases(data: JsonObject): ReleasePage? =
     data.read("Page", AiringPage.serializer())?.let { page -> ReleasePage(page.airingSchedules.map { Release(it.id, it.mediaId, it.episode, it.airingAt * 1000) }, page.pageInfo.hasNextPage) }
 
-private fun <T> JsonObject.read(key: String, serializer: KSerializer<T>): T? = try {
+internal fun <T> JsonObject.read(key: String, serializer: KSerializer<T>): T? = try {
     get(key)?.let { apiJson.decodeFromJsonElement(serializer, it) }
 } catch (_: SerializationException) {
     null

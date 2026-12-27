@@ -99,6 +99,7 @@ private fun AppContent(container: AppContainer) {
     val entries by container.entries.answers.collectAsStateWithLifecycle()
     val account by container.account.account.collectAsStateWithLifecycle()
     val series by container.series.state.collectAsStateWithLifecycle()
+    val profile by container.profile.state.collectAsStateWithLifecycle()
 
     // Les autorisations se donnent dans les réglages d'Android : relues à chaque retour
     var permissions by remember { mutableStateOf(Permissions.read(context)) }
@@ -173,6 +174,22 @@ private fun AppContent(container: AppContainer) {
                     HomeActions(container.anime::answer, container.entries::choose, container.entries::search, container.list::confirm, signIn),
                 )
                 Section.AGENDA -> Agenda(container, series, session, signIn)
+                Section.PROFILE -> {
+                    LifecycleResumeEffect(session) {
+                        container.profile.refresh()
+                        onPauseOrDispose {}
+                    }
+                    ProfileScreen(
+                        listOf(
+                            ServiceProfile(
+                                "AniList",
+                                session,
+                                profile,
+                                ProfileActions(onSignIn = signIn, onSignOut = container.account::signOut, onRetry = container.profile::refresh, onOpen = context::openPage),
+                            ),
+                        ),
+                    )
+                }
                 Section.SETTINGS -> SettingsScreen(
                     settings,
                     permissions,

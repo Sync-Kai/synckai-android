@@ -6,6 +6,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
@@ -40,6 +43,8 @@ import app.synckai.android.core.model.Episode
 import app.synckai.android.core.model.Platform
 import app.synckai.android.core.model.Reason
 import app.synckai.android.core.model.Verdict
+import app.synckai.android.core.profile.ProfileStats
+import app.synckai.android.core.profile.Tally
 import app.synckai.android.core.sync.ListStatus
 import app.synckai.android.core.sync.ListSync
 import app.synckai.android.core.sync.SyncResult
@@ -48,9 +53,11 @@ import app.synckai.android.core.tracking.NowPlaying
 import app.synckai.android.core.tracking.Watched
 import app.synckai.android.data.Account
 import app.synckai.android.data.AnimeAnswer
+import app.synckai.android.data.Profile
 import app.synckai.android.data.Settings
 import app.synckai.android.data.with
 import app.synckai.android.service.Permissions
+import app.synckai.android.service.ProfileState
 import app.synckai.android.service.SeriesState
 import app.synckai.android.ui.theme.SyncKaiTheme
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -322,6 +329,48 @@ class ScreensTest {
         show("schedule-signed-out") { ScheduleScreen(emptyList(), LocalDate.of(2026, 12, 26), failed = false, Account(), onRetry = {}, onOpen = {}, onSignIn = {}) }
         compose.onNodeWithText("Connecter AniList").assertIsDisplayed()
         compose.onNodeWithText("Aucun épisode cette semaine pour tes séries en cours.").assertDoesNotExist()
+
+    /** Écran plus haut que le téléphone : l'image montre tous les blocs. */
+    @Test @Config(qualifiers = "fr-w411dp-h1700dp-xhdpi") fun profile() {
+        val stats = ProfileStats(
+            258, 940, 54.0, ScoreFormat.POINT_10, 76.2,
+            statuses = mapOf(ListStatus.CURRENT to 12, ListStatus.COMPLETED to 215, ListStatus.PAUSED to 23, ListStatus.DROPPED to 8, ListStatus.PLANNING to 67),
+            scores = (1..10).associateWith { if (it < 5) 0 else it * 3 },
+            genres = listOf(Tally("Fantasy", 120, 77.0), Tally("Slice of Life", 64, 81.2), Tally("Drama", 40)),
+            formats = listOf(Tally("TV", 190), Tally("MOVIE", 30)),
+            decades = mapOf(1990 to 1, 2010 to 90, 2020 to 167),
+        )
+        val opened = mutableListOf<String>()
+        var signedOut = 0
+        val actions = ProfileActions(onOpen = opened::add, onSignOut = { signedOut++ })
+        show("profile") {
+            Column {
+                Box(Modifier.weight(1f)) { ProfileScreen(listOf(ServiceProfile("AniList", connected, ProfileState(Profile("Exemple", null, "https://anilist.co/user/Exemple", stats)), actions))) }
+                SectionBar(Section.PROFILE) {}
+            }
+        }
+        listOf("Exemple", "AniList · connecté", "258", "7,6 / 10", "Tranche de vie", "8,1", "Film").forEach { compose.onNodeWithText(it, useUnmergedTree = true).assertIsDisplayed() }
+        compose.onNodeWithContentDescription("8, 24 animes").assertIsDisplayed()
+        compose.onNodeWithContentDescription("1990, 1 anime").assertIsDisplayed()
+        compose.onNodeWithText("STUDIOS").assertDoesNotExist()
+        compose.onNodeWithText("Voir mon profil").performClick()
+        assertEquals(listOf("https://anilist.co/user/Exemple"), opened)
+        compose.onNodeWithText("Se déconnecter").performClick()
+        assertEquals(1, signedOut)
+    }
+
+    @Test fun profileNotReadYet() {
+        var state by mutableStateOf(ProfileState(loading = true))
+        var account by mutableStateOf(connected)
+        var retried = 0
+        show("profile-loading") { ProfileScreen(listOf(ServiceProfile("AniList", account, state, ProfileActions(onRetry = { retried++ })))) }
+        compose.onNodeWithText("Chargement de ton profil…").assertIsDisplayed()
+        state = ProfileState(failed = true)
+        compose.onNodeWithText("Réessayer").performClick()
+        assertEquals(1, retried)
+        account = Account(since = 1)
+        compose.onNodeWithText("Connecter AniList").assertIsDisplayed()
+        compose.onNodeWithText("Réessayer").assertDoesNotExist()
     }
 
     @Test @Config(qualifiers = "en-w411dp-h891dp-xhdpi") fun homeInEnglish() {
