@@ -531,7 +531,7 @@
     <string name="sort_newest">新しい順</string>
     <string name="page_comment">あなたのコメント</string>
     <string name="page_comment_add">コメントを追加</string>
-    <string name="page_comment_edit">編集</string>
+    <string name="page_comment_edit">コメントを編集</string>
     <string name="feed_like">いいね</string>
     <string name="feed_comments">コメント</string>
     <string name="talk_loading">コメントを読み込み中…</string>
@@ -682,4 +682,13 @@
     <string name="feed_likers_none">まだ誰もいません。</string>
     <string name="feed_mal_hint">MyAnimeListのリストにある各作品の最新の変更です。</string>
     <string name="feed_rewatched_many">第%1$s話を再視聴</string>
+    <string name="entry_edit">編集</string>
+    <string name="entry_start">視聴開始日</string>
+    <string name="entry_end">視聴完了日</string>
+    <string name="entry_rewatches">再視聴回数</string>
+    <string name="entry_pick_date">日付を選ぶ</string>
+    <string name="entry_clear">%1$sを消去</string>
+    <string name="entry_less">%1$sを1減らす</string>
+    <string name="entry_more">%1$sを1増やす</string>
+    <string name="entry_saved">%1$s：変更を保存しました。</string>
 </resources>

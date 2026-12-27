@@ -5,20 +5,14 @@ import app.synckai.android.ui.theme.Palette
 import app.synckai.android.core.list.doubt
 import app.synckai.android.core.list.CopyDoubt
 import app.synckai.android.core.list.ListSide
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -30,12 +24,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -168,20 +160,7 @@ private fun Filters(items: List<ListDiff>, filter: Difference?, onFilter: (Diffe
     (listOf(null) + Difference.entries).forEach { difference ->
         val count = items.count { difference == null || difference in it.differences }
         if (count == 0 && difference != filter) return@forEach
-        val on = difference == filter
-        Box(
-            Modifier.heightIn(min = 36.dp).clip(CircleShape)
-                .background(if (on) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent)
-                .border(1.dp, if (on) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.outlineVariant, CircleShape)
-                .selectable(on, role = Role.RadioButton) { onFilter(difference) }.padding(horizontal = 12.dp),
-            Alignment.Center,
-        ) {
-            Text(
-                "${stringResource(difference?.label ?: R.string.compare_filter_all)} · ${numberText(count)}",
-                style = MaterialTheme.typography.labelMedium,
-                color = if (on) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        ChoiceChip("${stringResource(difference?.label ?: R.string.compare_filter_all)} · ${numberText(count)}", difference == filter) { onFilter(difference) }
     }
 }
 

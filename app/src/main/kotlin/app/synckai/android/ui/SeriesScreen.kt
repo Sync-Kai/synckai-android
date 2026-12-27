@@ -224,6 +224,7 @@ fun Notice(notice: SeriesNotice) {
         SeriesNotice.Result.PAUSED -> R.string.series_paused
         SeriesNotice.Result.DROPPED -> R.string.series_dropped
         SeriesNotice.Result.RATED -> R.string.series_rated
+        SeriesNotice.Result.EDITED -> R.string.entry_saved
         SeriesNotice.Result.NOTED -> R.string.notes_saved
         SeriesNotice.Result.REMOVED -> R.string.series_removed
         SeriesNotice.Result.UNCHANGED -> R.string.series_unchanged
@@ -554,7 +555,7 @@ private fun delayText(ms: Long): String = when {
 
 /** Un changement de statut ou un retrait fait partir la série de l'écran : il est confirmé d'abord. */
 @Composable
-private fun ConfirmDialog(title: String, question: String, action: String, onClose: () -> Unit, onConfirm: () -> Unit) = AlertDialog(
+internal fun ConfirmDialog(title: String, question: String, action: String, onClose: () -> Unit, onConfirm: () -> Unit) = AlertDialog(
     onDismissRequest = onClose,
     title = { Text(title, style = MaterialTheme.typography.titleLarge) },
     text = { Text(question, style = MaterialTheme.typography.bodyLarge) },

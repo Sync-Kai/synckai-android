@@ -1,5 +1,9 @@
 package app.synckai.android.data
 
+import kotlinx.serialization.json.putJsonObject
+import kotlinx.serialization.json.JsonObjectBuilder
+import app.synckai.android.core.list.PartialDate
+import app.synckai.android.core.list.OwnEntry
 import app.synckai.android.core.list.ListCopy
 import app.synckai.android.core.list.Listed
 import androidx.core.net.toUri
@@ -31,6 +35,8 @@ private const val SAVE = "mutation(\$id:Int!,\$progress:Int!,\$status:MediaListS
     "SaveMediaListEntry(mediaId:\$id,progress:\$progress,status:\$status,repeat:\$repeat){status progress repeat}}"
 private const val COPY = "mutation(\$id:Int!,\$progress:Int,\$status:MediaListStatus,\$repeat:Int,\$score:Float){" +
     "SaveMediaListEntry(mediaId:\$id,progress:\$progress,status:\$status,repeat:\$repeat,score:\$score){status progress repeat}}"
+private const val EDIT = "mutation(\$id:Int!,\$progress:Int,\$status:MediaListStatus,\$repeat:Int,\$score:Float,\$started:FuzzyDateInput,\$finished:FuzzyDateInput){" +
+    "SaveMediaListEntry(mediaId:\$id,progress:\$progress,status:\$status,repeat:\$repeat,score:\$score,startedAt:\$started,completedAt:\$finished){status progress repeat}}"
 private const val MAL_ID = "query(\$id:Int!){Media(id:\$id,type:ANIME){idMal}}"
 private const val SCORE = "mutation(\$id:Int!,\$score:Float!){SaveMediaListEntry(mediaId:\$id,score:\$score){status progress repeat}}"
 private const val OWN_ENTRY = "query(\$id:Int!){Media(id:\$id,type:ANIME){mediaListEntry{id notes}}}"
@@ -180,6 +186,19 @@ class AniListList(private val api: AniListApi) {
         score?.let { put("score", it) }
     }
 
+    /** Seulement ce que la personne a changé ; `score` : au format du profil, 0 pour la retirer. */
+    suspend fun edit(token: String, mediaId: Int, update: ListUpdate.Write?, before: OwnEntry, after: OwnEntry, score: Double?): ApiReply = api.query(EDIT, token) {
+        put("id", mediaId)
+        update?.let {
+            put("progress", it.progress)
+            put("status", it.status.name)
+            it.repeat?.let { repeat -> put("repeat", repeat) }
+        }
+        score?.let { put("score", it) }
+        if (after.started != before.started) putDate("started", after.started)
+        if (after.finished != before.finished) putDate("finished", after.finished)
+    }
+
     suspend fun save(token: String, mediaId: Int, update: ListUpdate.Write): ApiReply = api.query(SAVE, token) {
         put("id", mediaId)
         put("progress", update.progress)
@@ -187,6 +206,13 @@ class AniListList(private val api: AniListApi) {
         // Absent : le nombre de revisionnages reste inchangé
         update.repeat?.let { put("repeat", it) }
     }
+}
+
+/** `null` partout : la date est effacée. */
+private fun JsonObjectBuilder.putDate(key: String, date: PartialDate?) = putJsonObject(key) {
+    put("year", date?.year)
+    put("month", date?.month)
+    put("day", date?.day)
 }
 
 /** `null` si la réponse n'a pas la forme attendue : dans le doute, rien n'est écrit. */

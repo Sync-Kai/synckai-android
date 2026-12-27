@@ -1,5 +1,8 @@
 package app.synckai.android.ui
 
+import app.synckai.android.core.list.Series
+import app.synckai.android.core.list.ownEntry
+import app.synckai.android.service.SeriesForm
 import app.synckai.android.core.matching.chosen
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -72,7 +75,6 @@ import app.synckai.android.service.AnimePageState
 import app.synckai.android.service.FeedState
 import app.synckai.android.service.Permissions
 import app.synckai.android.service.PersonState
-import app.synckai.android.service.SeriesNotice
 import app.synckai.android.service.SeriesState
 import app.synckai.android.ui.theme.SyncKaiTheme
 import java.time.Instant
@@ -84,7 +86,6 @@ import kotlinx.coroutines.launch
 
 /** Pages d'AniList que SyncKai sait montrer. */
 private val ANILIST_PAGE = Regex("""^https://anilist\.co/((?:anime|character|staff|studio|user)/\d+)(?:/|$)""")
-private val COMMENTED = setOf(SeriesNotice.Result.NOTED, SeriesNotice.Result.OTHER_KEPT, SeriesNotice.Result.OTHER_FAILED)
 private const val MAX_SHARED = 100_000
 private const val REFRESH_MS = 5_000L
 
@@ -562,8 +563,16 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                     }
                     val state by container.page.state.collectAsStateWithLifecycle()
                     val entry = series.series?.find { it.id == openedAnime }
-                    // Le commentaire vient de la fiche : relue dès qu'il change
-                    LaunchedEffect(series.notice) { if (series.notice?.result in COMMENTED) container.page.open(openedAnime) }
+                    val busy = openedAnime in series.busy
+                    var changed by remember(openedAnime) { mutableStateOf(false) }
+                    // L'entrée et le commentaire viennent de la fiche : relue après chaque changement
+                    LaunchedEffect(busy) {
+                        if (!busy && changed) {
+                            container.page.open(openedAnime)
+                            container.series.refresh()
+                        }
+                        changed = busy
+                    }
                     // Relue aussi quand la série entre dans « Mes séries » ou en sort
                     LifecycleResumeEffect(openedAnime, session.since, malSession.since, entry != null) {
                         container.page.open(openedAnime)
@@ -573,7 +582,7 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                     screens.SaveableStateProvider(pageKey(pages)) { AnimeScreen(
                         state?.takeIf { it.id == openedAnime } ?: AnimePageState(openedAnime, container.page.recent(openedAnime)),
                         entry,
-                        openedAnime in series.busy,
+                        busy,
                         series.notice?.takeIf { it.title == entry?.title || it.title == state?.page?.title },
                         now,
                         parent,
@@ -584,6 +593,7 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                             onAdd = { container.page.add(container.announced::plan) },
                             onEdit = container.series::edit,
                             onComment = { container.series.openNotes(it, session.connected) },
+                            onEditEntry = { page -> page.ownEntry()?.let { container.series.openForm(SeriesForm(entry ?: Series(page.id, page.title, page.cover), it, page.episodes, session.connected)) } },
                             onOrder = { showOrder(it.id, it.title) },
                             onSimilar = { container.similar.open(it.id, it.title, dismissed) },
                             onOpen = context::openPage,
@@ -603,6 +613,13 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
             if (!wide) SectionBar(section, toCheck, select)
         }
     } }
+    series.form?.let { form ->
+        val remove = {
+            container.series.closeForm()
+            container.series.remove(form.series)
+        }
+        EntryFormSheet(form, series.notice, LocalDate.now(), EntryFormActions(container.series::changeForm, container.series::saveForm, remove, container.series::closeForm))
+    }
     series.notes?.let { NotesDialog(it, container.series::saveNotes, container.series::closeNotes) }
 }
 

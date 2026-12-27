@@ -74,6 +74,8 @@ class AnimeActions(
     val onAdd: () -> Unit = {},
     val onEdit: (Series, ListEdit) -> Unit = { _, _ -> },
     val onComment: (Series) -> Unit = {},
+    /** Statut, épisodes, note, dates et revisionnages. */
+    val onEditEntry: (AnimePage) -> Unit = {},
     val onOrder: (AnimePage) -> Unit = {},
     val onSimilar: (AnimePage) -> Unit = {},
     val onOpen: (String) -> Unit = {},
@@ -162,14 +164,14 @@ private fun Heading(page: AnimePage, now: Long, onPerson: (PersonKind, Int) -> U
     }
 }
 
-/** L'entrée de « Mes séries » se modifie ici ; les autres disent seulement où en est la liste. */
+/** L'entrée de « Mes séries » a en plus − et +. */
 @Composable
 private fun YourList(state: AnimePageState, page: AnimePage, series: Series?, busy: Boolean, notice: SeriesNotice?, links: EntryLinks, actions: AnimeActions) {
     val listed = page.listed
     val live = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
     when {
         series != null -> Panel {
-            Text(stringResource(R.string.page_list), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            ListHeading(page, actions.onEditEntry)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(series.status.label), style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
                 ProgressStepper(series, busy, actions.onEdit)
@@ -179,7 +181,7 @@ private fun YourList(state: AnimePageState, page: AnimePage, series: Series?, bu
             notice?.let { Notice(it) }
         }
         listed != null -> Panel {
-            Text(stringResource(R.string.page_list), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            ListHeading(page, actions.onEditEntry)
             Row(live, verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(listed.status.label), style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
                 if (listed.progress > 0) Text(progressText(listed.progress, page.episodes), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -191,8 +193,19 @@ private fun YourList(state: AnimePageState, page: AnimePage, series: Series?, bu
         page.canList && (links.aniList || links.mal) -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val label = stringResource(R.string.announced_add_label, page.title)
             PrimaryButton(onClick = actions.onAdd, Modifier.fillMaxWidth().semantics { contentDescription = label }, enabled = !state.adding) { Text(stringResource(if (state.notAdded) R.string.action_retry else R.string.announced_add)) }
+            notice?.let { Notice(it) }
             if (state.notAdded) Text(stringResource(R.string.announced_not_added), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error, modifier = live)
         }
+    }
+}
+
+/** « Ta liste », et de quoi la modifier si la fiche connaît l'entrée. */
+@Composable
+private fun ListHeading(page: AnimePage, onEdit: (AnimePage) -> Unit) = Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    Text(stringResource(R.string.page_list), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+    if (page.listed != null) PlainButton(onClick = { onEdit(page) }) {
+        SmallIcon(R.drawable.ic_pencil, null, 16.dp)
+        Text(stringResource(R.string.entry_edit), modifier = Modifier.padding(start = 8.dp))
     }
 }
 

@@ -1,5 +1,6 @@
 package app.synckai.android.data
 
+import app.synckai.android.core.list.OwnEntry
 import app.synckai.android.core.list.PartialDate
 import app.synckai.android.core.list.AnimePage
 import app.synckai.android.core.list.FeedItem
@@ -57,6 +58,15 @@ class MalListTest {
         assertEquals("fin d'un revisionnage", mapOf("status" to "completed", "is_rewatching" to "false", "num_watched_episodes" to "12", "num_times_rewatched" to "1"), ListUpdate.Write(12, ListStatus.COMPLETED, 1).toMalForm())
         assertEquals(listOf("1", "8", "10"), listOf(0.5, 8.5, 10.0).map { malScoreForm(it)["score"] })
         assertEquals("a=1%262&b=%C3%A9", mapOf("a" to "1&2", "b" to "é").encoded())
+    }
+
+    @Test fun sendsOnlyWhatTheFormChanged() {
+        val before = OwnEntry(ListStatus.CURRENT, 5, score = 8.0, started = PartialDate(2026, 12, 1), finished = PartialDate(2026, 12, 2))
+        fun form(after: OwnEntry, update: ListUpdate.Write? = null) = malEditForm(update, before, after)
+        assertEquals("rien", emptyMap<String, String>(), form(before))
+        assertEquals("champs vides : effacés", mapOf("score" to "0", "start_date" to "", "finish_date" to ""), form(OwnEntry(ListStatus.CURRENT, 5)))
+        assertEquals(mapOf("finish_date" to "2026-12-27"), form(before.copy(finished = PartialDate(2026, 12, 27))))
+        assertEquals(mapOf("status" to "completed", "is_rewatching" to "false", "num_watched_episodes" to "12", "num_times_rewatched" to "2", "score" to "9"), form(before.copy(score = 9.0), ListUpdate.Write(12, ListStatus.COMPLETED, 2)))
     }
 
     @Test fun readsTheWatchingList() {

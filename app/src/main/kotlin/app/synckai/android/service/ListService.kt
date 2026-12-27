@@ -1,5 +1,6 @@
 package app.synckai.android.service
 
+import app.synckai.android.core.list.OwnEntry
 import app.synckai.android.core.list.fits
 import kotlinx.coroutines.sync.withLock
 import app.synckai.android.data.parseByMal
@@ -65,6 +66,9 @@ interface ListService : EpisodeService {
     /** `score` : sur 10. */
     suspend fun rate(session: Account, mediaId: Int, score: Double, format: ScoreFormat): Boolean
 
+    /** Le formulaire de la fiche : `update`, et la note et les dates qui diffèrent entre `before` et `after`. */
+    suspend fun edit(session: Account, mediaId: Int, update: ListUpdate.Write?, before: OwnEntry, after: OwnEntry, format: ScoreFormat): Boolean
+
     /** Commentaire de la personne, vide s'il n'y en a pas. */
     suspend fun notes(session: Account, mediaId: Int): String?
     suspend fun comment(session: Account, mediaId: Int, notes: String): Boolean
@@ -88,6 +92,11 @@ class AniListService(private val session: AniListAccount, private val list: AniL
     override suspend fun viewer(session: Account) = call(session, list::viewer)?.let(::parseViewer)
     override suspend fun watching(session: Account, viewer: Viewer) = call(session) { list.watching(it, viewer.id) }?.let(::parseWatching)
     override suspend fun rate(session: Account, mediaId: Int, score: Double, format: ScoreFormat) = call(session) { list.saveScore(it, mediaId, format.encode(score)) }?.let(::parseSaved) != null
+    override suspend fun edit(session: Account, mediaId: Int, update: ListUpdate.Write?, before: OwnEntry, after: OwnEntry, format: ScoreFormat): Boolean {
+        val score = if (after.score == before.score) null else after.score?.let(format::encode) ?: 0.0
+        return call(session) { list.edit(it, mediaId, update, before, after, score) }?.let(::parseSaved) != null
+    }
+
     override suspend fun notes(session: Account, mediaId: Int) = own(session, mediaId)?.let { it.entry?.notes.orEmpty() }
     override suspend fun comment(session: Account, mediaId: Int, notes: String) = call(session) { list.saveNotes(it, mediaId, notes) }?.let(::parseSaved) != null
 
@@ -135,6 +144,7 @@ class MalService(override val account: StateFlow<Account?>, private val list: Ma
     override suspend fun viewer(session: Account) = Viewer(0, ListOptions(ScoreFormat.POINT_10))
     override suspend fun watching(session: Account, viewer: Viewer) = list.watching(session)
     override suspend fun rate(session: Account, mediaId: Int, score: Double, format: ScoreFormat) = list.save(session, mediaId, malScoreForm(score))
+    override suspend fun edit(session: Account, mediaId: Int, update: ListUpdate.Write?, before: OwnEntry, after: OwnEntry, format: ScoreFormat) = list.edit(session, mediaId, update, before, after)
     override suspend fun notes(session: Account, mediaId: Int) = list.notes(session, mediaId)
     override suspend fun comment(session: Account, mediaId: Int, notes: String) = list.save(session, mediaId, mapOf("comments" to notes))
     override suspend fun remove(session: Account, mediaId: Int) = list.remove(session, mediaId)

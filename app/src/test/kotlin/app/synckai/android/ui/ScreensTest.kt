@@ -1,5 +1,8 @@
 package app.synckai.android.ui
 
+import app.synckai.android.service.SeriesNotice
+import app.synckai.android.service.SeriesForm
+import app.synckai.android.core.list.OwnEntry
 import app.synckai.android.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.test.assertIsNotFocused
@@ -1437,7 +1440,7 @@ class ScreensTest {
         val done = mutableListOf<String>()
         val actions = AnimeActions(
             onBack = { done += "retour" }, onRetry = { done += "relire" }, onAdd = { done += "ajouter" }, onEdit = { _, edit -> done += "$edit" },
-            onOrder = { done += "ordre" }, onSimilar = { done += "esprit" }, onOpen = done::add, onComment = { done += "commenter ${it.id}" },
+            onOrder = { done += "ordre" }, onSimilar = { done += "esprit" }, onOpen = done::add, onComment = { done += "commenter ${it.id}" }, onEditEntry = { done += "modifier ${it.id}" },
         )
         show("anime-loading") { AnimeScreen(state, series, false, null, now, "Agenda", EntryLinks(mal = true, malFirst = true), actions) }
         compose.onNodeWithText("Chargement de la fiche…").assertIsDisplayed()
@@ -1465,10 +1468,43 @@ class ScreensTest {
         series = frieren
         state = AnimePageState(1, frierenPage.copy(listed = ListEntry(ListStatus.CURRENT, 5), comment = "Le meilleur départ de l'année."))
         compose.onNodeWithText("Le meilleur départ de l'année.").assertExists()
-        compose.onNodeWithText("Modifier").assertExists()
+        compose.onNodeWithText("Modifier le commentaire").assertExists()
+        compose.onNodeWithText("Modifier").performClick()
+        assertEquals("modifier 1", done.last())
         compose.onNodeWithContentDescription("Marquer l'épisode suivant comme vu : Frieren").performClick()
         assertEquals("${ListEdit.Step(1)}", done.last())
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/anime-page-watching.png")
+    }
+
+    @Test @Config(qualifiers = "fr-w411dp-h1100dp-xhdpi") fun editingTheEntry() {
+        val before = OwnEntry(ListStatus.CURRENT, 26, score = 8.5, started = PartialDate(2026, 12, 1))
+        var form by mutableStateOf(SeriesForm(frieren, before, 28, onAniList = true))
+        var notice by mutableStateOf<SeriesNotice?>(null)
+        val done = mutableListOf<String>()
+        val actions = EntryFormActions({ form = form.copy(after = it) }, { done += "enregistrer" }, { done += "retirer" }, { done += "fermer" })
+        show("entry-form") { Surface { EntryForm(form, notice, LocalDate.of(2026, 12, 27), actions) } }
+        compose.onNodeWithText("Enregistrer").assertIsNotEnabled()
+        compose.onNodeWithText("8,5 / 10").assertIsDisplayed()
+        repeat(2) { compose.onNodeWithContentDescription("Un de plus : Épisodes").performClick() }
+        assertEquals("le dernier épisode termine", before.copy(status = ListStatus.COMPLETED, progress = 28), form.after)
+        compose.onNodeWithContentDescription("Un de plus : Épisodes").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Épisodes").performTextReplacement("12")
+        assertEquals(before.copy(progress = 12), form.after)
+        compose.onNodeWithContentDescription("Épisodes").performTextReplacement("99")
+        assertEquals("au-delà du dernier", 12, form.after.progress)
+        compose.onNodeWithText("En pause").performClick()
+        compose.onNodeWithContentDescription("Effacer : Date de début").performClick()
+        compose.onNodeWithContentDescription("Date de fin, Choisir une date").performClick()
+        compose.onNodeWithText("Confirmer").performClick()
+        assertEquals(before.copy(status = ListStatus.PAUSED, progress = 12, started = null, finished = PartialDate(2026, 12, 27)), form.after)
+        notice = SeriesNotice("Frieren", SeriesNotice.Result.FAILED)
+        compose.onNodeWithText("Frieren n'a pas pu être modifiée. Réessaie.").assertExists()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/entry-form-changed.png")
+        compose.onNodeWithText("Enregistrer").performClick()
+        compose.onNodeWithText("Annuler").performClick()
+        compose.onNodeWithText("Retirer de la liste").performClick()
+        compose.onNodeWithText("Retirer").performClick()
+        assertEquals(listOf("enregistrer", "fermer", "retirer"), done)
     }
 
     @Test fun openingAnAnimeFromMySeries() {

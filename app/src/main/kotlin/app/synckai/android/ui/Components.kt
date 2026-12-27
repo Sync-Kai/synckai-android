@@ -187,6 +187,16 @@ fun Segmented(options: List<String>, selected: Int, enabled: Boolean = true, onS
     }
 }
 
+/** Un choix parmi plusieurs lignes, sélection neutre. */
+@Composable
+fun ChoiceChip(text: String, on: Boolean, onClick: () -> Unit) = Box(
+    Modifier.heightIn(min = 36.dp).clip(CircleShape)
+        .background(if (on) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent)
+        .border(1.dp, if (on) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.outlineVariant, CircleShape)
+        .selectable(on, role = Role.RadioButton, onClick = onClick).padding(horizontal = 12.dp),
+    Alignment.Center,
+) { Text(text, style = MaterialTheme.typography.labelMedium, color = if (on) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant) }
+
 @Composable
 fun Pill(text: String, modifier: Modifier = Modifier) = Text(
     text,

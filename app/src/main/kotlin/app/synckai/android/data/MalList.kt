@@ -1,5 +1,7 @@
 package app.synckai.android.data
 
+import app.synckai.android.core.list.toIso
+import app.synckai.android.core.list.OwnEntry
 import app.synckai.android.core.list.PartialDate
 import app.synckai.android.core.list.AnimePage
 import app.synckai.android.core.list.FeedItem
@@ -37,6 +39,8 @@ import java.net.HttpURLConnection
 /** Accolades encodées : `java.net.URL` les laisserait telles quelles. */
 private const val MAL_ENTRY = "?fields=num_episodes,my_list_status%7Bstatus,score,num_episodes_watched,is_rewatching,num_times_rewatched%7D"
 private const val MAL_PAGE = "?fields=my_list_status%7Bstatus,score,num_episodes_watched,is_rewatching,num_times_rewatched,comments,start_date,finish_date%7D"
+private const val MAL_WRITTEN_DATES = "?fields=my_list_status%7Bstart_date,finish_date%7D"
+private val MAL_DATES = setOf("start_date", "finish_date")
 private const val MAL_COMMENTS = "?fields=my_list_status%7Bcomments%7D"
 /** Une page suffit pour une liste « en cours ». Sans `nsfw`, MyAnimeList tait certaines séries. */
 private const val MAL_WATCHING = "/users/@me/animelist?status=watching&sort=list_updated_at&limit=1000&nsfw=true&fields=list_status,num_episodes,main_picture,status"
@@ -87,6 +91,16 @@ class MalList(val account: MalAccount, private val api: MalApi, private val cata
     suspend fun save(session: Account, mediaId: Int, form: Map<String, String>): Boolean {
         val malId = idOf(mediaId)?.takeIf { it != NO_ID } ?: return false
         return call(session, "PATCH", "/anime/$malId/my_list_status", form)?.ok != null
+    }
+
+    /** Ce que la personne a changé dans la fiche. Les dates sont relues : la documentation de l'API ne parle pas de leur écriture. */
+    suspend fun edit(session: Account, mediaId: Int, update: ListUpdate.Write?, before: OwnEntry, after: OwnEntry): Boolean {
+        val form = malEditForm(update, before, after)
+        if (!save(session, mediaId, form)) return false
+        val dates = form.filterKeys { it in MAL_DATES }
+        if (dates.isEmpty()) return true
+        val entry = call(session, "GET", "/anime/${idOf(mediaId)}$MAL_WRITTEN_DATES")?.ok?.get("my_list_status") as? JsonObject ?: return false
+        return dates.all { (key, date) -> entry[key]?.jsonPrimitive?.contentOrNull.orEmpty() == date }
     }
 
     /**
@@ -202,6 +216,14 @@ internal fun ListUpdate.Write.toMalForm(): Map<String, String> = buildMap {
 
 /** `score` : sur 10. MyAnimeList ne connaît que les notes entières, arrondies en dessous comme dans l'extension. */
 internal fun malScoreForm(score: Double): Map<String, String> = mapOf("score" to score.toInt().coerceIn(1, 10).toString())
+
+/** Un champ vide efface la date, 0 retire la note. */
+internal fun malEditForm(update: ListUpdate.Write?, before: OwnEntry, after: OwnEntry): Map<String, String> = buildMap {
+    update?.let { putAll(it.toMalForm()) }
+    if (after.score != before.score) putAll(after.score?.let(::malScoreForm) ?: mapOf("score" to "0"))
+    if (after.started != before.started) put("start_date", after.started?.toIso().orEmpty())
+    if (after.finished != before.finished) put("finish_date", after.finished?.toIso().orEmpty())
+}
 
 fun malPage(malId: Int): String = "https://myanimelist.net/anime/$malId"
 

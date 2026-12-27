@@ -1,5 +1,6 @@
 package app.synckai.android.service
 
+import app.synckai.android.core.list.OwnEntry
 import androidx.datastore.core.DataStore
 import androidx.test.core.app.ApplicationProvider
 import app.synckai.android.core.list.ListEdit
@@ -62,6 +63,12 @@ private class FakeService(override val name: String, var format: ScoreFormat, va
     override suspend fun rate(session: Account, mediaId: Int, score: Double, format: ScoreFormat): Boolean {
         rated[mediaId] = score
         formats += format
+        return true
+    }
+    override suspend fun edit(session: Account, mediaId: Int, update: ListUpdate.Write?, before: OwnEntry, after: OwnEntry, format: ScoreFormat): Boolean {
+        if (refuses) return false
+        update?.let { listed[mediaId] = listed.getValue(mediaId).copy(status = it.status, progress = it.progress, repeat = it.repeat ?: listed.getValue(mediaId).repeat) }
+        if (after.score != before.score) rated[mediaId] = after.score ?: 0.0
         return true
     }
     override suspend fun notes(session: Account, mediaId: Int) = comments[mediaId].orEmpty()
@@ -207,6 +214,49 @@ class SeriesListTest {
         val list = open()
         assertEquals(SeriesNotice.Result.FAILED, list.comment("long texte")?.result)
         assertEquals("long texte", list.state.value.notes?.draft)
+    }
+
+    /** Formulaire de la fiche d'AniList, envoyé après `change`. */
+    private fun SeriesList.fill(change: OwnEntry.() -> OwnEntry): SeriesNotice.Result? {
+        val before = aniList.listed.getValue(1).let { OwnEntry(it.status, it.progress, it.repeat) }
+        openForm(SeriesForm(Series(1, "X"), before, 12, onAniList = true))
+        changeForm(before.change())
+        saveForm()
+        return wait { it.busy.isEmpty() && it.notice != null }.notice?.result
+    }
+
+    @Test fun theFormChangesBothAccountsFromTheirOwnEntry() {
+        val list = open()
+        assertEquals(SeriesNotice.Result.EDITED, list.fill { copy(status = ListStatus.PAUSED, score = 8.5) })
+        assertEquals(listOf(ListEntry(ListStatus.PAUSED, 5), ListEntry(ListStatus.PAUSED, 3)), listOf(aniList, mal).map { it.listed.getValue(1) })
+        assertEquals(listOf(8.5, 8.5), listOf(aniList, mal).map { it.rated[1] })
+        assertNull("elle n'est plus en cours", list.wait { state -> state.series?.none { it.id == 1 } == true }.form)
+        assertEquals(SeriesNotice.Result.EDITED, list.fill { copy(status = ListStatus.CURRENT) })
+        list.refresh()
+        assertEquals("elle y revient", 2, list.wait { it.series?.size == 2 }.series?.size)
+    }
+
+    @Test fun theFormWritesNothingOnAListThatChanged() {
+        val list = open()
+        val seen = OwnEntry(ListStatus.CURRENT, 4)
+        list.openForm(SeriesForm(list.read().first(), seen, 12, onAniList = true))
+        list.changeForm(seen.copy(progress = 9))
+        list.saveForm()
+        assertEquals(SeriesNotice.Result.UNCHANGED, list.wait { it.notice != null }.notice?.result)
+        assertEquals(listOf(5, 3), listOf(aniList, mal).map { it.listed.getValue(1).progress })
+    }
+
+    @Test fun theFormComesBackWhenItIsNotSaved() {
+        aniList.refuses = true
+        val list = open()
+        assertEquals(SeriesNotice.Result.FAILED, list.fill { copy(progress = 9) })
+        assertEquals(9, list.state.value.form?.after?.progress)
+        assertEquals("rien sur l'autre compte", 3, mal.listed.getValue(1).progress)
+        list.closeForm()
+        aniList.refuses = false
+        mal.refuses = true
+        assertEquals(SeriesNotice.Result.OTHER_FAILED, list.fill { copy(progress = 9) })
+        assertEquals(9, aniList.listed.getValue(1).progress)
     }
 
     @Test fun ratesInTheCurrentFormatOfTheProfile() {

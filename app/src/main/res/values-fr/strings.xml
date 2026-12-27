@@ -554,7 +554,7 @@
     <string name="sort_newest">Plus récents</string>
     <string name="page_comment">Ton commentaire</string>
     <string name="page_comment_add">Ajouter un commentaire</string>
-    <string name="page_comment_edit">Modifier</string>
+    <string name="page_comment_edit">Modifier le commentaire</string>
     <string name="feed_like">J\'aime</string>
     <string name="feed_comments">Commentaires</string>
     <string name="talk_loading">Lecture des commentaires…</string>
@@ -727,4 +727,13 @@
     <string name="feed_likers_none">Personne pour l\'instant.</string>
     <string name="feed_mal_hint">Le dernier changement de chaque série de ta liste MyAnimeList.</string>
     <string name="feed_rewatched_many">A revu les épisodes %1$s</string>
+    <string name="entry_edit">Modifier</string>
+    <string name="entry_start">Date de début</string>
+    <string name="entry_end">Date de fin</string>
+    <string name="entry_rewatches">Revisionnages</string>
+    <string name="entry_pick_date">Choisir une date</string>
+    <string name="entry_clear">Effacer : %1$s</string>
+    <string name="entry_less">Un de moins : %1$s</string>
+    <string name="entry_more">Un de plus : %1$s</string>
+    <string name="entry_saved">%1$s : modifications enregistrées.</string>
 </resources>

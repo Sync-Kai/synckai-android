@@ -1,5 +1,7 @@
 package app.synckai.android.service
 
+import app.synckai.android.core.list.update
+import app.synckai.android.core.list.OwnEntry
 import androidx.datastore.core.DataStore
 import app.synckai.android.core.list.ListEdit
 import app.synckai.android.core.list.preferring
@@ -44,11 +46,14 @@ data class SeriesCache(val session: Long = 0, val viewer: Viewer? = null, val se
 
 /** Résultat d'une action, à dire à la personne. `done` et `missed` : le service à jour et celui qui n'a pas suivi (`OTHER_FAILED`), ou dont le commentaire, différent, est gardé (`OTHER_KEPT`). */
 data class SeriesNotice(val title: String, val result: Result, val done: String = "", val missed: String = "") {
-    enum class Result { SAVED, COMPLETED, PAUSED, DROPPED, RATED, UNCHANGED, NOTED, REMOVED, FAILED, OTHER_FAILED, OTHER_KEPT }
+    enum class Result { SAVED, COMPLETED, PAUSED, DROPPED, RATED, UNCHANGED, EDITED, NOTED, REMOVED, FAILED, OTHER_FAILED, OTHER_KEPT }
 }
 
 /** Commentaire ouvert dans l'éditeur. `text` : `null` pendant la lecture ; `draft` : ce que la personne avait écrit, si l'envoi a échoué ; `onAniList` : celui d'AniList, quel que soit le compte par défaut. */
 data class SeriesNotes(val series: Series, val text: String? = null, val failed: Boolean = false, val draft: String? = null, val onAniList: Boolean = false)
+
+/** Entrée ouverte dans le formulaire de sa fiche. `onAniList` : l'entrée montrée est celle d'AniList. */
+data class SeriesForm(val series: Series, val before: OwnEntry, val episodes: Int? = null, val onAniList: Boolean = false, val after: OwnEntry = before)
 
 /** `series` : `null` tant que rien n'a été lu avec ce compte. `busy` : séries dont un changement est en route. */
 data class SeriesState(
@@ -62,6 +67,7 @@ data class SeriesState(
     /** Le format des notes du profil est connu : sans lui, une note serait mal écrite. */
     val canRate: Boolean = false,
     val notes: SeriesNotes? = null,
+    val form: SeriesForm? = null,
 )
 
 /** Un service, avec la dernière liste lue chez lui. */
@@ -238,6 +244,34 @@ class SeriesList(
                 if (main) shown.update { if (it.notes == null) it.copy(notes = opened.copy(draft = text)) else it }
                 null
             }
+        }
+    }
+
+    fun openForm(form: SeriesForm) = shown.update { it.copy(form = form, notice = null) }
+
+    fun changeForm(after: OwnEntry) = shown.update { it.copy(form = it.form?.copy(after = after)) }
+
+    fun closeForm() = shown.update { it.copy(form = null) }
+
+    /** Le formulaire revient tel quel si l'envoi échoue. */
+    fun saveForm() {
+        val form = shown.value.form ?: return
+        val (series, before) = form
+        val after = form.after
+        closeForm()
+        act(series, if (form.onAniList) aniList else chosen()) { shelf, session, main ->
+            val result = onEntry(shelf, session, series, main) { entry, episodes ->
+                if (main && before.isOutdated(entry)) return@onEntry SeriesNotice.Result.UNCHANGED
+                val update = after.update(before, entry, episodes)
+                val format = shelf.viewer(session, fresh = after.score != before.score)?.mediaListOptions?.scoreFormat
+                if (format == null || !shelf.service.edit(session, series.id, update, before, after, format)) return@onEntry null
+                keep(shelf, series, update?.progress ?: entry.progress, update?.status ?: entry.status)
+                // Relue à la prochaine occasion : la série a pu entrer dans « En cours », ou changer de note
+                shelf.update(session) { cache -> cache.copy(at = minOf(cache.at, 1L), toRate = if (after.score == null) cache.toRate else cache.toRate.filterNot { it.id == series.id }) }
+                SeriesNotice.Result.EDITED
+            }
+            if (result == null && main) shown.update { if (it.form == null) it.copy(form = form) else it }
+            result
         }
     }
 
