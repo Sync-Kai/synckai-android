@@ -1,8 +1,8 @@
-<!-- Écran de démarrage d'Android : le logo, les yeux fermés, à la taille de SplashScreen.kt (160 dp au milieu de 288) -->
+<!-- Écran de démarrage d'Android : le logo, les yeux fermés, à la taille de SplashScreen.kt (160 dp au milieu de 288). Android agrandit l'icône à 288 dp -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
-    android:width="288dp"
-    android:height="288dp"
+    android:width="192dp"
+    android:height="192dp"
     android:viewportWidth="288"
     android:viewportHeight="288">
     <group android:scaleX="1.25" android:scaleY="1.25" android:translateX="64" android:translateY="64">
