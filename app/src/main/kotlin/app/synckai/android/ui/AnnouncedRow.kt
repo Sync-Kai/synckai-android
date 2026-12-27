@@ -39,7 +39,7 @@ fun AnnouncedRow(item: Announced, state: AnnouncedState, onOpen: (String) -> Uni
     val anime = item.anime
     val failed = anime.id in state.notAdded
     Row(
-        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, MaterialTheme.shapes.medium)
+        Modifier.fillMaxWidth().background(if (isOpen(anime.id)) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surface, MaterialTheme.shapes.medium)
             .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.medium).padding(start = 12.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

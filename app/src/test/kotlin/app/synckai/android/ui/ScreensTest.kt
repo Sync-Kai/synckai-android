@@ -888,6 +888,31 @@ class ScreensTest {
 
     @Test @Config(qualifiers = "fr-w934dp-h1493dp-port-xhdpi") fun tabletPortrait() = onTablet("tablet-portrait", 934)
 
+    /** La fiche à droite de la liste ; une fenêtre plus étroite ne montre que la fiche. */
+    private fun listAndPage(name: String, beside: Boolean) {
+        var opened by mutableStateOf<Int?>(null)
+        show(name) {
+            Row {
+                SectionRail(Section.WATCHING) {}
+                ListAndPage(
+                    opened,
+                    list = { SeriesScreen(SeriesState(listOf(frieren, frieren.copy(id = 2, title = "Dungeon Meshi"))), connected, SeriesSort.NEXT_EPISODE, now, SeriesActions(onDetails = { opened = it.id })) },
+                ) { AnimeScreen(AnimePageState(1, frierenPage), frieren, false, null, now, if (it) null else "En cours", EntryLinks(), AnimeActions(onBack = { opened = null })) }
+            }
+        }
+        compose.onNodeWithText("Frieren").performClick()
+        compose.onNodeWithText("Synopsis").performScrollTo().assertIsDisplayed()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/$name-opened.png")
+        compose.onNodeWithText("Dungeon Meshi").run { if (beside) assertIsDisplayed() else assertDoesNotExist() }
+        compose.onNodeWithContentDescription(if (beside) "Fermer" else "Retour à En cours").performScrollTo().performClick()
+        compose.onNodeWithText("Synopsis").assertDoesNotExist()
+        compose.onNodeWithText("Dungeon Meshi").assertIsDisplayed()
+    }
+
+    @Test @Config(qualifiers = "fr-w1493dp-h934dp-land-xhdpi") fun pageBesideTheList() = listAndPage("tablet-panes", beside = true)
+
+    @Test @Config(qualifiers = "fr-w934dp-h1493dp-port-xhdpi") fun pageInsteadOfTheList() = listAndPage("tablet-page", beside = false)
+
     @Test @Config(qualifiers = "fr-w1493dp-h934dp-land-xhdpi") fun connectOnATablet() {
         show("tablet-connect") { ConnectScreen {} }
         compose.onNodeWithText("Connecter AniList").assertWidthIsEqualTo(480.dp)

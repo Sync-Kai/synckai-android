@@ -186,6 +186,7 @@ private fun WaitingCard(watched: Watched, service: Tracker, actions: ActivityAct
 private fun RecentRow(watched: Watched, entries: EntryAnswers, excluded: Boolean, correcting: Boolean, actions: ActivityActions, onCorrect: () -> Unit) = Surface(
     modifier = Modifier.fillMaxWidth(),
     shape = MaterialTheme.shapes.small,
+    color = if (watched.sync?.let { isOpen(it.mediaId) } == true) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surface,
     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
 ) {
     val sync = watched.sync ?: return@Surface

@@ -17,7 +17,7 @@
    10. Anime page in the app (`feature/anime-page`).
    11. Language choice in the settings (`feature/language-setting`).
    12. Synopsis translated on the phone (`feature/translate-synopsis`, ML Kit). Before Google Play: official « Google Translate » badge next to the translation, ML Kit diagnostics in the data safety form and the privacy policy.
-   13. Tablets (`feature/tablet`): menu on the left and centred content from 840 dp wide. Two columns are not done.
+   13. Tablets (`feature/tablet`): menu on the left and centred content from 840 dp wide; anime page to the right of the list from 1200 dp (`feature/two-panes`).
    14. Comparison of the lists, backup.
 
    Not portable as they are: side panel, keyboard shortcuts, « On this page », history imports (they live in the browser).

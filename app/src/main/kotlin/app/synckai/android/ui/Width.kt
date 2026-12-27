@@ -1,12 +1,31 @@
 package app.synckai.android.ui
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 private val WIDE = 840.dp
 private val PAGE_WIDTH = 720.dp
+private val TWO_PANES = 1200.dp
+private const val LIST_SHARE = 0.42f
 
 /** Pages d'un seul bloc : bienvenue et connexion. */
 val FORM_WIDTH = 480.dp
@@ -20,6 +39,41 @@ fun isWide(): Boolean = LocalWindowInfo.current.containerDpSize.width >= WIDE
 /** Marge de chaque côté, qui centre le contenu sur un écran large. Une marge plutôt qu'une largeur : le doigt fait défiler la page de partout. */
 @Composable
 fun sideMargin(max: Dp = PAGE_WIDTH, menu: Boolean = true): Dp {
-    val width = LocalWindowInfo.current.containerDpSize.width - if (menu && isWide()) MENU_WIDTH else 0.dp
+    val width = LocalPaneWidth.current ?: (LocalWindowInfo.current.containerDpSize.width - if (menu && isWide()) MENU_WIDTH else 0.dp)
     return maxOf(16.dp, (width - max) / 2)
+}
+
+/** Largeur du volet, `null` quand la page occupe tout l'écran. */
+private val LocalPaneWidth = compositionLocalOf<Dp?> { null }
+
+/** Fiche ouverte à côté de la liste. */
+private val LocalOpenAnime = compositionLocalOf<Int?> { null }
+
+/** La liste, et à sa droite la fiche ouverte. Trop étroit pour les deux : la fiche prend la place de la liste. */
+@Composable
+fun ListAndPage(opened: Int?, list: @Composable () -> Unit, page: @Composable (beside: Boolean) -> Unit) {
+    val window = LocalWindowInfo.current.containerDpSize.width
+    val beside = opened != null && window >= TWO_PANES
+    val listWidth = (window - MENU_WIDTH) * LIST_SHARE
+    Row {
+        // Une seule place pour chacune : tourner la tablette ne perd rien
+        if (opened == null || beside) Box(if (beside) Modifier.width(listWidth).consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.End)) else Modifier.weight(1f)) {
+            CompositionLocalProvider(LocalPaneWidth provides listWidth.takeIf { beside }, LocalOpenAnime provides opened, content = list)
+        }
+        if (beside) VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        if (opened != null) Box(if (beside) Modifier.weight(1f).consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Start)) else Modifier.weight(1f)) {
+            CompositionLocalProvider(LocalPaneWidth provides (window - MENU_WIDTH - listWidth).takeIf { beside }) { page(beside) }
+        }
+    }
+}
+
+@Composable
+fun isOpen(id: Int) = LocalOpenAnime.current == id
+
+/** Fond de la ligne dont la fiche est ouverte à côté. Il déborde vers le bord de la carte. */
+@Composable
+fun Modifier.highlighted(id: Int): Modifier {
+    if (!isOpen(id)) return this
+    val color = MaterialTheme.colorScheme.surfaceVariant
+    return drawBehind { drawRoundRect(color, Offset(-8.dp.toPx(), 4.dp.toPx()), Size(size.width + 8.dp.toPx(), size.height - 8.dp.toPx()), CornerRadius(10.dp.toPx())) }
 }

@@ -73,7 +73,7 @@ fun ConnectScreen(onConnect: (Tracker) -> Unit) = Column(
             }
         }
     }
-    Text(stringResource(R.string.accounts_privacy), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(stringResource(R.string.accounts_privacy), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
 }
 
 @Composable

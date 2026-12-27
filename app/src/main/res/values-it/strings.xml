@@ -448,6 +448,7 @@
     </plurals>
 
     <string name="page_title">Scheda</string>
+    <string name="page_close">Chiudi</string>
     <string name="page_loading">Caricamento della scheda AniList…</string>
     <string name="page_failed">Impossibile caricare la scheda</string>
     <string name="page_list">La tua lista</string>

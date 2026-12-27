@@ -197,14 +197,17 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
     val listSession = if (malFirst) malSession else mainSession
     // Fiches ouvertes l'une depuis l'autre : « retour » les referme une à une
     var pages by rememberSaveable { mutableStateOf(emptyList<Int>()) }
-    val openEntry: (String) -> Unit = { page ->
+    fun open(page: String, before: List<Int>) {
         val id = ANILIST_ENTRY.find(page)?.groupValues?.get(1)?.toIntOrNull()
         if (id == null) context.openPage(page) else {
             container.similar.close()
             container.franchise.close()
-            if (id != pages.lastOrNull()) pages = pages + id
+            if (id != pages.lastOrNull()) pages = before + id
         }
     }
+    val openEntry = { page: String -> open(page, pages) }
+    // Depuis la liste, restée visible à côté : la fiche ouverte est remplacée
+    val openFromList = { page: String -> open(page, emptyList()) }
     val profiles = listOf(
         ServiceProfile(Tracker.ANILIST, session, profile, ProfileActions(onSignIn = signIn, onSignOut = container.account::signOut, onRetry = container.profile::refresh, onOpen = context::openPage)),
         ServiceProfile(Tracker.MAL, malSession, malProfile, ProfileActions(onSignIn = signInMal, onSignOut = container.malAccount::signOut, onRetry = container.malProfile::refresh, onOpen = context::openPage)),
@@ -253,41 +256,7 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                     container.announced.refresh()
                 }
                 val opened = pages.lastOrNull()
-                if (opened != null) {
-                    BackHandler { pages = pages.dropLast(1) }
-                    val now by minuteClock()
-                    val state by container.page.state.collectAsStateWithLifecycle()
-                    val translation by container.translator.state.collectAsStateWithLifecycle()
-                    val language = LocalConfiguration.current.locales[0].language
-                    val entry = series.series?.find { it.id == opened }
-                    // Relue aussi quand la série entre dans « Mes séries » ou en sort
-                    LifecycleResumeEffect(opened, session.since, entry != null) {
-                        container.page.open(opened)
-                        container.series.refresh()
-                        onPauseOrDispose {}
-                    }
-                    AnimeScreen(
-                        state?.takeIf { it.id == opened } ?: AnimePageState(opened),
-                        entry,
-                        opened in series.busy,
-                        series.notice?.takeIf { it.title == entry?.title },
-                        now,
-                        stringResource(section.label),
-                        links,
-                        AnimeActions(
-                            onBack = { pages = pages.dropLast(1) },
-                            onRetry = { container.page.open(opened) },
-                            onAdd = { container.page.add(container.announced::plan) },
-                            onEdit = container.series::edit,
-                            onOrder = { showOrder(it.id, it.title) },
-                            onSimilar = { container.similar.open(it.id, it.title, dismissed) },
-                            onOpen = context::openPage,
-                            onTranslate = { text, accepted -> container.translator.translate(opened, text, language, accepted) },
-                            onKeepOriginal = container.translator::close,
-                        ),
-                        translation?.takeIf { it.id == opened && it.language == language },
-                    )
-                } else screens.SaveableStateProvider("section") { when (section) {
+                ListAndPage(opened, list = { screens.SaveableStateProvider("section") { when (section) {
                     Section.WATCHING -> if (forYou && session.connected) {
                         BackHandler { forYou = false }
                         LifecycleResumeEffect(session) {
@@ -305,7 +274,7 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                                 onUndo = container.reco::undo,
                                 onRestore = { container.reco.restore(reopen = true) },
                                 onRetry = container.reco::open,
-                                onOpen = openEntry,
+                                onOpen = openFromList,
                             ),
                         )
                     } else {
@@ -325,7 +294,7 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                                 onExclude = { it, excluded -> if (excluded) container.exclude(it.id, it.title) else container.reactivate(it.id) },
                                 onSort = { sort -> container.scope.launch { container.settingsStore.updateData { it.copy(seriesSort = sort) } } },
                                 onOrder = { showOrder(it.id, it.title) },
-                                onDetails = { if (it.id > 0) openEntry(aniListPage(it.id)) else it.malId?.let { id -> context.openPage(malPage(id)) } },
+                                onDetails = { if (it.id > 0) openFromList(aniListPage(it.id)) else it.malId?.let { id -> context.openPage(malPage(id)) } },
                                 onSimilar = { container.similar.open(it.id, it.title, dismissed) },
                                 onForYou = { forYou = true },
                                 onRefresh = { container.series.refresh(force = true) },
@@ -346,7 +315,7 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                                         now,
                                         animes,
                                         found,
-                                        NowPlayingActions(container.anime::answer, { question, choice -> container.scope.launch { container.entries.choose(question, choice) } }, container.entries::search, openEntry),
+                                        NowPlayingActions(container.anime::answer, { question, choice -> container.scope.launch { container.entries.choose(question, choice) } }, container.entries::search, openFromList),
                                     )
                                 }
                             }
@@ -379,7 +348,7 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                                 onSearch = container.entries::search,
                                 onAbandon = container.list::abandon,
                                 onRetry = container.list::retry,
-                                onOpen = openEntry,
+                                onOpen = openFromList,
                                 onAdd = container.announced::add,
                                 onHide = container.announced::hide,
                                 onSignIn = if (main == Tracker.MAL) signInMal else signIn,
@@ -390,7 +359,7 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                             main,
                         )
                     }
-                    Section.AGENDA -> Agenda(container, series, settings, listSession, session, if (listSession === malSession) Tracker.MAL else Tracker.ANILIST, { if (it == Tracker.MAL) signInMal() else signIn() }, openEntry)
+                    Section.AGENDA -> Agenda(container, series, settings, listSession, session, if (listSession === malSession) Tracker.MAL else Tracker.ANILIST, { if (it == Tracker.MAL) signInMal() else signIn() }, openFromList)
                     Section.PROFILE -> {
                         val now by minuteClock()
                         LifecycleResumeEffect(session, malSession) {
@@ -448,7 +417,42 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                         context.language,
                         context.phoneLanguage,
                     )
-                } }
+                } } }) { beside ->
+                    if (opened == null) return@ListAndPage
+                    BackHandler { pages = pages.dropLast(1) }
+                    val now by minuteClock()
+                    val state by container.page.state.collectAsStateWithLifecycle()
+                    val translation by container.translator.state.collectAsStateWithLifecycle()
+                    val language = LocalConfiguration.current.locales[0].language
+                    val entry = series.series?.find { it.id == opened }
+                    // Relue aussi quand la série entre dans « Mes séries » ou en sort
+                    LifecycleResumeEffect(opened, session.since, entry != null) {
+                        container.page.open(opened)
+                        container.series.refresh()
+                        onPauseOrDispose {}
+                    }
+                    AnimeScreen(
+                        state?.takeIf { it.id == opened } ?: AnimePageState(opened),
+                        entry,
+                        opened in series.busy,
+                        series.notice?.takeIf { it.title == entry?.title },
+                        now,
+                        if (beside) null else stringResource(section.label),
+                        links,
+                        AnimeActions(
+                            onBack = { pages = if (beside) emptyList() else pages.dropLast(1) },
+                            onRetry = { container.page.open(opened) },
+                            onAdd = { container.page.add(container.announced::plan) },
+                            onEdit = container.series::edit,
+                            onOrder = { showOrder(it.id, it.title) },
+                            onSimilar = { container.similar.open(it.id, it.title, dismissed) },
+                            onOpen = context::openPage,
+                            onTranslate = { text, accepted -> container.translator.translate(opened, text, language, accepted) },
+                            onKeepOriginal = container.translator::close,
+                        ),
+                        translation?.takeIf { it.id == opened && it.language == language },
+                    )
+                }
                 similar?.let { open ->
                     SimilarSheet(open, SimilarActions({ container.similar.open(open.id, open.title, dismissed) }, openEntry) { container.similar.add(it, container.announced::plan) }, container.similar::close)
                 }

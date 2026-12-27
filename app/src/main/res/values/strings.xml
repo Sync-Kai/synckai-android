@@ -438,6 +438,7 @@
     </plurals>
 
     <string name="page_title">Entry</string>
+    <string name="page_close">Close</string>
     <string name="page_loading">Loading the entry…</string>
     <string name="page_failed">The entry could not be loaded</string>
     <string name="page_list">Your list</string>

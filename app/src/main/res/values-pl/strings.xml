@@ -460,6 +460,7 @@
     </plurals>
 
     <string name="page_title">Wpis</string>
+    <string name="page_close">Zamknij</string>
     <string name="page_loading">Wczytywanie wpisu…</string>
     <string name="page_failed">Nie udało się wczytać wpisu</string>
     <string name="page_list">Twoja lista</string>

@@ -353,7 +353,7 @@ private fun DormantHeader(count: Int, open: Boolean, onClick: () -> Unit) = Surf
 
 @Composable
 private fun SeriesRow(series: Series, now: Long, busy: Boolean, excluded: Boolean, links: EntryLinks, actions: SeriesActions, onRate: () -> Unit, onRemove: () -> Unit, onStatus: (ListStatus) -> Unit) =
-    Row(Modifier.fillMaxWidth().heightIn(min = 80.dp).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 80.dp).highlighted(series.id).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         // Le titre porte déjà l'action pour un lecteur d'écran
         Cover(series, Modifier.clickable { actions.onDetails(series) }.clearAndSetSemantics {})
         Column(Modifier.weight(1f).padding(start = 12.dp)) {

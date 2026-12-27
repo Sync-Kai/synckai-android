@@ -447,6 +447,7 @@
     </plurals>
 
     <string name="page_title">Fiche</string>
+    <string name="page_close">Fermer</string>
     <string name="page_loading">Chargement de la fiche…</string>
     <string name="page_failed">La fiche n\'a pas pu être chargée</string>
     <string name="page_list">Ta liste</string>

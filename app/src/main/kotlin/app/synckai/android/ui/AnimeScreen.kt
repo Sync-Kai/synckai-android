@@ -78,14 +78,18 @@ class AnimeActions(
     val onKeepOriginal: () -> Unit = {},
 )
 
-/** Fiche d'un anime, d'après la carte « En lecture » de l'extension. `series` : son entrée dans « Mes séries », `parent` : l'écran d'où l'on vient. */
+/** Fiche d'un anime, d'après la carte « En lecture » de l'extension. `series` : son entrée dans « Mes séries », `parent` : l'écran d'où l'on vient, `null` quand la fiche est à côté de lui. */
 @Composable
-fun AnimeScreen(state: AnimePageState, series: Series?, busy: Boolean, notice: SeriesNotice?, now: Long, parent: String, links: EntryLinks, actions: AnimeActions, translation: SynopsisTranslation? = null) = key(state.id) {
+fun AnimeScreen(state: AnimePageState, series: Series?, busy: Boolean, notice: SeriesNotice?, now: Long, parent: String?, links: EntryLinks, actions: AnimeActions, translation: SynopsisTranslation? = null) = key(state.id) {
     Column(
         Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal = sideMargin(), vertical = 16.dp),
         Arrangement.spacedBy(16.dp),
     ) {
-        BackLine(parent, stringResource(R.string.page_title), actions.onBack)
+        if (parent != null) BackLine(parent, stringResource(R.string.page_title), actions.onBack)
+        else Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.page_title), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f).semantics { heading() })
+            RowButton(R.drawable.ic_close, stringResource(R.string.page_close), true, 40.dp, actions.onBack)
+        }
         val page = state.page
         when {
             page != null -> {

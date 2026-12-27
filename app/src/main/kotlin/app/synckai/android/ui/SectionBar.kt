@@ -36,6 +36,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -73,10 +74,10 @@ fun SectionBar(selected: Section, toCheck: Int = 0, onSelect: (Section) -> Unit)
 fun SectionRail(selected: Section, toCheck: Int = 0, onSelect: (Section) -> Unit) = Row(Modifier.background(MaterialTheme.colorScheme.surface)) {
     Column(
         Modifier.fillMaxHeight().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Start + WindowInsetsSides.Vertical))
-            .verticalScroll(rememberScrollState()).width(MENU_WIDTH - 1.dp).padding(vertical = 8.dp).selectableGroup(),
+            .verticalScroll(rememberScrollState()).width(MENU_WIDTH - 1.dp).padding(horizontal = 8.dp, vertical = 8.dp).selectableGroup(),
         Arrangement.spacedBy(8.dp),
     ) {
-        Section.entries.forEach { Item(it, it == selected, if (it == Section.ACTIVITY) toCheck else 0, Modifier.fillMaxWidth()) { onSelect(it) } }
+        Section.entries.forEach { Item(it, it == selected, if (it == Section.ACTIVITY) toCheck else 0, Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium)) { onSelect(it) } }
     }
     VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 }

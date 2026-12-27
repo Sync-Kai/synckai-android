@@ -178,7 +178,7 @@ private fun DayHeading(day: ScheduleDay, today: LocalDate) = Row(
 }
 
 @Composable
-private fun EpisodeRow(item: ScheduledEpisode, followed: Set<Platform>, actions: ScheduleActions, editing: Boolean, onEdit: (Boolean) -> Unit) = Column(Modifier.padding(vertical = 12.dp)) {
+private fun EpisodeRow(item: ScheduledEpisode, followed: Set<Platform>, actions: ScheduleActions, editing: Boolean, onEdit: (Boolean) -> Unit) = Column(Modifier.highlighted(item.series.id).padding(vertical = 12.dp)) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         SmallCover(item.series.cover, Modifier.alpha(if (item.seen) 0.5f else 1f))
         Column(Modifier.weight(1f).padding(start = 12.dp).clickable(role = Role.Button) { actions.onOpen(aniListPage(item.series.id)) }, Arrangement.spacedBy(2.dp)) {
