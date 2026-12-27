@@ -120,8 +120,9 @@ internal fun LikeButton(like: Like, onLikers: () -> Unit, onLike: () -> Unit) = 
     if (like.mine) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
     Modifier.combinedClickable(
         role = Role.Switch,
-        onLongClickLabel = stringResource(R.string.feed_likers_show),
-        onLongClick = onLikers.takeIf { like.count > 0 },
+        onLongClickLabel = stringResource(R.string.feed_likers_show).takeIf { like.count > 0 },
+        // Toujours là : sans lui, relâcher un appui long aimerait
+        onLongClick = { if (like.count > 0) onLikers() },
         onClick = onLike,
     ).semantics { toggleableState = ToggleableState(like.mine) },
 )

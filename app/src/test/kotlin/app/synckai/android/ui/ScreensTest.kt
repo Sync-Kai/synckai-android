@@ -2,7 +2,6 @@ package app.synckai.android.ui
 
 import app.synckai.android.service.Likers
 import androidx.compose.ui.test.longClick
-import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.foundation.layout.size
 import app.synckai.android.core.list.ListSide
 import org.junit.Assert.assertNull
@@ -1065,7 +1064,7 @@ class ScreensTest {
         assertEquals(listOf(1, 101) to ActivityTab.GLOBAL, opened to tab)
     }
 
-    /** Un appui long montre qui aime sans rien aimer ; sans « J'aime », il ne fait rien de plus. */
+    /** Un appui long montre qui aime sans rien aimer ; sans « J'aime », il ne fait rien. */
     @Test fun likers() {
         val done = mutableListOf<String>()
         fun item(id: Int, like: Like) = FeedItem(id, now, PersonLink(PersonKind.MEMBER, 100 + id, "Membre $id"), FeedAction.WATCHED, "5", id, "Anime $id", null, like = like)
@@ -1080,8 +1079,8 @@ class ScreensTest {
         }
         val hearts = compose.onAllNodesWithContentDescription("J'aime")
         hearts[0].assertIsOff().performTouchInput { longClick() }
-        assertEquals(listOf("voir 1"), done)
-        assertNull(hearts[1].fetchSemanticsNode().config.getOrNull(SemanticsActions.OnLongClick))
+        hearts[1].performTouchInput { longClick() }
+        assertEquals("relâcher n'aime pas", listOf("voir 1"), done)
         hearts[1].performClick()
         compose.onNodeWithText("Personne 2").performClick()
         assertEquals(listOf("voir 1", "aimer 2", "membre 2"), done)
