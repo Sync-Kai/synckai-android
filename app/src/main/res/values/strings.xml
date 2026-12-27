@@ -22,7 +22,6 @@
     <string name="consent_accept">I agree</string>
     <string name="consent_refuse">Decline</string>
 
-    <string name="home_settings">Settings</string>
     <string name="home_now_playing">Now playing</string>
     <string name="home_paused">Paused</string>
     <string name="home_last">Last detected episode</string>
@@ -76,18 +75,15 @@
         <item quantity="other">%1$d episodes</item>
     </plurals>
 
-    <string name="nav_live">Now</string>
-    <string name="nav_series">My series</string>
     <string name="series_title">My series</string>
     <string name="series_refresh">Refresh</string>
     <string name="series_loading">Loading your series…</string>
     <string name="series_empty">Nothing in progress on AniList right now.</string>
     <string name="series_failed">AniList is not answering. The list may be out of date.</string>
-    <string name="series_sorted_by">Sorted by: %1$s</string>
-    <string name="series_sort_next">next release</string>
-    <string name="series_sort_recent">last update</string>
-    <string name="series_sort_title">title</string>
-    <string name="series_sort_remaining">episodes left</string>
+    <string name="series_sort_next">Next release</string>
+    <string name="series_sort_recent">Last update</string>
+    <string name="series_sort_title">Title (A → Z)</string>
+    <string name="series_sort_remaining">Episodes left</string>
     <string name="series_progress">Ep. %1$d</string>
     <string name="series_progress_of">Ep. %1$d / %2$d</string>
     <string name="series_plus">Mark the next episode as watched: %1$s</string>
@@ -118,11 +114,31 @@
     <string name="series_score_save">Save the score</string>
     <string name="series_open_on">Open on %1$s</string>
     <string name="no_browser">No app can open this page.</string>
-    <string name="action_close">Close</string>
     <string name="action_confirm">Confirm</string>
+    <string name="nav_watching">Watching</string>
+    <string name="nav_activity">Activity</string>
+    <string name="series_sort">Sort</string>
+    <string name="series_menu">Actions: %1$s</string>
+    <string name="series_rate">Rate…</string>
+    <string name="series_open_title_on">Open %1$s on %2$s</string>
+    <string name="series_about">≈ %1$s</string>
+    <string name="series_time_left_spoken">About %1$s left</string>
+    <string name="time_minutes">%1$d min</string>
+    <string name="time_hours">%1$s h</string>
+    <string name="series_dormant">Dormant series · %1$d</string>
+    <string name="series_dormant_text">Nothing watched for over 30 days</string>
+    <string name="series_dormant_show">Show</string>
+    <string name="series_dormant_hide">Hide</string>
+    <string name="airing_releasing">Airing</string>
+    <string name="airing_upcoming">Upcoming</string>
+    <string name="airing_hiatus">On hiatus</string>
+    <string name="airing_cancelled">Cancelled</string>
+    <plurals name="series_time_left">
+        <item quantity="one">≈ %1$s to catch up · %2$d series</item>
+        <item quantity="other">≈ %1$s to catch up · %2$d series</item>
+    </plurals>
 
     <string name="settings_title">Settings</string>
-    <string name="settings_back">Back</string>
     <string name="settings_platforms">Tracked apps</string>
     <string name="settings_threshold">End of an episode</string>
     <string name="settings_threshold_text">An episode is finished at %1$d%% of its length.</string>

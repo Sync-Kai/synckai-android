@@ -21,7 +21,6 @@
     <string name="consent_accept">J\'accepte</string>
     <string name="consent_refuse">Refuser</string>
 
-    <string name="home_settings">Réglages</string>
     <string name="home_now_playing">En lecture</string>
     <string name="home_paused">En pause</string>
     <string name="home_last">Dernier épisode détecté</string>
@@ -76,18 +75,15 @@
         <item quantity="other">%1$d épisodes</item>
     </plurals>
 
-    <string name="nav_live">En direct</string>
-    <string name="nav_series">Mes séries</string>
     <string name="series_title">Mes séries</string>
     <string name="series_refresh">Actualiser</string>
     <string name="series_loading">Chargement de tes séries…</string>
     <string name="series_empty">Rien en cours sur AniList pour l\'instant.</string>
     <string name="series_failed">AniList ne répond pas. La liste n\'est peut-être pas à jour.</string>
-    <string name="series_sorted_by">Tri : %1$s</string>
-    <string name="series_sort_next">prochaine sortie</string>
-    <string name="series_sort_recent">dernière mise à jour</string>
-    <string name="series_sort_title">titre</string>
-    <string name="series_sort_remaining">épisodes restants</string>
+    <string name="series_sort_next">Prochaine sortie</string>
+    <string name="series_sort_recent">Dernière mise à jour</string>
+    <string name="series_sort_title">Titre (A → Z)</string>
+    <string name="series_sort_remaining">Épisodes restants</string>
     <string name="series_progress">Ép. %1$d</string>
     <string name="series_progress_of">Ép. %1$d / %2$d</string>
     <string name="series_plus">Marquer l\'épisode suivant comme vu : %1$s</string>
@@ -118,11 +114,32 @@
     <string name="series_score_save">Enregistrer la note</string>
     <string name="series_open_on">Ouvrir sur %1$s</string>
     <string name="no_browser">Aucune application ne peut ouvrir cette page.</string>
-    <string name="action_close">Fermer</string>
     <string name="action_confirm">Confirmer</string>
+    <string name="nav_watching">En cours</string>
+    <string name="nav_activity">Activité</string>
+    <string name="series_sort">Tri</string>
+    <string name="series_menu">Actions : %1$s</string>
+    <string name="series_rate">Noter…</string>
+    <string name="series_open_title_on">Ouvrir %1$s sur %2$s</string>
+    <string name="series_about">≈ %1$s</string>
+    <string name="series_time_left_spoken">Environ %1$s pour finir</string>
+    <string name="time_minutes">%1$d min</string>
+    <string name="time_hours">%1$s h</string>
+    <string name="series_dormant">Séries en sommeil · %1$d</string>
+    <string name="series_dormant_text">Rien vu depuis plus de 30 jours</string>
+    <string name="series_dormant_show">Afficher</string>
+    <string name="series_dormant_hide">Masquer</string>
+    <string name="airing_releasing">En diffusion</string>
+    <string name="airing_upcoming">À venir</string>
+    <string name="airing_hiatus">En pause</string>
+    <string name="airing_cancelled">Annulée</string>
+    <plurals name="series_time_left">
+        <item quantity="one">≈ %1$s à rattraper · %2$d série</item>
+        <item quantity="many">≈ %1$s à rattraper · %2$d séries</item>
+        <item quantity="other">≈ %1$s à rattraper · %2$d séries</item>
+    </plurals>
 
     <string name="settings_title">Réglages</string>
-    <string name="settings_back">Retour</string>
     <string name="settings_platforms">Applications suivies</string>
     <string name="settings_threshold">Fin d\'un épisode</string>
     <string name="settings_threshold_text">Un épisode est terminé à %1$d\u00a0%% de sa durée.</string>

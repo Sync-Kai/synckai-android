@@ -40,6 +40,26 @@ class SeriesTest {
         assertEquals(listOf("Éden", "Fini", "Zeta", "Récent", "Ancien", "Bientôt"), all.sortedFor(SeriesSort.REMAINING, NOW, titles).map { it.title })
     }
 
+    @Test fun timeLeft() {
+        assertEquals(7 * 24, series("a", 5, airing = AiringStatus.FINISHED).copy(minutes = 24).remainingMinutes(NOW))
+        assertEquals("durée inconnue", 0, series("a", 5, airing = AiringStatus.FINISHED).remainingMinutes(NOW))
+        assertEquals(RoundedTime.Minutes(25), roundedTime(24))
+        assertEquals(RoundedTime.Hours(1.0), roundedTime(58))
+        assertEquals(RoundedTime.Hours(3.0), roundedTime(7 * 24))
+        assertEquals(RoundedTime.Hours(3.5), roundedTime(9 * 24))
+        assertEquals(RoundedTime.Hours(10.0), roundedTime(585))
+    }
+
+    @Test fun dormantSeries() {
+        val old = series("a", 5, airing = AiringStatus.FINISHED, updatedAt = NOW - 31 * 24 * HOUR)
+        assertEquals(true, old.isDormant(NOW))
+        assertEquals("retard inconnu", true, old.copy(airing = AiringStatus.HIATUS).isDormant(NOW))
+        assertEquals("vue récemment", false, old.copy(updatedAt = NOW - 29 * 24 * HOUR).isDormant(NOW))
+        assertEquals("à jour, attend la suite", false, old.copy(next = NextEpisode(6, NOW + HOUR), airing = AiringStatus.RELEASING).isDormant(NOW))
+        assertEquals("rien de sorti", false, old.copy(progress = 0, next = NextEpisode(1, NOW + HOUR), airing = AiringStatus.NOT_YET_RELEASED).isDormant(NOW))
+        assertEquals("revisionnage", false, old.copy(status = ListStatus.REPEATING).isDormant(NOW))
+    }
+
     @Test fun oneEpisodeMoreOrLess() {
         fun step(delta: Int, entry: ListEntry, episodes: Int? = 12) = ListEdit.Step(delta).decide(entry, episodes)
         val watching = ListEntry(ListStatus.CURRENT, 5)

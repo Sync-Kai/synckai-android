@@ -15,23 +15,14 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.annotation.DrawableRes
-import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.only
-import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarDefaults
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -43,8 +34,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -100,8 +89,6 @@ private fun AppContent(container: AppContainer) {
     val entries by container.entries.answers.collectAsStateWithLifecycle()
     val account by container.account.account.collectAsStateWithLifecycle()
     val series by container.series.state.collectAsStateWithLifecycle()
-    var showSeries by rememberSaveable { mutableStateOf(false) }
-    var showSettings by rememberSaveable { mutableStateOf(false) }
 
     // Les autorisations se donnent dans les réglages d'Android : relues à chaque retour
     var permissions by remember { mutableStateOf(Permissions.read(context)) }
@@ -126,53 +113,38 @@ private fun AppContent(container: AppContainer) {
 
     val signIn = { context.startActivity(Intent(Intent.ACTION_VIEW, container.account.signInPage())) }
 
-    when {
-        !settings.welcomed -> WelcomeScreen(permissions) {
+    if (!settings.welcomed) {
+        WelcomeScreen(permissions) {
             if (!permissions.notifications && Build.VERSION.SDK_INT >= 33) askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
             container.scope.launch { container.settingsStore.updateData { it.copy(welcomed = true) } }
         }
-        showSettings -> {
-            BackHandler { showSettings = false }
-            SettingsScreen(
-                settings,
-                permissions,
-                answers.orEmpty().values.filterNot { it.anime },
-                account,
-                SettingsActions(
-                    onSignIn = signIn,
-                    onSignOut = container.account::signOut,
-                    onBack = { showSettings = false },
-                    onChange = { change -> container.scope.launch { container.settingsStore.updateData { change(it) } } },
-                    onNotification = { on ->
-                        container.scope.launch { container.settingsStore.updateData { it.copy(notification = on) } }
-                        // Android ne repose pas la question après un refus : ses réglages marchent toujours
-                        if (on && !permissions.notifications) context.startActivity(notificationSettings(context))
-                    },
-                    onShowAgain = { container.anime.answer(it.platform, it.series, anime = true) },
-                    onClearHistory = { container.scope.launch { container.historyStore.updateData { emptyList() } } },
-                    onShareJournal = { context.shareText(container.journal.read().takeLast(MAX_SHARED)) },
-                    onClearJournal = container.journal::clear,
-                ),
-            )
-        }
-        else -> Column {
-            // La barre du bas occupe déjà la place de la navigation d'Android
-            Box(Modifier.weight(1f).consumeWindowInsets(NavigationBarDefaults.windowInsets.only(WindowInsetsSides.Bottom))) {
-                if (showSeries) {
-                    BackHandler { showSeries = false }
+        return
+    }
+    val session = account ?: return
+    // « En cours » d'abord, comme l'extension, dès que l'application a tout ce qu'il lui faut
+    var chosen by rememberSaveable { mutableStateOf<Section?>(null) }
+    val first = rememberSaveable { if (session.connected && permissions.all) Section.WATCHING else Section.ACTIVITY }
+    val section = chosen ?: first
+    BackHandler(enabled = section != first) { chosen = first }
+
+    Column {
+        // La barre du bas occupe déjà la place de la navigation d'Android
+        Box(Modifier.weight(1f).consumeWindowInsets(WindowInsets.navigationBars)) {
+            when (section) {
+                Section.WATCHING -> {
                     val now by produceState(System.currentTimeMillis()) {
                         while (true) {
                             delay(CLOCK_MS)
                             value = System.currentTimeMillis()
                         }
                     }
-                    LifecycleResumeEffect(account) {
+                    LifecycleResumeEffect(session) {
                         container.series.refresh()
                         onPauseOrDispose {}
                     }
                     SeriesScreen(
                         series,
-                        account,
+                        session,
                         settings.seriesSort,
                         now,
                         SeriesActions(
@@ -184,39 +156,42 @@ private fun AppContent(container: AppContainer) {
                             onSignIn = signIn,
                         ),
                     )
-                } else {
-                    HomeScreen(
-                        nowPlaying,
-                        last,
-                        finished,
-                        permissions,
-                        answers.orEmpty(),
-                        entries.orEmpty(),
-                        account,
-                        HomeActions(container.anime::answer, container.entries::choose, container.entries::search, container.list::confirm, signIn, onSettings = { showSettings = true }),
-                    )
                 }
-            }
-            NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
-                Tab(R.string.nav_live, R.drawable.ic_live, !showSeries) { showSeries = false }
-                Tab(R.string.nav_series, R.drawable.ic_series, showSeries) { showSeries = true }
+                Section.ACTIVITY -> HomeScreen(
+                    nowPlaying,
+                    last,
+                    finished,
+                    permissions,
+                    answers.orEmpty(),
+                    entries.orEmpty(),
+                    session,
+                    HomeActions(container.anime::answer, container.entries::choose, container.entries::search, container.list::confirm, signIn),
+                )
+                Section.SETTINGS -> SettingsScreen(
+                    settings,
+                    permissions,
+                    answers.orEmpty().values.filterNot { it.anime },
+                    session,
+                    SettingsActions(
+                        onSignIn = signIn,
+                        onSignOut = container.account::signOut,
+                        onChange = { change -> container.scope.launch { container.settingsStore.updateData { change(it) } } },
+                        onNotification = { on ->
+                            container.scope.launch { container.settingsStore.updateData { it.copy(notification = on) } }
+                            // Android ne repose pas la question après un refus : ses réglages marchent toujours
+                            if (on && !permissions.notifications) context.startActivity(notificationSettings(context))
+                        },
+                        onShowAgain = { container.anime.answer(it.platform, it.series, anime = true) },
+                        onClearHistory = { container.scope.launch { container.historyStore.updateData { emptyList() } } },
+                        onShareJournal = { context.shareText(container.journal.read().takeLast(MAX_SHARED)) },
+                        onClearJournal = container.journal::clear,
+                    ),
+                )
             }
         }
+        SectionBar(section) { chosen = it }
     }
 }
-
-@Composable
-private fun RowScope.Tab(@StringRes label: Int, @DrawableRes icon: Int, selected: Boolean, onClick: () -> Unit) = NavigationBarItem(
-    selected = selected,
-    onClick = onClick,
-    icon = { Icon(painterResource(icon), contentDescription = null) },
-    label = { Text(stringResource(label)) },
-    colors = NavigationBarItemDefaults.colors(
-        selectedIconColor = MaterialTheme.colorScheme.onPrimary,
-        selectedTextColor = MaterialTheme.colorScheme.onSurface,
-        indicatorColor = MaterialTheme.colorScheme.primary,
-    ),
-)
 
 /** Ouvre l'application de la plateforme si elle prend ses liens, sinon le navigateur. */
 private fun Context.openPage(url: String) = try {

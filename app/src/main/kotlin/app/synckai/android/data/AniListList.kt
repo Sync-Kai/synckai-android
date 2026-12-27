@@ -23,7 +23,7 @@ private const val SAVE = "mutation(\$id:Int!,\$progress:Int!,\$status:MediaListS
 private const val SCORE = "mutation(\$id:Int!,\$score:Float!){SaveMediaListEntry(mediaId:\$id,score:\$score){status progress repeat}}"
 private const val VIEWER = "{Viewer{id mediaListOptions{scoreFormat}}}"
 private const val WATCHING = "query(\$user:Int!){MediaListCollection(userId:\$user,type:ANIME,status_in:[CURRENT,REPEATING]){lists{entries{" +
-    "status progress score updatedAt media{id episodes status title{userPreferred}coverImage{large}nextAiringEpisode{episode airingAt}externalLinks{url}}}}}}"
+    "status progress score updatedAt media{id episodes duration status title{userPreferred}coverImage{large}nextAiringEpisode{episode airingAt}externalLinks{url}}}}}}"
 
 /** Fiche et entrée de liste de la personne, lues juste avant d'écrire. */
 @Serializable
@@ -75,32 +75,34 @@ private fun <T> JsonObject.read(key: String, serializer: KSerializer<T>): T? = t
 @Serializable data class Viewer(val id: Int, val mediaListOptions: ListOptions = ListOptions())
 @Serializable data class ListOptions(val scoreFormat: ScoreFormat = ScoreFormat.POINT_10_DECIMAL)
 
-@Serializable private data class Collection(val lists: List<Group> = emptyList())
-@Serializable private data class Group(val entries: List<Entry> = emptyList())
-@Serializable private data class Title(val userPreferred: String? = null)
-@Serializable private data class Cover(val large: String? = null)
-@Serializable private data class Airing(val episode: Int, val airingAt: Long)
-@Serializable private data class Link(val url: String? = null)
+@Serializable private data class Collection(val lists: List<ListedGroup> = emptyList())
+@Serializable private data class ListedGroup(val entries: List<ListedEntry> = emptyList())
+@Serializable private data class ListedTitle(val userPreferred: String? = null)
+@Serializable private data class ListedCover(val large: String? = null)
+@Serializable private data class ListedAiring(val episode: Int, val airingAt: Long)
+@Serializable private data class ListedLink(val url: String? = null)
 
 @Serializable
-private data class Media(
+private data class ListedMedia(
     val id: Int,
     val episodes: Int? = null,
+    val duration: Int? = null,
     val status: AiringStatus? = null,
-    val title: Title = Title(),
-    val coverImage: Cover = Cover(),
-    val nextAiringEpisode: Airing? = null,
-    val externalLinks: List<Link> = emptyList(),
+    val title: ListedTitle = ListedTitle(),
+    val coverImage: ListedCover = ListedCover(),
+    val nextAiringEpisode: ListedAiring? = null,
+    val externalLinks: List<ListedLink> = emptyList(),
 )
 
 @Serializable
-private data class Entry(val status: ListStatus, val progress: Int = 0, val score: Double = 0.0, val updatedAt: Long = 0, val media: Media) {
+private data class ListedEntry(val status: ListStatus, val progress: Int = 0, val score: Double = 0.0, val updatedAt: Long = 0, val media: ListedMedia) {
     fun toSeries() = Series(
         id = media.id,
         title = media.title.userPreferred ?: "#${media.id}",
         cover = media.coverImage.large?.takeIf { it.startsWith("https://") },
         progress = progress,
         episodes = media.episodes,
+        minutes = media.duration,
         updatedAt = updatedAt * 1000,
         next = media.nextAiringEpisode?.let { NextEpisode(it.episode, it.airingAt * 1000) },
         airing = media.status,

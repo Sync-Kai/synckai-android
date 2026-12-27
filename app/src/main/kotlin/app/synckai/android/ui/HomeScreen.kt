@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -16,15 +15,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.synckai.android.R
 import app.synckai.android.core.anime.AnimeVerdict
@@ -53,7 +49,6 @@ class HomeActions(
     val onSearch: suspend (EntryAnswer, String) -> List<EntryChoice>? = { _, _ -> null },
     val onConfirm: (Watched) -> Unit = {},
     val onSignIn: () -> Unit = {},
-    val onSettings: () -> Unit = {},
 )
 
 @Composable
@@ -68,14 +63,11 @@ fun HomeScreen(
     actions: HomeActions,
 ) = LazyColumn(
     modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
-    contentPadding = PaddingValues(20.dp),
+    contentPadding = PaddingValues(16.dp),
     verticalArrangement = Arrangement.spacedBy(12.dp),
 ) {
     item {
-        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
-            TextButton(onClick = actions.onSettings) { Text(stringResource(R.string.home_settings)) }
-        }
+        ScreenTitle(stringResource(R.string.nav_activity))
     }
     if (!permissions.all) {
         item { SectionTitle(stringResource(R.string.permission_missing)) }
@@ -145,8 +137,8 @@ private fun AnimeQuestion(platform: Platform, series: String?, answers: AnimeAns
     if (series == null || answers.verdictOf(platform, series) != AnimeVerdict.UNKNOWN) return
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(stringResource(R.string.anime_question), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-        TextButton(onClick = { onAnswer(platform, series, true) }) { Text(stringResource(R.string.anime_yes)) }
-        TextButton(onClick = { onAnswer(platform, series, false) }) { Text(stringResource(R.string.anime_no)) }
+        SecondaryButton(onClick = { onAnswer(platform, series, true) }) { Text(stringResource(R.string.anime_yes)) }
+        SecondaryButton(onClick = { onAnswer(platform, series, false) }) { Text(stringResource(R.string.anime_no)) }
     }
 }
 
@@ -177,6 +169,3 @@ private fun EpisodeRow(platform: Platform, series: String?, episode: Episode?) =
         Text(platform.label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
-
-@Composable
-private fun Hint(text: String) = Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)

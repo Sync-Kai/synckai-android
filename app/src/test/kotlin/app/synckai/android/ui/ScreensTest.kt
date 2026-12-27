@@ -1,5 +1,7 @@
 package app.synckai.android.ui
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -8,9 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
-import androidx.compose.ui.test.hasAnyAncestor
-import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -18,6 +18,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ApplicationProvider
 import app.synckai.android.core.list.AiringStatus
 import app.synckai.android.core.list.ListEdit
@@ -159,28 +160,28 @@ class ScreensTest {
     }
 
     /** « Ippo le challenger » sur Netflix : aucune fiche à ce titre. */
-    @Test fun searchingWithAnotherTitle() {
+    @Test fun anUnknownTitleCanBeSearched() {
         val question = EntryAnswer(Platform.NETFLIX, "Ippo le challenger", 1, 1, null, emptyList())
         val finished = listOf(Watched(Platform.NETFLIX, "Ippo le challenger", Episode(1, 1, "Épisode 1"), Confidence.SURE, 1_798_337_036_728))
         val anime = emptyMap<String, AnimeAnswer>().with(AnimeAnswer(Platform.NETFLIX, "Ippo le challenger", anime = true, byUser = true))
+        show("home-search") { HomeScreen(null, null, finished, granted, anime, emptyMap<String, EntryAnswer>().with(question), connected, HomeActions()) }
+        compose.onNodeWithText("Introuvable sur AniList").assertIsDisplayed()
+        compose.onNodeWithText("Rechercher").assertIsDisplayed()
+    }
+
+    @Test fun pickingAnEntryFoundWithAnotherTitle() {
         val found = EntryChoice(263, "Hajime no Ippo: THE FIGHTING!", "TV", 75, 2000, 1)
-        var searched: Pair<EntryAnswer, String>? = null
-        var chosen: Pair<EntryAnswer, EntryChoice>? = null
-        val actions = HomeActions(
-            onSearch = { asked, title -> searched = asked to title; if (title == "Hajime no Ippo") listOf(found) else emptyList() },
-            onChoose = { asked, choice -> chosen = asked to choice },
-        )
-        show("home-search") { HomeScreen(null, null, finished, granted, anime, emptyMap<String, EntryAnswer>().with(question), connected, actions) }
+        var chosen: Pair<EntryChoice, List<EntryChoice>>? = null
+        show("entry-picker") { EntryPicker(emptyList(), onSearch = { if (it == "Hajime no Ippo") listOf(found) else emptyList() }) { choice, all -> chosen = choice to all } }
+        val field = compose.onNode(hasSetTextAction())
+        field.performTextInput("Hajime")
         compose.onNodeWithText("Rechercher").performClick()
-        compose.onNodeWithText("Autre titre").performTextInput("Hajime")
-        compose.onNode(hasText("Rechercher") and hasAnyAncestor(isDialog())).performClick()
         compose.onNodeWithText("Aucune fiche pour ce titre. Essaies-en un autre.").assertIsDisplayed()
-        compose.onNodeWithText("Hajime").performTextInput(" no Ippo")
-        compose.onNode(hasText("Rechercher") and hasAnyAncestor(isDialog())).performClick()
-        compose.onNode(isDialog()).captureRoboImage("build/outputs/roborazzi/entry-search.png")
-        compose.onNodeWithText("Hajime no Ippo: THE FIGHTING!").performClick()
-        assertEquals(question to "Hajime no Ippo", searched)
-        assertEquals(question.copy(choices = listOf(found)) to found, chosen)
+        field.performTextReplacement("Hajime no Ippo")
+        compose.onNodeWithText("Rechercher").performClick()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/entry-found.png")
+        compose.onNodeWithText(found.title).performClick()
+        assertEquals(found to listOf(found), chosen)
     }
 
     @Test fun episodesSentToTheList() {
@@ -206,34 +207,55 @@ class ScreensTest {
         assertEquals(1, opened)
     }
 
-    private val frieren = Series(1, "Frieren", progress = 5, episodes = 28, airing = AiringStatus.FINISHED, score = 85.0, links = listOf(PlatformLink(Platform.CRUNCHYROLL, "https://www.crunchyroll.com/series/x")))
+    private val now = 1_798_340_000_000
+    private val frieren = Series(
+        1, "Frieren", progress = 5, episodes = 28, minutes = 24, updatedAt = now, airing = AiringStatus.FINISHED, score = 85.0,
+        links = listOf(PlatformLink(Platform.CRUNCHYROLL, "https://www.crunchyroll.com/series/x"), PlatformLink(Platform.NETFLIX, "https://www.netflix.com/title/1")),
+    )
 
     @Test fun mySeries() {
-        val now = 1_798_340_000_000
-        val upcoming = Series(2, "One Piece", progress = 1180, next = NextEpisode(1181, now + 7_200_000), airing = AiringStatus.RELEASING)
-        val state = SeriesState(listOf(upcoming, frieren), ScoreFormat.POINT_100, busy = setOf(2))
+        val upcoming = Series(2, "Tensei Shitara Slime Datta Ken 4th Season", progress = 1180, updatedAt = now, next = NextEpisode(1181, now + 7_200_000), airing = AiringStatus.RELEASING)
+        val dormant = Series(3, "Isekai Nonbiri Nouka", progress = 3, episodes = 12, minutes = 24, updatedAt = now - 40 * 86_400_000L, airing = AiringStatus.FINISHED, links = frieren.links.drop(1))
+        val state = SeriesState(listOf(upcoming, frieren, dormant), ScoreFormat.POINT_100, busy = setOf(2))
         val edits = mutableListOf<Pair<Int, ListEdit>>()
-        var opened: String? = null
-        show("series") { SeriesScreen(state, connected, SeriesSort.NEXT_EPISODE, now, SeriesActions(onEdit = { series, edit -> edits += series.id to edit }, onOpen = { opened = it })) }
+        val opened = mutableListOf<String>()
+        show("series") {
+            Column {
+                Box(Modifier.weight(1f)) { SeriesScreen(state, connected, SeriesSort.NEXT_EPISODE, now, SeriesActions(onEdit = { series, edit -> edits += series.id to edit }, onOpen = opened::add)) }
+                SectionBar(Section.WATCHING) {}
+            }
+        }
         compose.onNodeWithText("Ép. 6 disponible").assertIsDisplayed()
         compose.onNodeWithText("Ép. 1181 dans 2 h").assertIsDisplayed()
         compose.onNodeWithText("Ép. 5 / 28").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Marquer l'épisode suivant comme vu : One Piece").assertIsNotEnabled()
+        compose.onNodeWithText("≈ 13 h à rattraper · 2 séries").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Marquer l'épisode suivant comme vu : Tensei Shitara Slime Datta Ken 4th Season").performClick()
         compose.onNodeWithContentDescription("Marquer l'épisode suivant comme vu : Frieren").performClick()
-        compose.onNodeWithText("Frieren").performClick()
-        compose.onNodeWithText("8,5 / 10").assertIsDisplayed()
-        compose.onNode(isDialog()).captureRoboImage("build/outputs/roborazzi/series-dialog.png")
-        compose.onNodeWithText("Ouvrir sur Crunchyroll").performClick()
-        assertEquals(frieren.links.first().url, opened)
+        assertEquals("un changement est déjà en route", listOf<Pair<Int, ListEdit>>(1 to ListEdit.Step(1)), edits)
+        compose.onNodeWithContentDescription("Ouvrir Frieren sur Crunchyroll").performClick()
+        assertEquals(listOf(frieren.links.first().url), opened)
+        // Rien vu depuis 40 jours : repliée à part
+        compose.onNodeWithText("Isekai Nonbiri Nouka").assertDoesNotExist()
+        compose.onNodeWithText("Séries en sommeil · 1").performClick()
+        compose.onNodeWithText("Isekai Nonbiri Nouka").assertExists()
         // Un changement de statut attend la confirmation
+        compose.onNodeWithContentDescription("Actions : Frieren").performClick()
         compose.onNodeWithText("Abandonner").performClick()
         assertEquals(1, edits.size)
         compose.onNodeWithText("Confirmer").performClick()
-        assertEquals(listOf(1 to ListEdit.Step(1), 1 to ListEdit.Status(ListStatus.DROPPED)), edits)
+        assertEquals(1 to ListEdit.Status(ListStatus.DROPPED), edits.last())
+    }
+
+    @Test fun ratingASeries() {
+        show("series-rated") { SeriesScreen(SeriesState(listOf(frieren), ScoreFormat.POINT_100), connected, SeriesSort.TITLE, now, SeriesActions()) }
+        compose.onNodeWithContentDescription("Actions : Frieren").performClick()
+        compose.onNodeWithText("Noter…").performClick()
+        compose.onNodeWithText("8,5 / 10").assertIsDisplayed()
+        compose.onNodeWithText("Enregistrer la note").assertIsNotEnabled()
     }
 
     @Test fun mySeriesSignedOut() {
-        show("series-signed-out") { SeriesScreen(SeriesState(listOf(frieren)), Account(), SeriesSort.TITLE, 0, SeriesActions()) }
+        show("series-signed-out") { SeriesScreen(SeriesState(listOf(frieren)), Account(), SeriesSort.TITLE, now, SeriesActions()) }
         compose.onNodeWithText("Connecter AniList").assertIsDisplayed()
         compose.onNodeWithText("Frieren").assertDoesNotExist()
     }
@@ -241,7 +263,7 @@ class ScreensTest {
     @Test @Config(qualifiers = "en-w411dp-h891dp-xhdpi") fun homeInEnglish() {
         val playing = NowPlaying(Platform.PRIME, Verdict.Sure("KILL BLUE", Episode(1, 1, "Let's Go to School"), Reason.PLAYER_SCREEN), true, 136_000, 1_500_000)
         show("home-english") { HomeScreen(playing, playing, emptyList(), granted, emptyMap(), emptyMap(), Account(), HomeActions()) }
-        compose.onNodeWithText("Now playing").assertIsDisplayed()
+        compose.onNodeWithText("NOW PLAYING").assertIsDisplayed()
         compose.onNodeWithText("Season 1, episode 1 · “Let's Go to School”").assertIsDisplayed()
     }
 }

@@ -63,4 +63,4 @@ CI runs all of it on every push and keeps the debug APK as an artifact. Once set
 
 ## Credits
 
-Font: [Nunito](https://github.com/googlefonts/nunito), SIL Open Font License ([docs/NUNITO-LICENSE.txt](docs/NUNITO-LICENSE.txt)). SyncKai is not affiliated with the streaming platforms; their logos belong to them.
+The look follows the extension's charter ([docs/design](https://github.com/Sync-Kai/SyncKai/tree/develop/docs/design)): same tokens, icons and row layout. Fonts: [Nunito](https://github.com/googlefonts/nunito) ([license](docs/NUNITO-LICENSE.txt)) and M PLUS Rounded 1c ([license](docs/MPLUS-ROUNDED-LICENSE.txt)), SIL Open Font License. SyncKai is not affiliated with the streaming platforms; their logos belong to them.

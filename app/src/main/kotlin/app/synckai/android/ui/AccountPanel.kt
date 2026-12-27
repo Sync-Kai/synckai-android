@@ -5,9 +5,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,7 +29,7 @@ fun AccountPanel(account: Account, onSignIn: () -> Unit, onSignOut: (() -> Unit)
     Panel {
         Text(stringResource(text), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (!account.connected) Button(onClick = onSignIn, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.account_sign_in)) }
-        else if (onSignOut != null) OutlinedButton(onClick = onSignOut, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.account_sign_out)) }
+        else if (onSignOut != null) SecondaryButton(onClick = onSignOut, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.account_sign_out)) }
     }
 }
 
@@ -47,6 +45,6 @@ fun ListLine(watched: Watched, state: SendState, onConfirm: () -> Unit) {
     }
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
         Text(stringResource(text), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
-        if (state == SendState.TO_CONFIRM) TextButton(onClick = onConfirm) { Text(stringResource(R.string.list_add)) }
+        if (state == SendState.TO_CONFIRM) SecondaryButton(onClick = onConfirm) { Text(stringResource(R.string.list_add)) }
     }
 }

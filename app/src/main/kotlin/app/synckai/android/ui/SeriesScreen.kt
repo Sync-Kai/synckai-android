@@ -1,33 +1,46 @@
 package app.synckai.android.ui
 
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.background
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,23 +49,35 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.synckai.android.R
+import app.synckai.android.core.list.AiringStatus
 import app.synckai.android.core.list.Badge
 import app.synckai.android.core.list.ListEdit
-import app.synckai.android.core.list.ScoreFormat
+import app.synckai.android.core.list.PlatformLink
+import app.synckai.android.core.list.RoundedTime
 import app.synckai.android.core.list.Series
 import app.synckai.android.core.list.SeriesSort
 import app.synckai.android.core.list.badge
 import app.synckai.android.core.list.decode
+import app.synckai.android.core.list.isDormant
+import app.synckai.android.core.list.remainingMinutes
+import app.synckai.android.core.list.roundedTime
 import app.synckai.android.core.list.sortedFor
 import app.synckai.android.core.sync.ListStatus
 import app.synckai.android.data.Account
@@ -79,42 +104,76 @@ class SeriesActions(
 )
 
 @Composable
-fun SeriesScreen(state: SeriesState, account: Account?, sort: SeriesSort, now: Long, actions: SeriesActions) {
-    var openId by rememberSaveable { mutableStateOf<Int?>(null) }
-    val connected = account?.connected == true
-    val sorted = remember(state.series, sort, now) { state.series.orEmpty().sortedFor(sort, now, Collator.getInstance()::compare) }
+fun SeriesScreen(state: SeriesState, account: Account, sort: SeriesSort, now: Long, actions: SeriesActions) {
+    var dormantOpen by rememberSaveable { mutableStateOf(false) }
+    var rating by remember { mutableStateOf<Series?>(null) }
+    var asked by remember { mutableStateOf<Pair<Series, ListStatus>?>(null) }
+    val (dormant, awake) = remember(state.series, sort, now) {
+        state.series.orEmpty().sortedFor(sort, now, Collator.getInstance()::compare).partition { it.isDormant(now) }
+    }
+    val row: @Composable (Series) -> Unit = { series ->
+        SeriesRow(series, now, series.id in state.busy, actions, onRate = { rating = series }, onStatus = { asked = series to it })
+    }
     LazyColumn(
         modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
-        contentPadding = PaddingValues(20.dp),
+        contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item {
-            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                Text(stringResource(R.string.series_title), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
-                if (connected) TextButton(onClick = actions.onRefresh, enabled = !state.loading) { Text(stringResource(R.string.series_refresh)) }
-            }
+        item { ScreenTitle(stringResource(R.string.nav_watching)) }
+        if (!account.connected) {
+            item { AccountPanel(account, actions.onSignIn) }
+            return@LazyColumn
         }
-        if (account != null && !connected) item { AccountPanel(account, actions.onSignIn) }
-        if (connected) {
-            state.notice?.let { notice -> item { Notice(notice) } }
-            if (state.failed) item { Hint(stringResource(R.string.series_failed)) }
-            when {
-                state.series == null -> if (!state.failed) item { Hint(stringResource(R.string.series_loading)) }
-                state.series.isEmpty() -> item { Hint(stringResource(R.string.series_empty)) }
-                else -> item { SortMenu(sort, actions.onSort) }
-            }
-        }
-        if (connected) items(sorted, key = { it.id }) { series ->
-            SeriesRow(series, now, busy = series.id in state.busy, onEdit = { actions.onEdit(series, it) }) { openId = series.id }
+        item { SeriesHeading(state, sort, now, actions) }
+        state.notice?.let { notice -> item { Notice(notice) } }
+        if (state.failed) item { Hint(stringResource(R.string.series_failed)) }
+        if (state.series == null && !state.failed) item { Hint(stringResource(R.string.series_loading)) }
+        if (state.series?.isEmpty() == true) item { Panel { Hint(stringResource(R.string.series_empty)) } }
+        if (awake.isNotEmpty()) item { SeriesCard(awake, row) }
+        if (dormant.isNotEmpty()) {
+            item { DormantHeader(dormant.size, dormantOpen) { dormantOpen = !dormantOpen } }
+            // La plus longtemps oubliée d'abord
+            if (dormantOpen) item { SeriesCard(dormant.sortedBy { it.updatedAt }, row) }
         }
     }
-    sorted.find { it.id == openId }?.takeIf { connected }?.let { series ->
-        SeriesDialog(series, state.format, actions) { openId = null }
+    rating?.let { series ->
+        ScoreDialog(series, series.score?.let(state.format::decode), onClose = { rating = null }) { actions.onRate(series, it) }
+    }
+    asked?.let { (series, status) ->
+        StatusDialog(series, status, onClose = { asked = null }) { actions.onEdit(series, ListEdit.Status(status)) }
+    }
+}
+
+/** « Mes séries マイシリーズ », le tri, et le temps qu'il reste à rattraper. */
+@Composable
+private fun SeriesHeading(state: SeriesState, sort: SeriesSort, now: Long, actions: SeriesActions) = Column {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(R.string.series_title), style = MaterialTheme.typography.titleMedium, maxLines = 1, modifier = Modifier.semantics { heading() })
+        // Décor, comme dans l'extension
+        Text(
+            "マイシリーズ",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Clip,
+            modifier = Modifier.weight(1f).padding(start = 6.dp).clearAndSetSemantics {},
+        )
+        if ((state.series?.size ?: 0) > 1) SortMenu(sort, actions.onSort)
+        IconButton(onClick = actions.onRefresh, enabled = !state.loading) { SmallIcon(R.drawable.ic_retry, stringResource(R.string.series_refresh), 16.dp) }
+    }
+    val left = state.series.orEmpty().map { it.remainingMinutes(now) }.filter { it > 0 }
+    if (left.isNotEmpty()) {
+        Text(
+            pluralStringResource(R.plurals.series_time_left, left.size, timeText(left.sum()), left.size),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
 @Composable
-private fun Hint(text: String) = Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun SmallIcon(@DrawableRes icon: Int, label: String?, size: Dp, tint: Color = LocalContentColor.current) =
+    Icon(painterResource(icon), contentDescription = label, tint = tint, modifier = Modifier.size(size))
 
 @Composable
 private fun Notice(notice: SeriesNotice) {
@@ -147,61 +206,200 @@ private val SeriesSort.label
 @Composable
 private fun SortMenu(sort: SeriesSort, onSort: (SeriesSort) -> Unit) = Box {
     var open by remember { mutableStateOf(false) }
-    TextButton(onClick = { open = true }) { Text(stringResource(R.string.series_sorted_by, stringResource(sort.label))) }
-    DropdownMenu(open, onDismissRequest = { open = false }) {
+    PlainButton(onClick = { open = true }) {
+        SmallIcon(R.drawable.ic_clock, stringResource(R.string.series_sort), 14.dp)
+        Text(stringResource(sort.label), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 6.dp))
+        SmallIcon(R.drawable.ic_chevron_down, null, 14.dp)
+    }
+    Menu(open, onDismiss = { open = false }) {
         SeriesSort.entries.forEach { choice ->
-            DropdownMenuItem(text = { Text(stringResource(choice.label)) }, onClick = {
+            MenuItem(stringResource(choice.label)) {
                 open = false
                 onSort(choice)
-            })
-        }
-    }
-}
-
-@Composable
-private fun SeriesRow(series: Series, now: Long, busy: Boolean, onEdit: (ListEdit) -> Unit, onOpen: () -> Unit) = Panel {
-    Row(Modifier.fillMaxWidth().clickable(onClick = onOpen), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-        // Décorative : le titre est écrit à côté
-        AsyncImage(
-            model = series.cover,
-            contentDescription = null,
-            modifier = Modifier.size(56.dp, 80.dp).clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.surfaceVariant),
-            contentScale = ContentScale.Crop,
-        )
-        Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
-            Text(series.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            val badge = series.badge(now)
-            Text(badgeText(badge), style = MaterialTheme.typography.bodyMedium, color = if (badge is Badge.Available) Palette.Mint else MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
-    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-        StepButton("−", stringResource(R.string.series_minus, series.title), !busy && series.progress > 0) { onEdit(ListEdit.Step(-1)) }
-        Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp), Alignment.CenterHorizontally) {
-            val total = series.episodes
-            Text(
-                if (total == null) stringResource(R.string.series_progress, series.progress) else stringResource(R.string.series_progress_of, series.progress, total),
-                style = MaterialTheme.typography.labelLarge,
-            )
-            if (total != null && total > 0) {
-                LinearProgressIndicator(
-                    progress = { (series.progress.toFloat() / total).coerceIn(0f, 1f) },
-                    modifier = Modifier.fillMaxWidth(),
-                    color = MaterialTheme.colorScheme.secondary,
-                    trackColor = MaterialTheme.colorScheme.outlineVariant,
-                    drawStopIndicator = {},
-                )
             }
         }
-        StepButton("+", stringResource(R.string.series_plus, series.title), !busy && (series.episodes == null || series.progress < series.episodes)) { onEdit(ListEdit.Step(1)) }
     }
 }
 
 @Composable
-private fun StepButton(sign: String, label: String, enabled: Boolean, onClick: () -> Unit) = OutlinedButton(
+private fun Menu(open: Boolean, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) = DropdownMenu(
+    expanded = open,
+    onDismissRequest = onDismiss,
+    shape = RoundedCornerShape(12.dp),
+    containerColor = MaterialTheme.colorScheme.surfaceVariant,
+    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+    content = content,
+)
+
+@Composable
+private fun MenuItem(text: String, color: Color = MaterialTheme.colorScheme.onSurface, onClick: () -> Unit) =
+    DropdownMenuItem(text = { Text(text, style = MaterialTheme.typography.bodyMedium, color = color) }, onClick = onClick)
+
+/** Une seule carte, les séries séparées par un trait. */
+@Composable
+private fun SeriesCard(series: List<Series>, row: @Composable (Series) -> Unit) = Surface(
+    shape = MaterialTheme.shapes.medium,
+    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+) {
+    Column(Modifier.padding(horizontal = 12.dp)) {
+        series.forEachIndexed { index, item ->
+            key(item.id) {
+                if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                row(item)
+            }
+        }
+    }
+}
+
+@Composable
+private fun DormantHeader(count: Int, open: Boolean, onClick: () -> Unit) = Surface(
     onClick = onClick,
-    enabled = enabled,
-    modifier = Modifier.semantics { contentDescription = label },
-) { Text(sign, style = MaterialTheme.typography.titleMedium) }
+    shape = MaterialTheme.shapes.medium,
+    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+) {
+    Row(Modifier.padding(12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+        Image(painterResource(R.drawable.kai), contentDescription = null, modifier = Modifier.size(36.dp))
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.series_dormant, count), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.series_dormant_text), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Icon(
+            painterResource(R.drawable.ic_chevron_down),
+            contentDescription = stringResource(if (open) R.string.series_dormant_hide else R.string.series_dormant_show),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(18.dp).rotate(if (open) 180f else 0f),
+        )
+    }
+}
+
+@Composable
+private fun SeriesRow(series: Series, now: Long, busy: Boolean, actions: SeriesActions, onRate: () -> Unit, onStatus: (ListStatus) -> Unit) =
+    Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Cover(series)
+        Column(Modifier.weight(1f).padding(start = 12.dp)) {
+            Text(series.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            StatusLine(series, now)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                val total = series.episodes
+                Text(
+                    if (total == null) stringResource(R.string.series_progress, series.progress) else stringResource(R.string.series_progress_of, series.progress, total),
+                    style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    modifier = Modifier.padding(end = 4.dp),
+                )
+                Step(R.drawable.ic_minus, stringResource(R.string.series_minus, series.title), !busy && series.progress > 0) { actions.onEdit(series, ListEdit.Step(-1)) }
+                Step(R.drawable.ic_plus, stringResource(R.string.series_plus, series.title), !busy && (total == null || series.progress < total)) { actions.onEdit(series, ListEdit.Step(1)) }
+                Spacer(Modifier.weight(1f))
+                series.remainingMinutes(now).takeIf { it > 0 }?.let { TimeLeft(it) }
+            }
+        }
+        series.links.firstOrNull()?.let { PlatformButton(series, it) { actions.onOpen(it.url) } }
+        SeriesMenu(series, busy, actions, onRate, onStatus)
+    }
+
+@Composable
+private fun Cover(series: Series) = Column(Modifier.width(48.dp), Arrangement.spacedBy(3.dp)) {
+    // Décorative : le titre est écrit à côté
+    AsyncImage(
+        model = series.cover,
+        contentDescription = null,
+        modifier = Modifier.size(48.dp, 65.dp).clip(RoundedCornerShape(6.dp)).background(MaterialTheme.colorScheme.surfaceVariant),
+        contentScale = ContentScale.Crop,
+    )
+    val total = series.episodes ?: return@Column
+    Box(Modifier.fillMaxWidth().height(3.dp).clip(CircleShape).background(MaterialTheme.colorScheme.outlineVariant)) {
+        Box(Modifier.fillMaxWidth((series.progress.toFloat() / total.coerceAtLeast(1)).coerceIn(0f, 1f)).height(3.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondary))
+    }
+}
+
+/** Point et texte, puis l'état de diffusion quand il apprend quelque chose. */
+@Composable
+private fun StatusLine(series: Series, now: Long) = Row(Modifier.heightIn(min = 20.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+    val airing = series.airing?.takeUnless { it == AiringStatus.FINISHED }
+    val badge = series.badge(now)
+    val color = when (badge) {
+        is Badge.Available -> Palette.Mint
+        is Badge.Upcoming, Badge.Soon -> Palette.Lavender
+        Badge.Unknown, Badge.Finished -> Palette.Muted
+    }
+    // « Date inconnue » et « Série terminée » n'ajoutent rien à la pastille
+    if (airing == null || (badge != Badge.Unknown && badge != Badge.Finished)) {
+        Row(Modifier.weight(1f, fill = false), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+            Box(Modifier.size(6.dp).background(color, CircleShape))
+            Text(badgeText(badge), style = MaterialTheme.typography.labelMedium, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+    if (airing != null) AiringChip(airing)
+}
+
+@Composable
+private fun AiringChip(airing: AiringStatus) {
+    val (icon, text, color) = when (airing) {
+        AiringStatus.RELEASING -> Triple(R.drawable.ic_play, R.string.airing_releasing, Palette.Mint)
+        AiringStatus.NOT_YET_RELEASED -> Triple(R.drawable.ic_calendar, R.string.airing_upcoming, Palette.Muted)
+        AiringStatus.HIATUS -> Triple(R.drawable.ic_pause, R.string.airing_hiatus, Palette.Butter)
+        AiringStatus.CANCELLED -> Triple(R.drawable.ic_ban, R.string.airing_cancelled, Palette.Danger)
+        AiringStatus.FINISHED -> return
+    }
+    Row(
+        Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape).padding(horizontal = 6.dp),
+        Arrangement.spacedBy(4.dp),
+        Alignment.CenterVertically,
+    ) {
+        SmallIcon(icon, null, 10.dp, color)
+        Text(stringResource(text), style = MaterialTheme.typography.labelSmall, color = color, maxLines = 1)
+    }
+}
+
+/** Petit à l'écran, mais Compose accepte le doigt sur 48 dp. */
+@Composable
+private fun Step(@DrawableRes icon: Int, label: String, enabled: Boolean, onClick: () -> Unit) = Box(
+    Modifier.size(34.dp, 32.dp).clip(CircleShape).clickable(enabled, onClickLabel = null, role = Role.Button, onClick = onClick),
+    Alignment.Center,
+) { SmallIcon(icon, label, 16.dp, MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (enabled) 1f else 0.4f)) }
+
+@Composable
+private fun TimeLeft(minutes: Int) {
+    val spoken = stringResource(R.string.series_time_left_spoken, timeText(minutes))
+    Row(Modifier.clearAndSetSemantics { contentDescription = spoken }, Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+        SmallIcon(R.drawable.ic_hourglass, null, 12.dp, MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(stringResource(R.string.series_about, timeText(minutes)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+    }
+}
+
+@Composable
+private fun timeText(minutes: Int): String = when (val time = roundedTime(minutes)) {
+    is RoundedTime.Minutes -> stringResource(R.string.time_minutes, time.value)
+    is RoundedTime.Hours -> stringResource(R.string.time_hours, NumberFormat.getInstance().format(time.value))
+}
+
+@Composable
+private fun PlatformButton(series: Series, link: PlatformLink, onClick: () -> Unit) {
+    val label = stringResource(R.string.series_open_title_on, series.title, link.platform.label)
+    Box(
+        Modifier.padding(start = 8.dp).size(36.dp).clip(CircleShape).border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
+            .clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = label },
+        Alignment.Center,
+    ) { PlatformLogo(link.platform, 20.dp) }
+}
+
+@Composable
+private fun SeriesMenu(series: Series, busy: Boolean, actions: SeriesActions, onRate: () -> Unit, onStatus: (ListStatus) -> Unit) = Box {
+    var open by remember { mutableStateOf(false) }
+    val close: (() -> Unit) -> () -> Unit = { action -> { open = false; action() } }
+    IconButton(onClick = { open = true }, enabled = !busy) {
+        SmallIcon(R.drawable.ic_more, stringResource(R.string.series_menu, series.title), 18.dp, MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    Menu(open, onDismiss = { open = false }) {
+        MenuItem(stringResource(R.string.series_rate), onClick = close(onRate))
+        listOf(ListStatus.PAUSED, ListStatus.COMPLETED).forEach { status -> MenuItem(stringResource(status.action), onClick = close { onStatus(status) }) }
+        MenuItem(stringResource(ListStatus.DROPPED.action), MaterialTheme.colorScheme.error, close { onStatus(ListStatus.DROPPED) })
+        // La première plateforme a déjà son bouton
+        series.links.drop(1).forEach { link -> MenuItem(stringResource(R.string.series_open_on, link.platform.label), onClick = close { actions.onOpen(link.url) }) }
+        MenuItem(stringResource(R.string.series_open_on, "AniList"), onClick = close { actions.onOpen("https://anilist.co/anime/${series.id}") })
+    }
+}
 
 @Composable
 private fun badgeText(badge: Badge): String = when (badge) {
@@ -220,45 +418,46 @@ private fun delayText(ms: Long): String = when {
     else -> stringResource(R.string.delay_days, ms / DAY_MS)
 }
 
-/** Statut, note et liens d'une série. Un changement de statut retire la série de l'écran : il est confirmé d'abord. */
+/** Un changement de statut retire la série de l'écran : il est confirmé d'abord. */
 @Composable
-private fun SeriesDialog(series: Series, format: ScoreFormat, actions: SeriesActions, onClose: () -> Unit) {
-    var asked by remember { mutableStateOf<ListStatus?>(null) }
-    val status = asked
-    if (status != null) {
-        AlertDialog(
-            onDismissRequest = { asked = null },
-            title = { Text(series.title, style = MaterialTheme.typography.titleLarge) },
-            text = { Text(stringResource(status.question), style = MaterialTheme.typography.bodyLarge) },
-            confirmButton = {
-                TextButton(onClick = {
-                    onClose()
-                    actions.onEdit(series, ListEdit.Status(status))
-                }) { Text(stringResource(R.string.action_confirm)) }
-            },
-            dismissButton = { TextButton(onClick = { asked = null }) { Text(stringResource(R.string.action_cancel)) } },
-        )
-        return
-    }
+private fun StatusDialog(series: Series, status: ListStatus, onClose: () -> Unit, onConfirm: () -> Unit) = AlertDialog(
+    onDismissRequest = onClose,
+    title = { Text(series.title, style = MaterialTheme.typography.titleLarge) },
+    text = { Text(stringResource(status.question), style = MaterialTheme.typography.bodyLarge) },
+    confirmButton = {
+        SecondaryButton(onClick = {
+            onClose()
+            onConfirm()
+        }) { Text(stringResource(R.string.action_confirm)) }
+    },
+    dismissButton = { PlainButton(onClick = onClose) { Text(stringResource(R.string.action_cancel)) } },
+)
+
+/** Note sur 10, par demi-points ; rien n'est envoyé avant « Enregistrer ». */
+@Composable
+private fun ScoreDialog(series: Series, score: Double?, onClose: () -> Unit, onSave: (Double) -> Unit) {
+    var halves by remember { mutableFloatStateOf(((score ?: 0.0) * 2).toFloat()) }
+    val value = halves.roundToInt() / 2.0
+    val label = stringResource(R.string.series_score)
     AlertDialog(
         onDismissRequest = onClose,
         title = { Text(series.title, style = MaterialTheme.typography.titleLarge) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), Arrangement.spacedBy(4.dp)) {
-                ScoreEditor(series.score?.let(format::decode)) {
-                    onClose()
-                    actions.onRate(series, it)
-                }
-                listOf(ListStatus.PAUSED, ListStatus.DROPPED, ListStatus.COMPLETED).forEach { choice ->
-                    TextButton(onClick = { asked = choice }) { Text(stringResource(choice.action)) }
-                }
-                series.links.forEach { link ->
-                    TextButton(onClick = { actions.onOpen(link.url) }) { Text(stringResource(R.string.series_open_on, link.platform.label)) }
-                }
-                TextButton(onClick = { actions.onOpen("https://anilist.co/anime/${series.id}") }) { Text(stringResource(R.string.series_open_on, "AniList")) }
+            Column {
+                Text(
+                    if (value == 0.0) stringResource(R.string.series_not_rated) else stringResource(R.string.series_score_value, NumberFormat.getInstance().format(value)),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Slider(halves, onValueChange = { halves = it }, valueRange = 0f..20f, steps = 19, modifier = Modifier.semantics { contentDescription = label })
             }
         },
-        confirmButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.action_close)) } },
+        confirmButton = {
+            Button(enabled = value > 0 && value != score, onClick = {
+                onClose()
+                onSave(value)
+            }) { Text(stringResource(R.string.series_score_save)) }
+        },
+        dismissButton = { PlainButton(onClick = onClose) { Text(stringResource(R.string.action_cancel)) } },
     )
 }
 
@@ -275,17 +474,3 @@ private val ListStatus.question
         ListStatus.DROPPED -> R.string.series_drop_question
         else -> R.string.series_complete_question
     }
-
-/** Note sur 10, par demi-points ; rien n'est envoyé avant « Enregistrer ». */
-@Composable
-private fun ScoreEditor(score: Double?, onSave: (Double) -> Unit) {
-    var halves by remember(score) { mutableFloatStateOf(((score ?: 0.0) * 2).toFloat()) }
-    val value = halves.roundToInt() / 2.0
-    val label = stringResource(R.string.series_score)
-    Text(
-        if (value == 0.0) stringResource(R.string.series_not_rated) else stringResource(R.string.series_score_value, NumberFormat.getInstance().format(value)),
-        style = MaterialTheme.typography.titleMedium,
-    )
-    Slider(halves, onValueChange = { halves = it }, valueRange = 0f..20f, steps = 19, modifier = Modifier.semantics { contentDescription = label })
-    TextButton(onClick = { onSave(value) }, enabled = value > 0 && value != score) { Text(stringResource(R.string.series_score_save)) }
-}

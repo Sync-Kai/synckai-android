@@ -15,7 +15,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,7 +45,7 @@ fun EntryLine(answer: EntryAnswer?, onSearch: suspend (EntryAnswer, String) -> L
     }
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
         Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-        TextButton(onClick = { choosing = true }) { Text(stringResource(action)) }
+        SecondaryButton(onClick = { choosing = true }) { Text(stringResource(action)) }
     }
     if (choosing) {
         EntryDialog(answer.choices, onDismiss = { choosing = false }, onSearch = { onSearch(answer, it) }) { choice, choices ->
@@ -56,17 +55,40 @@ fun EntryLine(answer: EntryAnswer?, onSearch: suspend (EntryAnswer, String) -> L
     }
 }
 
+@Composable
+private fun EntryDialog(proposed: List<EntryChoice>, onDismiss: () -> Unit, onSearch: suspend (String) -> List<EntryChoice>?, onChoose: (EntryChoice, List<EntryChoice>) -> Unit) = AlertDialog(
+    onDismissRequest = onDismiss,
+    title = { Text(stringResource(R.string.entry_question), style = MaterialTheme.typography.titleLarge) },
+    text = { EntryPicker(proposed, onSearch, onChoose) },
+    confirmButton = { PlainButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+)
+
 /** Fiches proposées, et recherche avec un autre titre : la plateforme peut en utiliser un qu'AniList ne connaît pas. */
 @Composable
-private fun EntryDialog(
-    proposed: List<EntryChoice>,
-    onDismiss: () -> Unit,
-    onSearch: suspend (String) -> List<EntryChoice>?,
-    onChoose: (EntryChoice, List<EntryChoice>) -> Unit,
-) {
+fun EntryPicker(proposed: List<EntryChoice>, onSearch: suspend (String) -> List<EntryChoice>?, onChoose: (EntryChoice, List<EntryChoice>) -> Unit) {
     var choices by remember { mutableStateOf(proposed) }
+    var typing by remember { mutableStateOf(proposed.isEmpty()) }
+    Column(Modifier.verticalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
+        if (typing) TitleSearch(onSearch) { choices = it } else SecondaryButton(onClick = { typing = true }) { Text(stringResource(R.string.entry_other_title)) }
+        choices.forEach { choice ->
+            Column(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { onChoose(choice, choices) }.padding(vertical = 8.dp)) {
+                Text(choice.title, style = MaterialTheme.typography.titleMedium)
+                val details = listOfNotNull(
+                    choice.format,
+                    choice.year?.toString(),
+                    choice.episodes?.let { pluralStringResource(R.plurals.entry_episodes, it, it) },
+                    choice.progress?.let { stringResource(R.string.entry_progress, it) },
+                )
+                Text(details.joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+@Composable
+private fun TitleSearch(onSearch: suspend (String) -> List<EntryChoice>?, onFound: (List<EntryChoice>) -> Unit) {
     var title by remember { mutableStateOf("") }
-    var message by remember { mutableStateOf<Int?>(R.string.entry_search_hint.takeIf { proposed.isEmpty() }) }
+    var message by remember { mutableStateOf<Int?>(R.string.entry_search_hint) }
     var searching by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val canSearch = title.isNotBlank() && !searching
@@ -75,7 +97,7 @@ private fun EntryDialog(
         message = R.string.entry_searching
         scope.launch {
             val found = onSearch(title)
-            choices = found.orEmpty()
+            onFound(found.orEmpty())
             message = when {
                 found == null -> R.string.entry_search_failed
                 found.isEmpty() -> R.string.entry_search_empty
@@ -84,36 +106,15 @@ private fun EntryDialog(
             searching = false
         }
     }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.entry_question), style = MaterialTheme.typography.titleLarge) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                OutlinedTextField(
-                    title,
-                    onValueChange = { title = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text(stringResource(R.string.entry_other_title)) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(onSearch = { if (canSearch) search() }),
-                )
-                message?.let { Text(stringResource(it), Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium) }
-                choices.forEach { choice ->
-                    Column(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { onChoose(choice, choices) }.padding(vertical = 8.dp)) {
-                        Text(choice.title, style = MaterialTheme.typography.titleMedium)
-                        val details = listOfNotNull(
-                            choice.format,
-                            choice.year?.toString(),
-                            choice.episodes?.let { pluralStringResource(R.plurals.entry_episodes, it, it) },
-                            choice.progress?.let { stringResource(R.string.entry_progress, it) },
-                        )
-                        Text(details.joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-            }
-        },
-        confirmButton = { TextButton(onClick = ::search, enabled = canSearch) { Text(stringResource(R.string.entry_search)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    OutlinedTextField(
+        title,
+        onValueChange = { title = it },
+        modifier = Modifier.fillMaxWidth(),
+        label = { Text(stringResource(R.string.entry_other_title)) },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        keyboardActions = KeyboardActions(onSearch = { if (canSearch) search() }),
     )
+    SecondaryButton(onClick = ::search, enabled = canSearch) { Text(stringResource(R.string.entry_search)) }
+    message?.let { Hint(stringResource(it)) }
 }

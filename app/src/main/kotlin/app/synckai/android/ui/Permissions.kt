@@ -12,7 +12,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -56,7 +55,7 @@ fun ScreenReadingConsent(onAccept: () -> Unit, onRefuse: () -> Unit) = AlertDial
     title = { Text(stringResource(R.string.consent_title), style = MaterialTheme.typography.titleLarge) },
     text = { Text(stringResource(R.string.consent_text), style = MaterialTheme.typography.bodyMedium) },
     confirmButton = { Button(onClick = onAccept) { Text(stringResource(R.string.consent_accept)) } },
-    dismissButton = { TextButton(onClick = onRefuse) { Text(stringResource(R.string.consent_refuse)) } },
+    dismissButton = { PlainButton(onClick = onRefuse) { Text(stringResource(R.string.consent_refuse)) } },
 )
 
 /** La page de SyncKai directement (Android 11 et plus), sinon la liste des applications. */

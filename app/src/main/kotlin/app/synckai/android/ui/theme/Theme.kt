@@ -12,6 +12,7 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import app.synckai.android.R
 
@@ -58,14 +59,17 @@ private val nunito = FontFamily(
     Font(R.font.nunito_extrabold, FontWeight.ExtraBold),
 )
 
+/** Titres d'écran et chiffres clés, comme `font-display` de l'extension. Les katakana passent par la police du téléphone. */
+private val display = FontFamily(Font(R.font.mplus_rounded_extrabold, FontWeight.ExtraBold))
+
 private fun style(size: Int, line: Int, weight: FontWeight) = TextStyle(fontFamily = nunito, fontSize = size.sp, lineHeight = line.sp, fontWeight = weight)
 
 private val typography = Typography(
     headlineMedium = style(28, 34, FontWeight.ExtraBold),
-    headlineSmall = style(24, 30, FontWeight.ExtraBold),
+    headlineSmall = style(20, 26, FontWeight.ExtraBold).copy(fontFamily = display),
     titleLarge = style(20, 26, FontWeight.ExtraBold),
     titleMedium = style(16, 22, FontWeight.Bold),
-    titleSmall = style(14, 20, FontWeight.ExtraBold),
+    titleSmall = style(12, 16, FontWeight.ExtraBold).copy(letterSpacing = 0.06.em),
     bodyLarge = style(16, 24, FontWeight.SemiBold),
     bodyMedium = style(14, 20, FontWeight.SemiBold),
     bodySmall = style(12, 16, FontWeight.SemiBold),

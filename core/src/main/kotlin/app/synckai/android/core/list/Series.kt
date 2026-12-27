@@ -3,6 +3,7 @@ package app.synckai.android.core.list
 import app.synckai.android.core.model.Platform
 import app.synckai.android.core.sync.ListStatus
 import kotlinx.serialization.Serializable
+import kotlin.math.roundToInt
 
 @Serializable
 enum class AiringStatus { RELEASING, FINISHED, NOT_YET_RELEASED, HIATUS, CANCELLED }
@@ -22,6 +23,8 @@ data class Series(
     val cover: String? = null,
     val progress: Int = 0,
     val episodes: Int? = null,
+    /** Durée d'un épisode. */
+    val minutes: Int? = null,
     val updatedAt: Long = 0,
     val next: NextEpisode? = null,
     val airing: AiringStatus? = null,
@@ -69,9 +72,33 @@ private fun Series.group(now: Long) = when (badge(now)) {
     Badge.Finished -> 3
 }
 
-/** Épisodes sortis à rattraper ; inconnu, ou rien de sorti : en dernier. */
-private fun Series.toCatchUp(now: Long): Int =
-    released(now)?.takeIf { it > 0 && airing != AiringStatus.NOT_YET_RELEASED }?.let { maxOf(0, it - progress) } ?: Int.MAX_VALUE
+/** Épisodes sortis à rattraper ; `null` : inconnu, ou rien de sorti. */
+fun Series.toCatchUp(now: Long): Int? = released(now)?.takeIf { it > 0 && airing != AiringStatus.NOT_YET_RELEASED }?.let { maxOf(0, it - progress) }
+
+/** Minutes à regarder pour rattraper la série, 0 si inconnu ou à jour. */
+fun Series.remainingMinutes(now: Long): Int = (toCatchUp(now) ?: 0) * (minutes ?: 0)
+
+private const val DORMANT_MS = 30 * 86_400_000L
+
+/** Rien vu depuis 30 jours alors que des épisodes attendent ; un retard inconnu compte aussi (extension : `shared/dormant.ts`). */
+fun Series.isDormant(now: Long): Boolean =
+    status == ListStatus.CURRENT && updatedAt > 0 && now - updatedAt > DORMANT_MS && toCatchUp(now) != 0 && released(now) != 0
+
+/** Durée arrondie : multiples de 5 minutes, puis demi-heures, puis heures entières à partir de 10. */
+sealed interface RoundedTime {
+    data class Minutes(val value: Int) : RoundedTime
+    data class Hours(val value: Double) : RoundedTime
+}
+
+fun roundedTime(minutes: Int): RoundedTime {
+    val byFive = maxOf(5, (minutes / 5.0).roundToInt() * 5)
+    val byHalfHour = (minutes / 30.0).roundToInt() / 2.0
+    return when {
+        byFive < 60 -> RoundedTime.Minutes(byFive)
+        byHalfHour < 10 -> RoundedTime.Hours(byHalfHour)
+        else -> RoundedTime.Hours((minutes / 60.0).roundToInt().toDouble())
+    }
+}
 
 /** `titles` : ordre des titres dans la langue de la personne. */
 fun List<Series>.sortedFor(sort: SeriesSort, now: Long, titles: Comparator<String>): List<Series> {
@@ -83,7 +110,7 @@ fun List<Series>.sortedFor(sort: SeriesSort, now: Long, titles: Comparator<Strin
                 .thenByDescending(Series::updatedAt)
             SeriesSort.RECENT -> compareByDescending(Series::updatedAt)
             SeriesSort.TITLE -> byTitle
-            SeriesSort.REMAINING -> compareBy<Series> { it.toCatchUp(now) }.then(byTitle)
+            SeriesSort.REMAINING -> compareBy<Series> { it.toCatchUp(now) ?: Int.MAX_VALUE }.then(byTitle)
         },
     )
 }
