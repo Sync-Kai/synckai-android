@@ -118,10 +118,10 @@ internal fun LikeButton(like: Like, onLike: () -> Unit) = CountButton(
     Modifier.toggleable(like.mine, role = Role.Switch) { onLike() },
 )
 
-/** Icône et compte, sans « 0 ». `press` : ce que fait l'appui. */
+/** Icône et compte, sans « 0 ». `modifier` : ce que fait l'appui. */
 @Composable
-private fun CountButton(@DrawableRes icon: Int, count: Int, label: String, color: Color, press: Modifier) = Row(
-    Modifier.clip(CircleShape).then(press).heightIn(min = 48.dp).widthIn(min = 48.dp).padding(horizontal = 8.dp).semantics { contentDescription = label },
+private fun CountButton(@DrawableRes icon: Int, count: Int, label: String, color: Color, modifier: Modifier) = Row(
+    Modifier.clip(CircleShape).then(modifier).heightIn(min = 48.dp).widthIn(min = 48.dp).padding(horizontal = 8.dp).semantics { contentDescription = label },
     Arrangement.spacedBy(8.dp),
     Alignment.CenterVertically,
 ) {
