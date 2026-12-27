@@ -35,6 +35,10 @@ The Internet access serves AniList only. For the searches, titles, and the ids o
 
 « Mes séries » shows the entries in progress on AniList, with the extension's rules (`core/list/`): next episode, sorting, −/+, status and score in the format of the profile. An entry is read again just before each change. The last list is kept on the phone until the sign-out; the covers come from AniList's image server.
 
+### Schedule
+
+« Agenda » shows the releases of the week for the entries in progress, with the extension's rules (`core/list/Schedule.kt`): the day is the one of the Japanese broadcast in local time, and the time on the platform is an estimate, one hour later. The ids of these entries are sent to AniList's public calendar, without the account; the answer stays in memory.
+
 ## Modules
 
 | Module | Role |

@@ -117,6 +117,7 @@
     <string name="action_confirm">Confirm</string>
     <string name="nav_watching">Watching</string>
     <string name="nav_activity">Activity</string>
+    <string name="nav_schedule">Schedule</string>
     <string name="series_sort">Sort</string>
     <string name="series_menu">Actions: %1$s</string>
     <string name="series_rate">Rate…</string>
@@ -137,6 +138,17 @@
         <item quantity="one">≈ %1$s to catch up · %2$d series</item>
         <item quantity="other">≈ %1$s to catch up · %2$d series</item>
     </plurals>
+
+    <string name="schedule_loading">Loading the week…</string>
+    <string name="schedule_failed">AniList is not answering. The schedule may be out of date.</string>
+    <string name="schedule_retry">Try again</string>
+    <string name="schedule_empty">No episodes this week for your series in progress.</string>
+    <string name="schedule_day_none">No episode</string>
+    <string name="schedule_today">Today</string>
+    <string name="schedule_seen">Watched</string>
+    <string name="schedule_out">Released</string>
+    <string name="schedule_japan">Japan %1$s</string>
+    <string name="schedule_note">“Japan”: the broadcast in Japan, shown in your local time. The time on the platform is an estimate, one hour later.</string>
 
     <string name="settings_title">Settings</string>
     <string name="settings_platforms">Tracked apps</string>

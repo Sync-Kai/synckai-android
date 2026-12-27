@@ -128,11 +128,11 @@ fun SeriesScreen(state: SeriesState, account: Account, sort: SeriesSort, now: Lo
         if (state.failed) item { Hint(stringResource(R.string.series_failed)) }
         if (state.series == null && !state.failed) item { Hint(stringResource(R.string.series_loading)) }
         if (state.series?.isEmpty() == true) item { Panel { Hint(stringResource(R.string.series_empty)) } }
-        if (awake.isNotEmpty()) item { SeriesCard(awake, row) }
+        if (awake.isNotEmpty()) item { RowCard(awake, Series::id, row) }
         if (dormant.isNotEmpty()) {
             item { DormantHeader(dormant.size, dormantOpen) { dormantOpen = !dormantOpen } }
             // La plus longtemps oubliée d'abord
-            if (dormantOpen) item { SeriesCard(dormant.sortedBy { it.updatedAt }, row) }
+            if (dormantOpen) item { RowCard(dormant.sortedBy { it.updatedAt }, Series::id, row) }
         }
     }
     rating?.let { series ->
@@ -234,15 +234,15 @@ private fun Menu(open: Boolean, onDismiss: () -> Unit, content: @Composable Colu
 private fun MenuItem(text: String, color: Color = MaterialTheme.colorScheme.onSurface, onClick: () -> Unit) =
     DropdownMenuItem(text = { Text(text, style = MaterialTheme.typography.bodyMedium, color = color) }, onClick = onClick)
 
-/** Une seule carte, les séries séparées par un trait. */
+/** Une seule carte, les lignes séparées par un trait. */
 @Composable
-private fun SeriesCard(series: List<Series>, row: @Composable (Series) -> Unit) = Surface(
+fun <T> RowCard(items: List<T>, id: (T) -> Int, row: @Composable (T) -> Unit) = Surface(
     shape = MaterialTheme.shapes.medium,
     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
 ) {
     Column(Modifier.padding(start = 12.dp, end = 4.dp)) {
-        series.forEachIndexed { index, item ->
-            key(item.id) {
+        items.forEachIndexed { index, item ->
+            key(id(item)) {
                 if (index > 0) HorizontalDivider(Modifier.padding(end = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
                 row(item)
             }
@@ -383,7 +383,7 @@ private fun timeText(minutes: Int): String = when (val time = roundedTime(minute
 }
 
 @Composable
-private fun PlatformButton(series: Series, link: PlatformLink, onClick: () -> Unit) {
+fun PlatformButton(series: Series, link: PlatformLink, onClick: () -> Unit) {
     val label = stringResource(R.string.series_open_title_on, series.title, link.platform.label)
     Box(
         Modifier.padding(start = 8.dp).size(32.dp).clip(CircleShape).border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)

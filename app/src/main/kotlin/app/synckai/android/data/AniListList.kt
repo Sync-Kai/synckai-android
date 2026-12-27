@@ -4,6 +4,7 @@ import androidx.core.net.toUri
 import app.synckai.android.core.list.AiringStatus
 import app.synckai.android.core.list.NextEpisode
 import app.synckai.android.core.list.PlatformLink
+import app.synckai.android.core.list.Release
 import app.synckai.android.core.list.ScoreFormat
 import app.synckai.android.core.list.Series
 import app.synckai.android.core.model.Platform
@@ -15,7 +16,9 @@ import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.add
 import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
 
 private const val ENTRY = "query(\$id:Int!){Media(id:\$id,type:ANIME){episodes mediaListEntry{status progress repeat}}}"
 private const val SAVE = "mutation(\$id:Int!,\$progress:Int!,\$status:MediaListStatus!,\$repeat:Int){" +
@@ -24,6 +27,8 @@ private const val SCORE = "mutation(\$id:Int!,\$score:Float!){SaveMediaListEntry
 private const val VIEWER = "{Viewer{id mediaListOptions{scoreFormat}}}"
 private const val WATCHING = "query(\$user:Int!){MediaListCollection(userId:\$user,type:ANIME,status_in:[CURRENT,REPEATING]){lists{entries{" +
     "status progress score updatedAt media{id episodes duration status title{userPreferred}coverImage{large}nextAiringEpisode{episode airingAt}externalLinks{url}}}}}}"
+private const val RELEASES = "query(\$ids:[Int],\$from:Int,\$to:Int,\$page:Int){Page(page:\$page,perPage:50){pageInfo{hasNextPage}" +
+    "airingSchedules(mediaId_in:\$ids,airingAt_greater:\$from,airingAt_lesser:\$to,sort:TIME){id mediaId episode airingAt}}}"
 
 /** Fiche et entrée de liste de la personne, lues juste avant d'écrire. */
 @Serializable
@@ -37,6 +42,14 @@ class AniListList(private val api: AniListApi) {
     suspend fun viewer(token: String): ApiReply = api.query(VIEWER, token)
 
     suspend fun watching(token: String, userId: Int): ApiReply = api.query(WATCHING, token) { put("user", userId) }
+
+    /** Calendrier public, lu sans le compte. `from` (compris) et `to` (exclu) en ms. */
+    suspend fun releases(seriesIds: Set<Int>, from: Long, to: Long, page: Int): ApiReply = api.query(RELEASES) {
+        putJsonArray("ids") { seriesIds.forEach { add(it) } }
+        put("from", from / 1000 - 1)
+        put("to", to / 1000)
+        put("page", page)
+    }
 
     suspend fun saveScore(token: String, mediaId: Int, score: Double): ApiReply = api.query(SCORE, token) {
         put("id", mediaId)
@@ -66,6 +79,12 @@ internal fun parseViewer(data: JsonObject): Viewer? = data.read("Viewer", Viewer
 internal fun parseWatching(data: JsonObject): List<Series>? =
     data.read("MediaListCollection", Collection.serializer())?.lists?.flatMap { it.entries }?.distinctBy { it.media.id }?.map { it.toSeries() }
 
+/** `more` : AniList a une page de plus. */
+internal data class ReleasePage(val releases: List<Release>, val more: Boolean)
+
+internal fun parseReleases(data: JsonObject): ReleasePage? =
+    data.read("Page", AiringPage.serializer())?.let { page -> ReleasePage(page.airingSchedules.map { Release(it.id, it.mediaId, it.episode, it.airingAt * 1000) }, page.pageInfo.hasNextPage) }
+
 private fun <T> JsonObject.read(key: String, serializer: KSerializer<T>): T? = try {
     get(key)?.let { apiJson.decodeFromJsonElement(serializer, it) }
 } catch (_: SerializationException) {
@@ -74,6 +93,10 @@ private fun <T> JsonObject.read(key: String, serializer: KSerializer<T>): T? = t
 
 @Serializable data class Viewer(val id: Int, val mediaListOptions: ListOptions = ListOptions())
 @Serializable data class ListOptions(val scoreFormat: ScoreFormat = ScoreFormat.POINT_10_DECIMAL)
+
+@Serializable private data class AiringPage(val pageInfo: PageInfo = PageInfo(), val airingSchedules: List<AiringNode>)
+@Serializable private data class PageInfo(val hasNextPage: Boolean = false)
+@Serializable private data class AiringNode(val id: Int, val mediaId: Int, val episode: Int, val airingAt: Long)
 
 @Serializable private data class Collection(val lists: List<ListedGroup> = emptyList())
 @Serializable private data class ListedGroup(val entries: List<ListedEntry> = emptyList())

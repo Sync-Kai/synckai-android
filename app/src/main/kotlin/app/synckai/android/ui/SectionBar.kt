@@ -36,6 +36,7 @@ import app.synckai.android.R
 enum class Section(@get:StringRes val label: Int, @get:DrawableRes val icon: Int) {
     WATCHING(R.string.nav_watching, R.drawable.ic_list),
     ACTIVITY(R.string.nav_activity, R.drawable.ic_history),
+    AGENDA(R.string.nav_schedule, R.drawable.ic_calendar),
     SETTINGS(R.string.settings_title, R.drawable.ic_gear),
 }
 

@@ -3,6 +3,7 @@ package app.synckai.android.data
 import app.synckai.android.core.list.AiringStatus
 import app.synckai.android.core.list.NextEpisode
 import app.synckai.android.core.list.PlatformLink
+import app.synckai.android.core.list.Release
 import app.synckai.android.core.list.ScoreFormat
 import app.synckai.android.core.list.Series
 import app.synckai.android.core.model.Platform
@@ -35,6 +36,16 @@ class AniListListTest {
         assertEquals(listOf(expected, Series(2, "#2", status = ListStatus.REPEATING)), parseWatching(data))
         assertEquals(emptyList<Series>(), parseWatching(json("""{"MediaListCollection":{"lists":[]}}""")))
         assertNull(parseWatching(json("""{"MediaListCollection":null}""")))
+    }
+
+    @Test fun readsTheReleasesOfTheWeek() {
+        val nodes = """{"id":11,"mediaId":1,"episode":6,"airingAt":1798300800},{"id":12,"mediaId":1,"episode":7,"airingAt":1798300800}"""
+        val releases = listOf(Release(11, 1, 6, 1_798_300_800_000), Release(12, 1, 7, 1_798_300_800_000))
+        assertEquals(ReleasePage(releases, more = true), parseReleases(json("""{"Page":{"pageInfo":{"hasNextPage":true},"airingSchedules":[$nodes]}}""")))
+        assertEquals(ReleasePage(emptyList(), more = false), parseReleases(json("""{"Page":{"pageInfo":null,"airingSchedules":[]}}""")))
+        // Une réponse sans calendrier est un échec, pas une semaine vide
+        assertNull(parseReleases(json("""{"Page":{"pageInfo":{"hasNextPage":false}}}""")))
+        assertNull(parseReleases(json("""{"Page":null}""")))
     }
 
     @Test fun readsTheProfileAndTheSavedEntry() {

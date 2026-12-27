@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -33,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -40,10 +42,18 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.synckai.android.AppContainer
 import app.synckai.android.R
 import app.synckai.android.container
+import app.synckai.android.core.list.byDay
+import app.synckai.android.core.list.weekOf
+import app.synckai.android.data.Account
 import app.synckai.android.service.Permissions
+import app.synckai.android.service.SeriesState
 import app.synckai.android.ui.theme.SyncKaiTheme
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.temporal.WeekFields
 
 private const val MAX_SHARED = 100_000
 private const val REFRESH_MS = 5_000L
@@ -132,12 +142,7 @@ private fun AppContent(container: AppContainer) {
         Box(Modifier.weight(1f).consumeWindowInsets(WindowInsets.navigationBars)) {
             when (section) {
                 Section.WATCHING -> {
-                    val now by produceState(System.currentTimeMillis()) {
-                        while (true) {
-                            delay(CLOCK_MS)
-                            value = System.currentTimeMillis()
-                        }
-                    }
+                    val now by minuteClock()
                     LifecycleResumeEffect(session) {
                         container.series.refresh()
                         onPauseOrDispose {}
@@ -167,6 +172,7 @@ private fun AppContent(container: AppContainer) {
                     session,
                     HomeActions(container.anime::answer, container.entries::choose, container.entries::search, container.list::confirm, signIn),
                 )
+                Section.AGENDA -> Agenda(container, series, session, signIn)
                 Section.SETTINGS -> SettingsScreen(
                     settings,
                     permissions,
@@ -191,6 +197,48 @@ private fun AppContent(container: AppContainer) {
         }
         SectionBar(section) { chosen = it }
     }
+}
+
+@Composable
+private fun minuteClock(): State<Long> = produceState(System.currentTimeMillis()) {
+    while (true) {
+        delay(CLOCK_MS)
+        value = System.currentTimeMillis()
+    }
+}
+
+/** Le calendrier dépend des séries en cours : il est relu quand l'une s'ajoute, et au retour sur l'écran. */
+@Composable
+private fun Agenda(container: AppContainer, series: SeriesState, session: Account, onSignIn: () -> Unit) {
+    val context = LocalContext.current
+    val schedule by container.schedule.state.collectAsStateWithLifecycle()
+    val now by minuteClock()
+    val zone = ZoneId.systemDefault()
+    val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
+    val week = weekOf(today, WeekFields.of(LocalConfiguration.current.locales[0]).firstDayOfWeek)
+    val start = { day: LocalDate -> day.atStartOfDay(zone).toInstant().toEpochMilli() }
+    val ids = series.series?.mapTo(mutableSetOf()) { it.id }.orEmpty()
+    val read = { container.schedule.refresh(ids, start(week.first()), start(week.last().plusDays(1))) }
+    LifecycleResumeEffect(session) {
+        container.series.refresh()
+        onPauseOrDispose {}
+    }
+    LifecycleResumeEffect(ids, week) {
+        read()
+        onPauseOrDispose {}
+    }
+    ScheduleScreen(
+        days = series.series?.let { if (it.isEmpty()) emptyList() else schedule.releases?.byDay(week, it, now, zone) },
+        today = today,
+        failed = schedule.failed || series.failed,
+        account = session,
+        onRetry = {
+            container.series.refresh()
+            read()
+        },
+        onOpen = context::openPage,
+        onSignIn = onSignIn,
+    )
 }
 
 /** Ouvre l'application de la plateforme si elle prend ses liens, sinon le navigateur. */

@@ -27,9 +27,12 @@ import app.synckai.android.core.list.AiringStatus
 import app.synckai.android.core.list.ListEdit
 import app.synckai.android.core.list.NextEpisode
 import app.synckai.android.core.list.PlatformLink
+import app.synckai.android.core.list.Release
 import app.synckai.android.core.list.ScoreFormat
 import app.synckai.android.core.list.Series
 import app.synckai.android.core.list.SeriesSort
+import app.synckai.android.core.list.byDay
+import app.synckai.android.core.list.weekOf
 import app.synckai.android.core.matching.EntryAnswer
 import app.synckai.android.core.matching.EntryChoice
 import app.synckai.android.core.matching.with
@@ -61,6 +64,10 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.ZoneId
 
 /** Vérifie chaque écran et enregistre son image dans `build/outputs/roborazzi`. */
 @RunWith(RobolectricTestRunner::class)
@@ -269,6 +276,52 @@ class ScreensTest {
         show("series-signed-out") { SeriesScreen(SeriesState(listOf(frieren)), Account(), SeriesSort.TITLE, now, SeriesActions()) }
         compose.onNodeWithText("Connecter AniList").assertIsDisplayed()
         compose.onNodeWithText("Frieren").assertDoesNotExist()
+    }
+
+    @Test fun scheduleOfTheWeek() {
+        val zone = ZoneId.of("Europe/Paris")
+        val today = LocalDate.of(2026, 12, 26)
+        fun at(day: Int, hour: Int, minute: Int = 0) = LocalDateTime.of(2026, 12, day, hour, minute).atZone(zone).toInstant().toEpochMilli()
+        val slime = Series(2, "Tensei Shitara Slime Datta Ken 4th Season", progress = 8, links = frieren.links.drop(1))
+        val bare = Series(3, "Isekai Nonbiri Nouka", progress = 3)
+        // Deux épisodes de Frieren le même jour
+        val releases = listOf(Release(1, 1, 5, at(26, 9)), Release(2, 1, 6, at(26, 9)), Release(3, 2, 9, at(26, 23, 30)), Release(4, 3, 4, at(26, 17)), Release(5, 2, 8, at(22, 17)))
+        val days = releases.byDay(weekOf(today, DayOfWeek.MONDAY), listOf(frieren, slime, bare), at(26, 12), zone)
+        val opened = mutableListOf<String>()
+        show("schedule") {
+            Column {
+                Box(Modifier.weight(1f)) { ScheduleScreen(days, today, failed = false, connected, onRetry = {}, onOpen = opened::add, onSignIn = {}) }
+                SectionBar(Section.AGENDA) {}
+            }
+        }
+        compose.onNodeWithText("Samedi 26").assertIsDisplayed()
+        compose.onNodeWithText("Vu · 10:00 Crunchyroll · Japon 09:00").assertIsDisplayed()
+        compose.onNodeWithText("Sorti · 10:00 Crunchyroll · Japon 09:00").assertIsDisplayed()
+        compose.onNodeWithText("À venir · dim. 00:30 Netflix · Japon 23:30").assertIsDisplayed()
+        // Aucune plateforme connue : l'heure japonaise seule
+        compose.onNodeWithText("À venir · Japon 17:00").assertIsDisplayed()
+        assertFalse("le numéro est coupé", isCut(" · Ép. 9"))
+        compose.onNodeWithContentDescription("Ouvrir Tensei Shitara Slime Datta Ken 4th Season sur Netflix").performClick()
+        assertEquals(slime.links.map { it.url }, opened)
+        compose.onNodeWithContentDescription("mardi 22 décembre, 1 épisode").performClick()
+        compose.onNodeWithText(" · Ép. 8").assertIsDisplayed()
+        compose.onNodeWithText(" · Ép. 9").assertDoesNotExist()
+        compose.onNodeWithContentDescription("mercredi 23 décembre, Aucun épisode").performClick()
+        compose.onNodeWithText("Aucun épisode").assertIsDisplayed()
+    }
+
+    @Test fun scheduleWithoutAnAnswer() {
+        var retried = 0
+        show("schedule-failed") { ScheduleScreen(null, LocalDate.of(2026, 12, 26), failed = true, connected, onRetry = { retried++ }, onOpen = {}, onSignIn = {}) }
+        compose.onNodeWithText("Chargement de la semaine…").assertDoesNotExist()
+        compose.onNodeWithText("Réessayer").performClick()
+        assertEquals(1, retried)
+    }
+
+    @Test fun scheduleSignedOut() {
+        show("schedule-signed-out") { ScheduleScreen(emptyList(), LocalDate.of(2026, 12, 26), failed = false, Account(), onRetry = {}, onOpen = {}, onSignIn = {}) }
+        compose.onNodeWithText("Connecter AniList").assertIsDisplayed()
+        compose.onNodeWithText("Aucun épisode cette semaine pour tes séries en cours.").assertDoesNotExist()
     }
 
     @Test @Config(qualifiers = "en-w411dp-h891dp-xhdpi") fun homeInEnglish() {
