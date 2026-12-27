@@ -112,7 +112,7 @@
     <string name="time_minutes">%1$d Min.</string>
     <string name="time_hours">%1$s Std.</string>
     <string name="series_dormant">Ruhende Serien</string>
-    <string name="series_dormant_text">Seit über %1$d Tagen nichts gesehen</string>
+    <string name="series_dormant_text">Seit über %1$s Tagen nichts gesehen</string>
     <string name="series_dormant_show">Anzeigen</string>
     <string name="series_dormant_hide">Ausblenden</string>
     <string name="airing_releasing">Läuft</string>
@@ -586,7 +586,7 @@
     <string name="settings_offset_more">%1$s: 15 Minuten später</string>
     <string name="settings_dormant_text">Serien in „Schaue ich“ ohne gesehene Folge seit dieser Zeit stehen gesammelt am Ende von Meine Serien.</string>
     <string name="settings_dormant_never">Nie</string>
-    <string name="settings_dormant_days">%1$d Tage</string>
+    <string name="settings_dormant_days">%1$s Tage</string>
     <string name="settings_opening">Start-Tab</string>
     <string name="settings_display">Anzeige</string>
     <string name="settings_matches">Gespeicherte Zuordnungen</string>

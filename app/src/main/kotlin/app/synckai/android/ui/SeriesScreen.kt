@@ -336,7 +336,7 @@ private fun DormantHeader(count: Int, days: Int, open: Boolean, onClick: () -> U
                     modifier = Modifier.background(MaterialTheme.colorScheme.surfaceVariant, CircleShape).padding(horizontal = 7.dp, vertical = 1.dp),
                 )
             }
-            Text(stringResource(R.string.series_dormant_text, days), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.series_dormant_text, numberText(days)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Icon(
             painterResource(R.drawable.ic_chevron_down),

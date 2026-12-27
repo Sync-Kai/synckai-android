@@ -32,8 +32,7 @@ private const val MAL_COMMENTS = "?fields=my_list_status%7Bcomments%7D"
 /** Une page suffit pour une liste « en cours ». Sans `nsfw`, MyAnimeList tait certaines séries. */
 private const val MAL_WATCHING = "/users/@me/animelist?status=watching&sort=list_updated_at&limit=1000&nsfw=true&fields=list_status,num_episodes,main_picture,status"
 /** Liste complète, page par page. */
-private const val MAL_ALL = "/users/@me/animelist?limit=$MAL_PAGE&nsfw=true&fields=list_status%7Bstatus,score,num_episodes_watched,is_rewatching,num_times_rewatched%7D,main_picture"
-private const val MAL_PAGE = 1000
+private const val MAL_ALL = "/users/@me/animelist?limit=1000&nsfw=true&fields=list_status%7Bstatus,score,num_episodes_watched,is_rewatching,num_times_rewatched%7D,main_picture"
 private const val CATALOG_PAGE = 50
 /** La série n'a pas de fiche sur MyAnimeList. */
 private const val NO_ID = 0
@@ -123,7 +122,7 @@ class MalList(private val account: MalAccount, private val api: MalApi, private 
     suspend fun copy(session: Account, malId: Int, before: ListEntry?, copy: ListCopy): CopyResult = writing.withLock {
         when (val reading = read(session, -malId)) {
             is Reading.Found -> when {
-                reading.media.entry != before -> CopyResult.CHANGED
+                reading.media.mediaListEntry != before -> CopyResult.CHANGED
                 save(session, -malId, copy.update?.toMalForm().orEmpty() + copy.score?.let(::malScoreForm).orEmpty()) -> CopyResult.DONE
                 else -> CopyResult.FAILED
             }

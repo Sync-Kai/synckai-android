@@ -301,7 +301,7 @@ private fun Display(settings: Settings, onChange: ((Settings) -> Settings) -> Un
         Column(Modifier.padding(4.dp).selectableGroup()) {
             Box(Modifier.padding(8.dp)) { Hint(stringResource(R.string.settings_dormant_text)) }
             DORMANT_CHOICES.forEach { days ->
-                ChoiceRow(if (days == 0) stringResource(R.string.settings_dormant_never) else stringResource(R.string.settings_dormant_days, days), null, settings.dormantDays == days) { onChange { it.copy(dormantDays = days) } }
+                ChoiceRow(if (days == 0) stringResource(R.string.settings_dormant_never) else stringResource(R.string.settings_dormant_days, numberText(days)), null, settings.dormantDays == days) { onChange { it.copy(dormantDays = days) } }
             }
         }
     }

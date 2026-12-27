@@ -114,7 +114,7 @@
     <string name="time_minutes">%1$d min</string>
     <string name="time_hours">%1$s h</string>
     <string name="series_dormant">Uśpione serie</string>
-    <string name="series_dormant_text">Nic nie oglądane od ponad %1$d dni</string>
+    <string name="series_dormant_text">Nic nie oglądane od ponad %1$s dni</string>
     <string name="series_dormant_show">Pokaż</string>
     <string name="series_dormant_hide">Ukryj</string>
     <string name="airing_releasing">W emisji</string>
@@ -610,7 +610,7 @@
     <string name="settings_offset_more">%1$s: 15 minut później</string>
     <string name="settings_dormant_text">Serie z „Oglądam” bez obejrzanego odcinka od tego czasu są zgrupowane na dole Moich serii.</string>
     <string name="settings_dormant_never">Nigdy</string>
-    <string name="settings_dormant_days">%1$d dni</string>
+    <string name="settings_dormant_days">%1$s dni</string>
     <string name="settings_opening">Zakładka na start</string>
     <string name="settings_display">Wyświetlanie</string>
     <string name="settings_matches">Zapamiętane dopasowania</string>

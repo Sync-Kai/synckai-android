@@ -113,7 +113,7 @@
     <string name="time_minutes">%1$d min</string>
     <string name="time_hours">%1$s h</string>
     <string name="series_dormant">Séries en sommeil</string>
-    <string name="series_dormant_text">Rien vu depuis plus de %1$d jours</string>
+    <string name="series_dormant_text">Rien vu depuis plus de %1$s jours</string>
     <string name="series_dormant_show">Afficher</string>
     <string name="series_dormant_hide">Masquer</string>
     <string name="airing_releasing">En diffusion</string>
@@ -597,7 +597,7 @@
     <string name="settings_offset_more">%1$s : 15 minutes plus tard</string>
     <string name="settings_dormant_text">Les séries « En cours » sans épisode vu depuis ce délai sont regroupées en bas de Mes séries.</string>
     <string name="settings_dormant_never">Jamais</string>
-    <string name="settings_dormant_days">%1$d jours</string>
+    <string name="settings_dormant_days">%1$s jours</string>
     <string name="settings_opening">Onglet à l\'ouverture</string>
     <string name="settings_display">Affichage</string>
     <string name="settings_matches">Correspondances mémorisées</string>

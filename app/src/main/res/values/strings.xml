@@ -113,7 +113,7 @@
     <string name="time_minutes">%1$d min</string>
     <string name="time_hours">%1$s h</string>
     <string name="series_dormant">Dormant series</string>
-    <string name="series_dormant_text">Nothing watched for over %1$d days</string>
+    <string name="series_dormant_text">Nothing watched for over %1$s days</string>
     <string name="series_dormant_show">Show</string>
     <string name="series_dormant_hide">Hide</string>
     <string name="airing_releasing">Airing</string>
@@ -588,7 +588,7 @@
     <string name="settings_offset_more">%1$s: 15 minutes later</string>
     <string name="settings_dormant_text">“Watching” series with no episode watched for this long are grouped at the bottom of My series.</string>
     <string name="settings_dormant_never">Never</string>
-    <string name="settings_dormant_days">%1$d days</string>
+    <string name="settings_dormant_days">%1$s days</string>
     <string name="settings_opening">Tab on opening</string>
     <string name="settings_display">Display</string>
     <string name="settings_matches">Remembered matches</string>

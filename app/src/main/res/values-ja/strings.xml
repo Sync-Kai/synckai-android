@@ -111,7 +111,7 @@
     <string name="time_minutes">%1$d分</string>
     <string name="time_hours">%1$s時間</string>
     <string name="series_dormant">休眠中の作品</string>
-    <string name="series_dormant_text">%1$d日以上視聴なし</string>
+    <string name="series_dormant_text">%1$s日以上視聴なし</string>
     <string name="series_dormant_show">表示</string>
     <string name="series_dormant_hide">隠す</string>
     <string name="airing_releasing">放送中</string>
@@ -574,7 +574,7 @@
     <string name="settings_offset_more">%1$s：15分遅く</string>
     <string name="settings_dormant_text">「視聴中」の作品のうち、この期間エピソードを視聴していないものは「作品一覧」の末尾にまとめて表示</string>
     <string name="settings_dormant_never">しない</string>
-    <string name="settings_dormant_days">%1$d日</string>
+    <string name="settings_dormant_days">%1$s日</string>
     <string name="settings_opening">開いたときのタブ</string>
     <string name="settings_display">表示</string>
     <string name="settings_matches">記憶した紐付け</string>

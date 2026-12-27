@@ -113,7 +113,7 @@
     <string name="time_minutes">%1$d min</string>
     <string name="time_hours">%1$s h</string>
     <string name="series_dormant">Series inactivas</string>
-    <string name="series_dormant_text">Nada visto en más de %1$d días</string>
+    <string name="series_dormant_text">Nada visto en más de %1$s días</string>
     <string name="series_dormant_show">Mostrar</string>
     <string name="series_dormant_hide">Ocultar</string>
     <string name="airing_releasing">En emisión</string>
@@ -598,7 +598,7 @@
     <string name="settings_offset_more">%1$s: 15 minutos después</string>
     <string name="settings_dormant_text">Las series en «Viendo» sin ningún episodio visto desde hace este tiempo se agrupan al final de Mis series.</string>
     <string name="settings_dormant_never">Nunca</string>
-    <string name="settings_dormant_days">%1$d días</string>
+    <string name="settings_dormant_days">%1$s días</string>
     <string name="settings_opening">Pestaña al abrir</string>
     <string name="settings_display">Visualización</string>
     <string name="settings_matches">Asociaciones guardadas</string>

@@ -113,7 +113,7 @@
     <string name="time_minutes">%1$d min</string>
     <string name="time_hours">%1$s h</string>
     <string name="series_dormant">Animes inativos</string>
-    <string name="series_dormant_text">Nada assistido há mais de %1$d dias</string>
+    <string name="series_dormant_text">Nada assistido há mais de %1$s dias</string>
     <string name="series_dormant_show">Mostrar</string>
     <string name="series_dormant_hide">Ocultar</string>
     <string name="airing_releasing">Em exibição</string>
@@ -598,7 +598,7 @@
     <string name="settings_offset_more">%1$s: 15 minutos depois</string>
     <string name="settings_dormant_text">Animes em “Assistindo” sem nenhum episódio visto nesse período ficam agrupados no fim de Meus animes.</string>
     <string name="settings_dormant_never">Nunca</string>
-    <string name="settings_dormant_days">%1$d dias</string>
+    <string name="settings_dormant_days">%1$s dias</string>
     <string name="settings_opening">Aba inicial</string>
     <string name="settings_display">Exibição</string>
     <string name="settings_matches">Correspondências memorizadas</string>
