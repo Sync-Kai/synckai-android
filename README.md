@@ -1,9 +1,6 @@
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/kai-lockup-dark.svg">
-    <img src="docs/images/kai-lockup-light.svg" alt="SyncKai" width="420">
-  </picture>
-</p>
+<p align="center"><img src="docs/images/kai-icon.svg" alt="" width="96"></p>
+
+<h1 align="center">SyncKai for Android</h1>
 
 <p align="center"><strong>Watch anime in the Crunchyroll, ADN, Netflix, Disney+ or Prime Video app. Your AniList and MyAnimeList lists update themselves.</strong></p>
 
@@ -16,10 +13,10 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/watching.png" alt="Watching: the series in progress and their next episode" width="24%">
-  <img src="docs/images/anime.png" alt="Anime page: figures, synopsis and where to watch" width="24%">
-  <img src="docs/images/schedule.png" alt="Schedule: the week's episodes" width="24%">
-  <img src="docs/images/search.png" alt="Search: an anime by title or by filters" width="24%">
+  <img src="docs/images/watching.png" alt="Watching: the series in progress and their next episode" width="165">
+  <img src="docs/images/anime.png" alt="Anime page: figures, synopsis and where to watch" width="165">
+  <img src="docs/images/schedule.png" alt="Schedule: the announced series and sequels" width="165">
+  <img src="docs/images/search.png" alt="Search: an anime by title or by filters" width="165">
 </p>
 
 **SyncKai for Android** is the companion of the [SyncKai browser extension](https://github.com/Sync-Kai/SyncKai). Watch an episode in its official app as usual: SyncKai recognizes the series, finds the right entry and saves your progress to AniList and/or MyAnimeList once the episode is almost over (85% by default).
