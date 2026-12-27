@@ -1,5 +1,7 @@
 package app.synckai.android.data
 
+import app.synckai.android.service.AnnouncedState
+import app.synckai.android.core.list.Announced
 import app.synckai.android.core.list.AiringStatus
 import app.synckai.android.core.list.AnimeSeason
 import app.synckai.android.core.list.ListedAnime
@@ -61,6 +63,21 @@ class AniListListTest {
         val edges = listOf(edge("SEQUEL", media(1, "NOT_YET_RELEASED")), edge("PREQUEL", media(3, "RELEASING")), edge("SEQUEL", media(4, "NOT_YET_RELEASED", "MANGA")), edge("SEQUEL", media(5, "FINISHED")))
         assertEquals(listOf(upcoming.copy(sequelOf = "Série 0")), parseSequels(json("""{"Page":{"media":[{"title":{"userPreferred":"Série 0"},"relations":{"edges":[${edges.joinToString(",")}]}}]}}""")))
         assertNull(parseSequels(json("""{"Page":null}""")))
+    }
+
+    /** MyAnimeList seul : les fiches se retrouvent par leur numéro MyAnimeList. */
+    @Test fun readsTheAnnouncedFromAMalList() {
+        fun media(id: Int, status: String, more: String = "") = """{"id":$id,"idMal":${id * 10},"type":"ANIME","format":"TV","status":"$status"$more}"""
+        val sequel = ""","relations":{"edges":[{"relationType":"SEQUEL","node":${media(3, "NOT_YET_RELEASED")}}]}"""
+        val data = json("""{"Page":{"media":[${media(1, "FINISHED", sequel)},${media(2, "NOT_YET_RELEASED")},${media(4, "FINISHED")}]}}""")
+        val listed = parseMalSources(data, mapOf(10 to ListStatus.COMPLETED, 20 to ListStatus.PLANNING))!!
+        assertEquals("hors de la liste : ignorée", listOf(1 to ListStatus.COMPLETED, 2 to ListStatus.PLANNING), listed.map { it.id to it.status })
+        assertEquals(listOf(null, 20), listed.map { it.upcoming?.malId })
+        assertEquals(listOf(3 to 30), parseSequels(data)!!.map { it.id to it.malId })
+        assertNull(parseMalSources(json("""{"Page":null}"""), emptyMap()))
+        val known = Announced(Upcoming(3, "Suite", format = "TV", malId = 30))
+        val unknown = Announced(Upcoming(3, "Suite", format = "TV"))
+        assertEquals("sans numéro MyAnimeList, rien à ajouter chez lui", listOf(true, false, true), listOf(AnnouncedState(mal = true).canAdd(known), AnnouncedState(mal = true).canAdd(unknown), AnnouncedState().canAdd(unknown)))
     }
 
     @Test fun readsTheProfileAndTheSavedEntry() {

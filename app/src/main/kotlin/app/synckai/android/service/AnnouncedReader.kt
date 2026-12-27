@@ -1,5 +1,8 @@
 package app.synckai.android.service
 
+import app.synckai.android.data.parseMalSources
+import app.synckai.android.data.Reading
+import app.synckai.android.core.list.ListedAnime
 import androidx.datastore.core.DataStore
 import app.synckai.android.core.list.Announced
 import app.synckai.android.core.list.Upcoming
@@ -48,12 +51,28 @@ data class AnnouncedCache(val session: Long = 0, val at: Long = 0, val items: Li
     }
 }
 
-/** `items` : `null` tant que rien n'a été lu. `busy` : ajouts en route ; `notAdded` : ajouts en échec. */
-data class AnnouncedState(val items: List<Announced>? = null, val loading: Boolean = false, val failed: Boolean = false, val busy: Set<Int> = emptySet(), val notAdded: Set<Int> = emptySet()) {
+/** `items` : `null` tant que rien n'a été lu. `busy` : ajouts en route ; `notAdded` : ajouts en échec ; `mal` : la liste vient de MyAnimeList. */
+data class AnnouncedState(val items: List<Announced>? = null, val loading: Boolean = false, val failed: Boolean = false, val busy: Set<Int> = emptySet(), val notAdded: Set<Int> = emptySet(), val mal: Boolean = false) {
     val sequels get() = items.orEmpty().filter { it.status == null }
+
+    /** Sans numéro MyAnimeList, la suite n'a pas de place dans cette liste. */
+    fun canAdd(item: Announced) = !mal || item.anime.malId != null
 }
 
-/** « Annoncées » : séries à venir de la liste AniList et suites qui n'y sont pas encore. */
+/** La liste à lire. `key` : la connexion, négative pour MyAnimeList, dont l'échéance change à chaque renouvellement. */
+private data class ListSource(val session: Account, val mal: Boolean) {
+    val key get() = if (mal) -session.since else session.expiresAt
+}
+
+/** AniList d'abord. `null` : rien de connecté, ou comptes pas encore lus. */
+private fun listSource(aniList: Account?, mal: Account?): ListSource? = when {
+    aniList == null || mal == null -> null
+    aniList.connected -> ListSource(aniList, false)
+    mal.connected -> ListSource(mal, true)
+    else -> null
+}
+
+/** « Annoncées » : séries à venir de la liste et suites qui n'y sont pas encore. Avec MyAnimeList seul, sa liste ; les suites viennent toujours de la base publique d'AniList. */
 class AnnouncedReader(
     private val scope: CoroutineScope,
     private val store: DataStore<AnnouncedCache>,
@@ -65,29 +84,37 @@ class AnnouncedReader(
 ) {
     private val shown = MutableStateFlow(AnnouncedState())
 
-    val state = combine(store.data, account.account, shown) { cache, session, now ->
-        now.copy(items = cache.items.filterNot { it.status == null && it.anime.id in cache.hidden }.takeIf { cache.at > 0 && session?.connected == true && cache.session == session.expiresAt })
+    val state = combine(store.data, account.account, mal.account.account, shown) { cache, aniList, malAccount, now ->
+        val source = listSource(aniList, malAccount)
+        now.copy(mal = source?.mal == true, items = cache.items.filterNot { it.status == null && it.anime.id in cache.hidden }.takeIf { cache.at > 0 && cache.session == source?.key })
     }.stateIn(scope, SharingStarted.Eagerly, AnnouncedState())
 
     init {
         // Déconnexion : rien de la liste ne reste sur le téléphone
-        scope.launch { account.account.collect { if (it != null && !it.connected && !it.expired) store.updateData { AnnouncedCache() } } }
+        scope.launch { account.account.collect { if (it != null && !it.connected && !it.expired) forget { it.session > 0 } } }
+        scope.launch { mal.account.account.collect { if (it != null && !it.connected && !it.expired) forget { it.session < 0 } } }
     }
+
+    private suspend fun forget(owned: (AnnouncedCache) -> Boolean) {
+        store.updateData { if (owned(it)) AnnouncedCache() else it }
+    }
+
+    private fun source() = listSource(account.account.value, mal.account.account.value)
 
     /** `null` : rien à lire. */
     fun refresh(force: Boolean = false): Job? {
-        val session = account.account.value?.takeIf { it.connected } ?: return null
+        val source = source() ?: return null
         if (shown.value.loading) return null
         shown.update { it.copy(loading = true) }
         return scope.launch {
             val cache = store.data.first()
-            val fresh = !force && cache.session == session.expiresAt && System.currentTimeMillis() - cache.at in 0 until FRESH_MS
+            val fresh = !force && cache.session == source.key && System.currentTimeMillis() - cache.at in 0 until FRESH_MS
             if (!fresh) {
                 shown.update { it.copy(failed = false) }
-                val items = read(session)
+                val items = if (source.mal) readMal(source.session) else read(source.session)
                 var new = emptyList<Upcoming>()
-                if (items != null && account.account.value == session) store.updateData { old ->
-                    old.readAgain(session.expiresAt, System.currentTimeMillis(), items).also { new = it.second }.first
+                if (items != null && source()?.key == source.key) store.updateData { old ->
+                    old.readAgain(source.key, System.currentTimeMillis(), items).also { new = it.second }.first
                 }
                 if (new.isNotEmpty()) onNew(new)
                 shown.update { it.copy(failed = items == null) }
@@ -104,7 +131,7 @@ class AnnouncedReader(
     /** « + À regarder ». Une série déjà dans la liste n'est jamais modifiée. */
     fun add(item: Announced) {
         val id = item.anime.id
-        if (account.account.value?.connected != true || id in shown.value.busy) return
+        if (source() == null || id in shown.value.busy) return
         shown.update { it.copy(busy = it.busy + id, notAdded = it.notAdded - id) }
         scope.launch {
             val status = plan(id)
@@ -115,7 +142,9 @@ class AnnouncedReader(
 
     /** « + À regarder », d'ici ou de « Pour toi » : statut de l'entrée une fois l'ajout fait, `null` en cas d'échec. */
     suspend fun plan(id: Int): ListStatus? {
-        val session = account.account.value?.takeIf { it.connected } ?: return null
+        val source = source() ?: return null
+        if (source.mal) return planOnMal(source.session, id).also { journal.log("liste", "À regarder · fiche $id, MyAnimeList : ${it ?: "échec"}") }
+        val session = source.session
         val token = account.open(session)
         val status = if (token == null) null.also { reject(session) } else list.writing.withLock { plan(session, token, id) }
         journal.log("liste", "À regarder · fiche $id : ${status ?: "échec"}")
@@ -124,6 +153,11 @@ class AnnouncedReader(
             journal.log("liste", "À regarder · fiche $id : MyAnimeList n'est pas à jour")
         }
         return status
+    }
+
+    private suspend fun planOnMal(session: Account, id: Int): ListStatus? = mal.writing.withLock {
+        val media = (mal.read(session, id) as? Reading.Found)?.media ?: return null
+        media.mediaListEntry?.status ?: ListStatus.PLANNING.takeIf { mal.save(session, id, ListUpdate.Write(0, it).toMalForm()) }
     }
 
     private suspend fun plan(session: Account, token: String, id: Int): ListStatus? {
@@ -140,6 +174,22 @@ class AnnouncedReader(
         val sequels = mutableListOf<Upcoming>()
         for (ids in listed.sequelSources().chunked(SEQUELS_PER_PAGE)) sequels += list.sequels(ids).dataOr(session)?.let(::parseSequels) ?: return null
         return announced(listed, sequels)
+    }
+
+    /** Comme `read` : MyAnimeList ne dit que ce qu'il y a dans la liste, AniList donne les fiches sans le compte. */
+    private suspend fun readMal(session: Account): List<Announced>? {
+        val statuses = mal.all(session)?.mapNotNull { entry -> entry.malId?.let { it to entry.entry.status } }?.toMap() ?: return null
+        val sources = statuses.map { (id, status) -> ListedAnime(id, status, null) }.sequelSources()
+        val planned = statuses.filterValues { it == ListStatus.PLANNING }.keys
+        val listed = mutableListOf<ListedAnime>()
+        val sequels = mutableListOf<Upcoming>()
+        for (ids in sources.chunked(SEQUELS_PER_PAGE) + planned.chunked(SEQUELS_PER_PAGE)) {
+            val data = (list.sequelsByMal(ids) as? ApiReply.Data)?.data ?: return null
+            listed += parseMalSources(data, statuses) ?: return null
+            if (ids.first() !in planned) sequels += parseSequels(data) ?: return null
+        }
+        // Une suite en pause ou abandonnée est dans la liste sans avoir été demandée
+        return announced(listed, sequels.filter { it.malId == null || it.malId !in statuses })
     }
 
     private suspend fun ApiReply.dataOr(session: Account): JsonObject? {

@@ -20,7 +20,7 @@ class AlertJob : JobService() {
     override fun onStartJob(params: JobParameters): Boolean {
         val app = container
         app.scope.launch {
-            app.account.account.filterNotNull().first()
+            app.session.filterNotNull().first()
             val settings = app.settings.filterNotNull().first()
             app.alerts.check(settings, System.currentTimeMillis())
             // La liste lue dans la journée n'est pas relue

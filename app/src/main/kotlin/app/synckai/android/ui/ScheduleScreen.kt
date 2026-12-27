@@ -97,8 +97,6 @@ fun ScheduleScreen(
     followed: Set<Platform>,
     account: Account,
     actions: ScheduleActions,
-    /** Les suites annoncées se cherchent dans la liste AniList. */
-    aniList: Account = account,
     /** Celui de `account`. */
     service: Tracker = Tracker.ANILIST,
     /** La semaine est en cours de lecture. */
@@ -106,8 +104,7 @@ fun ScheduleScreen(
 ) {
     // Jamais mémorisée : « Semaine » à chaque ouverture, comme l'extension
     var view by rememberSaveable { mutableIntStateOf(0) }
-    val reads = if (view == 0) account.connected else aniList.connected
-    KaiRefresh(if (view == 0) loading else announced.loading, if (view == 0) failed else announced.failed, { actions.onRefresh(view == 1) }.takeIf { reads }) { Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+    KaiRefresh(if (view == 0) loading else announced.loading, if (view == 0) failed else announced.failed, { actions.onRefresh(view == 1) }.takeIf { account.connected }) { Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
         // Reste en place quand la semaine défile
         Column(Modifier.padding(horizontal = sideMargin()).padding(top = 16.dp, bottom = 8.dp), Arrangement.spacedBy(8.dp)) {
             ScreenTitle(stringResource(R.string.nav_schedule))
@@ -119,7 +116,6 @@ fun ScheduleScreen(
         when {
             !account.connected -> Box(Modifier.padding(horizontal = sideMargin(), vertical = 16.dp)) { AccountPanel(account, { actions.onSignIn(service) }, service) }
             view == 0 -> Week(week, days, today, failed, followed, actions)
-            !aniList.connected -> Box(Modifier.padding(horizontal = sideMargin(), vertical = 16.dp)) { AccountPanel(aniList, { actions.onSignIn(Tracker.ANILIST) }) }
             else -> AnnouncedList(announced, actions)
         }
     } }

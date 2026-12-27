@@ -404,7 +404,7 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                             }, container.feed::moreLikers, container.feed::closeLikers)
                         }
                     } else {
-                        LifecycleResumeEffect(session) {
+                        LifecycleResumeEffect(session, malSession) {
                             container.announced.refresh()
                             // Le format des notes du profil
                             container.series.refresh()
@@ -445,7 +445,7 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                             if (session.connected || malSession.connected) ({ ActivityTabs(ActivityTab.SYNCKAI, !session.connected) { tab = it } }) else null,
                         )
                     }
-                    Section.AGENDA -> Agenda(container, series, settings, listSession, session, if (listSession === malSession) Tracker.MAL else Tracker.ANILIST, { if (it == Tracker.MAL) signInMal() else signIn() }, openFromList)
+                    Section.AGENDA -> Agenda(container, series, settings, listSession, if (listSession === malSession) Tracker.MAL else Tracker.ANILIST, { if (it == Tracker.MAL) signInMal() else signIn() }, openFromList)
                     Section.PROFILE -> {
                         val now by minuteClock()
                         LifecycleResumeEffect(session, malSession) {
@@ -624,7 +624,7 @@ private fun minuteClock(): State<Long> = produceState(System.currentTimeMillis()
 
 /** Le calendrier dépend des séries en cours : il est relu quand l'une s'ajoute, et au retour sur l'écran. */
 @Composable
-private fun Agenda(container: AppContainer, series: SeriesState, settings: AppSettings, session: Account, aniList: Account, service: Tracker, onSignIn: (Tracker) -> Unit, onOpen: (String) -> Unit) {
+private fun Agenda(container: AppContainer, series: SeriesState, settings: AppSettings, session: Account, service: Tracker, onSignIn: (Tracker) -> Unit, onOpen: (String) -> Unit) {
     val weeks by container.schedule.weeks.collectAsStateWithLifecycle()
     val announced by container.announced.state.collectAsStateWithLifecycle()
     val now by minuteClock()
@@ -674,7 +674,6 @@ private fun Agenda(container: AppContainer, series: SeriesState, settings: AppSe
             onAdd = container.announced::add,
             onHide = container.announced::hide,
         ),
-        aniList,
         service,
         loading = series.loading || shown?.loading == true,
     )

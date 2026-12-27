@@ -127,6 +127,9 @@ class AniListList(private val api: AniListApi) {
     /** Relations publiques, lues sans le compte. */
     suspend fun sequels(ids: List<Int>): ApiReply = api.query(SEQUELS) { putJsonArray("ids") { ids.forEach { add(it) } } }
 
+    /** Les mêmes, avec la fiche elle-même, à partir des numéros MyAnimeList. */
+    suspend fun sequelsByMal(malIds: List<Int>): ApiReply = api.query(BY_MAL_SEQUELS) { putJsonArray("ids") { malIds.forEach { add(it) } } }
+
     /** Fiches et leurs relations, publiques et lues sans le compte. */
     suspend fun franchise(ids: List<Int>): ApiReply = api.query(FRANCHISE) { putJsonArray("ids") { ids.forEach { add(it) } } }
 

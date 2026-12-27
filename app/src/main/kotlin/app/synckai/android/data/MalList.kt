@@ -59,7 +59,7 @@ sealed interface Reading {
  * Liste MyAnimeList de la personne. Les séries sont connues par leur fiche AniList, qui donne leur numéro sur MyAnimeList.
  * MyAnimeList ne sert qu'à la liste et au profil : rien de ce qu'il rend n'est écrit sur AniList, sauf si la personne le demande dans les écarts.
  */
-class MalList(private val account: MalAccount, private val api: MalApi, private val catalog: AniListList) {
+class MalList(val account: MalAccount, private val api: MalApi, private val catalog: AniListList) {
     /** Une écriture relit l'entrée puis la remplace : une seule à la fois. */
     val writing = Mutex()
     // Fil principal seulement

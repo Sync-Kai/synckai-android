@@ -32,6 +32,7 @@
    25. Pull down to refresh, with Kai as the indicator (`feature/pull-refresh`).
    26. Who liked an activity or a comment, by holding the heart (`feature/likers`).
    27. Own MyAnimeList changes in the activity, with MyAnimeList alone (`feature/mal-feed`).
+   28. Announced sequels with MyAnimeList alone (`feature/mal-announced`).
 
    Not portable as they are: side panel, keyboard shortcuts, « On this page », history imports (they live in the browser).
 5. **Release**: privacy policy, accessibility declaration, Google Play.

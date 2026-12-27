@@ -23,7 +23,7 @@ The extension's matching engine ([engine/](../engine/README.md)) finds the AniLi
 
 ### Updating the list
 
-MyAnimeList can be connected next to AniList, or alone: the sign-in uses PKCE with a public client (no secret), and the short-lived token is renewed on its own. Each service is sent to separately (`ListSyncer`), so a failure on one does not hold the other, and a change made in « Mes séries » is carried over to the other account when the series is in its list. MyAnimeList only serves the person's list and profile; the catalogue comes from AniList's public API, and « Pour toi », the watch order, the similar series and the announced sequels need an AniList account.
+MyAnimeList can be connected next to AniList, or alone: the sign-in uses PKCE with a public client (no secret), and the short-lived token is renewed on its own. Each service is sent to separately (`ListSyncer`), so a failure on one does not hold the other, and a change made in « Mes séries » is carried over to the other account when the series is in its list. MyAnimeList only serves the person's list and profile; the catalogue comes from AniList's public API, and « Pour toi », the watch order and the similar series need an AniList account.
 
 Signing in to AniList uses its implicit grant in the browser: the app never sees the password, and the token is encrypted with a key kept by the Android Keystore. The rules are the extension's (`core/sync/ListUpdate.kt`): progress never goes back, a completed series is never touched, a rewatch stays a rewatch.
 
@@ -53,7 +53,7 @@ The Internet access serves AniList and, once its account is connected, MyAnimeLi
 
 « Agenda » shows the extension's calendar week for the entries in progress, with its rules (`core/list/Schedule.kt`): the day is the one of the Japanese broadcast in local time, and the time on the platform is an estimate, one hour later unless the person sets another delay for the series. The ids of these entries are sent to AniList's public calendar, without the account; the answer stays in memory.
 
-« Annoncées » lists the upcoming entries of the AniList list and the announced sequels missing from it (`core/list/Announced.kt`). The whole list is read at most once a day; the result is kept on the phone until the sign-out. « + À regarder » adds a sequel, and never changes an entry already in the list. A job (`AlertJob`) reads the list again once a day while the app is closed, and a silent notification says when a sequel is new. Settings turns it off.
+« Annoncées » lists the upcoming entries of the list and the announced sequels missing from it (`core/list/Announced.kt`). The list is AniList's, or MyAnimeList's when it is the only account: AniList's public API then gives the sequels from the MyAnimeList ids, and « + À regarder » writes to MyAnimeList (a sequel without a MyAnimeList id has no button). The whole list is read at most once a day; the result is kept on the phone until the sign-out. « + À regarder » adds a sequel, and never changes an entry already in the list. A job (`AlertJob`) reads the list again once a day while the app is closed, and a silent notification says when a sequel is new. Settings turns it off.
 
 The same job looks every hour for the new episodes of the entries in progress (`service/EpisodeAlerts.kt`), at the times of the schedule: up to 24 hours back, 2 hours on the first run. The progress is read again before a notification, so that an episode seen elsewhere is not announced. Android may delay the job when the phone sleeps.
 

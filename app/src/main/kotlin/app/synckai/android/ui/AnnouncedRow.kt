@@ -64,7 +64,7 @@ fun AnnouncedRow(item: Announced, state: AnnouncedState, onOpen: (String) -> Uni
             if (failed) Text(stringResource(R.string.announced_not_added), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error)
         }
         if (item.status == null) {
-            AddButton(item, state, onAdd = onAdd)
+            if (state.canAdd(item)) AddButton(item, state, onAdd = onAdd)
             RowButton(R.drawable.ic_close, stringResource(R.string.announced_hide, anime.title), true) { onHide(item) }
         }
     }
