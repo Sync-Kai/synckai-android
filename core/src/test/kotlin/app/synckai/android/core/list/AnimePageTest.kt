@@ -19,6 +19,8 @@ class AnimePageTest {
         assertNull(plainSynopsis("<br> ~!spoiler\nonly!~ "))
     }
 
+    @Test fun italicsLoseTheirMarks() = assertEquals("Known for Sousou no Frieren and snake_case_name, 2 * 3 * 4.", plainSynopsis("Known for _Sousou no Frieren_ and snake_case_name, 2 * 3 * 4."))
+    @Test fun linesOfLinksAreDropped() = assertEquals("A voice actress. See her site.", plainSynopsis("[Twitter](https://a.example) | [Twitter 2](https://b.example) | [Youtube](https://c.example)\n\nA voice actress. See [her site](https://d.example)."))
     @Test fun veryLongTextIsCut() = assertEquals(4000, plainSynopsis("a".repeat(9000))?.length)
 
     @Test fun preparedForTheTranslator() {

@@ -520,4 +520,5 @@
     <string name="feed_paused">Hat pausiert</string>
     <string name="feed_rewatched_episode">Hat Folge %1$s erneut gesehen</string>
     <string name="feed_rewatched">Hat erneut gesehen</string>
+    <string name="staff_voice">Synchronisation</string>
 </resources>

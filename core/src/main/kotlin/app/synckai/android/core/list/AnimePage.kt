@@ -85,11 +85,14 @@ fun plainSynopsis(raw: String?): String? {
     val text = raw.orEmpty()
         .replace(Regex("\r\n?"), "\n")
         .replace(Regex("~![\\s\\S]*?!~"), "")
+        // « Twitter | YouTube » : sans leurs liens, ces lignes ne disent rien
+        .replace(Regex("(?m)^[ \t]*(?:\\[[^\\]\n]+]\\([^)\n]*\\)[ \t]*[|·,/-]?[ \t]*)+$"), "")
         .replace(Regex("\\[([^\\]]+)]\\([^)]*\\)"), "$1")
         .replace(Regex("(?i)<br\\s*/?>"), "\n")
         .replace(Regex("(?i)</p\\s*>"), "\n\n")
         .replace(Regex("<[^>]*>"), "")
         .replace(Regex("(\\*\\*|__)(.+?)\\1"), "$2")
+        .replace(Regex("(?<![\\w*_])([*_])(?=\\S)([^*_\n]+?)(?<=\\S)\\1(?![\\w*_])"), "$2")
         .replace(ENTITY) { decode(it.groupValues[1]) ?: it.value }
         .lines().joinToString("\n") { it.replace(Regex("[ \t\u00a0]+"), " ").trim() }
         .replace(Regex("\n{3,}"), "\n\n")

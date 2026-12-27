@@ -99,9 +99,10 @@ private fun FeedRow(item: FeedItem, now: Long, actions: FeedActions) = Surface(
 
 @Composable
 private fun actionText(item: FeedItem): String {
-    val episodes = item.episodes
+    // « 5 - 7 » chez AniList
+    val episodes = item.episodes?.replace(" - ", "–")
     return when (item.action) {
-        FeedAction.WATCHED -> if (episodes == null) stringResource(R.string.nav_watching) else stringResource(if ('-' in episodes) R.string.feed_watched_many else R.string.feed_watched, episodes)
+        FeedAction.WATCHED -> if (episodes == null) stringResource(R.string.nav_watching) else stringResource(if ('–' in episodes) R.string.feed_watched_many else R.string.feed_watched, episodes)
         FeedAction.REWATCHED_EPISODE -> if (episodes == null) stringResource(R.string.feed_rewatched) else stringResource(R.string.feed_rewatched_episode, episodes)
         FeedAction.COMPLETED -> stringResource(R.string.feed_completed)
         FeedAction.PLANNED -> stringResource(R.string.feed_planned)

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -74,17 +75,19 @@ fun ScreenTitle(text: String, actions: @Composable RowScope.() -> Unit = {}) = R
 
 /** Retour à `parent`, le titre de la page au milieu. */
 @Composable
-fun BackLine(parent: String, title: String, onBack: () -> Unit) = Box(Modifier.fillMaxWidth().heightIn(min = 40.dp), Alignment.Center) {
+fun BackLine(parent: String, title: String, onBack: () -> Unit) = Row(Modifier.fillMaxWidth().heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
     val label = stringResource(R.string.settings_back, parent)
-    Row(
-        Modifier.align(Alignment.CenterStart).heightIn(min = 40.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onBack).clearAndSetSemantics { contentDescription = label }.padding(end = 12.dp),
+    // Le titre d'abord, au milieu ; le retour prend la place qui reste à gauche
+    Box(Modifier.weight(1f)) { Row(
+        Modifier.heightIn(min = 40.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onBack).clearAndSetSemantics { contentDescription = label }.padding(end = 12.dp),
         Arrangement.spacedBy(4.dp),
         Alignment.CenterVertically,
     ) {
         Icon(painterResource(R.drawable.ic_chevron_down), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp).rotate(90f))
-        Text(parent, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 120.dp))
-    }
-    Text(title, style = MaterialTheme.typography.headlineSmall.copy(fontSize = 16.sp, lineHeight = 22.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 100.dp).semantics { heading() })
+        Text(parent, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    } }
+    Text(title, style = MaterialTheme.typography.headlineSmall.copy(fontSize = 16.sp, lineHeight = 22.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 200.dp).semantics { heading() })
+    Spacer(Modifier.weight(1f))
 }
 
 /** L'action principale, une seule par écran, avec l'ombre « autocollant » de la charte. */

@@ -254,4 +254,5 @@ private val ROLES = mapOf(
     "Series Composition" to R.string.staff_composition,
     "Character Design" to R.string.staff_character_design,
     "Music" to R.string.staff_music,
+    "Voice Actor" to R.string.staff_voice,
 )

@@ -96,7 +96,7 @@ fun AnimeScreen(state: AnimePageState, series: Series?, busy: Boolean, notice: S
         val page = state.page
         when {
             page != null -> {
-                Heading(page, now)
+                Heading(page, now, actions.onPerson)
                 YourList(state, page, series, busy, notice, links, actions)
                 Watch(page, actions.onOpen)
                 page.synopsis?.let { Synopsis(R.string.page_synopsis, it, translation, actions.onTranslate, actions.onKeepOriginal) }
@@ -121,7 +121,7 @@ fun PageTop(parent: String?, @StringRes title: Int, onBack: () -> Unit) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Heading(page: AnimePage, now: Long) = Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+private fun Heading(page: AnimePage, now: Long, onPerson: (PersonKind, Int) -> Unit) = Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
     Column {
         Banner(page.banner, page.color)
         Column(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp), Arrangement.spacedBy(12.dp)) {
@@ -144,7 +144,11 @@ private fun Heading(page: AnimePage, now: Long) = Surface(Modifier.fillMaxWidth(
                         Text(dates, style = small, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     val origin = sourceText(page.details.source)?.let { stringResource(R.string.page_origin, it) }
-                    listOfNotNull(page.studio, origin).takeIf { it.isNotEmpty() }?.let { Text(it.joinToString(" · "), style = small, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    val studio = page.details.studios.firstOrNull()
+                    if (page.studio != null || origin != null) FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        page.studio?.let { Text(it, style = small, color = if (studio == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.secondary, modifier = if (studio == null) Modifier else Modifier.clickable(role = Role.Button) { onPerson(studio.kind, studio.id) }) }
+                        origin?.let { Text(if (page.studio == null) it else "· $it", style = small, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    }
                 }
             }
             if (page.airing != null) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
