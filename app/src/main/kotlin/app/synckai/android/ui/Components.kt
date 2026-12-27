@@ -50,6 +50,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -76,7 +78,12 @@ val LocalPreferred = staticCompositionLocalOf<Platform?> { null }
 /** Nom de l'écran, avec ses actions à droite, puis les réglages. */
 @Composable
 fun ScreenTitle(text: String, actions: @Composable RowScope.() -> Unit = {}) = Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-    Text(text, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f).semantics { heading() })
+    val refresh = LocalRefresh.current
+    val label = stringResource(R.string.series_refresh)
+    Text(text, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f).semantics {
+        heading()
+        if (refresh != null) customActions = listOf(CustomAccessibilityAction(label) { refresh(); true })
+    })
     actions()
     LocalOpenSettings.current?.let { RowButton(R.drawable.ic_gear, stringResource(R.string.settings_title), true, 48.dp, it) }
 }

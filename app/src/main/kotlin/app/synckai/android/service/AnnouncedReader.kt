@@ -49,7 +49,7 @@ data class AnnouncedCache(val session: Long = 0, val at: Long = 0, val items: Li
 }
 
 /** `items` : `null` tant que rien n'a été lu. `busy` : ajouts en route ; `notAdded` : ajouts en échec. */
-data class AnnouncedState(val items: List<Announced>? = null, val failed: Boolean = false, val busy: Set<Int> = emptySet(), val notAdded: Set<Int> = emptySet()) {
+data class AnnouncedState(val items: List<Announced>? = null, val loading: Boolean = false, val failed: Boolean = false, val busy: Set<Int> = emptySet(), val notAdded: Set<Int> = emptySet()) {
     val sequels get() = items.orEmpty().filter { it.status == null }
 }
 
@@ -64,7 +64,6 @@ class AnnouncedReader(
     private val onNew: (List<Upcoming>) -> Unit,
 ) {
     private val shown = MutableStateFlow(AnnouncedState())
-    private var reading = false
 
     val state = combine(store.data, account.account, shown) { cache, session, now ->
         now.copy(items = cache.items.filterNot { it.status == null && it.anime.id in cache.hidden }.takeIf { cache.at > 0 && session?.connected == true && cache.session == session.expiresAt })
@@ -76,13 +75,13 @@ class AnnouncedReader(
     }
 
     /** `null` : rien à lire. */
-    fun refresh(): Job? {
+    fun refresh(force: Boolean = false): Job? {
         val session = account.account.value?.takeIf { it.connected } ?: return null
-        if (reading) return null
-        reading = true
+        if (shown.value.loading) return null
+        shown.update { it.copy(loading = true) }
         return scope.launch {
             val cache = store.data.first()
-            val fresh = cache.session == session.expiresAt && System.currentTimeMillis() - cache.at in 0 until FRESH_MS
+            val fresh = !force && cache.session == session.expiresAt && System.currentTimeMillis() - cache.at in 0 until FRESH_MS
             if (!fresh) {
                 shown.update { it.copy(failed = false) }
                 val items = read(session)
@@ -94,7 +93,7 @@ class AnnouncedReader(
                 shown.update { it.copy(failed = items == null) }
                 journal.log("liste", "Annoncées : ${items?.size ?: "échec"}, nouvelles : ${new.size}")
             }
-            reading = false
+            shown.update { it.copy(loading = false) }
         }
     }
 

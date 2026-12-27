@@ -116,7 +116,6 @@ class SeriesActions(
     val onOrder: (Series) -> Unit = {},
     val onSimilar: (Series) -> Unit = {},
     val onForYou: () -> Unit = {},
-    val onRefresh: () -> Unit = {},
     /** Adresse d'une plateforme ou d'un site. */
     val onOpen: (String) -> Unit = {},
     /** La fiche dans SyncKai. */
@@ -202,7 +201,6 @@ private fun SeriesHeading(state: SeriesState, sort: SeriesSort, now: Long, actio
             modifier = Modifier.weight(1f).padding(start = 8.dp).alpha(if (fits) 1f else 0f).clearAndSetSemantics {},
         )
         if ((state.series?.size ?: 0) > 1) SortMenu(sort, actions.onSort)
-        RowButton(R.drawable.ic_retry, stringResource(R.string.series_refresh), !state.loading, onClick = actions.onRefresh)
     }
     val left = state.series.orEmpty().map { it.remainingMinutes(now) }.filter { it > 0 }
     if (left.isNotEmpty()) {

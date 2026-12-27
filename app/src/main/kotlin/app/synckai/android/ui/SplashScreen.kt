@@ -45,12 +45,14 @@ internal class Eye(data: String, val width: Float = 9.5f) {
     val shape = path(data)
 }
 
-/** Expressions du logo « casque » (kai-pause, kai-repos, kai-ravi, et le clin d'œil fait des deux dernières), dans un carré de 128. */
+/** Expressions du logo « casque » (kai-pause, kai-repos, kai-ravi, kai-synchro, kai-erreur, et le clin d'œil fait des deux dernières), dans un carré de 128. */
 internal enum class KaiFace(vararg val eyes: Eye) {
     ASLEEP(Eye("M41,72H57"), Eye("M71,72H87")),
     AWAKE(Eye("M50,62V78", 12f), Eye("M78,62V78", 12f)),
     WINK(Eye("M50,62V78", 12f), Eye("M72,75Q80.5,54 89,75")),
     HAPPY(Eye("M39,75Q47.5,54 56,75"), Eye("M72,75Q80.5,54 89,75")),
+    BUSY(Eye("M59,57V69", 12f), Eye("M86,57V69", 12f)),
+    HURT(Eye("M43,60L55,70L43,80"), Eye("M85,60L73,70L85,80")),
 }
 
 private const val VIEWPORT = 128f
@@ -74,7 +76,7 @@ private fun DrawScope.kai(face: KaiFace, open: Float) = scale(size.width / VIEWP
 @Composable
 internal fun Kai(face: KaiFace, modifier: Modifier = Modifier, open: () -> Float = { 1f }) = Canvas(modifier) { kai(face, open()) }
 
-private const val BLINK_MS = 90
+internal const val BLINK_MS = 90
 
 /** Expressions à la suite, et le temps où chacune reste : deux secondes en tout. La première est celle de l'écran de démarrage d'Android. */
 private val SCENES = listOf(KaiFace.ASLEEP to 250L, KaiFace.AWAKE to 350L, KaiFace.WINK to 400L, KaiFace.HAPPY to 350L)

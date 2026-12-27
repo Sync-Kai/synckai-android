@@ -1062,6 +1062,51 @@ class ScreensTest {
         assertEquals(listOf(1, 101) to ActivityTab.GLOBAL, opened to tab)
     }
 
+    /** Lâché trop tôt, rien n'est relu ; tiré jusqu'au bout, Kai sourit, attend la réponse puis s'en va. */
+    @Test fun pullToRefresh() {
+        var asked = 0
+        var loading by mutableStateOf(false)
+        var failed by mutableStateOf(false)
+        fun picture(name: String) = compose.onRoot().captureRoboImage("build/outputs/roborazzi/refresh-$name.png")
+        fun pull(distance: Float, name: String) {
+            compose.onRoot().performTouchInput {
+                down(center)
+                repeat(10) { moveBy(Offset(0f, distance / 10)) }
+            }
+            compose.mainClock.advanceTimeBy(300)
+            picture(name)
+            compose.onRoot().performTouchInput { up() }
+            compose.mainClock.advanceTimeBy(300)
+        }
+        show("refresh-none") {
+            KaiRefresh(loading, failed, { asked++; loading = true }) { SeriesScreen(SeriesState(listOf(frieren)), connected, SeriesSort.TITLE, now, SeriesActions()) }
+        }
+        compose.onNodeWithContentDescription("Actualiser").assertDoesNotExist()
+        compose.mainClock.autoAdvance = false
+        pull(150f, "pulled")
+        assertEquals(0, asked)
+        compose.mainClock.advanceTimeBy(1_000)
+        pull(600f, "reached")
+        assertEquals(1, asked)
+        compose.onNodeWithContentDescription("Actualiser").assertExists()
+        picture("loading")
+        loading = false
+        compose.mainClock.advanceTimeBy(400)
+        picture("done")
+        compose.mainClock.advanceTimeBy(2_000)
+        compose.onNodeWithContentDescription("Actualiser").assertDoesNotExist()
+        // Sans tirer : l'action du titre, pour un lecteur d'écran
+        val title = compose.onNodeWithText("En cours").fetchSemanticsNode().config[SemanticsActions.CustomActions].single()
+        assertEquals("Actualiser", title.label)
+        compose.runOnUiThread { title.action() }
+        compose.mainClock.advanceTimeBy(300)
+        assertEquals(2, asked)
+        failed = true
+        loading = false
+        compose.mainClock.advanceTimeBy(400)
+        picture("failed")
+    }
+
     @Test @Config(qualifiers = "fr-w411dp-h1400dp-xhdpi") fun activityComments() {
         val done = mutableListOf<String>()
         val item = FeedItem(1, now - 60_000, PersonLink(PersonKind.MEMBER, 4, "Membre 1"), FeedAction.WATCHED, "5", 1, "Sousou no Frieren", null, like = Like(3, true), replies = 2)

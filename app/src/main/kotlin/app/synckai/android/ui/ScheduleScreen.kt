@@ -21,8 +21,10 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -75,6 +77,8 @@ import java.time.format.FormatStyle
 class ScheduleActions(
     val onWeek: (LocalDate) -> Unit = {},
     val onRetry: () -> Unit = {},
+    /** `true` : les annoncées plutôt que la semaine. */
+    val onRefresh: (Boolean) -> Unit = {},
     val onOpen: (String) -> Unit = {},
     val onSignIn: (Tracker) -> Unit = {},
     val onDelay: (Int, Int?) -> Unit = { _, _ -> },
@@ -97,23 +101,28 @@ fun ScheduleScreen(
     aniList: Account = account,
     /** Celui de `account`. */
     service: Tracker = Tracker.ANILIST,
-) = Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+    /** La semaine est en cours de lecture. */
+    loading: Boolean = false,
+) {
     // Jamais mémorisée : « Semaine » à chaque ouverture, comme l'extension
     var view by rememberSaveable { mutableIntStateOf(0) }
-    // Reste en place quand la semaine défile
-    Column(Modifier.padding(horizontal = sideMargin()).padding(top = 16.dp, bottom = 8.dp), Arrangement.spacedBy(8.dp)) {
-        ScreenTitle(stringResource(R.string.nav_schedule))
-        if (account.connected) {
-            Segmented(listOf(stringResource(R.string.schedule_week), stringResource(R.string.schedule_announced)), view) { view = it }
-            if (view == 0) WeekPicker(week, today, actions.onWeek)
+    val reads = if (view == 0) account.connected else aniList.connected
+    KaiRefresh(if (view == 0) loading else announced.loading, if (view == 0) failed else announced.failed, { actions.onRefresh(view == 1) }.takeIf { reads }) { Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+        // Reste en place quand la semaine défile
+        Column(Modifier.padding(horizontal = sideMargin()).padding(top = 16.dp, bottom = 8.dp), Arrangement.spacedBy(8.dp)) {
+            ScreenTitle(stringResource(R.string.nav_schedule))
+            if (account.connected) {
+                Segmented(listOf(stringResource(R.string.schedule_week), stringResource(R.string.schedule_announced)), view) { view = it }
+                if (view == 0) WeekPicker(week, today, actions.onWeek)
+            }
         }
-    }
-    when {
-        !account.connected -> Box(Modifier.padding(horizontal = sideMargin(), vertical = 16.dp)) { AccountPanel(account, { actions.onSignIn(service) }, service) }
-        view == 0 -> Week(week, days, today, failed, followed, actions)
-        !aniList.connected -> Box(Modifier.padding(horizontal = sideMargin(), vertical = 16.dp)) { AccountPanel(aniList, { actions.onSignIn(Tracker.ANILIST) }) }
-        else -> AnnouncedList(announced, actions)
-    }
+        when {
+            !account.connected -> Box(Modifier.padding(horizontal = sideMargin(), vertical = 16.dp)) { AccountPanel(account, { actions.onSignIn(service) }, service) }
+            view == 0 -> Week(week, days, today, failed, followed, actions)
+            !aniList.connected -> Box(Modifier.padding(horizontal = sideMargin(), vertical = 16.dp)) { AccountPanel(aniList, { actions.onSignIn(Tracker.ANILIST) }) }
+            else -> AnnouncedList(announced, actions)
+        }
+    } }
 }
 
 private val padding
@@ -123,7 +132,8 @@ private val padding
 private fun Week(week: List<LocalDate>, days: List<ScheduleDay>?, today: LocalDate, failed: Boolean, followed: Set<Platform>, actions: ScheduleActions) {
     val empty = days != null && days.all { it.episodes.isEmpty() }
     if (days == null || empty) {
-        Box(Modifier.padding(padding)) {
+        // Se laisse tirer comme une liste
+        Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding)) {
             when {
                 failed -> StateCard(stringResource(R.string.schedule_failed), actions.onRetry)
                 days == null -> Hint(stringResource(R.string.schedule_loading))
@@ -309,7 +319,7 @@ private fun DelayEditor(item: ScheduledEpisode, onClose: () -> Unit, onSave: (In
 private fun AnnouncedList(state: AnnouncedState, actions: ScheduleActions) {
     val items = state.items
     if (items.isNullOrEmpty()) {
-        Box(Modifier.padding(padding)) {
+        Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding)) {
             when {
                 items != null -> StateCard(stringResource(R.string.announced_empty))
                 state.failed -> StateCard(stringResource(R.string.announced_failed), actions.onRetry)

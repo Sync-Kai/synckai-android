@@ -1,0 +1,139 @@
+package app.synckai.android.ui
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import app.synckai.android.R
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+
+/** « Actualiser » pour un lecteur d'écran, qui ne tire pas la liste : action du titre de la page. */
+internal val LocalRefresh = staticCompositionLocalOf<(() -> Unit)?> { null }
+
+/** Place faite à Kai au-dessus de la page. */
+private val GAP = 64.dp
+
+/** Une lecture qui ne commence pas dans ce délai n'aura pas lieu : rien à relire. */
+private const val START_MS = 500L
+
+/** Le temps de voir comment la lecture s'est terminée. */
+private const val OUTCOME_MS = 600L
+
+/** Kai cligne des yeux pendant une longue lecture. */
+private const val IDLE_MS = 900L
+
+/**
+ * Tirer la page vers le bas la relit. Kai descend avec elle, sourit quand on peut lâcher, regarde sa flèche pendant la
+ * lecture, puis fait un clin d'œil, ou grimace en cas d'échec. `onRefresh` : `null` quand il n'y a rien à relire.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun KaiRefresh(loading: Boolean, failed: Boolean, onRefresh: (() -> Unit)?, content: @Composable () -> Unit) {
+    if (onRefresh == null) return content()
+    val state = rememberPullToRefreshState()
+    val scope = rememberCoroutineScope()
+    val haptic = LocalHapticFeedback.current
+    val isLoading by rememberUpdatedState(loading)
+    val hasFailed by rememberUpdatedState(failed)
+    // Une lecture lancée à l'ouverture de l'écran ne fait pas descendre Kai : seulement celle qu'on demande
+    var asked by remember { mutableStateOf(false) }
+    var outcome by remember { mutableStateOf<KaiFace?>(null) }
+    val refresh = {
+        if (!asked) {
+            asked = true
+            outcome = null
+            onRefresh()
+            scope.launch {
+                withTimeoutOrNull(START_MS) { snapshotFlow { isLoading }.first { it } }
+                snapshotFlow { isLoading }.first { !it }
+                outcome = if (hasFailed) KaiFace.HURT else KaiFace.WINK
+                delay(OUTCOME_MS)
+                asked = false
+                snapshotFlow { state.distanceFraction }.first { it == 0f }
+                outcome = null
+            }
+        }
+    }
+    val reached by remember { derivedStateOf { state.distanceFraction >= 1f } }
+    val visible by remember { derivedStateOf { state.distanceFraction > 0f } }
+    LaunchedEffect(reached) { if (reached && !asked && outcome == null) haptic.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate) }
+    PullToRefreshBox(asked, refresh, Modifier.fillMaxSize().clipToBounds(), state, indicator = {
+        if (visible || asked) {
+            val label = stringResource(R.string.series_refresh)
+            BlinkingKai(
+                outcome ?: if (asked) KaiFace.BUSY else if (reached) KaiFace.HAPPY else KaiFace.AWAKE,
+                Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.safeDrawing).padding(top = 12.dp).size(48.dp).graphicsLayer {
+                    val shown = state.distanceFraction.coerceIn(0f, 1f)
+                    // Au milieu de la place faite par la page
+                    translationY = (state.distanceFraction - 1f) * GAP.toPx() / 2
+                    scaleX = 0.5f + shown / 2
+                    scaleY = scaleX
+                    alpha = shown
+                }.then(if (asked) Modifier.semantics {
+                    contentDescription = label
+                    progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate
+                    liveRegion = LiveRegionMode.Polite
+                } else Modifier),
+            )
+        }
+    }) {
+        Box(Modifier.graphicsLayer { translationY = state.distanceFraction * GAP.toPx() }) {
+            CompositionLocalProvider(LocalRefresh provides refresh, content)
+        }
+    }
+}
+
+/** Kai ferme les yeux pour changer d'expression. */
+@Composable
+private fun BlinkingKai(face: KaiFace, modifier: Modifier) {
+    var shown by remember { mutableStateOf(face) }
+    val open = remember { Animatable(1f) }
+    LaunchedEffect(face) {
+        if (face != shown) open.animateTo(0.1f, tween(BLINK_MS))
+        shown = face
+        open.animateTo(1f, tween(BLINK_MS))
+        while (face == KaiFace.BUSY) {
+            delay(IDLE_MS)
+            open.animateTo(0.1f, tween(BLINK_MS))
+            open.animateTo(1f, tween(BLINK_MS))
+        }
+    }
+    Kai(shown, modifier) { open.value }
+}

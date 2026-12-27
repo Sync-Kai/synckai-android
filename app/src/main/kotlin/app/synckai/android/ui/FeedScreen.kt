@@ -68,7 +68,7 @@ fun FeedScreen(state: FeedState, now: Long, actions: FeedActions, tabs: @Composa
     contentPadding = PaddingValues(horizontal = sideMargin(), vertical = 16.dp),
     verticalArrangement = Arrangement.spacedBy(8.dp),
 ) {
-    item { ScreenTitle(stringResource(R.string.nav_activity)) { RowButton(R.drawable.ic_retry, stringResource(R.string.series_refresh), !state.loading, 48.dp, actions.onRefresh) } }
+    item { ScreenTitle(stringResource(R.string.nav_activity)) }
     item { tabs() }
     val items = state.items
     if (items == null && !state.failed) item { Hint(stringResource(R.string.feed_loading)) }

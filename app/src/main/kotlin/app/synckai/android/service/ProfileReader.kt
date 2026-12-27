@@ -32,10 +32,10 @@ class ProfileReader(private val scope: CoroutineScope, private val account: Stat
         scope.launch { account.distinctUntilChangedBy { it?.since to it?.connected }.collect { shown.value = ProfileState() } }
     }
 
-    fun refresh() {
+    fun refresh(force: Boolean = false) {
         val session = account.value?.takeIf { it.connected } ?: return
         val now = shown.value
-        if (now.loading || (now.profile != null && System.currentTimeMillis() - readAt in 0 until FRESH_MS)) return
+        if (now.loading || (!force && now.profile != null && System.currentTimeMillis() - readAt in 0 until FRESH_MS)) return
         shown.update { it.copy(loading = true, failed = false) }
         scope.launch {
             val profile = load(session)

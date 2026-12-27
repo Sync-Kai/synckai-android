@@ -34,14 +34,14 @@ class ReleaseSchedule(private val scope: CoroutineScope, private val list: AniLi
     val weeks: StateFlow<Map<Long, ReleaseWeek>> = shown.asStateFlow()
     private var reading: Job? = null
 
-    fun refresh(seriesIds: Set<Int>, from: Long, to: Long) {
+    fun refresh(seriesIds: Set<Int>, from: Long, to: Long, force: Boolean = false) {
         // La semaine quittée avant sa réponse n'intéresse plus
         val stepping = reading?.isActive == true
         reading?.cancel()
         shown.update { weeks -> weeks.mapValues { it.value.copy(loading = false) } }
         // Une série retirée de la liste ne demande pas de relire
         val known = shown.value[from]?.takeIf { it.seriesIds.containsAll(seriesIds) }
-        if (seriesIds.isEmpty() || (known != null && System.currentTimeMillis() - known.at in 0 until FRESH_MS)) return
+        if (seriesIds.isEmpty() || (!force && known != null && System.currentTimeMillis() - known.at in 0 until FRESH_MS)) return
         val asked = ReleaseWeek(seriesIds, known?.releases, loading = true)
         shown.update { it + (from to asked) }
         reading = scope.launch {

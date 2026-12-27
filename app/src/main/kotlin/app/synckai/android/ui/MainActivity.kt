@@ -323,39 +323,40 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                             container.series.refresh()
                             onPauseOrDispose {}
                         }
-                        SeriesScreen(
-                            series,
-                            listSession,
-                            settings.seriesSort,
-                            now,
-                            SeriesActions(
-                                onEdit = container.series::edit,
-                                onRate = container.series::rate,
-                                onExclude = { it, excluded -> if (excluded) container.exclude(it.id, it.title) else container.reactivate(it.id) },
-                                onSort = { sort -> container.scope.launch { container.settingsStore.updateData { it.copy(seriesSort = sort) } } },
-                                onOrder = { showOrder(it.id, it.title) },
-                                onDetails = { if (it.id > 0) openFromList(aniListPage(it.id)) else it.malId?.let { id -> context.openPage(malPage(id)) } },
-                                onSimilar = { container.similar.open(it.id, it.title, dismissed) },
-                                onForYou = { forYou = true },
-                                onRefresh = { container.series.refresh(force = true) },
-                                onOpen = context::openPage,
-                                onSignIn = if (main == Tracker.MAL) signInMal else signIn,
-                                onNotes = { container.series.openNotes(it) },
-                                onRemove = container.series::remove,
-                            ),
-                            settings.excluded.keys,
-                            links,
-                            settings.dormantDays,
-                        ) {
-                            if (!permissions.all) item { PermissionCards(permissions) }
-                            nowPlaying?.takeUnless { animes.verdictOf(it.platform, it.verdict.seriesOrNull()) == AnimeVerdict.NOT_ANIME }?.let { now ->
-                                item {
-                                    NowPlayingCard(
-                                        now,
-                                        animes,
-                                        found,
-                                        NowPlayingActions(container.anime::answer, { question, choice -> container.scope.launch { container.entries.choose(question, choice) } }, container.entries::search, openFromList),
-                                    )
+                        KaiRefresh(series.loading, series.failed, { container.series.refresh(force = true) }.takeIf { listSession.connected }) {
+                            SeriesScreen(
+                                series,
+                                listSession,
+                                settings.seriesSort,
+                                now,
+                                SeriesActions(
+                                    onEdit = container.series::edit,
+                                    onRate = container.series::rate,
+                                    onExclude = { it, excluded -> if (excluded) container.exclude(it.id, it.title) else container.reactivate(it.id) },
+                                    onSort = { sort -> container.scope.launch { container.settingsStore.updateData { it.copy(seriesSort = sort) } } },
+                                    onOrder = { showOrder(it.id, it.title) },
+                                    onDetails = { if (it.id > 0) openFromList(aniListPage(it.id)) else it.malId?.let { id -> context.openPage(malPage(id)) } },
+                                    onSimilar = { container.similar.open(it.id, it.title, dismissed) },
+                                    onForYou = { forYou = true },
+                                    onOpen = context::openPage,
+                                    onSignIn = if (main == Tracker.MAL) signInMal else signIn,
+                                    onNotes = { container.series.openNotes(it) },
+                                    onRemove = container.series::remove,
+                                ),
+                                settings.excluded.keys,
+                                links,
+                                settings.dormantDays,
+                            ) {
+                                if (!permissions.all) item { PermissionCards(permissions) }
+                                nowPlaying?.takeUnless { animes.verdictOf(it.platform, it.verdict.seriesOrNull()) == AnimeVerdict.NOT_ANIME }?.let { now ->
+                                    item {
+                                        NowPlayingCard(
+                                            now,
+                                            animes,
+                                            found,
+                                            NowPlayingActions(container.anime::answer, { question, choice -> container.scope.launch { container.entries.choose(question, choice) } }, container.entries::search, openFromList),
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -380,7 +381,10 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                         val feeds = rememberSaveableStateHolder()
                         // L'état du fil garde sa place pendant la lecture des commentaires
                         feeds.SaveableStateProvider(if (talk == null) "feed-$global" else "talk-${talk.item.id}") {
-                            if (talk == null) FeedScreen(feed.takeIf { it.global == global } ?: FeedState(global), now, actions) { ActivityTabs(tab) { tab = it } } else {
+                            if (talk == null) {
+                                val shown = feed.takeIf { it.global == global } ?: FeedState(global)
+                                KaiRefresh(shown.loading, shown.failed, actions.onRefresh) { FeedScreen(shown, now, actions) { ActivityTabs(tab) { tab = it } } }
+                            } else {
                                 BackHandler { container.feed.closeTalk() }
                                 val talks = TalkActions(container.feed::closeTalk, container.feed::draft, container.feed::send, { container.feed.like(it) }, container.feed::delete, container.feed::moreReplies, context::openPage)
                                 TalkScreen(talk, now, stringResource(R.string.nav_activity), actions, talks)
@@ -437,16 +441,24 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                             container.series.refresh()
                             onPauseOrDispose {}
                         }
-                        ProfileScreen(
-                            profiles,
-                            history = finished,
-                            remaining = series.series.orEmpty().map { it.remainingMinutes(now) },
-                            today = LocalDate.now(),
-                            zone = ZoneId.systemDefault(),
-                            default = if (settings.malFirst) Tracker.MAL else Tracker.ANILIST,
-                            onAnime = { openFromList(aniListPage(it)) },
-                            onPerson = { kind, id -> openFromList(personPage(kind, id)) },
-                        )
+                        val readAll = {
+                            container.profile.refresh(force = true)
+                            container.malProfile.refresh(force = true)
+                            // Le temps qu'il reste à rattraper
+                            container.series.refresh(force = true)
+                        }
+                        KaiRefresh(profile.loading || malProfile.loading || series.loading, profile.failed || malProfile.failed || series.failed, readAll.takeIf { profiles.any { it.account.connected } }) {
+                            ProfileScreen(
+                                profiles,
+                                history = finished,
+                                remaining = series.series.orEmpty().map { it.remainingMinutes(now) },
+                                today = LocalDate.now(),
+                                zone = ZoneId.systemDefault(),
+                                default = if (settings.malFirst) Tracker.MAL else Tracker.ANILIST,
+                                onAnime = { openFromList(aniListPage(it)) },
+                                onPerson = { kind, id -> openFromList(personPage(kind, id)) },
+                            )
+                        }
                     }
                     Section.SETTINGS -> SettingsScreen(
                         settings,
@@ -611,14 +623,14 @@ private fun Agenda(container: AppContainer, series: SeriesState, settings: AppSe
     val week = weekOf(day ?: today, firstDay)
     val start = { date: LocalDate -> date.atStartOfDay(zone).toInstant().toEpochMilli() }
     val ids = series.series?.mapNotNull { series -> series.id.takeIf { it > 0 } }?.toSet().orEmpty()
-    val read = { container.schedule.refresh(ids, start(week.first()), start(week.last().plusDays(1))) }
+    val read = { force: Boolean -> container.schedule.refresh(ids, start(week.first()), start(week.last().plusDays(1)), force) }
     LifecycleResumeEffect(session) {
         container.series.refresh()
         container.announced.refresh()
         onPauseOrDispose {}
     }
     LifecycleResumeEffect(ids, week) {
-        read()
+        read(false)
         onPauseOrDispose {}
     }
     val shown = weeks[start(week.first())]
@@ -635,7 +647,13 @@ private fun Agenda(container: AppContainer, series: SeriesState, settings: AppSe
             onRetry = {
                 container.series.refresh()
                 container.announced.refresh()
-                read()
+                read(false)
+            },
+            onRefresh = { sequels ->
+                if (sequels) container.announced.refresh(force = true) else {
+                    container.series.refresh(force = true)
+                    read(true)
+                }
             },
             onOpen = onOpen,
             onSignIn = onSignIn,
@@ -645,6 +663,7 @@ private fun Agenda(container: AppContainer, series: SeriesState, settings: AppSe
         ),
         aniList,
         service,
+        loading = series.loading || shown?.loading == true,
     )
 }
 
