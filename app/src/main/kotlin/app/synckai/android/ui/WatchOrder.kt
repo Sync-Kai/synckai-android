@@ -172,7 +172,7 @@ private fun EntryRow(entry: FranchiseEntry, root: String, main: Boolean, current
                     style = MaterialTheme.typography.labelLarge,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.clickable { actions.onOpen("https://anilist.co/anime/${entry.id}") },
+                    modifier = Modifier.clickable { actions.onOpen(aniListPage(entry.id)) },
                 )
                 // « Vu » est porté par la coche
                 if (listed != null && !listed.status.watched) Text(

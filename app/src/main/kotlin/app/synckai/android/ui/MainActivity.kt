@@ -31,12 +31,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -53,6 +55,8 @@ import app.synckai.android.core.tracking.Watched
 import app.synckai.android.core.tracking.seriesOrNull
 import app.synckai.android.data.Account
 import app.synckai.android.data.verdictOf
+import app.synckai.android.data.malPage
+import app.synckai.android.service.AnimePageState
 import app.synckai.android.service.Permissions
 import app.synckai.android.service.SeriesState
 import app.synckai.android.ui.theme.SyncKaiTheme
@@ -178,10 +182,15 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
     val malFirst = settings.malFirst && malSession.connected
     // Le compte dont « Mes séries » montre la liste
     val listSession = if (malFirst) malSession else mainSession
-    // « Fiche ouverte par défaut », partout où l'on touche une série
+    // Fiches ouvertes l'une depuis l'autre : « retour » les referme une à une
+    var pages by rememberSaveable { mutableStateOf(emptyList<Int>()) }
     val openEntry: (String) -> Unit = { page ->
         val id = ANILIST_ENTRY.find(page)?.groupValues?.get(1)?.toIntOrNull()
-        if (malFirst && id != null) container.scope.launch { context.openPage(container.malList.page(id) ?: page) } else context.openPage(page)
+        if (id == null) context.openPage(page) else {
+            container.similar.close()
+            container.franchise.close()
+            if (id != pages.lastOrNull()) pages = pages + id
+        }
     }
     val profiles = listOf(
         ServiceProfile(Tracker.ANILIST, session, profile, ProfileActions(onSignIn = signIn, onSignOut = container.account::signOut, onRetry = container.profile::refresh, onOpen = context::openPage)),
@@ -189,9 +198,12 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
     )
     var section by rememberSaveable { mutableStateOf(Section.WATCHING) }
     var forYou by rememberSaveable { mutableStateOf(false) }
+    // La liste garde sa place pendant qu'une fiche est ouverte
+    val screens = rememberSaveableStateHolder()
     LaunchedEffect(requested) {
         if (requested != null) {
             forYou = false
+            pages = emptyList()
             section = requested
             onOpened()
         }
@@ -211,7 +223,43 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
     Column {
         // La barre du bas occupe déjà la place de la navigation d'Android
         Box(Modifier.weight(1f).consumeWindowInsets(WindowInsets.navigationBars)) {
-            when (section) {
+            val links = EntryLinks(malSession.connected, malFirst, Platform.entries.toSet() - settings.ignored, aniList = main == Tracker.ANILIST)
+            val showOrder = { id: Int, title: String ->
+                container.franchise.open(id, title)
+                // Les suites absentes de la liste, pour « + À regarder »
+                container.announced.refresh()
+            }
+            val opened = pages.lastOrNull()
+            if (opened != null) {
+                BackHandler { pages = pages.dropLast(1) }
+                val now by minuteClock()
+                val state by container.page.state.collectAsStateWithLifecycle()
+                val entry = series.series?.find { it.id == opened }
+                // Relue aussi quand la série entre dans « Mes séries » ou en sort
+                LifecycleResumeEffect(opened, session.since, entry != null) {
+                    container.page.open(opened)
+                    container.series.refresh()
+                    onPauseOrDispose {}
+                }
+                AnimeScreen(
+                    state?.takeIf { it.id == opened } ?: AnimePageState(opened),
+                    entry,
+                    opened in series.busy,
+                    series.notice?.takeIf { it.title == entry?.title },
+                    now,
+                    stringResource(section.label),
+                    links,
+                    AnimeActions(
+                        onBack = { pages = pages.dropLast(1) },
+                        onRetry = { container.page.open(opened) },
+                        onAdd = { container.page.add(container.announced::plan) },
+                        onEdit = container.series::edit,
+                        onOrder = { showOrder(it.id, it.title) },
+                        onSimilar = { container.similar.open(it.id, it.title, dismissed) },
+                        onOpen = context::openPage,
+                    ),
+                )
+            } else screens.SaveableStateProvider("section") { when (section) {
                 Section.WATCHING -> if (forYou && session.connected) {
                     BackHandler { forYou = false }
                     LifecycleResumeEffect(session) {
@@ -248,11 +296,8 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                             onRate = container.series::rate,
                             onExclude = { it, excluded -> if (excluded) container.exclude(it.id, it.title) else container.reactivate(it.id) },
                             onSort = { sort -> container.scope.launch { container.settingsStore.updateData { it.copy(seriesSort = sort) } } },
-                            onOrder = {
-                                container.franchise.open(it.id, it.title)
-                                // Les suites absentes de la liste, pour « + À regarder »
-                                container.announced.refresh()
-                            },
+                            onOrder = { showOrder(it.id, it.title) },
+                            onDetails = { if (it.id > 0) openEntry(aniListPage(it.id)) else it.malId?.let { id -> context.openPage(malPage(id)) } },
                             onSimilar = { container.similar.open(it.id, it.title, dismissed) },
                             onForYou = { forYou = true },
                             onRefresh = { container.series.refresh(force = true) },
@@ -264,7 +309,7 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                             onRemove = container.series::remove,
                         ),
                         settings.excluded.keys,
-                        EntryLinks(malSession.connected, malFirst, Platform.entries.toSet() - settings.ignored, aniList = main == Tracker.ANILIST),
+                        links,
                     ) {
                         if (!permissions.all) item { PermissionCards(permissions) }
                         nowPlaying?.takeUnless { animes.verdictOf(it.platform, it.verdict.seriesOrNull()) == AnimeVerdict.NOT_ANIME }?.let { now ->
@@ -273,15 +318,11 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                                     now,
                                     animes,
                                     found,
-                                    NowPlayingActions(container.anime::answer, { question, choice -> container.scope.launch { container.entries.choose(question, choice) } }, container.entries::search),
+                                    NowPlayingActions(container.anime::answer, { question, choice -> container.scope.launch { container.entries.choose(question, choice) } }, container.entries::search, openEntry),
                                 )
                             }
                         }
                     }
-                    similar?.let { open ->
-                        SimilarSheet(open, SimilarActions({ container.similar.open(open.id, open.title, dismissed) }, openEntry) { container.similar.add(it, container.announced::plan) }, container.similar::close)
-                    }
-                    order?.let { WatchOrderSheet(it, announced, OrderActions({ container.franchise.open(it.id, it.title) }, openEntry, container.announced::add), container.franchise::close) }
                 }
                 Section.ACTIVITY -> {
                     LifecycleResumeEffect(session) {
@@ -372,11 +413,16 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                     ),
                     dismissed.size,
                 )
+            } }
+            similar?.let { open ->
+                SimilarSheet(open, SimilarActions({ container.similar.open(open.id, open.title, dismissed) }, openEntry) { container.similar.add(it, container.announced::plan) }, container.similar::close)
             }
+            order?.let { WatchOrderSheet(it, announced, OrderActions({ container.franchise.open(it.id, it.title) }, openEntry, container.announced::add), container.franchise::close) }
         }
         SectionBar(section, if (mainSession.connected) activity.reviews.size + series.toRate.size else 0) {
             section = it
             forYou = false
+            pages = emptyList()
         }
     }
 }

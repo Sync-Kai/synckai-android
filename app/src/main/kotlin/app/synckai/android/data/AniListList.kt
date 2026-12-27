@@ -65,6 +65,9 @@ class AniListList(private val api: AniListApi) {
 
     suspend fun whole(token: String, userId: Int): ApiReply = api.query(WHOLE_LIST, token) { put("user", userId) }
 
+    /** Fiche complète ; `token` ajoute l'entrée de la personne. */
+    suspend fun page(token: String?, mediaId: Int): ApiReply = api.query(ANIME_PAGE, token) { put("id", mediaId) }
+
     /** Relations publiques, lues sans le compte. */
     suspend fun sequels(ids: List<Int>): ApiReply = api.query(SEQUELS) { putJsonArray("ids") { ids.forEach { add(it) } } }
 

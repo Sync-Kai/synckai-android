@@ -420,4 +420,13 @@
         <item quantity="one">Reassistido %1$d vez</item>
         <item quantity="other">Reassistido %1$d vezes</item>
     </plurals>
+
+    <string name="page_title">Ficha</string>
+    <string name="page_loading">Carregando a ficha…</string>
+    <string name="page_failed">Não foi possível carregar a ficha</string>
+    <string name="page_list">Sua lista</string>
+    <string name="page_synopsis">Sinopse</string>
+    <string name="page_more">Ler mais</string>
+    <string name="page_less">Mostrar menos</string>
+    <string name="page_source">Fonte: AniList, em inglês</string>
 </resources>

@@ -420,4 +420,13 @@
         <item quantity="one">%1$d revisionado</item>
         <item quantity="other">%1$d revisionados</item>
     </plurals>
+
+    <string name="page_title">Ficha</string>
+    <string name="page_loading">Cargando la ficha…</string>
+    <string name="page_failed">No se pudo cargar la ficha</string>
+    <string name="page_list">Tu lista</string>
+    <string name="page_synopsis">Sinopsis</string>
+    <string name="page_more">Leer más</string>
+    <string name="page_less">Mostrar menos</string>
+    <string name="page_source">Fuente: AniList, en inglés</string>
 </resources>

@@ -57,7 +57,7 @@ fun Similar(state: SimilarState, actions: SimilarActions) = Column(Modifier.fill
 @Composable
 private fun SimilarRow(card: RecoCard, state: SimilarState, actions: SimilarActions) = Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
     SmallCover(card.cover)
-    Column(Modifier.weight(1f).clickable(role = Role.Button) { actions.onOpen("https://anilist.co/anime/${card.id}") }) {
+    Column(Modifier.weight(1f).clickable(role = Role.Button) { actions.onOpen(aniListPage(card.id)) }) {
         Text(card.title, style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Text(listOfNotNull(card.format?.let { formatText(it) }, card.year?.toString()).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         state.added[card.id]?.let { Text(stringResource(R.string.announced_listed, stringResource(it.label)), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary) }

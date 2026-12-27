@@ -73,8 +73,6 @@ class ForYouActions(
     val onOpen: (String) -> Unit = {},
 )
 
-private fun page(card: RecoCard) = "https://anilist.co/anime/${card.id}"
-
 /** Une suggestion à la fois, tirée d'après les notes. */
 @Composable
 fun ForYouScreen(state: RecoState, actions: ForYouActions) = Column(
@@ -136,7 +134,7 @@ private fun Suggestion(item: RecoItem, state: RecoState, actions: ForYouActions)
     }
     Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
         Column {
-            Banner(card)
+            Banner(card.banner, card.color)
             Details(card, spoken, item.reason, state, actions)
         }
     }
@@ -171,7 +169,7 @@ private fun Details(card: RecoCard, spoken: String, reason: RecoReason?, state: 
 }
 
 /** Remonte sur ce qui précède, sans laisser de vide en dessous. */
-private fun Modifier.raised(by: Dp) = layout { measurable, constraints ->
+fun Modifier.raised(by: Dp) = layout { measurable, constraints ->
     val placed = measurable.measure(constraints)
     val up = by.roundToPx()
     layout(placed.width, placed.height - up) { placed.place(0, -up) }
@@ -179,10 +177,10 @@ private fun Modifier.raised(by: Dp) = layout { measurable, constraints ->
 
 /** Bannière d'AniList, ou la couleur dominante de l'affiche. */
 @Composable
-private fun Banner(card: RecoCard) = Box(
-    Modifier.fillMaxWidth().height(72.dp).background(card.color?.takeIf(HEX::matches)?.let { Color(it.toColorInt()) } ?: Palette.Raised),
+fun Banner(image: String?, color: String?) = Box(
+    Modifier.fillMaxWidth().height(72.dp).background(color?.takeIf(HEX::matches)?.let { Color(it.toColorInt()) } ?: Palette.Raised),
 ) {
-    if (card.banner != null) AsyncImage(card.banner, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+    if (image != null) AsyncImage(image, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, MaterialTheme.colorScheme.surface))))
 }
 
@@ -210,7 +208,7 @@ private fun Reason(reason: RecoReason, genres: List<String>) = Column(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Where(links: List<PlatformLink>, onOpen: (String) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+fun Where(links: List<PlatformLink>, onOpen: (String) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
     Text(stringResource(R.string.reco_where), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         links.forEach { link ->
@@ -244,7 +242,7 @@ private fun Choices(card: RecoCard, state: RecoState, actions: ForYouActions) = 
     if (state.notAdded) Text(stringResource(R.string.announced_not_added), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
         if (state.added == null) PlainButton(onClick = actions.onDismiss, Modifier.weight(1f), enabled = !state.busy) { Text(stringResource(R.string.reco_dismiss)) }
-        PlainButton(onClick = { actions.onOpen(page(card)) }, Modifier.weight(1f)) { Text(stringResource(R.string.series_open_entry)) }
+        PlainButton(onClick = { actions.onOpen(aniListPage(card.id)) }, Modifier.weight(1f)) { Text(stringResource(R.string.series_open_entry)) }
     }
 }
 
@@ -259,7 +257,7 @@ private fun Previous(items: List<RecoItem>, onOpen: (String) -> Unit) {
     SectionTitle(stringResource(R.string.reco_previous))
     RowCard(items, { it.card.id }) { (card) ->
         Row(
-            Modifier.fillMaxWidth().clickable(role = Role.Button) { onOpen(page(card)) }.padding(vertical = 8.dp),
+            Modifier.fillMaxWidth().clickable(role = Role.Button) { onOpen(aniListPage(card.id)) }.padding(vertical = 8.dp),
             Arrangement.spacedBy(12.dp),
             Alignment.CenterVertically,
         ) {

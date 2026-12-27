@@ -41,6 +41,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.test.core.app.ApplicationProvider
 import app.synckai.android.core.list.AiringStatus
+import app.synckai.android.core.list.AnimePage
 import app.synckai.android.core.list.AnimeSeason
 import app.synckai.android.core.list.Announced
 import app.synckai.android.core.list.Franchise
@@ -84,6 +85,7 @@ import app.synckai.android.data.Account
 import app.synckai.android.data.AnimeAnswer
 import app.synckai.android.data.Profile
 import app.synckai.android.data.Settings
+import app.synckai.android.service.AnimePageState
 import app.synckai.android.service.AnnouncedState
 import app.synckai.android.service.OrderState
 import app.synckai.android.service.Permissions
@@ -877,5 +879,53 @@ class ScreensTest {
             }
         }
         assertEquals("textes coupés", "", cut.joinToString("\n"))
+    }
+
+    private val frierenPage = AnimePage(
+        1, "Sousou no Frieren", "Frieren: Beyond Journey's End", color = "#5078e4", format = "TV", season = AnimeSeason.FALL, year = 2023, episodes = 28, minutes = 24, score = 91, studio = "MADHOUSE",
+        genres = listOf("Adventure", "Drama", "Fantasy"), synopsis = "The adventure is over but life goes on for an elf mage just beginning to learn what living is all about. ".repeat(5), airing = AiringStatus.FINISHED,
+        links = frieren.links, malId = 52991,
+    )
+
+    @Test @Config(qualifiers = "fr-w411dp-h1100dp-xhdpi") fun animePage() {
+        var state by mutableStateOf(AnimePageState(1))
+        var series by mutableStateOf<Series?>(null)
+        val done = mutableListOf<String>()
+        val actions = AnimeActions(
+            onBack = { done += "retour" }, onRetry = { done += "relire" }, onAdd = { done += "ajouter" }, onEdit = { _, edit -> done += "$edit" },
+            onOrder = { done += "ordre" }, onSimilar = { done += "esprit" }, onOpen = done::add,
+        )
+        show("anime-loading") { AnimeScreen(state, series, false, null, now, "Agenda", EntryLinks(mal = true, malFirst = true), actions) }
+        compose.onNodeWithText("Chargement de la fiche…").assertIsDisplayed()
+        state = AnimePageState(1, failed = true)
+        compose.onNodeWithText("Réessayer").performClick()
+        state = AnimePageState(1, frierenPage)
+        listOf("Sousou no Frieren", "Frieren: Beyond Journey's End", "Automne 2023", "MADHOUSE", "Aventure").forEach { compose.onNodeWithText(it, substring = true).assertIsDisplayed() }
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/anime-page.png")
+        compose.onNodeWithContentDescription("Ajouter Sousou no Frieren à À regarder").performClick()
+        compose.onNodeWithText("Lire la suite").performScrollTo().performClick()
+        compose.onNodeWithText("Réduire").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Crunchyroll").performScrollTo().performClick()
+        compose.onNodeWithText("Ordre de visionnage").performScrollTo().performClick()
+        compose.onNodeWithText("Dans le même esprit").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Ouvrir Sousou no Frieren sur MyAnimeList").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Retour à Agenda").performScrollTo().performClick()
+        assertEquals(listOf("relire", "ajouter", "https://www.crunchyroll.com/series/x", "ordre", "esprit", "https://myanimelist.net/anime/52991", "retour"), done)
+        // Terminée : la liste le dit, sans rien proposer
+        state = AnimePageState(1, frierenPage.copy(listed = ListEntry(ListStatus.COMPLETED, 28)))
+        compose.onNodeWithText("Ép. 28 / 28").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Ajouter Sousou no Frieren à À regarder").assertDoesNotExist()
+        // En cours : − et + comme dans « Mes séries »
+        series = frieren
+        compose.onNodeWithContentDescription("Marquer l'épisode suivant comme vu : Frieren").performClick()
+        assertEquals("${ListEdit.Step(1)}", done.last())
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/anime-page-watching.png")
+    }
+
+    @Test fun openingAnAnimeFromMySeries() {
+        val opened = mutableListOf<Int>()
+        show("series-details") { SeriesScreen(SeriesState(listOf(frieren)), connected, SeriesSort.TITLE, now, SeriesActions(onDetails = { opened += it.id })) }
+        compose.onNodeWithText("Frieren").performClick()
+        assertEquals(listOf(1), opened)
     }
 }

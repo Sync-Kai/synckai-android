@@ -420,4 +420,13 @@
         <item quantity="one">%1$d rewatch</item>
         <item quantity="other">%1$d rewatch</item>
     </plurals>
+
+    <string name="page_title">Scheda</string>
+    <string name="page_loading">Caricamento della scheda AniList…</string>
+    <string name="page_failed">Impossibile caricare la scheda</string>
+    <string name="page_list">La tua lista</string>
+    <string name="page_synopsis">Trama</string>
+    <string name="page_more">Leggi tutto</string>
+    <string name="page_less">Mostra meno</string>
+    <string name="page_source">Fonte: AniList, in inglese</string>
 </resources>

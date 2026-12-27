@@ -14,7 +14,7 @@
    7. MyAnimeList (`feature/myanimelist`): sign-in, episodes sent to both lists, profile, sign-in page.
    8. MyAnimeList's « My series » (`feature/mal-series`): list of the default account, changes carried over to the other one.
    9. Nine languages (`feature/languages`): en, fr, de, es, es-419, it, pt-BR, ja, pl.
-   10. Anime page in the app.
+   10. Anime page in the app (`feature/anime-page`).
    11. Comparison of the lists, backup.
 
    Not portable as they are: side panel, keyboard shortcuts, « On this page », history imports (they live in the browser).

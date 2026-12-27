@@ -193,7 +193,7 @@ private fun RecentRow(watched: Watched, entries: EntryAnswers, excluded: Boolean
     val title = episodeLabel(watched)
     Row(Modifier.heightIn(min = 52.dp).padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
         SmallIcon(R.drawable.ic_check, null, 14.dp, Palette.Mint)
-        Column(Modifier.weight(1f).clickable { actions.onOpen("https://anilist.co/anime/${sync.mediaId}") }, Arrangement.spacedBy(2.dp)) {
+        Column(Modifier.weight(1f).clickable { actions.onOpen(aniListPage(sync.mediaId)) }, Arrangement.spacedBy(2.dp)) {
             Text(title, style = MaterialTheme.typography.labelLarge)
             val name = sync.title ?: entry?.title
             val number = sync.progress ?: entry?.progress

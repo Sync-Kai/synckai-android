@@ -1,0 +1,181 @@
+package app.synckai.android.ui
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import app.synckai.android.R
+import app.synckai.android.core.list.AnimePage
+import app.synckai.android.core.list.Badge
+import app.synckai.android.core.list.ListEdit
+import app.synckai.android.core.list.Series
+import app.synckai.android.data.malPage
+import app.synckai.android.service.AnimePageState
+import app.synckai.android.service.SeriesNotice
+import app.synckai.android.ui.theme.Palette
+import coil3.compose.AsyncImage
+import java.text.NumberFormat
+
+private const val FOLDED_LINES = 5
+
+fun aniListPage(id: Int) = "https://anilist.co/anime/$id"
+
+class AnimeActions(
+    val onBack: () -> Unit = {},
+    val onRetry: () -> Unit = {},
+    val onAdd: () -> Unit = {},
+    val onEdit: (Series, ListEdit) -> Unit = { _, _ -> },
+    val onOrder: (AnimePage) -> Unit = {},
+    val onSimilar: (AnimePage) -> Unit = {},
+    val onOpen: (String) -> Unit = {},
+)
+
+/** Fiche d'un anime, d'après la carte « En lecture » de l'extension. `series` : son entrée dans « Mes séries », `parent` : l'écran d'où l'on vient. */
+@Composable
+fun AnimeScreen(state: AnimePageState, series: Series?, busy: Boolean, notice: SeriesNotice?, now: Long, parent: String, links: EntryLinks, actions: AnimeActions) = key(state.id) {
+    Column(
+        Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp),
+        Arrangement.spacedBy(16.dp),
+    ) {
+        BackLine(parent, stringResource(R.string.page_title), actions.onBack)
+        val page = state.page
+        when {
+            page != null -> {
+                Heading(page, now)
+                YourList(state, page, series, busy, notice, links, actions)
+                if (page.links.isNotEmpty()) Panel { Where(page.links, actions.onOpen) }
+                page.synopsis?.let { Synopsis(it) }
+                More(page, links, actions)
+            }
+            state.failed -> StateCard(stringResource(R.string.page_failed), actions.onRetry)
+            else -> Panel { Hint(stringResource(R.string.page_loading)) }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Heading(page: AnimePage, now: Long) = Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+    Column {
+        Banner(page.banner, page.color)
+        Column(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp), Arrangement.spacedBy(12.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                // Décorative : le titre est écrit à côté
+                AsyncImage(page.cover, null, Modifier.raised(36.dp).size(100.dp, 142.dp).clip(RoundedCornerShape(6.dp)).background(MaterialTheme.colorScheme.surfaceVariant), contentScale = ContentScale.Crop)
+                Column(Modifier.weight(1f).padding(top = 8.dp), Arrangement.spacedBy(4.dp)) {
+                    Text(page.title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+                    val small = MaterialTheme.typography.bodySmall
+                    page.english?.let { Text(it, style = small, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    val period = page.year?.let { if (page.season != null) periodText(page.season, it) else it.toString() }
+                    val episodes = page.episodes?.takeIf { it > 1 }?.let { pluralStringResource(R.plurals.entry_episodes, it, it) }
+                    Text(listOfNotNull(page.format?.let { formatText(it) }, period, episodes, page.minutes?.let { timeText(it) }).joinToString(" · "), style = small, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    page.studio?.let { Text(it, style = small, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    page.score?.let { Text("★ ${stringResource(R.string.series_score_value, NumberFormat.getInstance().format(it / 10.0))} · AniList", style = MaterialTheme.typography.labelMedium, color = Palette.Butter) }
+                }
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                page.airing?.let { AiringChip(it) }
+                page.next?.takeIf { it.at > now }?.let { Text(badgeText(Badge.Upcoming(it.episode, it.at - now)), style = MaterialTheme.typography.labelMedium, color = Palette.Lavender) }
+                page.genres.forEach { Pill(genreText(it)) }
+            }
+        }
+    }
+}
+
+/** L'entrée de « Mes séries » se modifie ici ; les autres disent seulement où en est la liste AniList. */
+@Composable
+private fun YourList(state: AnimePageState, page: AnimePage, series: Series?, busy: Boolean, notice: SeriesNotice?, links: EntryLinks, actions: AnimeActions) {
+    val listed = page.listed
+    val live = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+    when {
+        series != null -> Panel {
+            Text(stringResource(R.string.page_list), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(series.status.label), style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+                ProgressStepper(series, busy, actions.onEdit)
+            }
+            notice?.let { Notice(it) }
+        }
+        listed != null -> Panel {
+            Text(stringResource(R.string.page_list), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(live, verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(listed.status.label), style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+                if (listed.progress > 0) Text(progressText(listed.progress, page.episodes), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        links.aniList -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            val label = stringResource(R.string.announced_add_label, page.title)
+            PrimaryButton(onClick = actions.onAdd, Modifier.fillMaxWidth().semantics { contentDescription = label }, enabled = !state.adding) { Text(stringResource(if (state.notAdded) R.string.action_retry else R.string.announced_add)) }
+            if (state.notAdded) Text(stringResource(R.string.announced_not_added), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error, modifier = live)
+        }
+    }
+}
+
+@Composable
+private fun Synopsis(text: String) = Panel {
+    var open by rememberSaveable { mutableStateOf(false) }
+    // Court, il n'a pas de bouton
+    var long by remember { mutableStateOf(false) }
+    Text(stringResource(R.string.page_synopsis), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+    Text(text, style = MaterialTheme.typography.bodyMedium, maxLines = if (open) Int.MAX_VALUE else FOLDED_LINES, overflow = TextOverflow.Ellipsis, onTextLayout = { if (it.hasVisualOverflow) long = true })
+    if (long) SecondaryButton(onClick = { open = !open }) { Text(stringResource(if (open) R.string.page_less else R.string.page_more)) }
+    Text(stringResource(R.string.page_source), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun More(page: AnimePage, links: EntryLinks, actions: AnimeActions) = FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    if (links.aniList) {
+        SecondaryButton(onClick = { actions.onOrder(page) }) {
+            SmallIcon(R.drawable.ic_list, null, 16.dp)
+            Text(stringResource(R.string.order_title), Modifier.padding(start = 8.dp))
+        }
+        SecondaryButton(onClick = { actions.onSimilar(page) }) {
+            SmallIcon(R.drawable.ic_sparkles, null, 16.dp)
+            Text(stringResource(R.string.similar_title), Modifier.padding(start = 8.dp))
+        }
+    }
+    val aniList = Tracker.ANILIST to aniListPage(page.id)
+    val mal = page.malId?.takeIf { links.mal }?.let { Tracker.MAL to malPage(it) }
+    (if (links.malFirst) listOfNotNull(mal, aniList) else listOfNotNull(aniList, mal)).forEach { (service, address) ->
+        val label = stringResource(R.string.series_open_title_on, page.title, service.label)
+        SecondaryButton(onClick = { actions.onOpen(address) }, Modifier.semantics { contentDescription = label }) {
+            TrackerLogo(service, 18.dp)
+            Text(service.label, Modifier.padding(start = 8.dp))
+        }
+    }
+}

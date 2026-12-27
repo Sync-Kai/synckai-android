@@ -33,6 +33,7 @@ class NowPlayingActions(
     val onAnswer: (Platform, String, Boolean) -> Unit = { _, _, _ -> },
     val onChoose: (EntryAnswer, EntryChoice) -> Unit = { _, _ -> },
     val onSearch: suspend (EntryAnswer, String) -> List<EntryChoice>? = { _, _ -> null },
+    val onOpen: (String) -> Unit = {},
 )
 
 /** L'épisode ouvert dans une application, à la place de la carte « Sur cette page » de l'extension. */
@@ -67,7 +68,7 @@ fun NowPlayingCard(now: NowPlaying, answers: AnimeAnswers, entries: EntryAnswers
         else -> Unit
     }
     if (series != null && asking) AnimeQuestion { actions.onAnswer(now.platform, series, it) }
-    EntryLine(entries.of(now.platform, series, episode), actions.onSearch, actions.onChoose)
+    EntryLine(entries.of(now.platform, series, episode), actions.onOpen, actions.onSearch, actions.onChoose)
 }
 
 /** Posée seulement si ni la plateforme ni AniList n'ont pu répondre. */

@@ -1,6 +1,7 @@
 package app.synckai.android.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -40,6 +41,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -177,7 +179,7 @@ private fun DayHeading(day: ScheduleDay, today: LocalDate) = Row(
 private fun EpisodeRow(item: ScheduledEpisode, followed: Set<Platform>, actions: ScheduleActions, editing: Boolean, onEdit: (Boolean) -> Unit) = Column(Modifier.padding(vertical = 12.dp)) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         SmallCover(item.series.cover, Modifier.alpha(if (item.seen) 0.5f else 1f))
-        Column(Modifier.weight(1f).padding(start = 12.dp), Arrangement.spacedBy(2.dp)) {
+        Column(Modifier.weight(1f).padding(start = 12.dp).clickable(role = Role.Button) { actions.onOpen(aniListPage(item.series.id)) }, Arrangement.spacedBy(2.dp)) {
             val color = if (item.seen) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
             Row {
                 // Le numéro reste entier : c'est le titre qui se tronque
@@ -211,7 +213,7 @@ private fun EpisodeMenu(item: ScheduledEpisode, followed: Set<Platform>, actions
         }
         MenuItem(stringResource(R.string.schedule_adjust), description = summary, onClick = close(onAdjust))
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        MenuItem(stringResource(R.string.schedule_open_entry), onClick = close { actions.onOpen("https://anilist.co/anime/${item.series.id}") })
+        MenuItem(stringResource(R.string.schedule_open_entry), onClick = close { actions.onOpen(aniListPage(item.series.id)) })
         item.series.searchable(followed).forEach { platform ->
             MenuItem(stringResource(R.string.schedule_search_on, platform.label), onClick = close { actions.onOpen(searchPage(platform, item.series.title)) })
         }

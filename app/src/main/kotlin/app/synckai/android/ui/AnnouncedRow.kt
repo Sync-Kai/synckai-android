@@ -50,7 +50,7 @@ fun AnnouncedRow(item: Announced, state: AnnouncedState, onOpen: (String) -> Uni
                 style = MaterialTheme.typography.labelLarge,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.clickable { onOpen("https://anilist.co/anime/${anime.id}") },
+                modifier = Modifier.clickable { onOpen(aniListPage(anime.id)) },
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 val dated = anime.airing || anime.year != null || anime.seasonYear != null

@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -118,7 +119,10 @@ class SeriesActions(
     val onSimilar: (Series) -> Unit = {},
     val onForYou: () -> Unit = {},
     val onRefresh: () -> Unit = {},
+    /** Adresse d'une plateforme ou d'un site. */
     val onOpen: (String) -> Unit = {},
+    /** La fiche dans SyncKai. */
+    val onDetails: (Series) -> Unit = {},
     val onSignIn: () -> Unit = {},
     val onNotes: (Series) -> Unit = {},
     val onSaveNotes: (Series, String) -> Unit = { _, _ -> },
@@ -350,22 +354,15 @@ private fun DormantHeader(count: Int, open: Boolean, onClick: () -> Unit) = Surf
 @Composable
 private fun SeriesRow(series: Series, now: Long, busy: Boolean, excluded: Boolean, links: EntryLinks, actions: SeriesActions, onRate: () -> Unit, onRemove: () -> Unit, onStatus: (ListStatus) -> Unit) =
     Row(Modifier.fillMaxWidth().heightIn(min = 80.dp).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Cover(series)
+        // Le titre porte déjà l'action pour un lecteur d'écran
+        Cover(series, Modifier.clickable { actions.onDetails(series) }.clearAndSetSemantics {})
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
-            Text(series.title, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (excluded) Pill(stringResource(R.string.activity_excluded)) else StatusLine(series, now)
+            Column(Modifier.fillMaxWidth().clickable(role = Role.Button) { actions.onDetails(series) }) {
+                Text(series.title, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (excluded) Pill(stringResource(R.string.activity_excluded)) else StatusLine(series, now)
+            }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                val total = series.episodes
-                Text(
-                    if (total == null) stringResource(R.string.series_progress, series.progress) else stringResource(R.string.series_progress_of, series.progress, total),
-                    style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    modifier = Modifier.padding(end = 4.dp),
-                )
-                RowButton(R.drawable.ic_minus, stringResource(R.string.series_minus, series.title), !busy && series.progress > 0, 24.dp) { actions.onEdit(series, ListEdit.Step(-1)) }
-                Spacer(Modifier.width(8.dp))
-                RowButton(R.drawable.ic_plus, stringResource(R.string.series_plus, series.title), !busy && (total == null || series.progress < total), 24.dp) { actions.onEdit(series, ListEdit.Step(1)) }
+                ProgressStepper(series, busy, actions.onEdit)
                 Spacer(Modifier.weight(1f))
                 series.remainingMinutes(now).takeIf { it > 0 }?.let { TimeLeft(it) }
             }
@@ -374,8 +371,27 @@ private fun SeriesRow(series: Series, now: Long, busy: Boolean, excluded: Boolea
         SeriesMenu(series, busy, excluded, links, actions, onRate, onRemove, onStatus)
     }
 
+/** « Ép. 5 / 28 », − et +. */
 @Composable
-private fun Cover(series: Series) = Column(Modifier.width(42.dp), Arrangement.spacedBy(3.dp)) {
+fun RowScope.ProgressStepper(series: Series, busy: Boolean, onEdit: (Series, ListEdit) -> Unit) {
+    val total = series.episodes
+    Text(
+        progressText(series.progress, total),
+        style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 1,
+        modifier = Modifier.padding(end = 4.dp),
+    )
+    RowButton(R.drawable.ic_minus, stringResource(R.string.series_minus, series.title), !busy && series.progress > 0, 24.dp) { onEdit(series, ListEdit.Step(-1)) }
+    Spacer(Modifier.width(8.dp))
+    RowButton(R.drawable.ic_plus, stringResource(R.string.series_plus, series.title), !busy && (total == null || series.progress < total), 24.dp) { onEdit(series, ListEdit.Step(1)) }
+}
+
+@Composable
+fun progressText(progress: Int, total: Int?) = if (total == null) stringResource(R.string.series_progress, progress) else stringResource(R.string.series_progress_of, progress, total)
+
+@Composable
+private fun Cover(series: Series, modifier: Modifier) = Column(modifier.width(42.dp), Arrangement.spacedBy(3.dp)) {
     // Décorative : le titre est écrit à côté
     AsyncImage(
         model = series.cover,
@@ -411,7 +427,7 @@ private fun StatusLine(series: Series, now: Long) = Row(Modifier.heightIn(min = 
 }
 
 @Composable
-private fun AiringChip(airing: AiringStatus, modifier: Modifier) {
+fun AiringChip(airing: AiringStatus, modifier: Modifier = Modifier) {
     val (icon, text, color) = when (airing) {
         AiringStatus.RELEASING -> Triple(R.drawable.ic_play, R.string.airing_releasing, Palette.Mint)
         AiringStatus.NOT_YET_RELEASED -> Triple(R.drawable.ic_calendar, R.string.airing_upcoming, Palette.Muted)
@@ -483,7 +499,7 @@ private fun SeriesMenu(series: Series, busy: Boolean, excluded: Boolean, links: 
         }
         MenuDivider()
         SubMenu(R.drawable.ic_external, stringResource(R.string.series_open_entry)) {
-            val aniList = if (series.id > 0) Tracker.ANILIST to "https://anilist.co/anime/${series.id}" else null
+            val aniList = if (series.id > 0) Tracker.ANILIST to aniListPage(series.id) else null
             val mal = series.malId?.takeIf { links.mal }?.let { Tracker.MAL to malPage(it) }
             (if (links.malFirst) listOfNotNull(mal, aniList) else listOfNotNull(aniList, mal)).forEach { (service, page) ->
                 MenuItem(service.label, leading = { TrackerLogo(service, 20.dp) }, onClick = close { actions.onOpen(page) })
@@ -557,7 +573,7 @@ private fun NotesDialog(notes: SeriesNotes, actions: SeriesActions) {
 }
 
 @Composable
-private fun badgeText(badge: Badge): String = when (badge) {
+fun badgeText(badge: Badge): String = when (badge) {
     is Badge.Available -> stringResource(R.string.badge_available, badge.episode)
     is Badge.Upcoming -> stringResource(R.string.badge_upcoming, badge.episode, delayText(badge.inMs))
     Badge.Soon -> stringResource(R.string.badge_soon)

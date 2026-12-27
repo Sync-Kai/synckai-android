@@ -444,4 +444,13 @@
         <item quantity="many">%1$d powtórek</item>
         <item quantity="other">%1$d powtórki</item>
     </plurals>
+
+    <string name="page_title">Wpis</string>
+    <string name="page_loading">Wczytywanie wpisu…</string>
+    <string name="page_failed">Nie udało się wczytać wpisu</string>
+    <string name="page_list">Twoja lista</string>
+    <string name="page_synopsis">Opis</string>
+    <string name="page_more">Czytaj dalej</string>
+    <string name="page_less">Pokaż mniej</string>
+    <string name="page_source">Źródło: AniList, po angielsku</string>
 </resources>

@@ -420,4 +420,13 @@
         <item quantity="one">%1$d× erneut geschaut</item>
         <item quantity="other">%1$d× erneut geschaut</item>
     </plurals>
+
+    <string name="page_title">Eintrag</string>
+    <string name="page_loading">Eintrag wird geladen…</string>
+    <string name="page_failed">Der Eintrag konnte nicht geladen werden</string>
+    <string name="page_list">Deine Liste</string>
+    <string name="page_synopsis">Handlung</string>
+    <string name="page_more">Mehr lesen</string>
+    <string name="page_less">Weniger</string>
+    <string name="page_source">Quelle: AniList, auf Englisch</string>
 </resources>

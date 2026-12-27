@@ -53,9 +53,6 @@ class MalList(private val account: MalAccount, private val api: MalApi, private 
 
     val session: Account? get() = account.account.value?.takeIf { it.connected }
 
-    /** Page de la série sur MyAnimeList, `null` si elle n'existe pas ou reste inconnue. */
-    suspend fun page(mediaId: Int): String? = idOf(mediaId)?.takeIf { it != NO_ID }?.let(::malPage)
-
     /** `NO_ID` : pas de fiche ; `null` : AniList ne répond pas. */
     private suspend fun idOf(mediaId: Int): Int? = if (mediaId < 0) -mediaId else
         ids[mediaId] ?: (catalog.malId(mediaId) as? ApiReply.Data)?.let { parseMalId(it.data) ?: NO_ID }?.also { if (it != NO_ID) ids[mediaId] = it }

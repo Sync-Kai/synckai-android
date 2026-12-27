@@ -421,4 +421,13 @@
         <item quantity="one">%1$d rewatch</item>
         <item quantity="other">%1$d rewatches</item>
     </plurals>
+
+    <string name="page_title">Entry</string>
+    <string name="page_loading">Loading the entry…</string>
+    <string name="page_failed">The entry could not be loaded</string>
+    <string name="page_list">Your list</string>
+    <string name="page_synopsis">Synopsis</string>
+    <string name="page_more">Read more</string>
+    <string name="page_less">Show less</string>
+    <string name="page_source">Source: AniList</string>
 </resources>

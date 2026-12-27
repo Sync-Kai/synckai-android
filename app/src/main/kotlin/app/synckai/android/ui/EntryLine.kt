@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import app.synckai.android.R
 import app.synckai.android.core.matching.EntryAnswer
@@ -35,7 +36,7 @@ import kotlinx.coroutines.launch
 
 /** Fiche AniList de l'épisode, ou la question si elle n'est pas prouvée. Rien tant que la recherche n'a pas répondu. */
 @Composable
-fun EntryLine(answer: EntryAnswer?, onSearch: suspend (EntryAnswer, String) -> List<EntryChoice>?, onChoose: (EntryAnswer, EntryChoice) -> Unit) {
+fun EntryLine(answer: EntryAnswer?, onOpen: (String) -> Unit, onSearch: suspend (EntryAnswer, String) -> List<EntryChoice>?, onChoose: (EntryAnswer, EntryChoice) -> Unit) {
     if (answer == null) return
     var choosing by remember(answer.series, answer.number) { mutableStateOf(false) }
     val entry = answer.entry
@@ -45,7 +46,7 @@ fun EntryLine(answer: EntryAnswer?, onSearch: suspend (EntryAnswer, String) -> L
         else -> stringResource(R.string.entry_question) to R.string.entry_choose
     }
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
-        Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+        Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f).then(if (entry == null) Modifier else Modifier.clickable(role = Role.Button) { onOpen(aniListPage(entry.id)) }))
         SecondaryButton(onClick = { choosing = true }) { Text(stringResource(action)) }
     }
     if (choosing) {

@@ -57,6 +57,10 @@ The Internet access serves AniList and, once its account is connected, MyAnimeLi
 
 The same job looks every hour for the new episodes of the entries in progress (`service/EpisodeAlerts.kt`), at the times of the schedule: up to 24 hours back, 2 hours on the first run. The progress is read again before a notification, so that an episode seen elsewhere is not announced. Android may delay the job when the phone sleeps.
 
+### Anime page
+
+Touching an anime, on any screen, opens its page in the app (`ui/AnimeScreen.kt`): cover, dates, episodes, genres, studio, AniList score, the entry of the list (−/+ for an entry of « My series », « + Plan to watch » for an absent one), where to watch, synopsis, watch order and similar series. The page is read from AniList each time it opens (`service/AnimePageReader.kt`), without an account too, and is not kept. The synopsis only exists in English. An entry unknown to AniList opens on MyAnimeList.
+
 ### Profile
 
 « Profil » shows the AniList profile and its statistics, with the extension's Stats blocks (`core/profile/`): what SyncKai added to the list per day or per month (from the phone's history of 200 episodes), the time left to catch up, then the statistics of the account. It is read at most once an hour, kept in memory only and forgotten on sign-out; nothing of it goes to the log.

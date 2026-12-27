@@ -1,0 +1,63 @@
+package app.synckai.android.core.list
+
+import app.synckai.android.core.sync.ListEntry
+
+/** Fiche complète d'un anime. `listed` : entrée dans la liste AniList de la personne, `null` si absente ou sans compte. */
+data class AnimePage(
+    val id: Int,
+    val title: String,
+    /** Titre anglais, quand il diffère. */
+    val english: String? = null,
+    val cover: String? = null,
+    val banner: String? = null,
+    /** Couleur dominante de l'affiche (`#rrggbb`). */
+    val color: String? = null,
+    val format: String? = null,
+    val season: AnimeSeason? = null,
+    val year: Int? = null,
+    val episodes: Int? = null,
+    val minutes: Int? = null,
+    /** Note moyenne d'AniList, sur 100. */
+    val score: Int? = null,
+    val studio: String? = null,
+    val genres: List<String> = emptyList(),
+    val synopsis: String? = null,
+    val airing: AiringStatus? = null,
+    val next: NextEpisode? = null,
+    val links: List<PlatformLink> = emptyList(),
+    val malId: Int? = null,
+    val listed: ListEntry? = null,
+)
+
+private const val MAX_SYNOPSIS = 4000
+private val ENTITY = Regex("&(#x[0-9a-fA-F]+|#\\d+|[a-zA-Z]+);")
+private val ENTITIES = mapOf(
+    "amp" to "&", "lt" to "<", "gt" to ">", "quot" to "\"", "apos" to "'", "nbsp" to " ", "mdash" to "—", "ndash" to "–", "hellip" to "…",
+    "lsquo" to "‘", "rsquo" to "’", "ldquo" to "“", "rdquo" to "”", "eacute" to "é", "times" to "×",
+)
+
+/** Synopsis d'AniList en texte brut : balises et gras retirés, révélations (`~!…!~`) masquées. Mêmes règles que l'extension (`shared/panel-media.ts`). */
+fun plainSynopsis(raw: String?): String? {
+    val text = raw.orEmpty()
+        .replace(Regex("\r\n?"), "\n")
+        .replace(Regex("~![\\s\\S]*?!~"), "")
+        .replace(Regex("(?i)<br\\s*/?>"), "\n")
+        .replace(Regex("(?i)</p\\s*>"), "\n\n")
+        .replace(Regex("<[^>]*>"), "")
+        .replace(Regex("(\\*\\*|__)(.+?)\\1"), "$2")
+        .replace(ENTITY) { decode(it.groupValues[1]) ?: it.value }
+        .lines().joinToString("\n") { it.replace(Regex("[ \t\u00a0]+"), " ").trim() }
+        .replace(Regex("\n{3,}"), "\n\n")
+        .trim()
+    return when {
+        text.isEmpty() -> null
+        text.length > MAX_SYNOPSIS -> text.take(MAX_SYNOPSIS - 1).trimEnd() + "…"
+        else -> text
+    }
+}
+
+private fun decode(entity: String): String? {
+    if (!entity.startsWith("#")) return ENTITIES[entity.lowercase()]
+    val code = if (entity.startsWith("#x")) entity.drop(2).toIntOrNull(16) else entity.drop(1).toIntOrNull()
+    return code?.takeIf { it in 32..0x10FFFF && it !in 0xD800..0xDFFF }?.let { String(Character.toChars(it)) }.orEmpty()
+}

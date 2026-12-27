@@ -432,4 +432,13 @@
         <item quantity="many">%1$d revisionnages</item>
         <item quantity="other">%1$d revisionnages</item>
     </plurals>
+
+    <string name="page_title">Fiche</string>
+    <string name="page_loading">Chargement de la fiche…</string>
+    <string name="page_failed">La fiche n\'a pas pu être chargée</string>
+    <string name="page_list">Ta liste</string>
+    <string name="page_synopsis">Synopsis</string>
+    <string name="page_more">Lire la suite</string>
+    <string name="page_less">Réduire</string>
+    <string name="page_source">Source : AniList, en anglais</string>
 </resources>
