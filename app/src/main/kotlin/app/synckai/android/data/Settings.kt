@@ -1,6 +1,7 @@
 package app.synckai.android.data
 
 import app.synckai.android.BuildConfig
+import app.synckai.android.core.list.SeriesSort
 import app.synckai.android.core.model.Platform
 import app.synckai.android.core.tracking.DEFAULT_THRESHOLD_PERCENT
 import kotlinx.serialization.Serializable
@@ -12,5 +13,6 @@ data class Settings(
     val ignored: Set<Platform> = emptySet(),
     val thresholdPercent: Int = DEFAULT_THRESHOLD_PERCENT,
     val notification: Boolean = true,
+    val seriesSort: SeriesSort = SeriesSort.NEXT_EPISODE,
     val diagnostic: Boolean = BuildConfig.DEBUG,
 )

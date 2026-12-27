@@ -4,7 +4,16 @@
    Then **anime or not** (`feature/anime-detection`): public AniList search by title, one question when in doubt.
 2. **Matching engine** (`feature/anilist-matching`): the TypeScript engine of the extension, embedded, finds the AniList entry and the episode number. Done when the extension's corpus gives the same results on Android.
 3. **AniList** (`feature/anilist-account`): sign-in (implicit grant, token encrypted with the Android Keystore), progress update that never goes back, retry when offline, confirmation of uncertain series.
-4. **Release**: privacy policy, accessibility declaration, Google Play.
+4. **The extension's features**, one batch at a time:
+   1. My series (`feature/my-series`): entries in progress, next episode, −/+, status, score.
+   2. Schedule: releases of the week, new episode alerts.
+   3. Sync: notification when an episode is added, end-of-series rating, excluded series.
+   4. Franchises: watch order, sequel alerts.
+   5. For you, stats.
+   6. MyAnimeList, comparison of the lists, backup, languages.
+
+   Not portable as they are: side panel, keyboard shortcuts, « On this page », history imports (they live in the browser).
+5. **Release**: privacy policy, accessibility declaration, Google Play.
 
 ## Known limits
 

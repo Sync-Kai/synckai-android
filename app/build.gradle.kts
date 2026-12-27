@@ -15,7 +15,7 @@ android {
         targetSdk = 36
         // Google Play refuse deux fois le même numéro : celui du build sur GitHub monte tout seul
         versionCode = 1000 + (providers.environmentVariable("GITHUB_RUN_NUMBER").orNull?.toInt() ?: 0)
-        versionName = "0.6.2"
+        versionName = "0.7.0"
     }
 
     signingConfigs {
@@ -73,6 +73,8 @@ dependencies {
     implementation(libs.androidx.datastore)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.material3)
+    implementation(libs.coil.compose)
+    implementation(libs.coil.network)
 
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     testImplementation(platform(libs.androidx.compose.bom))

@@ -17,6 +17,8 @@ import app.synckai.android.service.AnimeRecognizer
 import app.synckai.android.service.EntryFinder
 import app.synckai.android.service.ListSyncer
 import app.synckai.android.service.NowPlayingNotifier
+import app.synckai.android.service.SeriesCache
+import app.synckai.android.service.SeriesList
 import app.synckai.android.service.TrackingCoordinator
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -65,7 +67,9 @@ class AppContainer(context: Context) {
         catalog::answer,
     )
     val account = AniListAccount(scope, jsonStore(context, "account.json", Account.serializer(), Account()), journal)
-    val list = ListSyncer(scope, historyStore, entries.answers, anime.answers, account, AniListList(api), journal)
+    private val listApi = AniListList(api)
+    val series = SeriesList(scope, jsonStore(context, "series.json", SeriesCache.serializer(), SeriesCache()), account, listApi, journal)
+    val list = ListSyncer(scope, historyStore, entries.answers, anime.answers, account, listApi, journal, onSaved = series::expire)
 }
 
 val Context.container: AppContainer get() = (applicationContext as SyncKaiApp).container

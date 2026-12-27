@@ -1,7 +1,17 @@
 package app.synckai.android.data
 
+import androidx.core.net.toUri
+import app.synckai.android.core.list.AiringStatus
+import app.synckai.android.core.list.NextEpisode
+import app.synckai.android.core.list.PlatformLink
+import app.synckai.android.core.list.ScoreFormat
+import app.synckai.android.core.list.Series
+import app.synckai.android.core.model.Platform
 import app.synckai.android.core.sync.ListEntry
+import app.synckai.android.core.sync.ListStatus
 import app.synckai.android.core.sync.ListUpdate
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonObject
@@ -10,6 +20,10 @@ import kotlinx.serialization.json.put
 private const val ENTRY = "query(\$id:Int!){Media(id:\$id,type:ANIME){episodes mediaListEntry{status progress repeat}}}"
 private const val SAVE = "mutation(\$id:Int!,\$progress:Int!,\$status:MediaListStatus!,\$repeat:Int){" +
     "SaveMediaListEntry(mediaId:\$id,progress:\$progress,status:\$status,repeat:\$repeat){status progress repeat}}"
+private const val SCORE = "mutation(\$id:Int!,\$score:Float!){SaveMediaListEntry(mediaId:\$id,score:\$score){status progress repeat}}"
+private const val VIEWER = "{Viewer{id mediaListOptions{scoreFormat}}}"
+private const val WATCHING = "query(\$user:Int!){MediaListCollection(userId:\$user,type:ANIME,status_in:[CURRENT,REPEATING]){lists{entries{" +
+    "status progress score updatedAt media{id episodes status title{userPreferred}coverImage{large}nextAiringEpisode{episode airingAt}externalLinks{url}}}}}}"
 
 /** Fiche et entrée de liste de la personne, lues juste avant d'écrire. */
 @Serializable
@@ -17,6 +31,18 @@ data class ListMedia(val episodes: Int? = null, val mediaListEntry: ListEntry? =
 
 /** Liste AniList de la personne connectée. */
 class AniListList(private val api: AniListApi) {
+    /** Une écriture relit l'entrée puis la remplace : une seule à la fois, sinon un épisode terminé et un « + » se perdraient. */
+    val writing = Mutex()
+
+    suspend fun viewer(token: String): ApiReply = api.query(VIEWER, token)
+
+    suspend fun watching(token: String, userId: Int): ApiReply = api.query(WATCHING, token) { put("user", userId) }
+
+    suspend fun saveScore(token: String, mediaId: Int, score: Double): ApiReply = api.query(SCORE, token) {
+        put("id", mediaId)
+        put("score", score)
+    }
+
     suspend fun read(token: String, mediaId: Int): ApiReply = api.query(ENTRY, token) { put("id", mediaId) }
 
     suspend fun save(token: String, mediaId: Int, update: ListUpdate.Write): ApiReply = api.query(SAVE, token) {
@@ -29,8 +55,72 @@ class AniListList(private val api: AniListApi) {
 }
 
 /** `null` si la réponse n'a pas la forme attendue : dans le doute, rien n'est écrit. */
-internal fun parseListMedia(data: JsonObject): ListMedia? = try {
-    data["Media"]?.let { apiJson.decodeFromJsonElement(ListMedia.serializer(), it) }
+internal fun parseListMedia(data: JsonObject): ListMedia? = data.read("Media", ListMedia.serializer())
+
+/** Entrée telle qu'AniList l'a enregistrée. */
+internal fun parseSaved(data: JsonObject): ListEntry? = data.read("SaveMediaListEntry", ListEntry.serializer())
+
+internal fun parseViewer(data: JsonObject): Viewer? = data.read("Viewer", Viewer.serializer())
+
+/** Séries en cours, une seule fois chacune : une série peut être aussi dans une liste personnalisée. */
+internal fun parseWatching(data: JsonObject): List<Series>? =
+    data.read("MediaListCollection", Collection.serializer())?.lists?.flatMap { it.entries }?.distinctBy { it.media.id }?.map { it.toSeries() }
+
+private fun <T> JsonObject.read(key: String, serializer: KSerializer<T>): T? = try {
+    get(key)?.let { apiJson.decodeFromJsonElement(serializer, it) }
 } catch (_: SerializationException) {
     null
+}
+
+@Serializable data class Viewer(val id: Int, val mediaListOptions: ListOptions = ListOptions())
+@Serializable data class ListOptions(val scoreFormat: ScoreFormat = ScoreFormat.POINT_10_DECIMAL)
+
+@Serializable private data class Collection(val lists: List<Group> = emptyList())
+@Serializable private data class Group(val entries: List<Entry> = emptyList())
+@Serializable private data class Title(val userPreferred: String? = null)
+@Serializable private data class Cover(val large: String? = null)
+@Serializable private data class Airing(val episode: Int, val airingAt: Long)
+@Serializable private data class Link(val url: String? = null)
+
+@Serializable
+private data class Media(
+    val id: Int,
+    val episodes: Int? = null,
+    val status: AiringStatus? = null,
+    val title: Title = Title(),
+    val coverImage: Cover = Cover(),
+    val nextAiringEpisode: Airing? = null,
+    val externalLinks: List<Link> = emptyList(),
+)
+
+@Serializable
+private data class Entry(val status: ListStatus, val progress: Int = 0, val score: Double = 0.0, val updatedAt: Long = 0, val media: Media) {
+    fun toSeries() = Series(
+        id = media.id,
+        title = media.title.userPreferred ?: "#${media.id}",
+        cover = media.coverImage.large?.takeIf { it.startsWith("https://") },
+        progress = progress,
+        episodes = media.episodes,
+        updatedAt = updatedAt * 1000,
+        next = media.nextAiringEpisode?.let { NextEpisode(it.episode, it.airingAt * 1000) },
+        airing = media.status,
+        status = status,
+        score = score.takeIf { it > 0 },
+        links = media.externalLinks.mapNotNull { it.url?.let(::platformLink) }.distinctBy { it.platform }.sortedBy { it.platform },
+    )
+}
+
+/** Lien vers une application suivie, `null` pour toute autre adresse. */
+private fun platformLink(url: String): PlatformLink? {
+    val uri = url.toUri()
+    if (uri.scheme != "https") return null
+    val host = uri.host.orEmpty().removePrefix("www.")
+    val platform = when {
+        host == "crunchyroll.com" -> Platform.CRUNCHYROLL
+        host == "netflix.com" -> Platform.NETFLIX
+        host == "disneyplus.com" -> Platform.DISNEY
+        host == "primevideo.com" || host.startsWith("amazon.") -> Platform.PRIME
+        else -> return null
+    }
+    return PlatformLink(platform, url)
 }

@@ -1,0 +1,72 @@
+package app.synckai.android.core.list
+
+import app.synckai.android.core.sync.ListEntry
+import app.synckai.android.core.sync.ListStatus
+import app.synckai.android.core.sync.ListUpdate
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+private const val NOW = 1_798_340_000_000L
+private const val HOUR = 3_600_000L
+
+class SeriesTest {
+    private fun series(title: String, progress: Int, episodes: Int? = 12, next: NextEpisode? = null, airing: AiringStatus? = AiringStatus.RELEASING, updatedAt: Long = 0) =
+        Series(title.hashCode(), title, progress = progress, episodes = episodes, next = next, airing = airing, updatedAt = updatedAt)
+
+    @Test fun badges() {
+        val inTwoHours = NextEpisode(5, NOW + 2 * HOUR)
+        assertEquals(Badge.Available(4), series("a", 3, next = inTwoHours).badge(NOW))
+        assertEquals(Badge.Upcoming(5, 2 * HOUR), series("a", 4, next = inTwoHours).badge(NOW))
+        assertEquals("l'heure est passée depuis la lecture", Badge.Available(5), series("a", 4, next = NextEpisode(5, NOW - HOUR)).badge(NOW))
+        assertEquals(Badge.Soon, series("a", 4).badge(NOW))
+        assertEquals(Badge.Available(5), series("a", 4, airing = AiringStatus.FINISHED).badge(NOW))
+        assertEquals(Badge.Finished, series("a", 12, airing = AiringStatus.FINISHED).badge(NOW))
+        assertEquals(Badge.Unknown, series("a", 4, airing = AiringStatus.HIATUS).badge(NOW))
+    }
+
+    @Test fun sorts() {
+        val later = series("Éden", 4, next = NextEpisode(5, NOW + 9 * HOUR))
+        val sooner = series("Zeta", 4, next = NextEpisode(5, NOW + HOUR))
+        val soon = series("Bientôt", 4, updatedAt = 9)
+        val over = series("Fini", 12, airing = AiringStatus.FINISHED)
+        val old = series("Ancien", 1, airing = AiringStatus.FINISHED, updatedAt = 1)
+        val recent = series("Récent", 10, airing = AiringStatus.FINISHED, updatedAt = 5)
+        val all = listOf(over, soon, later, old, sooner, recent)
+        val titles = java.text.Collator.getInstance(java.util.Locale.FRENCH).let { c -> Comparator<String> { a, b -> c.compare(a, b) } }
+        assertEquals(listOf(recent, old, sooner, later, soon, over), all.sortedFor(SeriesSort.NEXT_EPISODE, NOW, titles))
+        assertEquals(listOf(soon, recent, old), all.sortedFor(SeriesSort.RECENT, NOW, titles).take(3))
+        assertEquals(listOf("Ancien", "Bientôt", "Éden"), all.sortedFor(SeriesSort.TITLE, NOW, titles).take(3).map { it.title })
+        assertEquals(listOf("Éden", "Fini", "Zeta", "Récent", "Ancien", "Bientôt"), all.sortedFor(SeriesSort.REMAINING, NOW, titles).map { it.title })
+    }
+
+    @Test fun oneEpisodeMoreOrLess() {
+        fun step(delta: Int, entry: ListEntry, episodes: Int? = 12) = ListEdit.Step(delta).decide(entry, episodes)
+        val watching = ListEntry(ListStatus.CURRENT, 5)
+        assertEquals(ListUpdate.Write(6, ListStatus.CURRENT), step(1, watching))
+        assertEquals(ListUpdate.Write(4, ListStatus.CURRENT), step(-1, watching))
+        assertEquals("dernier épisode", ListUpdate.Write(12, ListStatus.COMPLETED), step(1, watching.copy(progress = 11)))
+        assertEquals("terminée : redevient en cours", ListUpdate.Write(11, ListStatus.CURRENT), step(-1, ListEntry(ListStatus.COMPLETED, 12)))
+        assertEquals("fin d'un revisionnage", ListUpdate.Write(12, ListStatus.COMPLETED, 2), step(1, ListEntry(ListStatus.REPEATING, 11, 1)))
+        assertNull(step(1, watching.copy(progress = 12)))
+        assertNull(step(-1, watching.copy(progress = 0)))
+        assertEquals("total inconnu", ListUpdate.Write(1200, ListStatus.CURRENT), step(1, watching.copy(progress = 1199), null))
+    }
+
+    @Test fun statusChanges() {
+        fun to(status: ListStatus, entry: ListEntry, episodes: Int? = 12) = ListEdit.Status(status).decide(entry, episodes)
+        val watching = ListEntry(ListStatus.CURRENT, 5)
+        assertEquals(ListUpdate.Write(5, ListStatus.PAUSED), to(ListStatus.PAUSED, watching))
+        assertEquals(ListUpdate.Write(12, ListStatus.COMPLETED), to(ListStatus.COMPLETED, watching))
+        assertEquals("total inconnu : progression gardée", ListUpdate.Write(5, ListStatus.COMPLETED), to(ListStatus.COMPLETED, watching, null))
+        assertEquals(ListUpdate.Write(12, ListStatus.COMPLETED, 1), to(ListStatus.COMPLETED, ListEntry(ListStatus.REPEATING, 3)))
+        assertNull("déjà fait ailleurs", to(ListStatus.DROPPED, ListEntry(ListStatus.DROPPED, 5)))
+    }
+
+    @Test fun scoresInTheFormatOfTheProfile() {
+        fun written(score: Double) = ScoreFormat.entries.map { it.encode(score) }
+        assertEquals(listOf(85.0, 8.5, 8.0, 4.0, 3.0), written(8.5))
+        assertEquals(listOf(5.0, 0.5, 1.0, 1.0, 1.0), written(0.5))
+        assertEquals(listOf(8.5, 8.5, 8.0, 8.0, 6.5), ScoreFormat.entries.zip(listOf(85.0, 8.5, 8.0, 4.0, 2.0)) { format, raw -> format.decode(raw) })
+    }
+}

@@ -31,11 +31,15 @@ An episode is sent without asking only when the series and the entry are both su
 
 The Internet access serves AniList only. For the searches, titles, and the ids of the entries found, are sent to AniList's public API, without any account. The answers are kept: per season, or per episode when the season is unknown.
 
+### My series
+
+« Mes séries » shows the entries in progress on AniList, with the extension's rules (`core/list/`): next episode, sorting, −/+, status and score in the format of the profile. An entry is read again just before each change. The last list is kept on the phone until the sign-out; the covers come from AniList's image server.
+
 ## Modules
 
 | Module | Role |
 | --- | --- |
-| `:core` | Pure Kotlin, no Android. `detection/` holds one detector per platform, `tracking/` decides when an episode is finished, `matching/` runs the engine that finds the AniList entry, `sync/` decides what is written to the list. |
+| `:core` | Pure Kotlin, no Android. `detection/` holds one detector per platform, `tracking/` decides when an episode is finished, `matching/` runs the engine that finds the AniList entry, `sync/` decides what is written to the list, `list/` holds the rules of « Mes séries ». |
 | `:app` | Services, storage (DataStore) and Compose screens. |
 
 The screens read by the detectors were captured in French on a real phone (all platforms) and in English on an emulator (Prime Video and Crunchyroll). Netflix pages are read in French only, and Disney+ in English was never observed. Another language stays unknown until its screens are captured.

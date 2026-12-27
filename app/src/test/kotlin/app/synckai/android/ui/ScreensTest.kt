@@ -6,6 +6,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
@@ -18,6 +19,13 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
+import app.synckai.android.core.list.AiringStatus
+import app.synckai.android.core.list.ListEdit
+import app.synckai.android.core.list.NextEpisode
+import app.synckai.android.core.list.PlatformLink
+import app.synckai.android.core.list.ScoreFormat
+import app.synckai.android.core.list.Series
+import app.synckai.android.core.list.SeriesSort
 import app.synckai.android.core.matching.EntryAnswer
 import app.synckai.android.core.matching.EntryChoice
 import app.synckai.android.core.matching.with
@@ -25,6 +33,7 @@ import app.synckai.android.core.model.Episode
 import app.synckai.android.core.model.Platform
 import app.synckai.android.core.model.Reason
 import app.synckai.android.core.model.Verdict
+import app.synckai.android.core.sync.ListStatus
 import app.synckai.android.core.sync.ListSync
 import app.synckai.android.core.sync.SyncResult
 import app.synckai.android.core.tracking.Confidence
@@ -35,6 +44,7 @@ import app.synckai.android.data.AnimeAnswer
 import app.synckai.android.data.Settings
 import app.synckai.android.data.with
 import app.synckai.android.service.Permissions
+import app.synckai.android.service.SeriesState
 import app.synckai.android.ui.theme.SyncKaiTheme
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Assert.assertEquals
@@ -194,6 +204,38 @@ class ScreensTest {
         show("home-signed-out") { HomeScreen(null, null, emptyList(), granted, emptyMap(), emptyMap(), Account(), HomeActions(onSignIn = { opened++ })) }
         compose.onNodeWithText("Connecter AniList").performClick()
         assertEquals(1, opened)
+    }
+
+    private val frieren = Series(1, "Frieren", progress = 5, episodes = 28, airing = AiringStatus.FINISHED, score = 85.0, links = listOf(PlatformLink(Platform.CRUNCHYROLL, "https://www.crunchyroll.com/series/x")))
+
+    @Test fun mySeries() {
+        val now = 1_798_340_000_000
+        val upcoming = Series(2, "One Piece", progress = 1180, next = NextEpisode(1181, now + 7_200_000), airing = AiringStatus.RELEASING)
+        val state = SeriesState(listOf(upcoming, frieren), ScoreFormat.POINT_100, busy = setOf(2))
+        val edits = mutableListOf<Pair<Int, ListEdit>>()
+        var opened: String? = null
+        show("series") { SeriesScreen(state, connected, SeriesSort.NEXT_EPISODE, now, SeriesActions(onEdit = { series, edit -> edits += series.id to edit }, onOpen = { opened = it })) }
+        compose.onNodeWithText("Ép. 6 disponible").assertIsDisplayed()
+        compose.onNodeWithText("Ép. 1181 dans 2 h").assertIsDisplayed()
+        compose.onNodeWithText("Ép. 5 / 28").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Marquer l'épisode suivant comme vu : One Piece").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Marquer l'épisode suivant comme vu : Frieren").performClick()
+        compose.onNodeWithText("Frieren").performClick()
+        compose.onNodeWithText("8,5 / 10").assertIsDisplayed()
+        compose.onNode(isDialog()).captureRoboImage("build/outputs/roborazzi/series-dialog.png")
+        compose.onNodeWithText("Ouvrir sur Crunchyroll").performClick()
+        assertEquals(frieren.links.first().url, opened)
+        // Un changement de statut attend la confirmation
+        compose.onNodeWithText("Abandonner").performClick()
+        assertEquals(1, edits.size)
+        compose.onNodeWithText("Confirmer").performClick()
+        assertEquals(listOf(1 to ListEdit.Step(1), 1 to ListEdit.Status(ListStatus.DROPPED)), edits)
+    }
+
+    @Test fun mySeriesSignedOut() {
+        show("series-signed-out") { SeriesScreen(SeriesState(listOf(frieren)), Account(), SeriesSort.TITLE, 0, SeriesActions()) }
+        compose.onNodeWithText("Connecter AniList").assertIsDisplayed()
+        compose.onNodeWithText("Frieren").assertDoesNotExist()
     }
 
     @Test @Config(qualifiers = "en-w411dp-h891dp-xhdpi") fun homeInEnglish() {

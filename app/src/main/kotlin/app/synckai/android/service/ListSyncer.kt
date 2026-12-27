@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
 
 /** Après un échec (pas de réseau, AniList saturé). */
 private const val RETRY_MS = 5 * 60_000L
@@ -41,6 +42,7 @@ class ListSyncer(
     private val account: AniListAccount,
     private val list: AniListList,
     private val journal: Journal,
+    private val onSaved: () -> Unit,
 ) {
     fun start() {
         scope.launch {
@@ -69,11 +71,12 @@ class ListSyncer(
                 account.reject(session)
                 return false
             }
-            when (val result = send(session, token, watched, entry)) {
+            when (val result = list.writing.withLock { send(session, token, watched, entry) }) {
                 null -> failed.add(watched)
                 else -> {
                     journal.log("liste", "${watched.platform.label} · ${watched.series}, épisode ${watched.episode.number} : fiche ${entry.id}, épisode ${entry.progress}, $result")
                     history.updateData { all -> all.map { if (it.isSame(watched)) it.copy(sync = ListSync(entry.id, result)) else it } }
+                    if (result == SyncResult.SAVED) onSaved()
                 }
             }
         }

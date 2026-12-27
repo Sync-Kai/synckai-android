@@ -24,9 +24,14 @@ fun decideListUpdate(entry: ListEntry?, progress: Int, episodes: Int?, confirmed
     if (entry != null && (entry.status == ListStatus.COMPLETED || progress <= entry.progress)) return ListUpdate.AlreadyThere
     val isLast = episodes != null && progress >= episodes
     if (isLast && !confirmed && progress - (entry?.progress ?: 0) > FINALE_JUMP_LIMIT) return ListUpdate.Ask
-    val repeating = entry?.status == ListStatus.REPEATING
+    return entry.progressTo(progress, episodes)
+}
+
+/** Statut qui accompagne une progression : le dernier épisode termine la série, et compte un revisionnage de plus s'il y en avait un. */
+fun ListEntry?.progressTo(progress: Int, episodes: Int?): ListUpdate.Write {
+    val repeating = this?.status == ListStatus.REPEATING
     return when {
-        isLast -> ListUpdate.Write(progress, ListStatus.COMPLETED, if (repeating) entry.repeat + 1 else null)
+        episodes != null && progress >= episodes -> ListUpdate.Write(progress, ListStatus.COMPLETED, if (this?.status == ListStatus.REPEATING) this.repeat + 1 else null)
         else -> ListUpdate.Write(progress, if (repeating) ListStatus.REPEATING else ListStatus.CURRENT)
     }
 }
