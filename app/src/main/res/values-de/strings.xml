@@ -112,7 +112,7 @@
     <string name="time_minutes">%1$d Min.</string>
     <string name="time_hours">%1$s Std.</string>
     <string name="series_dormant">Ruhende Serien</string>
-    <string name="series_dormant_text">Seit über 30 Tagen nichts gesehen</string>
+    <string name="series_dormant_text">Seit über %1$d Tagen nichts gesehen</string>
     <string name="series_dormant_show">Anzeigen</string>
     <string name="series_dormant_hide">Ausblenden</string>
     <string name="airing_releasing">Läuft</string>
@@ -571,4 +571,28 @@
     <string name="page_finished">Beendet</string>
     <string name="page_producers">Produktion</string>
     <string name="page_reviews">Rezensionen</string>
+    <string name="settings_auto_sync">Automatische Synchronisierung</string>
+    <string name="settings_auto_sync_on">Jede gesehene Folge wird automatisch gesendet</string>
+    <string name="settings_auto_sync_off">Pausiert: Deine Folgen warten unter Aktivität auf deine Zustimmung</string>
+    <string name="review_manual">Die automatische Synchronisierung war pausiert: Bestätige, um sie zu senden.</string>
+    <string name="settings_rating">Am Serienende eine Bewertung anbieten</string>
+    <string name="settings_rating_text">Eine Karte unter Aktivität, wenn eine Serie ohne Wertung abgeschlossen ist</string>
+    <string name="settings_player">Bevorzugter Player</string>
+    <string name="settings_player_text">Wird zuerst geöffnet, wenn ein Anime auf mehreren Plattformen ist.</string>
+    <string name="settings_offsets">Geschätzte Erscheinungszeit</string>
+    <string name="settings_offsets_text">Nach der Ausstrahlung in Japan. Gilt für den Zeitplan und die Folgen-Alarme; eine Serie passt du in ihrer Zeile im Zeitplan an.</string>
+    <string name="settings_offset_value">%1$s Min.</string>
+    <string name="settings_offset_less">%1$s: 15 Minuten früher</string>
+    <string name="settings_offset_more">%1$s: 15 Minuten später</string>
+    <string name="settings_dormant_text">Serien in „Schaue ich“ ohne gesehene Folge seit dieser Zeit stehen gesammelt am Ende von Meine Serien.</string>
+    <string name="settings_dormant_never">Nie</string>
+    <string name="settings_dormant_days">%1$d Tage</string>
+    <string name="settings_opening">Start-Tab</string>
+    <string name="settings_display">Anzeige</string>
+    <string name="settings_matches">Gespeicherte Zuordnungen</string>
+    <string name="settings_matches_row">Die AniList-Einträge, die du gewählt hast</string>
+    <string name="settings_matches_empty">Noch keine Zuordnungen</string>
+    <string name="settings_matches_text">Die Zuordnung wird bei der nächsten Folge neu berechnet</string>
+    <string name="settings_matches_forget">Vergessen</string>
+    <string name="settings_matches_forget_label">%1$s vergessen</string>
 </resources>

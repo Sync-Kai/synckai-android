@@ -1,5 +1,6 @@
 package app.synckai.android.core.sync
 
+import org.junit.Assert.assertNull
 import app.synckai.android.core.anime.AnimeVerdict
 import app.synckai.android.core.matching.EntryAnswer
 import app.synckai.android.core.matching.EntryAnswers
@@ -25,6 +26,18 @@ class ActivityTest {
 
     private fun List<Watched>.shown(entries: EntryAnswers = known, verdict: AnimeVerdict = AnimeVerdict.ANIME) = activity(entries, SINCE, NOW) { verdict }
     private fun Activity.doubts() = reviews.map { it.watched.episode.number to it.doubt }
+
+    /** Synchro automatique en pause : rien ne part seul, et rien n'est oublié. */
+    @Test fun waitsForAnAgreementWhilePaused() {
+        val watched = listOf(seen(2, NOW - 1), seen(1, NOW - 2))
+        fun List<Watched>.paused(until: Long) = activity(known, SINCE, NOW, SINCE, until) { AnimeVerdict.ANIME }
+        assertEquals(listOf(2 to Doubt.MANUAL), watched.paused(Long.MAX_VALUE).doubts())
+        assertNull(watched.nextToSend(known, SINCE, Long.MAX_VALUE))
+        assertEquals("confirmé", 2, listOf(watched[0].copy(confirmedAt = NOW)).nextToSend(known, SINCE, Long.MAX_VALUE)?.first?.episode?.number)
+        assertEquals("réactivée : seuls les suivants partent seuls", 2, watched.nextToSend(known, SINCE, NOW - 1)?.first?.episode?.number)
+        val onAniList = watched[0].copy(sync = ListSync(10, SyncResult.SAVED, 2))
+        assertEquals("reste MyAnimeList", listOf(2 to Doubt.MANUAL), listOf(onAniList).paused(Long.MAX_VALUE).doubts())
+    }
 
     @Test fun oneCardPerSeasonOnItsLastEpisode() {
         val doubtful = listOf(1, 2, 3).map { seen(it, NOW + it, confidence = Confidence.TO_CONFIRM) }

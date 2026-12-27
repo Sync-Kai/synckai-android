@@ -1,5 +1,10 @@
 package app.synckai.android.ui
 
+import androidx.compose.foundation.layout.widthIn
+import app.synckai.android.core.list.DELAYS
+import app.synckai.android.core.list.DELAY_STEP
+import app.synckai.android.core.list.DEFAULT_DELAY
+import app.synckai.android.core.matching.EntryAnswer
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
@@ -80,6 +85,8 @@ class SettingsActions(
     val onShowAgain: (AnimeAnswer) -> Unit = {},
     /** Série exclue par sa fiche AniList. */
     val onReactivate: (Int) -> Unit = {},
+    /** Correspondance choisie par la personne. */
+    val onForget: (EntryAnswer) -> Unit = {},
     val onClearHistory: () -> Unit = {},
     val onRestoreReco: () -> Unit = {},
     val onShareJournal: () -> Unit = {},
@@ -94,7 +101,9 @@ private enum class Page(@StringRes val title: Int, val parent: Page? = null) {
     ACCOUNTS(R.string.settings_accounts, HOME),
     SYNC(R.string.settings_sync, HOME),
     EXCLUDED(R.string.settings_not_anime, SYNC),
+    MATCHES(R.string.settings_matches, SYNC),
     PLATFORMS(R.string.settings_platforms, HOME),
+    DISPLAY(R.string.settings_display, HOME),
     PERMISSIONS(R.string.settings_permissions, HOME),
     LANGUAGE(R.string.settings_language, HOME),
     DATA(R.string.settings_data, HOME),
@@ -103,7 +112,7 @@ private enum class Page(@StringRes val title: Int, val parent: Page? = null) {
 
 /** `from` : la section d'où l'on vient. */
 @Composable
-fun SettingsScreen(settings: Settings, permissions: Permissions, notAnime: List<AnimeAnswer>, profiles: List<ServiceProfile>, actions: SettingsActions, dismissed: Int = 0, language: String? = null, phoneLanguage: String = "en", from: String? = null, onBack: () -> Unit = {}) {
+fun SettingsScreen(settings: Settings, permissions: Permissions, notAnime: List<AnimeAnswer>, profiles: List<ServiceProfile>, actions: SettingsActions, dismissed: Int = 0, language: String? = null, phoneLanguage: String = "en", from: String? = null, onBack: () -> Unit = {}, matches: List<EntryAnswer> = emptyList()) {
     var page by rememberSaveable { mutableStateOf(Page.HOME) }
     val parent = page.parent
     BackHandler(enabled = parent != null) { page = parent ?: Page.HOME }
@@ -129,11 +138,25 @@ fun SettingsScreen(settings: Settings, permissions: Permissions, notAnime: List<
                     Text(stringResource(R.string.accounts_privacy), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Page.SYNC -> {
+                    SettingsCard {
+                        SwitchRow(stringResource(R.string.settings_auto_sync), settings.autoSync, stringResource(if (settings.autoSync) R.string.settings_auto_sync_on else R.string.settings_auto_sync_off)) { on -> actions.onChange { it.withAutoSync(on, System.currentTimeMillis()) } }
+                        RowDivider()
+                        SwitchRow(stringResource(R.string.settings_rating), settings.ratingPrompt, stringResource(R.string.settings_rating_text)) { on -> actions.onChange { it.copy(ratingPrompt = on) } }
+                    }
                     SectionTitle(stringResource(R.string.settings_threshold))
                     Panel { ThresholdSlider(settings.thresholdPercent) { value -> actions.onChange { it.copy(thresholdPercent = value) } } }
                     SectionTitle(stringResource(R.string.settings_per_series))
-                    SettingsCard { SettingsRow(stringResource(R.string.settings_not_anime), stringResource(R.string.settings_excluded_row), summary = (notAnime.size + settings.excluded.size).toString()) { page = Page.EXCLUDED } }
+                    SettingsCard {
+                        SettingsRow(stringResource(R.string.settings_matches), stringResource(R.string.settings_matches_row), summary = matches.size.toString()) { page = Page.MATCHES }
+                        RowDivider()
+                        SettingsRow(stringResource(R.string.settings_not_anime), stringResource(R.string.settings_excluded_row), summary = (notAnime.size + settings.excluded.size).toString()) { page = Page.EXCLUDED }
+                    }
                 }
+                Page.MATCHES -> if (matches.isEmpty()) Panel { Hint(stringResource(R.string.settings_matches_empty)) } else Panel {
+                    Hint(stringResource(R.string.settings_matches_text))
+                    matches.forEach { MatchRow(it) { actions.onForget(it) } }
+                }
+                Page.DISPLAY -> Display(settings, actions.onChange)
                 Page.EXCLUDED -> {
                     SectionTitle(stringResource(R.string.settings_never_synced))
                     if (notAnime.isEmpty() && settings.excluded.isEmpty()) Panel { Hint(stringResource(R.string.settings_excluded_empty)) } else Panel {
@@ -142,13 +165,16 @@ fun SettingsScreen(settings: Settings, permissions: Permissions, notAnime: List<
                         settings.excluded.forEach { (id, title) -> ExcludedRow(title, null) { actions.onReactivate(id) } }
                     }
                 }
-                Page.PLATFORMS -> SettingsCard {
-                    Platform.entries.forEachIndexed { index, platform ->
-                        if (index > 0) RowDivider()
-                        SwitchRow(platform.label, checked = platform !in settings.ignored, logo = { PlatformLogo(platform, 28.dp) }) { on ->
-                            actions.onChange { it.copy(ignored = if (on) it.ignored - platform else it.ignored + platform) }
+                Page.PLATFORMS -> {
+                    SettingsCard {
+                        Platform.entries.forEachIndexed { index, platform ->
+                            if (index > 0) RowDivider()
+                            SwitchRow(platform.label, checked = platform !in settings.ignored, logo = { PlatformLogo(platform, 28.dp) }) { on ->
+                                actions.onChange { it.copy(ignored = if (on) it.ignored - platform else it.ignored + platform) }
+                            }
                         }
                     }
+                    PlatformChoices(settings, actions.onChange)
                 }
                 Page.PERMISSIONS -> PermissionCards(permissions)
                 Page.LANGUAGE -> LanguagePage(language, phoneLanguage, actions.onLanguage)
@@ -201,6 +227,8 @@ private fun Home(settings: Settings, permissions: Permissions, profiles: List<Se
         val active = Platform.entries.count { it !in settings.ignored }
         SettingsRow(stringResource(Page.PLATFORMS.title), pluralStringResource(R.plurals.settings_platforms_summary, active, active, Platform.entries.size), R.drawable.ic_monitor, Palette.Mint) { onOpen(Page.PLATFORMS) }
         RowDivider()
+        SettingsRow(stringResource(Page.DISPLAY.title), listOf(R.string.settings_opening, R.string.series_dormant).map { stringResource(it) }.joinToString(" · "), R.drawable.ic_list, Palette.Lavender) { onOpen(Page.DISPLAY) }
+        RowDivider()
         val allowed = permissions.all
         SettingsRow(
             stringResource(Page.PERMISSIONS.title),
@@ -216,6 +244,69 @@ private fun Home(settings: Settings, permissions: Permissions, profiles: List<Se
         RowDivider()
         SettingsRow(stringResource(Page.HELP.title), stringResource(R.string.settings_version, BuildConfig.VERSION_NAME), R.drawable.ic_help, Palette.Muted) { onOpen(Page.HELP) }
     }
+}
+
+/** Plateforme préférée, puis délai de sortie de chacune. */
+@Composable
+private fun PlatformChoices(settings: Settings, onChange: ((Settings) -> Settings) -> Unit) {
+    SectionTitle(stringResource(R.string.settings_player))
+    SettingsCard {
+        Column(Modifier.padding(4.dp).selectableGroup()) {
+            Box(Modifier.padding(8.dp)) { Hint(stringResource(R.string.settings_player_text)) }
+            // Les liens AniList vers Disney+ ne sont pas fiables : jamais ouverte en priorité, comme dans l'extension
+            (listOf(null) + (Platform.entries - Platform.DISNEY)).forEach { platform ->
+                ChoiceRow(platform?.label ?: stringResource(R.string.settings_language_auto), null, settings.preferred == platform) { onChange { it.copy(preferred = platform) } }
+            }
+        }
+    }
+    SectionTitle(stringResource(R.string.settings_offsets))
+    Panel {
+        Hint(stringResource(R.string.settings_offsets_text))
+        Platform.entries.forEach { platform ->
+            val delay = settings.platformDelays[platform] ?: DEFAULT_DELAY
+            val change = { step: Int -> onChange { it.copy(platformDelays = it.platformDelays + (platform to (delay + step).coerceIn(DELAYS))) } }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                PlatformLogo(platform, 24.dp)
+                Text(platform.label, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f).padding(start = 12.dp))
+                RowButton(R.drawable.ic_minus, stringResource(R.string.settings_offset_less, platform.label), delay > DELAYS.first, 48.dp) { change(-DELAY_STEP) }
+                Text(stringResource(R.string.settings_offset_value, numberText(delay)), style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center, modifier = Modifier.widthIn(min = 72.dp))
+                RowButton(R.drawable.ic_plus, stringResource(R.string.settings_offset_more, platform.label), delay < DELAYS.last, 48.dp) { change(DELAY_STEP) }
+            }
+        }
+    }
+}
+
+private val DORMANT_CHOICES = listOf(30, 60, 90, 0)
+
+@Composable
+private fun Display(settings: Settings, onChange: ((Settings) -> Settings) -> Unit) {
+    SectionTitle(stringResource(R.string.settings_opening))
+    SettingsCard {
+        Column(Modifier.padding(4.dp).selectableGroup()) {
+            MENU.forEach { section -> ChoiceRow(stringResource(section.label), null, (settings.opening ?: Section.WATCHING.name) == section.name) { onChange { it.copy(opening = section.name) } } }
+        }
+    }
+    SectionTitle(stringResource(R.string.series_dormant))
+    SettingsCard {
+        Column(Modifier.padding(4.dp).selectableGroup()) {
+            Box(Modifier.padding(8.dp)) { Hint(stringResource(R.string.settings_dormant_text)) }
+            DORMANT_CHOICES.forEach { days ->
+                ChoiceRow(if (days == 0) stringResource(R.string.settings_dormant_never) else stringResource(R.string.settings_dormant_days, days), null, settings.dormantDays == days) { onChange { it.copy(dormantDays = days) } }
+            }
+        }
+    }
+}
+
+/** Saison de la plateforme, puis la fiche AniList choisie. */
+@Composable
+private fun MatchRow(answer: EntryAnswer, onForget: () -> Unit) = Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+    PlatformLogo(answer.platform, 24.dp)
+    Column(Modifier.weight(1f)) {
+        Text(listOfNotNull(answer.series, answer.season?.let { "S$it" }).joinToString(" · "), style = MaterialTheme.typography.labelLarge)
+        Text(answer.entry?.title.orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    val label = stringResource(R.string.settings_matches_forget_label, answer.series)
+    PlainButton(onClick = onForget, modifier = Modifier.semantics { contentDescription = label }) { Text(stringResource(R.string.settings_matches_forget)) }
 }
 
 @Composable
@@ -237,10 +328,10 @@ private fun LanguagePage(language: String?, phoneLanguage: String, onLanguage: (
     CompactField(query, { query = it }, Modifier.fillMaxWidth().semantics { contentDescription = label }, label, action = ImeAction.Search, icon = R.drawable.ic_search)
     SettingsCard {
         Column(Modifier.padding(4.dp).selectableGroup()) {
-            LanguageRow(stringResource(R.string.settings_language_auto), stringResource(R.string.settings_language_phone, languageName(phoneLanguage)), language == null, stacked = true) { pick(null) }
+            ChoiceRow(stringResource(R.string.settings_language_auto), stringResource(R.string.settings_language_phone, languageName(phoneLanguage)), language == null, stacked = true) { pick(null) }
             HorizontalDivider(Modifier.padding(horizontal = 8.dp, vertical = 4.dp), color = MaterialTheme.colorScheme.outlineVariant)
             val shown = all.matching(query)
-            shown.forEach { LanguageRow(it.name, it.translated, language == it.tag) { pick(it.tag) } }
+            shown.forEach { ChoiceRow(it.name, it.translated, language == it.tag) { pick(it.tag) } }
             if (shown.isEmpty()) Box(Modifier.padding(horizontal = 8.dp, vertical = 12.dp)) { Hint(stringResource(R.string.settings_language_none)) }
         }
     }
@@ -248,7 +339,7 @@ private fun LanguagePage(language: String?, phoneLanguage: String, onLanguage: (
 
 /** `stacked` : précision sous le nom, sinon à droite. */
 @Composable
-private fun LanguageRow(name: String, detail: String?, selected: Boolean, stacked: Boolean = false, onSelect: () -> Unit) = Row(
+private fun ChoiceRow(name: String, detail: String?, selected: Boolean, stacked: Boolean = false, onSelect: () -> Unit) = Row(
     Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small)
         .background(if (selected) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent)
         .selectable(selected, role = Role.RadioButton, onClick = onSelect)

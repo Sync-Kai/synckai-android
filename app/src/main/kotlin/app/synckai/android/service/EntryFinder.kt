@@ -1,5 +1,6 @@
 package app.synckai.android.service
 
+import app.synckai.android.core.matching.without
 import android.os.SystemClock
 import androidx.datastore.core.DataStore
 import app.synckai.android.core.anime.AnimeVerdict
@@ -87,6 +88,13 @@ class EntryFinder(
         journal.log("fiche", "${question.platform.label} · ${question.series}, épisode ${question.number} : fiche ${choice.id}, épisode ${choice.progress}, choisie")
         save(question.copy(entry = choice, byUser = true))
         answers.first { it?.of(question.platform, question.series, Episode(question.season, question.number, null))?.entry == choice }
+    }
+
+    fun forget(answer: EntryAnswer) {
+        journal.log("fiche", "${answer.platform.label} · ${answer.series} : fiche ${answer.entry?.id} oubliée")
+        // Sinon la recherche faite avant le choix ne serait pas refaite
+        notBefore.clear()
+        scope.launch { store.updateData { it.without(answer) } }
     }
 
     /** Fiches trouvées avec un autre titre, tapé par la personne ; `null` si AniList ne répond pas. */

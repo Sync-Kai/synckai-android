@@ -79,6 +79,16 @@ class EntryAnswerTest {
     }
 
     /** Exclure la saison 2 exclut toute la série, sur chaque plateforme où elle a été reconnue. */
+    @Test fun forgettingAChoice() {
+        fun picked(season: Int?, number: Int, user: Boolean = true) = EntryAnswer(Platform.CRUNCHYROLL, "Série", season, number, choice(1, 24, number), emptyList(), user)
+        val known = emptyMap<String, EntryAnswer>().with(picked(null, 4)).with(picked(null, 5)).with(picked(2, 1)).with(picked(3, 1, user = false))
+        assertEquals("un par saison, au dernier épisode couvert", listOf(5 to null, 1 to 2), known.chosen().map { it.number to it.season })
+        val left = known.without(picked(null, 5))
+        assertEquals(listOf<Int?>(2), left.chosen().map { it.season })
+        assertNull(left.of(Platform.CRUNCHYROLL, "Série", Episode(null, 4, null)))
+        assertEquals("trouvée par SyncKai : gardée", 2, left.size)
+    }
+
     @Test fun platformTitlesOfAnEntry() {
         fun answer(platform: Platform, series: String, season: Int, id: Int) = EntryAnswer(platform, series, season, 1, EntryChoice(id, "Fiche", "TV", 12, 2024, 1), emptyList())
         val known = listOf(answer(Platform.ADN, "L'Attaque des Titans", 1, 16498), answer(Platform.ADN, "L'Attaque des Titans", 2, 20958), answer(Platform.NETFLIX, "Fool Night", 1, 3))

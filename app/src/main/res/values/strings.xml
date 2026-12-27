@@ -113,7 +113,7 @@
     <string name="time_minutes">%1$d min</string>
     <string name="time_hours">%1$s h</string>
     <string name="series_dormant">Dormant series</string>
-    <string name="series_dormant_text">Nothing watched for over 30 days</string>
+    <string name="series_dormant_text">Nothing watched for over %1$d days</string>
     <string name="series_dormant_show">Show</string>
     <string name="series_dormant_hide">Hide</string>
     <string name="airing_releasing">Airing</string>
@@ -573,4 +573,28 @@
     <string name="page_finished">Finished</string>
     <string name="page_producers">Production</string>
     <string name="page_reviews">Reviews</string>
+    <string name="settings_auto_sync">Auto sync</string>
+    <string name="settings_auto_sync_on">Each watched episode is sent automatically</string>
+    <string name="settings_auto_sync_off">Paused: your episodes wait for your approval in Activity</string>
+    <string name="review_manual">Auto sync was paused: confirm to send it.</string>
+    <string name="settings_rating">Offer to rate at the end of a series</string>
+    <string name="settings_rating_text">A card in Activity when a series without a score is completed</string>
+    <string name="settings_player">Preferred player</string>
+    <string name="settings_player_text">Opened first when an anime is on several platforms.</string>
+    <string name="settings_offsets">Estimated release time</string>
+    <string name="settings_offsets_text">After the Japanese broadcast. Used by the Schedule and the alerts; a series is adjusted from its row in the Schedule.</string>
+    <string name="settings_offset_value">%1$s min</string>
+    <string name="settings_offset_less">%1$s: 15 minutes earlier</string>
+    <string name="settings_offset_more">%1$s: 15 minutes later</string>
+    <string name="settings_dormant_text">“Watching” series with no episode watched for this long are grouped at the bottom of My series.</string>
+    <string name="settings_dormant_never">Never</string>
+    <string name="settings_dormant_days">%1$d days</string>
+    <string name="settings_opening">Tab on opening</string>
+    <string name="settings_display">Display</string>
+    <string name="settings_matches">Remembered matches</string>
+    <string name="settings_matches_row">The AniList entries you picked</string>
+    <string name="settings_matches_empty">No matches yet</string>
+    <string name="settings_matches_text">The match will be recomputed at the next episode</string>
+    <string name="settings_matches_forget">Forget</string>
+    <string name="settings_matches_forget_label">Forget %1$s</string>
 </resources>

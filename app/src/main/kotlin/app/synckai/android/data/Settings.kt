@@ -1,6 +1,8 @@
 package app.synckai.android.data
 
 import app.synckai.android.BuildConfig
+import app.synckai.android.core.list.Delays
+import app.synckai.android.core.list.DORMANT_DAYS
 import app.synckai.android.core.list.SeriesSort
 import app.synckai.android.core.model.Platform
 import app.synckai.android.core.tracking.DEFAULT_THRESHOLD_PERCENT
@@ -27,4 +29,22 @@ data class Settings(
     val diagnostic: Boolean = BuildConfig.DEBUG,
     /** « Fiche ouverte par défaut » : MyAnimeList plutôt qu'AniList, quand les deux comptes sont connectés. */
     val malFirst: Boolean = false,
-)
+    /** Synchro automatique en pause pour les épisodes vus avant cette date : `Long.MAX_VALUE` tant qu'elle est coupée. */
+    val askBefore: Long = 0,
+    /** « À noter » quand une série se termine. */
+    val ratingPrompt: Boolean = true,
+    /** Ouverte en premier quand un anime est sur plusieurs plateformes. */
+    val preferred: Platform? = null,
+    /** Minutes entre la diffusion japonaise et la sortie, par plateforme. */
+    val platformDelays: Map<Platform, Int> = emptyMap(),
+    /** Jours sans épisode vu avant « En sommeil », 0 pour jamais. */
+    val dormantDays: Int = DORMANT_DAYS,
+    /** Section montrée à l'ouverture (`Section`), `null` pour « En cours ». */
+    val opening: String? = null,
+) {
+    val autoSync get() = askBefore != Long.MAX_VALUE
+    val allDelays get() = Delays(delays, platformDelays)
+
+    /** Les épisodes vus pendant la pause attendent toujours un accord. */
+    fun withAutoSync(on: Boolean, now: Long) = copy(askBefore = if (on) now else Long.MAX_VALUE)
+}

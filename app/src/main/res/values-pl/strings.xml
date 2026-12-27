@@ -114,7 +114,7 @@
     <string name="time_minutes">%1$d min</string>
     <string name="time_hours">%1$s h</string>
     <string name="series_dormant">Uśpione serie</string>
-    <string name="series_dormant_text">Nic nie obejrzano od ponad 30 dni</string>
+    <string name="series_dormant_text">Nic nie oglądane od ponad %1$d dni</string>
     <string name="series_dormant_show">Pokaż</string>
     <string name="series_dormant_hide">Ukryj</string>
     <string name="airing_releasing">W emisji</string>
@@ -595,4 +595,28 @@
     <string name="page_finished">Ukończono</string>
     <string name="page_producers">Produkcja</string>
     <string name="page_reviews">Recenzje</string>
+    <string name="settings_auto_sync">Autosynchronizacja</string>
+    <string name="settings_auto_sync_on">Każdy obejrzany odcinek jest wysyłany automatycznie</string>
+    <string name="settings_auto_sync_off">Wstrzymana: odcinki czekają na Twoją zgodę w Aktywności</string>
+    <string name="review_manual">Autosynchronizacja była wstrzymana: potwierdź, aby wysłać.</string>
+    <string name="settings_rating">Proponuj ocenę po obejrzeniu serii</string>
+    <string name="settings_rating_text">Karta w Aktywności, gdy obejrzysz serię bez oceny</string>
+    <string name="settings_player">Domyślna platforma</string>
+    <string name="settings_player_text">Otwierana jako pierwsza, gdy anime jest na kilku platformach.</string>
+    <string name="settings_offsets">Szacowana godzina premiery</string>
+    <string name="settings_offsets_text">Po emisji w Japonii. Używana przez Kalendarz i alerty; pojedynczą serię dostosujesz w jej wierszu w Kalendarzu.</string>
+    <string name="settings_offset_value">%1$s min</string>
+    <string name="settings_offset_less">%1$s: 15 minut wcześniej</string>
+    <string name="settings_offset_more">%1$s: 15 minut później</string>
+    <string name="settings_dormant_text">Serie z „Oglądam” bez obejrzanego odcinka od tego czasu są zgrupowane na dole Moich serii.</string>
+    <string name="settings_dormant_never">Nigdy</string>
+    <string name="settings_dormant_days">%1$d dni</string>
+    <string name="settings_opening">Zakładka na start</string>
+    <string name="settings_display">Wyświetlanie</string>
+    <string name="settings_matches">Zapamiętane dopasowania</string>
+    <string name="settings_matches_row">Wpisy z AniList wybrane przez Ciebie</string>
+    <string name="settings_matches_empty">Brak dopasowań</string>
+    <string name="settings_matches_text">Dopasowanie zostanie ustalone na nowo przy następnym odcinku</string>
+    <string name="settings_matches_forget">Zapomnij</string>
+    <string name="settings_matches_forget_label">Zapomnij o dopasowaniu: %1$s</string>
 </resources>

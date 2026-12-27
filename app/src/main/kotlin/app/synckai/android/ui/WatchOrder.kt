@@ -1,5 +1,6 @@
 package app.synckai.android.ui
 
+import app.synckai.android.core.list.preferring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -182,7 +183,7 @@ private fun EntryRow(entry: FranchiseEntry, root: String, main: Boolean, current
                 )
                 if (main && (entry.status == AiringStatus.NOT_YET_RELEASED || entry.status == AiringStatus.RELEASING)) Sequel(entry, announced, actions)
             }
-            if (entry.status != AiringStatus.NOT_YET_RELEASED) entry.links.firstOrNull()?.let { PlatformButton(entry.title, it) { actions.onOpen(it.url) } }
+            if (entry.status != AiringStatus.NOT_YET_RELEASED) entry.links.preferring(LocalPreferred.current).firstOrNull()?.let { PlatformButton(entry.title, it) { actions.onOpen(it.url) } }
         }
     }
 

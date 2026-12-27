@@ -28,7 +28,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
@@ -59,7 +61,7 @@ class ListSyncer(
 
     fun start() {
         for (service in listOf(aniList, mal)) scope.launch {
-            combine(history.data, entries, anime, service.account, retries) { _, _, _, _, _ -> }.collectLatest {
+            combine(history.data, entries, anime, combine(service.account, settings.map { it?.askBefore }.distinctUntilChanged()) { _, _ -> }, retries) { _, _, _, _, _ -> }.collectLatest {
                 while (sendAll(service)) delay(RETRY_MS)
             }
         }
@@ -95,9 +97,9 @@ class ListSyncer(
             val known = entries.value ?: return false
             val animes = anime.value ?: return false
             // `animes` peut avoir un temps de retard sur une fiche qui vient d'être trouvée
-            val excluded = settings.value?.excluded?.keys ?: return false
-            val shown = history.data.first().filter { it.at !in failed && animes.verdictOf(it.platform, it.series) == AnimeVerdict.ANIME && known.of(it.platform, it.series, it.episode)?.entry?.id !in excluded }
-            val (watched, entry) = shown.map(service::view).nextToSend(known, session.since) ?: return failed.isNotEmpty()
+            val now = settings.value ?: return false
+            val shown = history.data.first().filter { it.at !in failed && animes.verdictOf(it.platform, it.series) == AnimeVerdict.ANIME && known.of(it.platform, it.series, it.episode)?.entry?.id !in now.excluded }
+            val (watched, entry) = shown.map(service::view).nextToSend(known, session.since, now.askBefore) ?: return failed.isNotEmpty()
             // Un changement ailleurs n'interrompt pas un envoi : son résultat serait perdu
             withContext(NonCancellable) {
                 val sent = service.writing.withLock { send(service, session, watched, entry) }

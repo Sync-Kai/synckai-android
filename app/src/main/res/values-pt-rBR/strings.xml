@@ -113,7 +113,7 @@
     <string name="time_minutes">%1$d min</string>
     <string name="time_hours">%1$s h</string>
     <string name="series_dormant">Animes inativos</string>
-    <string name="series_dormant_text">Nada assistido há mais de 30 dias</string>
+    <string name="series_dormant_text">Nada assistido há mais de %1$d dias</string>
     <string name="series_dormant_show">Mostrar</string>
     <string name="series_dormant_hide">Ocultar</string>
     <string name="airing_releasing">Em exibição</string>
@@ -583,4 +583,28 @@
     <string name="page_finished">Terminou</string>
     <string name="page_producers">Produção</string>
     <string name="page_reviews">Críticas</string>
+    <string name="settings_auto_sync">Sincronização automática</string>
+    <string name="settings_auto_sync_on">Cada episódio assistido é enviado automaticamente</string>
+    <string name="settings_auto_sync_off">Em pausa: seus episódios aguardam sua confirmação em Atividade</string>
+    <string name="review_manual">A sincronização automática estava em pausa: confirme para enviar.</string>
+    <string name="settings_rating">Pedir nota ao terminar um anime</string>
+    <string name="settings_rating_text">Um cartão em Atividade quando você termina um anime sem nota</string>
+    <string name="settings_player">Plataforma preferida</string>
+    <string name="settings_player_text">Aberta primeiro quando um anime está em várias plataformas.</string>
+    <string name="settings_offsets">Horário estimado de lançamento</string>
+    <string name="settings_offsets_text">Após a exibição no Japão. Usado pela Agenda e pelos alertas; cada anime é ajustado na própria linha da Agenda.</string>
+    <string name="settings_offset_value">%1$s min</string>
+    <string name="settings_offset_less">%1$s: 15 minutos antes</string>
+    <string name="settings_offset_more">%1$s: 15 minutos depois</string>
+    <string name="settings_dormant_text">Animes em “Assistindo” sem nenhum episódio visto nesse período ficam agrupados no fim de Meus animes.</string>
+    <string name="settings_dormant_never">Nunca</string>
+    <string name="settings_dormant_days">%1$d dias</string>
+    <string name="settings_opening">Aba inicial</string>
+    <string name="settings_display">Exibição</string>
+    <string name="settings_matches">Correspondências memorizadas</string>
+    <string name="settings_matches_row">As fichas do AniList que você escolheu</string>
+    <string name="settings_matches_empty">Nenhuma correspondência ainda</string>
+    <string name="settings_matches_text">A correspondência será recalculada no próximo episódio</string>
+    <string name="settings_matches_forget">Esquecer</string>
+    <string name="settings_matches_forget_label">Esquecer %1$s</string>
 </resources>

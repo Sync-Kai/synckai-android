@@ -1,5 +1,6 @@
 package app.synckai.android.core.list
 
+import app.synckai.android.core.model.Platform
 import app.synckai.android.core.sync.ListEntry
 import app.synckai.android.core.sync.ListStatus
 import app.synckai.android.core.sync.ListUpdate
@@ -53,6 +54,9 @@ class SeriesTest {
     @Test fun dormantSeries() {
         val old = series("a", 5, airing = AiringStatus.FINISHED, updatedAt = NOW - 31 * 24 * HOUR)
         assertEquals(true, old.isDormant(NOW))
+        assertEquals("seuil plus long", false, old.isDormant(NOW, 90))
+        assertEquals(listOf(Platform.ADN, Platform.CRUNCHYROLL), listOf(PlatformLink(Platform.CRUNCHYROLL, "c"), PlatformLink(Platform.ADN, "a")).preferring(Platform.ADN).map { it.platform })
+        assertEquals("jamais", false, old.isDormant(NOW, 0))
         assertEquals("retard inconnu", true, old.copy(airing = AiringStatus.HIATUS).isDormant(NOW))
         assertEquals("vue récemment", false, old.copy(updatedAt = NOW - 29 * 24 * HOUR).isDormant(NOW))
         assertEquals("à jour, attend la suite", false, old.copy(next = NextEpisode(6, NOW + HOUR), airing = AiringStatus.RELEASING).isDormant(NOW))

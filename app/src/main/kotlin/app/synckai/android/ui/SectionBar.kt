@@ -62,7 +62,7 @@ enum class Section(@get:StringRes val label: Int, @get:DrawableRes val icon: Int
     SETTINGS(R.string.settings_title, R.drawable.ic_gear),
 }
 
-private val MENU = Section.entries - Section.SETTINGS
+internal val MENU = Section.entries - Section.SETTINGS
 
 /** Le rail de l'extension, couché en bas de l'écran. `toCheck` : cartes « À vérifier ». La sélection est neutre : le sakura est réservé à l'action principale. */
 @Composable

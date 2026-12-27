@@ -48,14 +48,14 @@ class EpisodeAlerts(
         val after = maxOf(now - CATCH_UP_MS, cache.since - FIRST_MS)
         // Le calendrier ne connaît que les fiches d'AniList
         val followed = series.current(LIST_MS)?.filter { it.id > 0 }?.ifEmpty { return } ?: return
-        val window = followed.alertWindow(settings.delays, after, now)
+        val window = followed.alertWindow(settings.allDelays, after, now)
         val releases = schedule.read(followed.mapTo(HashSet()) { it.id }, window.first, window.last)
-        val found = releases?.newEpisodes(followed, settings.delays, after, now, cache.known).orEmpty()
+        val found = releases?.newEpisodes(followed, settings.allDelays, after, now, cache.known).orEmpty()
         journal.log("liste", "Alertes : ${if (releases == null) "échec" else found.size}, ${followed.size} série(s)")
         if (found.isEmpty()) return
         // Un épisode vu sur un autre appareil n'est pas annoncé : la liste est relue avant de prévenir
         val recent = series.current(RECENT_MS) ?: return
-        val new = releases.orEmpty().newEpisodes(recent, settings.delays, after, now, cache.known)
+        val new = releases.orEmpty().newEpisodes(recent, settings.allDelays, after, now, cache.known)
         if (new.isEmpty() || account.first()?.since != session.since) return
         store.updateData { it.copy(known = (it.known + new.map(NewEpisode::releaseId)).toList().takeLast(MAX_KNOWN).toSet()) }
         onNew(new)

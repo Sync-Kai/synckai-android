@@ -70,6 +70,9 @@ import app.synckai.android.ui.theme.Palette
 /** Ouvre les réglages depuis le haut de chaque section. */
 val LocalOpenSettings = staticCompositionLocalOf<(() -> Unit)?> { null }
 
+/** Plateforme ouverte en premier, choisie dans les réglages. */
+val LocalPreferred = staticCompositionLocalOf<Platform?> { null }
+
 /** Nom de l'écran, avec ses actions à droite, puis les réglages. */
 @Composable
 fun ScreenTitle(text: String, actions: @Composable RowScope.() -> Unit = {}) = Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {

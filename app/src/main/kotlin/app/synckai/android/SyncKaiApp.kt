@@ -164,7 +164,7 @@ class AppContainer(context: Context) {
         series.expire()
         if (onAniList && toRate) series.askScore(session, ToRate(entry.id, entry.title, entry.cover))
         // Une seule notification par épisode : celle d'AniList quand les deux comptes sont connectés
-        if (onAniList || account.account.value?.connected != true) syncNotifier.saved(watched, entry, toRate && onAniList, service.name)
+        if (onAniList || account.account.value?.connected != true) syncNotifier.saved(watched, entry, toRate && onAniList && settings.value?.ratingPrompt != false, service.name)
     }
 
     /** Dans la langue du moment. */

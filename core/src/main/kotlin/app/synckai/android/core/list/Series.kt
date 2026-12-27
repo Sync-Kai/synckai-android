@@ -15,6 +15,9 @@ data class NextEpisode(val episode: Int, val at: Long)
 @Serializable
 data class PlatformLink(val platform: Platform, val url: String)
 
+/** La plateforme préférée d'abord : c'est la première qui s'ouvre. */
+fun List<PlatformLink>.preferring(platform: Platform?): List<PlatformLink> = sortedByDescending { it.platform == platform }
+
 /** Série en cours (ou en revisionnage) dans la liste de la personne. `score` : dans le format de son profil, `null` si non notée. */
 @Serializable
 data class Series(
@@ -80,11 +83,13 @@ fun Series.toCatchUp(now: Long): Int? = released(now)?.takeIf { it > 0 && airing
 /** Minutes à regarder pour rattraper la série, 0 si inconnu ou à jour. */
 fun Series.remainingMinutes(now: Long): Int = (toCatchUp(now) ?: 0) * (minutes ?: 0)
 
-private const val DORMANT_MS = 30 * 86_400_000L
+/** En jours. */
+const val DORMANT_DAYS = 30
+private const val DAY_MS = 86_400_000L
 
-/** Rien vu depuis 30 jours alors que des épisodes attendent ; un retard inconnu compte aussi (extension : `shared/dormant.ts`). */
-fun Series.isDormant(now: Long): Boolean =
-    status == ListStatus.CURRENT && updatedAt > 0 && now - updatedAt > DORMANT_MS && toCatchUp(now) != 0 && released(now) != 0
+/** Rien vu depuis `days` jours (0 : jamais en sommeil) alors que des épisodes attendent ; un retard inconnu compte aussi (extension : `shared/dormant.ts`). */
+fun Series.isDormant(now: Long, days: Int = DORMANT_DAYS): Boolean =
+    days > 0 && status == ListStatus.CURRENT && updatedAt > 0 && now - updatedAt > days * DAY_MS && toCatchUp(now) != 0 && released(now) != 0
 
 /** Durée arrondie : multiples de 5 minutes, puis demi-heures, puis heures entières à partir de 10. */
 sealed interface RoundedTime {

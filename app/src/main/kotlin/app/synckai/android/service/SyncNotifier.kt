@@ -1,5 +1,6 @@
 package app.synckai.android.service
 
+import kotlinx.coroutines.flow.map
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -52,9 +53,9 @@ class SyncNotifier(private val app: Context, private val container: AppContainer
         container.scope.launch {
             val started = System.currentTimeMillis()
             var shown = emptySet<Long>()
-            combine(container.historyStore.data, container.entries.answers.filterNotNull(), container.animes.filterNotNull(), container.account.account.filterNotNull(), container.malAccount.account.filterNotNull()) { history, entries, animes, account, mal ->
+            combine(combine(container.historyStore.data, container.settings.filterNotNull().map { it.askBefore }.distinctUntilChanged(), ::Pair), container.entries.answers.filterNotNull(), container.animes.filterNotNull(), container.account.account.filterNotNull(), container.malAccount.account.filterNotNull()) { (history, askBefore), entries, animes, account, mal ->
                 // Les cartes d'avant le démarrage ont déjà été annoncées. Sans série, il n'y a rien à répondre
-                history.activity(entries, account.openSince, System.currentTimeMillis(), mal.openSince) { animes.verdictOf(it.platform, it.series) }
+                history.activity(entries, account.openSince, System.currentTimeMillis(), mal.openSince, askBefore) { animes.verdictOf(it.platform, it.series) }
                     .reviews.filter { it.watched.at >= started && it.doubt != Doubt.SERIES }
             }.distinctUntilChanged().collect { reviews ->
                 val asked = reviews.mapTo(mutableSetOf()) { it.watched.at }

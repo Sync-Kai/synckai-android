@@ -19,7 +19,7 @@ class ScheduleTest {
     private val bare = Series(2, "Sans lien", progress = 5)
 
     private fun at(day: Int, hour: Int, minute: Int = 0) = LocalDateTime.of(2026, 12, day, hour, minute).atZone(paris).toInstant().toEpochMilli()
-    private fun days(vararg releases: Release, delays: Map<Int, Int> = emptyMap()) = releases.toList().byDay(week, listOf(linked, bare), delays, paris)
+    private fun days(vararg releases: Release, delays: Map<Int, Int> = emptyMap(), platforms: Map<Platform, Int> = emptyMap()) = releases.toList().byDay(week, listOf(linked, bare), Delays(delays, platforms), paris)
 
     /** Capture de l'extension : le dimanche 27, l'Agenda montre du lundi 21 au dimanche 27. */
     @Test fun theWeekStartsOnTheFirstDayOfTheLanguage() {
@@ -87,7 +87,7 @@ class ScheduleTest {
         // Dimanche 25 octobre 2026 : 25 heures à Paris
         val days = weekOf(LocalDate.of(2026, 10, 19), DayOfWeek.MONDAY)
         val late = LocalDateTime.of(2026, 10, 25, 23, 30).atZone(paris).toInstant().toEpochMilli()
-        assertEquals(1, listOf(Release(1, 1, 6, late)).byDay(days, listOf(linked), emptyMap(), paris).last().episodes.size)
+        assertEquals(1, listOf(Release(1, 1, 6, late)).byDay(days, listOf(linked), Delays(), paris).last().episodes.size)
     }
 
     /** L'alerte suit l'heure de l'Agenda : une heure après le Japon avec un lien, tout de suite sans lien. */
@@ -95,7 +95,7 @@ class ScheduleTest {
         val both = listOf(linked, bare)
         val releases = listOf(Release(10, 1, 6, at(21, 15)), Release(20, 2, 6, at(21, 15)))
         fun new(now: Long, after: Long = at(20, 12), known: Set<Int> = emptySet(), delays: Map<Int, Int> = emptyMap()) =
-            releases.newEpisodes(both, delays, after, now, known).map { it.releaseId }
+            releases.newEpisodes(both, Delays(delays), after, now, known).map { it.releaseId }
         assertEquals(listOf(20), new(at(21, 15, 30)))
         assertEquals(listOf(10, 20), new(at(21, 16)))
         assertEquals(listOf(10), new(at(21, 16), known = setOf(20)))
@@ -106,13 +106,13 @@ class ScheduleTest {
 
     @Test fun anEpisodeAlreadySeenIsNotAnnounced() {
         val seen = listOf(Release(10, 1, 5, at(21, 15)), Release(11, 99, 1, at(21, 15)))
-        assertEquals(emptyList<NewEpisode>(), seen.newEpisodes(listOf(linked), emptyMap(), 0, at(22, 0), emptySet()))
+        assertEquals(emptyList<NewEpisode>(), seen.newEpisodes(listOf(linked), Delays(), 0, at(22, 0), emptySet()))
     }
 
     @Test fun theAlertWindowCoversEveryDelay() {
-        val window = listOf(linked, bare).alertWindow(mapOf(1 to -60), after = at(20, 12), now = at(21, 12))
+        val window = listOf(linked, bare).alertWindow(Delays(mapOf(1 to -60)), after = at(20, 12), now = at(21, 12))
         assertEquals(at(20, 12), window.first)
         assertTrue(at(21, 13) in window)
-        assertEquals(at(20, 11), listOf(linked, bare).alertWindow(emptyMap(), at(20, 12), at(21, 12)).first)
+        assertEquals(at(20, 11), listOf(linked, bare).alertWindow(Delays(), at(20, 12), at(21, 12)).first)
     }
 }

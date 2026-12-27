@@ -12,12 +12,18 @@ import java.time.temporal.TemporalAdjusters
 /** Diffusion d'un épisode au Japon, selon AniList. `at` en ms. */
 data class Release(val id: Int, val seriesId: Int, val episode: Int, val at: Long)
 
-/** Heures locales du téléphone. `estimate` : sortie estimée sur la plateforme, `null` si aucune n'est connue ; `delay` : réglé par la personne, en minutes. */
-data class ScheduledEpisode(val id: Int, val series: Series, val episode: Int, val japan: LocalDateTime, val estimate: LocalDateTime?, val delay: Int?) {
+/** Heures locales du téléphone. `estimate` : sortie estimée sur la plateforme, `null` si aucune n'est connue ; `delay` : réglé par la personne pour cette série, en minutes ; `usual` : celui de sa plateforme. */
+data class ScheduledEpisode(val id: Int, val series: Series, val episode: Int, val japan: LocalDateTime, val estimate: LocalDateTime?, val delay: Int?, val usual: Int = DEFAULT_DELAY) {
     val seen get() = series.progress >= episode
 }
 
 data class ScheduleDay(val date: LocalDate, val episodes: List<ScheduledEpisode>)
+
+/** Pas des boutons −/+ du délai d'une plateforme. */
+const val DELAY_STEP = 15
+
+/** Délais réglés par la personne, en minutes : `series` par fiche AniList, prioritaire sur `platforms`. */
+data class Delays(val series: Map<Int, Int> = emptyMap(), val platforms: Map<Platform, Int> = emptyMap())
 
 /** Délai par défaut de l'extension entre la diffusion japonaise et la plateforme, en minutes (`shared/settings.ts` › `platformOffsets`). */
 const val DEFAULT_DELAY = 60
@@ -39,28 +45,30 @@ fun monthOf(week: List<LocalDate>): YearMonth = YearMonth.from(week[3])
 
 fun calendarOf(month: YearMonth, firstDay: DayOfWeek): List<List<LocalDate>> = List(CALENDAR_WEEKS) { weekOf(month.atDay(1).plusWeeks(it.toLong()), firstDay) }
 
-/** Sorties des séries suivies, jour par jour : mêmes règles que l'extension (`shared/agenda.ts`), le jour est celui de la diffusion japonaise. `delays` : par fiche. */
-fun List<Release>.byDay(week: List<LocalDate>, series: List<Series>, delays: Map<Int, Int>, zone: ZoneId): List<ScheduleDay> {
+/** Sorties des séries suivies, jour par jour : mêmes règles que l'extension (`shared/agenda.ts`), le jour est celui de la diffusion japonaise. */
+fun List<Release>.byDay(week: List<LocalDate>, series: List<Series>, delays: Delays, zone: ZoneId): List<ScheduleDay> {
     val followed = series.associateBy { it.id }
     val episodes = distinctBy { it.id }.sortedWith(compareBy(Release::at, Release::seriesId, Release::episode)).mapNotNull { release ->
-        followed[release.seriesId]?.let { release.scheduled(it, delays[it.id], zone) }
+        followed[release.seriesId]?.let { release.scheduled(it, delays, zone) }
     }.groupBy { it.japan.toLocalDate() }
     return week.map { ScheduleDay(it, episodes[it].orEmpty()) }
 }
 
-private fun Release.scheduled(series: Series, delay: Int?, zone: ZoneId): ScheduledEpisode {
-    val minutes = series.delay(delay)
-    return ScheduledEpisode(id, series, episode, at.local(zone), minutes?.let { (at + it * 60_000L).local(zone) }, delay)
+private fun Release.scheduled(series: Series, delays: Delays, zone: ZoneId): ScheduledEpisode {
+    val minutes = series.delay(delays)
+    return ScheduledEpisode(id, series, episode, at.local(zone), minutes?.let { (at + it * 60_000L).local(zone) }, delays.series[series.id], series.usualDelay(delays) ?: DEFAULT_DELAY)
 }
 
 /** Minutes entre la diffusion japonaise et la plateforme, `null` si aucune n'est connue. */
-private fun Series.delay(chosen: Int?): Int? = chosen ?: DEFAULT_DELAY.takeIf { links.isNotEmpty() }
+private fun Series.delay(delays: Delays): Int? = delays.series[id] ?: usualDelay(delays)
+
+private fun Series.usualDelay(delays: Delays): Int? = links.firstOrNull()?.let { delays.platforms[it.platform] ?: DEFAULT_DELAY }
 
 /** Heure de l'alerte : celle de l'Agenda, ou la diffusion japonaise sans estimation. */
-private fun Series.alertDelay(delays: Map<Int, Int>) = (delay(delays[id]) ?: 0) * 60_000L
+private fun Series.alertDelay(delays: Delays) = (delay(delays) ?: 0) * 60_000L
 
 /** Diffusions japonaises à lire pour trouver les alertes tombées entre `after` et `now`. */
-fun List<Series>.alertWindow(delays: Map<Int, Int>, after: Long, now: Long): LongRange {
+fun List<Series>.alertWindow(delays: Delays, after: Long, now: Long): LongRange {
     val shifts = map { it.alertDelay(delays) }.ifEmpty { listOf(0L) }
     return after - shifts.max()..now - shifts.min() + 1000
 }
@@ -69,7 +77,7 @@ fun List<Series>.alertWindow(delays: Map<Int, Int>, after: Long, now: Long): Lon
 data class NewEpisode(val releaseId: Int, val series: Series, val episode: Int)
 
 /** `known` : sorties déjà annoncées. */
-fun List<Release>.newEpisodes(series: List<Series>, delays: Map<Int, Int>, after: Long, now: Long, known: Set<Int>): List<NewEpisode> {
+fun List<Release>.newEpisodes(series: List<Series>, delays: Delays, after: Long, now: Long, known: Set<Int>): List<NewEpisode> {
     val followed = series.associateBy { it.id }
     return distinctBy { it.id }.sortedBy { it.at }.mapNotNull { release ->
         followed[release.seriesId]

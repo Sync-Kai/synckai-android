@@ -87,6 +87,7 @@ import app.synckai.android.core.list.Series
 import app.synckai.android.core.list.SeriesSort
 import app.synckai.android.core.list.badge
 import app.synckai.android.core.list.decode
+import app.synckai.android.core.list.DORMANT_DAYS
 import app.synckai.android.core.list.isDormant
 import app.synckai.android.core.list.remainingMinutes
 import app.synckai.android.core.list.roundedTime
@@ -127,13 +128,13 @@ class SeriesActions(
 
 /** `top` : autorisations manquantes et épisode en lecture, au-dessus de la liste. */
 @Composable
-fun SeriesScreen(state: SeriesState, account: Account, sort: SeriesSort, now: Long, actions: SeriesActions, excluded: Set<Int> = emptySet(), links: EntryLinks = EntryLinks(), top: LazyListScope.() -> Unit = {}) {
+fun SeriesScreen(state: SeriesState, account: Account, sort: SeriesSort, now: Long, actions: SeriesActions, excluded: Set<Int> = emptySet(), links: EntryLinks = EntryLinks(), dormantDays: Int = DORMANT_DAYS, top: LazyListScope.() -> Unit = {}) {
     var dormantOpen by rememberSaveable { mutableStateOf(false) }
     var rating by remember { mutableStateOf<Series?>(null) }
     var asked by remember { mutableStateOf<Pair<Series, ListStatus>?>(null) }
     var removing by remember { mutableStateOf<Series?>(null) }
-    val (dormant, awake) = remember(state.series, sort, now) {
-        state.series.orEmpty().sortedFor(sort, now, Collator.getInstance()::compare).partition { it.isDormant(now) }
+    val (dormant, awake) = remember(state.series, sort, now, dormantDays) {
+        state.series.orEmpty().sortedFor(sort, now, Collator.getInstance()::compare).partition { it.isDormant(now, dormantDays) }
     }
     val row: @Composable (Series) -> Unit = { series ->
         SeriesRow(series, now, series.id in state.busy, series.id in excluded, links, actions, onRate = { rating = series }, onRemove = { removing = series }, onStatus = { asked = series to it })
@@ -168,7 +169,7 @@ fun SeriesScreen(state: SeriesState, account: Account, sort: SeriesSort, now: Lo
         }
         if (awake.isNotEmpty()) item { RowCard(awake, Series::id, row) }
         if (dormant.isNotEmpty()) {
-            item { DormantHeader(dormant.size, dormantOpen) { dormantOpen = !dormantOpen } }
+            item { DormantHeader(dormant.size, dormantDays, dormantOpen) { dormantOpen = !dormantOpen } }
             // La plus longtemps oubliée d'abord
             if (dormantOpen) item { RowCard(dormant.sortedBy { it.updatedAt }, Series::id, row) }
         }
@@ -318,7 +319,7 @@ fun <T> RowCard(items: List<T>, id: (T) -> Int, row: @Composable (T) -> Unit) = 
 }
 
 @Composable
-private fun DormantHeader(count: Int, open: Boolean, onClick: () -> Unit) = Surface(
+private fun DormantHeader(count: Int, days: Int, open: Boolean, onClick: () -> Unit) = Surface(
     onClick = onClick,
     shape = MaterialTheme.shapes.medium,
     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
@@ -335,7 +336,7 @@ private fun DormantHeader(count: Int, open: Boolean, onClick: () -> Unit) = Surf
                     modifier = Modifier.background(MaterialTheme.colorScheme.surfaceVariant, CircleShape).padding(horizontal = 7.dp, vertical = 1.dp),
                 )
             }
-            Text(stringResource(R.string.series_dormant_text), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.series_dormant_text, days), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Icon(
             painterResource(R.drawable.ic_chevron_down),

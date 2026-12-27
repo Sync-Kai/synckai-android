@@ -1,5 +1,6 @@
 package app.synckai.android.ui
 
+import app.synckai.android.core.list.Delays
 import androidx.compose.ui.test.isPopup
 import android.content.res.Configuration
 import androidx.compose.runtime.CompositionLocalProvider
@@ -419,10 +420,14 @@ class ScreensTest {
         listOf("Comptes", "AniList connecté · MAL non connecté", "Afficher l'épisode en cours", "4 sur 5 actives", "Tout est autorisé").forEach { compose.onNodeWithText(it, useUnmergedTree = true).performScrollTo().assertIsDisplayed() }
         compose.onNodeWithText("Plateformes", useUnmergedTree = true).performScrollTo().performClick()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/settings-platforms.png")
-        compose.onNodeWithText("Disney+").assertIsOff().performClick()
+        compose.onAllNodesWithText("Disney+")[0].assertIsOff().performClick()
         assertTrue(settings.ignored.isEmpty())
-        compose.onNodeWithText("Netflix").performClick()
+        compose.onAllNodesWithText("Netflix")[0].performClick()
         assertEquals(setOf(Platform.NETFLIX), settings.ignored)
+        compose.onAllNodesWithText("Prime Video")[1].performScrollTo().performClick().assertIsSelected()
+        compose.onNodeWithContentDescription("Crunchyroll : 15 minutes plus tard").performScrollTo().performClick()
+        compose.onNodeWithText("75 min").assertExists()
+        assertEquals(Platform.PRIME to mapOf(Platform.CRUNCHYROLL to 75), settings.preferred to settings.platformDelays)
         compose.onNodeWithContentDescription("Retour à Réglages").performClick()
         compose.onNodeWithText("Comptes", useUnmergedTree = true).assertIsDisplayed()
     }
@@ -454,12 +459,37 @@ class ScreensTest {
         compose.onNodeWithText("Il manque une autorisation", useUnmergedTree = true).assertIsDisplayed()
         compose.onNodeWithText("Synchronisation", useUnmergedTree = true).performClick()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/settings-sync.png")
-        compose.onNodeWithText("Séries exclues", useUnmergedTree = true).performClick()
+        compose.onNodeWithText("Séries exclues", useUnmergedTree = true).performScrollTo().performClick()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/settings-excluded.png")
         compose.onNodeWithContentDescription("Réactiver The Boys").performClick()
         assertEquals(excluded, reactivated)
         compose.onNodeWithContentDescription("Retour à Synchronisation").performClick()
-        compose.onNodeWithText("PAR SÉRIE").assertIsDisplayed()
+        compose.onNodeWithText("PAR SÉRIE").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test fun syncAndDisplaySettings() {
+        var settings by mutableStateOf(Settings())
+        val match = EntryAnswer(Platform.DISNEY, "Tokyo Revengers", 2, 14, EntryChoice(142853, "Tokyo Revengers: Seiya Kessen-hen", "TV", 13, 2023, 1), emptyList(), byUser = true)
+        var forgotten: EntryAnswer? = null
+        show("settings-more") { SettingsScreen(settings, granted, emptyList(), emptyList(), SettingsActions(onChange = { settings = it(settings) }, onForget = { forgotten = it }), matches = listOf(match)) }
+        compose.onNodeWithText("Affichage", useUnmergedTree = true).performScrollTo().performClick()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/settings-display.png")
+        compose.onNodeWithText("En cours").assertIsSelected()
+        compose.onNodeWithText("Agenda").performClick().assertIsSelected()
+        compose.onNodeWithText("Jamais").performScrollTo().performClick()
+        assertEquals("AGENDA" to 0, settings.opening to settings.dormantDays)
+        compose.onNodeWithContentDescription("Retour à Réglages").performScrollTo().performClick()
+        compose.onNodeWithText("Synchronisation", useUnmergedTree = true).performScrollTo().performClick()
+        compose.onNodeWithText("Synchro automatique").assertIsOn().performClick()
+        assertEquals(false to Long.MAX_VALUE, settings.autoSync to settings.askBefore)
+        compose.onNodeWithText("En pause : tes épisodes attendent ton accord dans Activité", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText("Synchro automatique").performClick()
+        assertTrue("les épisodes de la pause restent à confirmer", settings.autoSync && settings.askBefore > 0)
+        compose.onNodeWithText("Correspondances mémorisées", useUnmergedTree = true).performScrollTo().performClick()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/settings-matches.png")
+        compose.onNodeWithText("Tokyo Revengers · S2").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Oublier Tokyo Revengers").performClick()
+        assertEquals(match, forgotten)
     }
 
     @Test fun clearingTheHistoryAsksFirst() {
@@ -639,7 +669,7 @@ class ScreensTest {
         val releases = listOf(Release(1, 1, 5, at(21, 9)), Release(2, 1, 6, at(21, 9)), Release(3, 2, 9, at(26, 23, 30)), Release(4, 3, 4, at(27, 17)))
         val opened = mutableListOf<String>()
         val delays = mutableListOf<Pair<Int, Int?>>()
-        show("schedule") { Agenda(releases.byDay(week, listOf(frieren, slime, bare), mapOf(2 to 75), zone), actions = ScheduleActions(onOpen = opened::add, onDelay = { id, delay -> delays += id to delay })) }
+        show("schedule") { Agenda(releases.byDay(week, listOf(frieren, slime, bare), Delays(mapOf(2 to 75)), zone), actions = ScheduleActions(onOpen = opened::add, onDelay = { id, delay -> delays += id to delay })) }
         listOf("Lundi 21", "Mardi 22", "Samedi 26", "Dimanche 27", "Aujourd'hui").forEach { compose.onNodeWithText(it, useUnmergedTree = true).assertIsDisplayed() }
         compose.onAllNodesWithText("Aucun épisode", useUnmergedTree = true).assertCountEquals(4)
         compose.onNodeWithText("Vu · 10:00 Crunchyroll ·\u00a0Japon\u00a009:00").assertIsDisplayed()
@@ -825,7 +855,7 @@ class ScreensTest {
         var reactivated = 0
         show("settings-home") { SettingsScreen(Settings(excluded = mapOf(3588 to "Soul Eater")), granted, emptyList(), listOf(profileOf(connected), profileOf(Account(), service = Tracker.MAL)), SettingsActions(onReactivate = { reactivated = it })) }
         compose.onNodeWithText("Synchronisation", useUnmergedTree = true).performScrollTo().performClick()
-        compose.onNodeWithText("Séries exclues", useUnmergedTree = true).performClick()
+        compose.onNodeWithText("Séries exclues", useUnmergedTree = true).performScrollTo().performClick()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/settings-excluded-entry.png")
         compose.onNodeWithContentDescription("Réactiver Soul Eater").performClick()
         assertEquals(3588, reactivated)
@@ -1009,7 +1039,7 @@ class ScreensTest {
                 Box(Modifier.weight(1f)) {
                     when (section) {
                         Section.WATCHING -> SeriesScreen(SeriesState(listOf(frieren)), connected, SeriesSort.NEXT_EPISODE, now, SeriesActions())
-                        Section.AGENDA -> ScheduleScreen(week, listOf(Release(1, 1, 5, at(21, 9))).byDay(week, listOf(frieren), emptyMap(), zone), sunday, false, AnnouncedState(), Platform.entries.toSet(), connected, ScheduleActions())
+                        Section.AGENDA -> ScheduleScreen(week, listOf(Release(1, 1, 5, at(21, 9))).byDay(week, listOf(frieren), Delays(), zone), sunday, false, AnnouncedState(), Platform.entries.toSet(), connected, ScheduleActions())
                         else -> SettingsScreen(Settings(), granted, emptyList(), profiles, SettingsActions())
                     }
                 }
@@ -1079,7 +1109,7 @@ class ScreensTest {
             Section.WATCHING -> SeriesScreen(series, connected, SeriesSort.NEXT_EPISODE, now, SeriesActions(), links = EntryLinks(mal = true))
             Section.ACTIVITY -> ActivityScreen(activity, emptyMap(), AnnouncedState(), { false }, connected, ActivityActions(), SeriesState(toRate = listOf(ToRate(3588, "Soul Eater")), canRate = true))
             Section.SEARCH -> SearchScreen(SearchState(filters = SearchFilters(setOf("Drama"), 2023, AnimeSeason.FALL, "TV", AiringStatus.NOT_YET_RELEASED, SearchSort.SCORE)), 2026, SearchActions())
-            Section.AGENDA -> ScheduleScreen(week, releases.byDay(week, series.series.orEmpty(), emptyMap(), zone), sunday, false, AnnouncedState(), Platform.entries.toSet(), connected, ScheduleActions())
+            Section.AGENDA -> ScheduleScreen(week, releases.byDay(week, series.series.orEmpty(), Delays(), zone), sunday, false, AnnouncedState(), Platform.entries.toSet(), connected, ScheduleActions())
             Section.PROFILE -> ProfileScreen(accounts, emptyList(), listOf(600), sunday, zone)
             Section.SETTINGS -> SettingsScreen(Settings(), granted, emptyList(), accounts, SettingsActions(), from = "SyncKai")
         }

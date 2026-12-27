@@ -111,7 +111,7 @@
     <string name="time_minutes">%1$d分</string>
     <string name="time_hours">%1$s時間</string>
     <string name="series_dormant">休眠中の作品</string>
-    <string name="series_dormant_text">30日以上視聴なし</string>
+    <string name="series_dormant_text">%1$d日以上視聴なし</string>
     <string name="series_dormant_show">表示</string>
     <string name="series_dormant_hide">隠す</string>
     <string name="airing_releasing">放送中</string>
@@ -559,4 +559,28 @@
     <string name="page_finished">視聴完了</string>
     <string name="page_producers">製作</string>
     <string name="page_reviews">レビュー</string>
+    <string name="settings_auto_sync">自動同期</string>
+    <string name="settings_auto_sync_on">視聴したエピソードを自動で送信します</string>
+    <string name="settings_auto_sync_off">停止中：エピソードは「アクティビティ」であなたの確認を待ちます</string>
+    <string name="review_manual">自動同期が停止中でした。送信するには確認してください。</string>
+    <string name="settings_rating">作品を見終えたら評価を提案</string>
+    <string name="settings_rating_text">評価していない作品を見終えると「アクティビティ」にカードを表示</string>
+    <string name="settings_player">優先配信サービス</string>
+    <string name="settings_player_text">アニメが複数の配信サービスにあるとき、最初に開きます。</string>
+    <string name="settings_offsets">予想配信時刻</string>
+    <string name="settings_offsets_text">日本での放送からの時間です。「スケジュール」と放送通知で使われます。作品ごとの調整は、スケジュールの各行から行えます。</string>
+    <string name="settings_offset_value">%1$s分</string>
+    <string name="settings_offset_less">%1$s：15分早く</string>
+    <string name="settings_offset_more">%1$s：15分遅く</string>
+    <string name="settings_dormant_text">「視聴中」の作品のうち、この期間エピソードを視聴していないものは「作品一覧」の末尾にまとめて表示</string>
+    <string name="settings_dormant_never">しない</string>
+    <string name="settings_dormant_days">%1$d日</string>
+    <string name="settings_opening">開いたときのタブ</string>
+    <string name="settings_display">表示</string>
+    <string name="settings_matches">記憶した紐付け</string>
+    <string name="settings_matches_row">あなたが選んだAniListの作品</string>
+    <string name="settings_matches_empty">まだ紐付けはありません</string>
+    <string name="settings_matches_text">次のエピソードで紐付けをやり直します</string>
+    <string name="settings_matches_forget">解除</string>
+    <string name="settings_matches_forget_label">%1$sの紐付けを解除</string>
 </resources>

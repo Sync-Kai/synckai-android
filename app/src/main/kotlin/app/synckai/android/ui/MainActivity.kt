@@ -1,5 +1,6 @@
 package app.synckai.android.ui
 
+import app.synckai.android.core.matching.chosen
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -224,10 +225,11 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
         ServiceProfile(Tracker.ANILIST, session, profile, ProfileActions(onSignIn = signIn, onSignOut = container.account::signOut, onRetry = container.profile::refresh, onOpen = context::openPage)),
         ServiceProfile(Tracker.MAL, malSession, malProfile, ProfileActions(onSignIn = signInMal, onSignOut = container.malAccount::signOut, onRetry = container.malProfile::refresh, onOpen = context::openPage)),
     )
-    var section by rememberSaveable { mutableStateOf(Section.WATCHING) }
+    val home = Section.entries.find { it.name == settings.opening && it != Section.SETTINGS } ?: Section.WATCHING
+    var section by rememberSaveable { mutableStateOf(home) }
     var forYou by rememberSaveable { mutableStateOf(false) }
     // Où ramène le retour des réglages
-    var beforeSettings by rememberSaveable { mutableStateOf(Section.WATCHING) }
+    var beforeSettings by rememberSaveable { mutableStateOf(home) }
     var tab by rememberSaveable { mutableStateOf(ActivityTab.SYNCKAI) }
     LaunchedEffect(requested) {
         if (requested != null) {
@@ -245,12 +247,12 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
             container.malProfile.refresh()
         }
     }
-    val leave = { section = if (section == Section.SETTINGS) beforeSettings else Section.WATCHING }
-    BackHandler(enabled = section != Section.WATCHING) { leave() }
+    val leave = { section = if (section == Section.SETTINGS) beforeSettings else home }
+    BackHandler(enabled = section != home) { leave() }
     val animes = known.orEmpty()
     val found = entries.orEmpty()
     fun verdict(watched: Watched) = animes.verdictOf(watched.platform, watched.series)
-    val activity = remember(finished, animes, found, session, malSession) { finished.activity(found, session.openSince, System.currentTimeMillis(), malSession.openSince, ::verdict) }
+    val activity = remember(finished, animes, found, session, malSession, settings.askBefore) { finished.activity(found, session.openSince, System.currentTimeMillis(), malSession.openSince, settings.askBefore, ::verdict) }
 
     val wide = isWide()
     val toCheck = if (mainSession.connected) activity.reviews.size + series.toRate.size else 0
@@ -266,7 +268,7 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
         pages = emptyList()
     }
     // Une seule place pour le contenu : tourner la tablette ne fait pas perdre la page ouverte
-    CompositionLocalProvider(LocalOpenSettings provides openSettings) { Row {
+    CompositionLocalProvider(LocalOpenSettings provides openSettings, LocalPreferred provides settings.preferred) { Row {
         if (wide) SectionRail(section, toCheck, select)
         Column(Modifier.weight(1f)) {
             // Le menu occupe déjà la place de la navigation d'Android, ou du bord gauche
@@ -332,6 +334,7 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                             ),
                             settings.excluded.keys,
                             links,
+                            settings.dormantDays,
                         ) {
                             if (!permissions.all) item { PermissionCards(permissions) }
                             nowPlaying?.takeUnless { animes.verdictOf(it.platform, it.verdict.seriesOrNull()) == AnimeVerdict.NOT_ANIME }?.let { now ->
@@ -460,6 +463,7 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                             },
                             onShowAgain = container::reactivate,
                             onReactivate = container::reactivate,
+                            onForget = container.entries::forget,
                             onClearHistory = {
                                 container.tracking.forgetEpisodes()
                                 // Le journal nomme aussi les épisodes terminés
@@ -480,6 +484,7 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                         context.phoneLanguage,
                         stringResource(beforeSettings.label),
                         leave,
+                        found.chosen(),
                     )
                 } } }) { beside ->
                     if (opened == null) return@ListAndPage
@@ -604,7 +609,7 @@ private fun Agenda(container: AppContainer, series: SeriesState, settings: AppSe
     val shown = weeks[start(week.first())]
     ScheduleScreen(
         week = week,
-        days = series.series?.let { if (ids.isEmpty()) emptyList() else shown?.releases?.byDay(week, it, settings.delays, zone) },
+        days = series.series?.let { if (ids.isEmpty()) emptyList() else shown?.releases?.byDay(week, it, settings.allDelays, zone) },
         today = today,
         failed = shown?.failed == true || series.failed,
         announced = announced,

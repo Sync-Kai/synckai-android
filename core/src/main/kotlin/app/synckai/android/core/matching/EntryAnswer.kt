@@ -66,6 +66,16 @@ fun EntryAnswers.with(answer: EntryAnswer): EntryAnswers {
     return if (covered?.byUser == true && !answer.byUser) this else this + (answer.key() to answer)
 }
 
+/** Choix de la personne, un par saison ; sans saison, le dernier épisode couvert. */
+fun EntryAnswers.chosen(): List<EntryAnswer> = values.filter { it.byUser && it.entry != null }
+    .groupBy { keyOf(it.platform, it.series, it.season) }.map { (_, answers) -> answers.maxBy { it.number } }.sortedWith(compareBy({ it.platform }, { it.series.lowercase() }, { it.season ?: 0 }))
+
+/** Oublie le choix de la saison : la fiche sera cherchée de nouveau au prochain épisode. */
+fun EntryAnswers.without(forgotten: EntryAnswer): EntryAnswers {
+    val season = keyOf(forgotten.platform, forgotten.series, forgotten.season)
+    return filterValues { !it.byUser || keyOf(it.platform, it.series, it.season) != season }
+}
+
 /** Sans épisode dans aucune fiche proposée, il n'y a rien à choisir. */
 fun Match.toAnswer(platform: Platform, series: String, season: Int?, number: Int): EntryAnswer {
     val usable = choices.filter { it.progress != null }

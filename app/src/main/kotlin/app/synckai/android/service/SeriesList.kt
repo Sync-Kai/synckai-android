@@ -2,6 +2,7 @@ package app.synckai.android.service
 
 import androidx.datastore.core.DataStore
 import app.synckai.android.core.list.ListEdit
+import app.synckai.android.core.list.preferring
 import app.synckai.android.core.list.ScoreFormat
 import app.synckai.android.core.list.Series
 import app.synckai.android.core.list.decide
@@ -104,7 +105,7 @@ class SeriesList(
         val shelf = chosen()
         val cache = shelf.session?.let { (if (shelf === mal) onMal else onAniList).of(shelf.service.key(it)) }
         now.copy(
-            series = cache?.series?.takeIf { cache.at > 0 },
+            series = cache?.series?.takeIf { cache.at > 0 }?.preferred(),
             format = cache?.viewer?.mediaListOptions?.scoreFormat ?: now.format,
             // Une série terminée est à noter sur AniList, d'où vient sa fiche
             toRate = aniList.session?.let { onAniList.of(aniListService.key(it)).toRate }.orEmpty(),
@@ -115,6 +116,8 @@ class SeriesList(
     init {
         for (shelf in listOf(aniList, mal)) scope.launch { shelf.forgetOnSignOut() }
     }
+
+    private fun List<Series>.preferred() = settings.value?.preferred?.let { first -> map { it.copy(links = it.links.preferring(first)) } } ?: this
 
     private fun chosen(): Shelf = if (mal.session != null && (settings.value?.malFirst == true || aniList.session == null)) mal else aniList
 
@@ -134,8 +137,8 @@ class SeriesList(
         val shelf = chosen()
         val session = shelf.session ?: return null
         val cache = shelf.cache(session)
-        if (System.currentTimeMillis() - cache.at in 0 until maxAge) return cache.series
-        return if (load(shelf, session)) shelf.cache(session).series else null
+        if (System.currentTimeMillis() - cache.at in 0 until maxAge) return cache.series.preferred()
+        return if (load(shelf, session)) shelf.cache(session).series.preferred() else null
     }
 
     /** Un épisode terminé vient de partir : les listes lues ne sont plus à jour. */
@@ -155,7 +158,7 @@ class SeriesList(
 
     /** « À noter » : la série vient de se terminer. */
     suspend fun askScore(session: Account, series: ToRate) {
-        if (aniList.session == session) aniList.update(session) { cache -> cache.copy(toRate = (listOf(series) + cache.toRate).distinctBy(ToRate::id)) }
+        if (aniList.session == session && settings.value?.ratingPrompt != false) aniList.update(session) { cache -> cache.copy(toRate = (listOf(series) + cache.toRate).distinctBy(ToRate::id)) }
     }
 
     fun ignoreScore(series: ToRate) {

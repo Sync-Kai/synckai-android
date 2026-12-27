@@ -53,6 +53,7 @@ private val Doubt.reason
         Doubt.EPISODE -> R.string.review_episode
         Doubt.JUMP -> R.string.review_jump
         Doubt.OLD -> R.string.review_old
+        Doubt.MANUAL -> R.string.review_manual
     }
 
 /** Carte « À vérifier » de l'extension. `doubt` : `null` pour une correction demandée par la personne. */

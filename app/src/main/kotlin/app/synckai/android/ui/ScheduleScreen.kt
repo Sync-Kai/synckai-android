@@ -53,7 +53,6 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import app.synckai.android.R
 import app.synckai.android.core.list.Announced
-import app.synckai.android.core.list.DEFAULT_DELAY
 import app.synckai.android.core.list.DELAYS
 import app.synckai.android.core.list.ScheduleDay
 import app.synckai.android.core.list.ScheduledEpisode
@@ -269,7 +268,7 @@ private fun TimeLine(item: ScheduledEpisode) = Row(Modifier, Arrangement.spacedB
 /** « Ajuster l'heure » : minutes entre la diffusion japonaise et la sortie, avec l'heure que cela donne. */
 @Composable
 private fun DelayEditor(item: ScheduledEpisode, onClose: () -> Unit, onSave: (Int?) -> Unit) {
-    var text by remember { mutableStateOf((item.delay ?: DEFAULT_DELAY).toString()) }
+    var text by remember { mutableStateOf((item.delay ?: item.usual).toString()) }
     val delay = text.trim().toIntOrNull()?.takeIf { it in DELAYS }
     val save = { value: Int? ->
         onSave(value)
@@ -288,7 +287,7 @@ private fun DelayEditor(item: ScheduledEpisode, onClose: () -> Unit, onSave: (In
             if (delay != null) {
                 Text("≈", style = MaterialTheme.typography.labelLarge)
                 item.series.links.firstOrNull()?.let { PlatformLogo(it.platform, 16.dp) }
-                Text(releaseTime(item.japan.plusMinutes(delay.toLong()), item.japan), style = MaterialTheme.typography.labelLarge, color = if (delay == DEFAULT_DELAY) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.secondary)
+                Text(releaseTime(item.japan.plusMinutes(delay.toLong()), item.japan), style = MaterialTheme.typography.labelLarge, color = if (delay == item.usual) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.secondary)
             }
         }
         val number = NumberFormat.getInstance()
