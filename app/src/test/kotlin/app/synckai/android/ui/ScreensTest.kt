@@ -90,6 +90,10 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import com.github.takahirom.roborazzi.captureScreenRoboImage
+import androidx.compose.ui.test.hasClickAction
+import app.synckai.android.service.SeriesNotes
+import androidx.compose.ui.test.hasText
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -491,6 +495,44 @@ class ScreensTest {
         compose.onNodeWithText("Enregistrer la note").assertIsNotEnabled()
     }
 
+    @Test fun theSeriesMenu() {
+        val done = mutableListOf<String>()
+        var state by mutableStateOf(SeriesState(listOf(frieren.copy(malId = 52991))))
+        show("series-menu") {
+            SeriesScreen(state, connected, SeriesSort.TITLE, now, SeriesActions(onOpen = done::add, onNotes = { state = state.copy(notes = SeriesNotes(it, "Superbe")) }, onSaveNotes = { _, text -> done += text }, onRemove = { done += "retirée" }), links = EntryLinks(mal = true, malFirst = true))
+        }
+        val menu = { compose.onNodeWithContentDescription("Actions : Frieren").performClick() }
+        menu()
+        compose.onNodeWithText("Ouvrir la fiche").performScrollTo().performClick()
+        captureScreenRoboImage("build/outputs/roborazzi/series-menu-open.png")
+        compose.onNodeWithText("MyAnimeList").performScrollTo().performClick()
+        menu()
+        compose.onNodeWithText("Chercher sur…").performScrollTo().performClick()
+        compose.onNodeWithText("ADN").performScrollTo().performClick()
+        assertEquals(listOf("https://myanimelist.net/anime/52991", "https://animationdigitalnetwork.com/video?search=Frieren"), done)
+        menu()
+        compose.onNodeWithText("Retirer de la liste").performScrollTo().performClick()
+        assertEquals("confirmé d'abord", 2, done.size)
+        compose.onNodeWithText("Retirer").performClick()
+        assertEquals("retirée", done.last())
+        menu()
+        compose.onNodeWithText("Commentaire…").performScrollTo().performClick()
+        compose.onNodeWithText("Enregistrer").assertIsNotEnabled()
+        compose.onNodeWithText("Superbe").performTextReplacement("Très bien")
+        compose.onNodeWithText("Enregistrer").performClick()
+        assertEquals("Très bien", done.last())
+    }
+
+    @Test fun statsOfTheChosenAccount() {
+        val aniList = profileOf(connected, ProfileState(Profile("Exemple", null, "https://anilist.co/user/Exemple", ProfileStats(animes = 284, episodes = 6641, days = 114.0))))
+        val mal = profileOf(connected, ProfileState(Profile("Exemple", null, "https://myanimelist.net/profile/Exemple", ProfileStats(animes = 285, mean = 76.0, rewatched = 14))), service = Tracker.MAL)
+        show("profile-mal") { ProfileScreen(listOf(aniList, mal), emptyList(), listOf(600), LocalDate.of(2026, 12, 27), ZoneId.of("Europe/Paris"), default = Tracker.MAL) }
+        listOf("285", "14 revisionnages", "Depuis le début · MyAnimeList").forEach { compose.onNodeWithText(it, useUnmergedTree = true).performScrollTo().assertIsDisplayed() }
+        compose.onNode(hasText("AniList") and hasClickAction()).performScrollTo().performClick()
+        compose.onNodeWithText("284", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("14 revisionnages").assertDoesNotExist()
+    }
+
     @Test fun mySeriesSignedOut() {
         show("series-signed-out") { SeriesScreen(SeriesState(listOf(frieren)), Account(), SeriesSort.TITLE, now, SeriesActions()) }
         compose.onNodeWithText("Connecter AniList").assertIsDisplayed()
@@ -674,11 +716,11 @@ class ScreensTest {
         var excluded by mutableStateOf(emptySet<Int>())
         show("series-to-exclude") { SeriesScreen(SeriesState(listOf(frieren)), connected, SeriesSort.TITLE, now, SeriesActions(onExclude = { series, on -> asked += on; excluded = if (on) setOf(series.id) else emptySet() }), excluded) }
         compose.onNodeWithContentDescription("Actions : Frieren").performClick()
-        compose.onNodeWithText("Ne plus synchroniser").performClick()
+        compose.onNodeWithText("Ne plus synchroniser").performScrollTo().performClick()
         compose.onNodeWithText("Exclue").assertIsDisplayed()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/series-excluded.png")
         compose.onNodeWithContentDescription("Actions : Frieren").performClick()
-        compose.onNodeWithText("Réactiver la synchro").performClick()
+        compose.onNodeWithText("Réactiver la synchro").performScrollTo().performClick()
         assertEquals(listOf(true, false), asked)
     }
 

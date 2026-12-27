@@ -14,6 +14,7 @@ import app.synckai.android.core.sync.ListStatus
 import app.synckai.android.core.sync.ListUpdate
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonObject
@@ -26,9 +27,12 @@ private const val SAVE = "mutation(\$id:Int!,\$progress:Int!,\$status:MediaListS
     "SaveMediaListEntry(mediaId:\$id,progress:\$progress,status:\$status,repeat:\$repeat){status progress repeat}}"
 private const val MAL_ID = "query(\$id:Int!){Media(id:\$id,type:ANIME){idMal}}"
 private const val SCORE = "mutation(\$id:Int!,\$score:Float!){SaveMediaListEntry(mediaId:\$id,score:\$score){status progress repeat}}"
+private const val OWN_ENTRY = "query(\$id:Int!){Media(id:\$id,type:ANIME){mediaListEntry{id notes}}}"
+private const val NOTES = "mutation(\$id:Int!,\$notes:String){SaveMediaListEntry(mediaId:\$id,notes:\$notes){status progress repeat}}"
+private const val REMOVE = "mutation(\$id:Int!){DeleteMediaListEntry(id:\$id){deleted}}"
 private const val VIEWER = "{Viewer{id mediaListOptions{scoreFormat}}}"
 private const val WATCHING = "query(\$user:Int!){MediaListCollection(userId:\$user,type:ANIME,status_in:[CURRENT,REPEATING]){lists{entries{" +
-    "status progress score updatedAt media{id episodes duration status title{userPreferred}coverImage{large}nextAiringEpisode{episode airingAt}externalLinks{url}}}}}}"
+    "status progress score updatedAt media{id idMal episodes duration status title{userPreferred}coverImage{large}nextAiringEpisode{episode airingAt}externalLinks{url}}}}}}"
 private const val RELEASES = "query(\$ids:[Int],\$from:Int,\$to:Int,\$page:Int){Page(page:\$page,perPage:50){pageInfo{hasNextPage}" +
     "airingSchedules(mediaId_in:\$ids,airingAt_greater:\$from,airingAt_lesser:\$to,sort:TIME){id mediaId episode airingAt}}}"
 
@@ -83,6 +87,17 @@ class AniListList(private val api: AniListApi) {
         put("score", score)
     }
 
+    /** Numéro de l'entrée et commentaire de la personne. */
+    suspend fun own(token: String, mediaId: Int): ApiReply = api.query(OWN_ENTRY, token) { put("id", mediaId) }
+
+    suspend fun saveNotes(token: String, mediaId: Int, notes: String): ApiReply = api.query(NOTES, token) {
+        put("id", mediaId)
+        put("notes", notes)
+    }
+
+    /** `entryId` : numéro de l'entrée de liste, pas de la fiche. */
+    suspend fun remove(token: String, entryId: Int): ApiReply = api.query(REMOVE, token) { put("id", entryId) }
+
     /** Numéro de la fiche sur MyAnimeList, public et lu sans le compte. */
     suspend fun malId(mediaId: Int): ApiReply = api.query(MAL_ID) { put("id", mediaId) }
 
@@ -103,6 +118,11 @@ internal fun parseListMedia(data: JsonObject): ListMedia? = data.read("Media", L
 /** Entrée telle qu'AniList l'a enregistrée. */
 internal fun parseSaved(data: JsonObject): ListEntry? = data.read("SaveMediaListEntry", ListEntry.serializer())
 
+/** `null` si la réponse est illisible ; `entry` : `null` quand la série n'est pas dans la liste. */
+internal fun parseOwn(data: JsonObject): OwnMedia? = data.read("Media", OwnMedia.serializer())
+
+internal fun parseRemoved(data: JsonObject): Boolean = data.read("DeleteMediaListEntry", Removed.serializer())?.deleted == true
+
 internal fun parseViewer(data: JsonObject): Viewer? = data.read("Viewer", Viewer.serializer())
 
 /** Séries en cours, une seule fois chacune : une série peut être aussi dans une liste personnalisée. */
@@ -121,6 +141,9 @@ internal fun <T> JsonObject.read(key: String, serializer: KSerializer<T>): T? = 
     null
 }
 
+@Serializable internal data class OwnMedia(@SerialName("mediaListEntry") val entry: OwnEntry? = null)
+@Serializable internal data class OwnEntry(val id: Int, val notes: String? = null)
+@Serializable private data class Removed(val deleted: Boolean = false)
 @Serializable data class Viewer(val id: Int, val mediaListOptions: ListOptions = ListOptions())
 @Serializable data class ListOptions(val scoreFormat: ScoreFormat = ScoreFormat.POINT_10_DECIMAL)
 
@@ -138,6 +161,7 @@ internal fun <T> JsonObject.read(key: String, serializer: KSerializer<T>): T? = 
 @Serializable
 private data class ListedMedia(
     val id: Int,
+    val idMal: Int? = null,
     val episodes: Int? = null,
     val duration: Int? = null,
     val status: AiringStatus? = null,
@@ -162,6 +186,7 @@ private data class ListedEntry(val status: ListStatus, val progress: Int = 0, va
         status = status,
         score = score.takeIf { it > 0 },
         links = media.externalLinks.map { it.url }.toPlatformLinks(),
+        malId = media.idMal,
     )
 }
 

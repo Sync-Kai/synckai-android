@@ -43,6 +43,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.synckai.android.R
+import app.synckai.android.core.sync.onMal
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.width
 import app.synckai.android.core.list.ScoreFormat
 import app.synckai.android.core.profile.HistoryPeriod
 import app.synckai.android.core.profile.ProfileStats
@@ -58,25 +61,30 @@ import java.time.ZoneId
 
 /** Écran « Stats » de l'extension, avec le compte au-dessus. `remaining` : minutes à rattraper de chaque série en cours. */
 @Composable
-fun ProfileScreen(profiles: List<ServiceProfile>, history: List<Watched>, remaining: List<Int>, today: LocalDate, zone: ZoneId) = Column(
+fun ProfileScreen(profiles: List<ServiceProfile>, history: List<Watched>, remaining: List<Int>, today: LocalDate, zone: ZoneId, default: Tracker = Tracker.ANILIST) = Column(
     modifier = Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp),
     verticalArrangement = Arrangement.spacedBy(12.dp),
 ) {
-    ScreenTitle(stringResource(R.string.nav_profile))
+    val open = profiles.filter { it.account.connected }
+    // Le compte choisi dans les réglages à chaque ouverture ; le seul connecté sinon
+    var chosen by remember(default) { mutableStateOf(default) }
+    val shown = open.find { it.service == chosen } ?: open.firstOrNull()
+    ScreenTitle(stringResource(R.string.nav_profile)) {
+        if (open.size > 1) Box(Modifier.width(160.dp)) { Segmented(open.map { it.service.short }, open.indexOf(shown)) { chosen = open[it].service } }
+    }
     profiles.forEach { AccountCard(it) }
-    if (profiles.any { it.account.connected }) {
-        HistoryBlock(history, today, zone)
-        val left = remaining.filter { it > 0 }
+    if (shown != null) {
+        HistoryBlock(if (shown.service == Tracker.MAL) history.map { it.onMal() } else history, today, zone)
+        // Le temps à rattraper vient de « Mes séries », lue sur AniList
+        val left = if (shown.service == Tracker.ANILIST) remaining.filter { it > 0 } else emptyList()
         if (left.isNotEmpty()) Block(R.string.nav_watching) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 SmallIcon(R.drawable.ic_list, null, 16.dp, MaterialTheme.colorScheme.secondary)
                 Text(pluralStringResource(R.plurals.series_time_left, left.size, timeText(left.sum()), left.size), style = MaterialTheme.typography.labelLarge)
             }
         }
-    }
-    profiles.forEach { shown ->
-        shown.state.profile?.takeIf { shown.account.connected }?.let {
-            AllTimeDivider(shown.service.label)
+        shown.state.profile?.let {
+            AllTimeDivider(shown.service)
             Tiles(it.stats)
             Blocks(it.stats)
         }
@@ -118,9 +126,10 @@ private fun HistoryBlock(history: List<Watched>, today: LocalDate, zone: ZoneId)
 
 /** « ── Depuis le début · AniList ── ». */
 @Composable
-private fun AllTimeDivider(service: String) = Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+private fun AllTimeDivider(service: Tracker) = Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
     HorizontalDivider(Modifier.weight(1f), color = MaterialTheme.colorScheme.outlineVariant)
-    Text(stringResource(R.string.stats_all_time) + " · $service", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.semantics { heading() })
+    TrackerLogo(service, 16.dp)
+    Text(stringResource(R.string.stats_all_time) + " · ${service.label}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.semantics { heading() })
     HorizontalDivider(Modifier.weight(1f), color = MaterialTheme.colorScheme.outlineVariant)
 }
 
@@ -144,7 +153,13 @@ private fun Blocks(stats: ProfileStats) {
     if (stats.statuses.isNotEmpty()) Block(R.string.profile_statuses) {
         BarRows(stats.statuses.map { (status, count) -> Bar(stringResource(status.label), count, status.color) })
     }
-    if (stats.mean != null || stats.scores.isNotEmpty()) Block(R.string.profile_scores) {
+    // MyAnimeList ne donne ni la répartition des notes ni les autres blocs
+    val rewatched = stats.rewatched
+    if (rewatched != null) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
+        val tile = Modifier.weight(1f).heightIn(min = 60.dp).background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.small).padding(12.dp)
+        stats.mean?.let { Box(tile, Alignment.CenterStart) { MeanScore(it, stats.format) } }
+        Box(tile, Alignment.CenterStart) { Text(pluralStringResource(R.plurals.profile_rewatched, rewatched, rewatched), style = MaterialTheme.typography.titleMedium) }
+    } else if (stats.mean != null || stats.scores.isNotEmpty()) Block(R.string.profile_scores) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Bottom) {
             stats.mean?.let { MeanScore(it, stats.format) }
             if (stats.scores.isNotEmpty()) Box(Modifier.weight(1f)) { BarColumns(stats.scores.columns(), Caps.NONE) }

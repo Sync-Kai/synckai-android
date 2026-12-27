@@ -100,7 +100,7 @@ class AppContainer(context: Context) {
     private val listApi = AniListList(api)
     private val malApi = MalApi()
     val malAccount = MalAccount(scope, jsonStore(context, "mal-account.json", Account.serializer(), Account()), malApi, journal)
-    private val malList = MalList(malAccount, malApi, listApi)
+    val malList = MalList(malAccount, malApi, listApi)
 
     /** Le plus ancien des comptes ouverts : ses épisodes ont besoin d'une fiche. */
     val session = combine(account.account, malAccount.account) { aniList, mal ->

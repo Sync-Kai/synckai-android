@@ -38,17 +38,17 @@ class SyncNotifierTest {
 
     @Test fun saysWhatWasAdded() {
         waitFor { container.settings.value != null }
-        container.syncNotifier.saved(watched, entry, toRate = false)
+        container.syncNotifier.saved(watched, entry, toRate = false, service = "AniList")
         assertEquals(listOf("Ajouté à AniList" to "Soul Eater · E1"), shown())
         // Une seule notification par série
-        container.syncNotifier.saved(watched, entry, toRate = true)
+        container.syncNotifier.saved(watched, entry, toRate = true, service = "AniList")
         assertEquals(listOf("Série terminée ! Ta note ?"), shown().map { it.first })
     }
 
     @Test fun nothingOnceTurnedOff() {
         container.scope.launch { container.settingsStore.updateData { it.copy(syncNotification = false) } }
         waitFor { container.settings.value?.syncNotification == false }
-        container.syncNotifier.saved(watched, entry, toRate = false)
+        container.syncNotifier.saved(watched, entry, toRate = false, service = "AniList")
         assertEquals(emptyList<Any>(), shown())
     }
 

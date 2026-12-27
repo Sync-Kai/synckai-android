@@ -99,7 +99,6 @@
     <string name="series_not_rated">Pas encore notée</string>
     <string name="series_score_value">%1$s / 10</string>
     <string name="series_score_save">Enregistrer la note</string>
-    <string name="series_open_on">Ouvrir sur %1$s</string>
     <string name="no_browser">Aucune application ne peut ouvrir cette page.</string>
     <string name="action_confirm">Confirmer</string>
     <string name="nav_watching">En cours</string>
@@ -413,4 +412,23 @@
     <string name="activity_both">AniList et MyAnimeList</string>
     <string name="activity_not_on_mal">pas sur MyAnimeList</string>
     <string name="series_mal_failed">%1$s : AniList est à jour, mais MyAnimeList n\'a pas répondu.</string>
+    <string name="accounts_both">Avec les deux comptes</string>
+    <string name="accounts_default">Fiche ouverte par défaut</string>
+    <string name="accounts_default_text">Page ouverte en touchant un anime ; choisit aussi les stats montrées dans Profil.</string>
+    <string name="notes_menu">Commentaire…</string>
+    <string name="notes_title">Commentaire</string>
+    <string name="notes_loading">Lecture du commentaire…</string>
+    <string name="notes_failed">AniList ne répond pas. Réessaie dans un instant.</string>
+    <string name="notes_saved">%1$s : commentaire enregistré.</string>
+    <string name="series_open_entry">Ouvrir la fiche</string>
+    <string name="series_search">Chercher sur…</string>
+    <string name="series_remove">Retirer de la liste</string>
+    <string name="series_remove_question">Retirer cette série de ta liste ? Elle est retirée de chaque compte connecté, avec sa progression, sa note et son commentaire.</string>
+    <string name="series_remove_confirm">Retirer</string>
+    <string name="series_removed">%1$s : retirée de ta liste.</string>
+    <plurals name="profile_rewatched">
+        <item quantity="one">%1$d revisionnage</item>
+        <item quantity="many">%1$d revisionnages</item>
+        <item quantity="other">%1$d revisionnages</item>
+    </plurals>
 </resources>

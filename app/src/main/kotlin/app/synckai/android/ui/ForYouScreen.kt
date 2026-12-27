@@ -244,7 +244,7 @@ private fun Choices(card: RecoCard, state: RecoState, actions: ForYouActions) = 
     if (state.notAdded) Text(stringResource(R.string.announced_not_added), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
         if (state.added == null) PlainButton(onClick = actions.onDismiss, Modifier.weight(1f), enabled = !state.busy) { Text(stringResource(R.string.reco_dismiss)) }
-        PlainButton(onClick = { actions.onOpen(page(card)) }, Modifier.weight(1f)) { Text(stringResource(R.string.series_open_on, "AniList")) }
+        PlainButton(onClick = { actions.onOpen(page(card)) }, Modifier.weight(1f)) { Text(stringResource(R.string.series_open_entry)) }
     }
 }
 

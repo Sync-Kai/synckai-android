@@ -49,7 +49,6 @@ import app.synckai.android.core.list.remainingMinutes
 import app.synckai.android.core.list.weekOf
 import app.synckai.android.core.model.Platform
 import app.synckai.android.core.sync.activity
-import app.synckai.android.core.sync.onMal
 import app.synckai.android.core.tracking.Watched
 import app.synckai.android.core.tracking.seriesOrNull
 import app.synckai.android.data.Account
@@ -65,6 +64,7 @@ import java.time.ZoneId
 import java.time.temporal.WeekFields
 import app.synckai.android.data.Settings as AppSettings
 
+private val ANILIST_ENTRY = Regex("""^https://anilist\.co/anime/(\d+)""")
 private const val MAX_SHARED = 100_000
 private const val REFRESH_MS = 5_000L
 
@@ -175,6 +175,12 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
     // AniList d'abord ; MyAnimeList le remplace quand il est le seul
     val main = if (session.connected || malSession.since == 0L || (session.expired && !malSession.connected)) Tracker.ANILIST else Tracker.MAL
     val mainSession = if (main == Tracker.MAL) malSession else session
+    val malFirst = settings.malFirst && malSession.connected
+    // « Fiche ouverte par défaut », partout où l'on touche une série
+    val openEntry: (String) -> Unit = { page ->
+        val id = ANILIST_ENTRY.find(page)?.groupValues?.get(1)?.toIntOrNull()
+        if (malFirst && id != null) container.scope.launch { context.openPage(container.malList.page(id) ?: page) } else context.openPage(page)
+    }
     val profiles = listOf(
         ServiceProfile(Tracker.ANILIST, session, profile, ProfileActions(onSignIn = signIn, onSignOut = container.account::signOut, onRetry = container.profile::refresh, onOpen = context::openPage)),
         ServiceProfile(Tracker.MAL, malSession, malProfile, ProfileActions(onSignIn = signInMal, onSignOut = container.malAccount::signOut, onRetry = container.malProfile::refresh, onOpen = context::openPage)),
@@ -221,7 +227,7 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                             onUndo = container.reco::undo,
                             onRestore = { container.reco.restore(reopen = true) },
                             onRetry = container.reco::open,
-                            onOpen = context::openPage,
+                            onOpen = openEntry,
                         ),
                     )
                 } else {
@@ -250,8 +256,13 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                             onRefresh = { container.series.refresh(force = true) },
                             onOpen = context::openPage,
                             onSignIn = signIn,
+                            onNotes = container.series::openNotes,
+                            onSaveNotes = container.series::saveNotes,
+                            onCloseNotes = container.series::closeNotes,
+                            onRemove = container.series::remove,
                         ),
                         settings.excluded.keys,
+                        EntryLinks(malSession.connected, malFirst, Platform.entries.toSet() - settings.ignored),
                     ) {
                         if (!permissions.all) item { PermissionCards(permissions) }
                         nowPlaying?.takeUnless { animes.verdictOf(it.platform, it.verdict.seriesOrNull()) == AnimeVerdict.NOT_ANIME }?.let { now ->
@@ -266,9 +277,9 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                         }
                     }
                     similar?.let { open ->
-                        SimilarSheet(open, SimilarActions({ container.similar.open(open.id, open.title, dismissed) }, context::openPage) { container.similar.add(it, container.announced::plan) }, container.similar::close)
+                        SimilarSheet(open, SimilarActions({ container.similar.open(open.id, open.title, dismissed) }, openEntry) { container.similar.add(it, container.announced::plan) }, container.similar::close)
                     }
-                    order?.let { WatchOrderSheet(it, announced, OrderActions({ container.franchise.open(it.id, it.title) }, context::openPage, container.announced::add), container.franchise::close) }
+                    order?.let { WatchOrderSheet(it, announced, OrderActions({ container.franchise.open(it.id, it.title) }, openEntry, container.announced::add), container.franchise::close) }
                 }
                 Section.ACTIVITY -> {
                     LifecycleResumeEffect(session) {
@@ -297,7 +308,7 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                             onSearch = container.entries::search,
                             onAbandon = container.list::abandon,
                             onRetry = container.list::retry,
-                            onOpen = context::openPage,
+                            onOpen = openEntry,
                             onAdd = container.announced::add,
                             onHide = container.announced::hide,
                             onSignIn = if (main == Tracker.MAL) signInMal else signIn,
@@ -308,7 +319,7 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                         main,
                     )
                 }
-                Section.AGENDA -> Agenda(container, series, settings, session, signIn)
+                Section.AGENDA -> Agenda(container, series, settings, session, signIn, openEntry)
                 Section.PROFILE -> {
                     val now by minuteClock()
                     LifecycleResumeEffect(session, malSession) {
@@ -319,10 +330,11 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                     }
                     ProfileScreen(
                         profiles,
-                        history = if (session.since == 0L) finished.map { it.onMal() } else finished,
+                        history = finished,
                         remaining = series.series.orEmpty().map { it.remainingMinutes(now) },
                         today = LocalDate.now(),
                         zone = ZoneId.systemDefault(),
+                        default = if (settings.malFirst) Tracker.MAL else Tracker.ANILIST,
                     )
                 }
                 Section.SETTINGS -> SettingsScreen(
@@ -377,8 +389,7 @@ private fun minuteClock(): State<Long> = produceState(System.currentTimeMillis()
 
 /** Le calendrier dépend des séries en cours : il est relu quand l'une s'ajoute, et au retour sur l'écran. */
 @Composable
-private fun Agenda(container: AppContainer, series: SeriesState, settings: AppSettings, session: Account, onSignIn: () -> Unit) {
-    val context = LocalContext.current
+private fun Agenda(container: AppContainer, series: SeriesState, settings: AppSettings, session: Account, onSignIn: () -> Unit, onOpen: (String) -> Unit) {
     val weeks by container.schedule.weeks.collectAsStateWithLifecycle()
     val announced by container.announced.state.collectAsStateWithLifecycle()
     val now by minuteClock()
@@ -416,7 +427,7 @@ private fun Agenda(container: AppContainer, series: SeriesState, settings: AppSe
                 container.announced.refresh()
                 read()
             },
-            onOpen = context::openPage,
+            onOpen = onOpen,
             onSignIn = onSignIn,
             onDelay = { id, delay -> container.scope.launch { container.settingsStore.updateData { it.copy(delays = if (delay == null) it.delays - id else it.delays + (id to delay)) } } },
             onAdd = container.announced::add,

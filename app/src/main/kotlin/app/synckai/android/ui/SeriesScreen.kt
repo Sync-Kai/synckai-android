@@ -34,6 +34,8 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -65,6 +67,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.synckai.android.R
+import app.synckai.android.service.SeriesNotes
+import app.synckai.android.data.malPage
+import app.synckai.android.core.model.Platform
+import app.synckai.android.core.list.searchable
 import app.synckai.android.core.list.AiringStatus
 import app.synckai.android.core.list.Badge
 import app.synckai.android.core.list.ListEdit
@@ -105,19 +111,24 @@ class SeriesActions(
     val onRefresh: () -> Unit = {},
     val onOpen: (String) -> Unit = {},
     val onSignIn: () -> Unit = {},
+    val onNotes: (Series) -> Unit = {},
+    val onSaveNotes: (Series, String) -> Unit = { _, _ -> },
+    val onCloseNotes: () -> Unit = {},
+    val onRemove: (Series) -> Unit = {},
 )
 
 /** `top` : autorisations manquantes et épisode en lecture, au-dessus de la liste. */
 @Composable
-fun SeriesScreen(state: SeriesState, account: Account, sort: SeriesSort, now: Long, actions: SeriesActions, excluded: Set<Int> = emptySet(), top: LazyListScope.() -> Unit = {}) {
+fun SeriesScreen(state: SeriesState, account: Account, sort: SeriesSort, now: Long, actions: SeriesActions, excluded: Set<Int> = emptySet(), links: EntryLinks = EntryLinks(), top: LazyListScope.() -> Unit = {}) {
     var dormantOpen by rememberSaveable { mutableStateOf(false) }
     var rating by remember { mutableStateOf<Series?>(null) }
     var asked by remember { mutableStateOf<Pair<Series, ListStatus>?>(null) }
+    var removing by remember { mutableStateOf<Series?>(null) }
     val (dormant, awake) = remember(state.series, sort, now) {
         state.series.orEmpty().sortedFor(sort, now, Collator.getInstance()::compare).partition { it.isDormant(now) }
     }
     val row: @Composable (Series) -> Unit = { series ->
-        SeriesRow(series, now, series.id in state.busy, series.id in excluded, actions, onRate = { rating = series }, onStatus = { asked = series to it })
+        SeriesRow(series, now, series.id in state.busy, series.id in excluded, links, actions, onRate = { rating = series }, onRemove = { removing = series }, onStatus = { asked = series to it })
     }
     LazyColumn(
         modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
@@ -158,8 +169,12 @@ fun SeriesScreen(state: SeriesState, account: Account, sort: SeriesSort, now: Lo
         ScoreDialog(series, series.score?.let(state.format::decode), onClose = { rating = null }) { actions.onRate(series, it) }
     }
     asked?.let { (series, status) ->
-        StatusDialog(series, status, onClose = { asked = null }) { actions.onEdit(series, ListEdit.Status(status)) }
+        ConfirmDialog(series.title, stringResource(status.question), stringResource(R.string.action_confirm), onClose = { asked = null }) { actions.onEdit(series, ListEdit.Status(status)) }
     }
+    removing?.let { series ->
+        ConfirmDialog(series.title, stringResource(R.string.series_remove_question), stringResource(R.string.series_remove_confirm), onClose = { removing = null }) { actions.onRemove(series) }
+    }
+    state.notes?.let { NotesDialog(it, actions) }
 }
 
 /** « Mes séries マイシリーズ », le tri, et le temps qu'il reste à rattraper. */
@@ -201,6 +216,8 @@ fun Notice(notice: SeriesNotice) {
         SeriesNotice.Result.PAUSED -> R.string.series_paused
         SeriesNotice.Result.DROPPED -> R.string.series_dropped
         SeriesNotice.Result.RATED -> R.string.series_rated
+        SeriesNotice.Result.NOTED -> R.string.notes_saved
+        SeriesNotice.Result.REMOVED -> R.string.series_removed
         SeriesNotice.Result.UNCHANGED -> R.string.series_unchanged
         SeriesNotice.Result.FAILED -> R.string.series_not_saved
         SeriesNotice.Result.MAL_FAILED -> R.string.series_mal_failed
@@ -251,13 +268,15 @@ fun Menu(open: Boolean, onDismiss: () -> Unit, content: @Composable ColumnScope.
 )
 
 @Composable
-fun MenuItem(text: String, color: Color = MaterialTheme.colorScheme.onSurface, description: String? = null, onClick: () -> Unit) = DropdownMenuItem(
+fun MenuItem(text: String, color: Color = MaterialTheme.colorScheme.onSurface, description: String? = null, leading: (@Composable () -> Unit)? = null, trailing: (@Composable () -> Unit)? = null, onClick: () -> Unit) = DropdownMenuItem(
     text = {
         Column {
             Text(text, style = MaterialTheme.typography.bodyMedium, color = color)
             if (description != null) Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     },
+    leadingIcon = leading,
+    trailingIcon = trailing,
     onClick = onClick,
 )
 
@@ -307,7 +326,7 @@ private fun DormantHeader(count: Int, open: Boolean, onClick: () -> Unit) = Surf
 }
 
 @Composable
-private fun SeriesRow(series: Series, now: Long, busy: Boolean, excluded: Boolean, actions: SeriesActions, onRate: () -> Unit, onStatus: (ListStatus) -> Unit) =
+private fun SeriesRow(series: Series, now: Long, busy: Boolean, excluded: Boolean, links: EntryLinks, actions: SeriesActions, onRate: () -> Unit, onRemove: () -> Unit, onStatus: (ListStatus) -> Unit) =
     Row(Modifier.fillMaxWidth().heightIn(min = 80.dp).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Cover(series)
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
@@ -330,7 +349,7 @@ private fun SeriesRow(series: Series, now: Long, busy: Boolean, excluded: Boolea
             }
         }
         series.links.firstOrNull()?.let { PlatformButton(series.title, it) { actions.onOpen(it.url) } }
-        SeriesMenu(series, busy, excluded, actions, onRate, onStatus)
+        SeriesMenu(series, busy, excluded, links, actions, onRate, onRemove, onStatus)
     }
 
 @Composable
@@ -421,21 +440,92 @@ fun PlatformButton(title: String, link: PlatformLink, onClick: () -> Unit) {
 }
 
 @Composable
-private fun SeriesMenu(series: Series, busy: Boolean, excluded: Boolean, actions: SeriesActions, onRate: () -> Unit, onStatus: (ListStatus) -> Unit) = Box {
+private fun SeriesMenu(series: Series, busy: Boolean, excluded: Boolean, links: EntryLinks, actions: SeriesActions, onRate: () -> Unit, onRemove: () -> Unit, onStatus: (ListStatus) -> Unit) = Box {
     var open by remember { mutableStateOf(false) }
     val close: (() -> Unit) -> () -> Unit = { action -> { open = false; action() } }
     RowButton(R.drawable.ic_more, stringResource(R.string.series_menu, series.title), !busy) { open = true }
     Menu(open, onDismiss = { open = false }) {
-        MenuItem(stringResource(R.string.order_title), onClick = close { actions.onOrder(series) })
-        MenuItem(stringResource(R.string.similar_title), onClick = close { actions.onSimilar(series) })
-        MenuItem(stringResource(R.string.series_rate), onClick = close(onRate))
-        listOf(ListStatus.PAUSED, ListStatus.COMPLETED).forEach { status -> MenuItem(stringResource(status.action), onClick = close { onStatus(status) }) }
-        MenuItem(stringResource(ListStatus.DROPPED.action), MaterialTheme.colorScheme.error, onClick = close { onStatus(ListStatus.DROPPED) })
-        MenuItem(stringResource(if (excluded) R.string.series_reactivate else R.string.review_exclude), onClick = close { actions.onExclude(series, !excluded) })
-        // La première plateforme a déjà son bouton
-        series.links.drop(1).forEach { link -> MenuItem(stringResource(R.string.series_open_on, link.platform.label), onClick = close { actions.onOpen(link.url) }) }
-        MenuItem(stringResource(R.string.series_open_on, "AniList"), onClick = close { actions.onOpen("https://anilist.co/anime/${series.id}") })
+        val ink = MaterialTheme.colorScheme.onSurface
+        val item: @Composable (Int, String, Color, Color, () -> Unit) -> Unit = { icon, text, tint, color, action ->
+            MenuItem(text, color, leading = { SmallIcon(icon, null, 16.dp, tint) }, onClick = close(action))
+        }
+        item(R.drawable.ic_pause, stringResource(ListStatus.PAUSED.action), Palette.Butter, ink) { onStatus(ListStatus.PAUSED) }
+        item(R.drawable.ic_close, stringResource(ListStatus.DROPPED.action), Palette.Danger, ink) { onStatus(ListStatus.DROPPED) }
+        item(R.drawable.ic_check, stringResource(ListStatus.COMPLETED.action), Palette.Mint, ink) { onStatus(ListStatus.COMPLETED) }
+        MenuDivider()
+        item(R.drawable.ic_star, stringResource(R.string.series_rate), Palette.Butter, ink, onRate)
+        item(R.drawable.ic_pencil, stringResource(R.string.notes_menu), Palette.Lavender, ink) { actions.onNotes(series) }
+        item(R.drawable.ic_list, stringResource(R.string.order_title), ink, ink) { actions.onOrder(series) }
+        item(R.drawable.ic_sparkles, stringResource(R.string.similar_title), ink, ink) { actions.onSimilar(series) }
+        MenuDivider()
+        SubMenu(R.drawable.ic_external, stringResource(R.string.series_open_entry)) {
+            val aniList = Tracker.ANILIST to "https://anilist.co/anime/${series.id}"
+            val mal = series.malId?.takeIf { links.mal }?.let { Tracker.MAL to malPage(it) }
+            (if (links.malFirst) listOfNotNull(mal, aniList) else listOfNotNull(aniList, mal)).forEach { (service, page) ->
+                MenuItem(service.label, leading = { TrackerLogo(service, 20.dp) }, onClick = close { actions.onOpen(page) })
+            }
+            // La première plateforme a déjà son bouton
+            series.links.drop(1).forEach { link -> MenuItem(link.platform.label, leading = { PlatformLogo(link.platform, 20.dp) }, onClick = close { actions.onOpen(link.url) }) }
+        }
+        val searchable = series.searchable(links.followed)
+        if (searchable.isNotEmpty()) SubMenu(R.drawable.ic_search, stringResource(R.string.series_search)) {
+            searchable.forEach { platform -> MenuItem(platform.label, leading = { PlatformLogo(platform, 20.dp) }, onClick = close { actions.onOpen(searchPage(platform, series.title)) }) }
+        }
+        MenuDivider()
+        item(if (excluded) R.drawable.ic_sync else R.drawable.ic_ban, stringResource(if (excluded) R.string.series_reactivate else R.string.review_exclude), if (excluded) Palette.Mint else ink, ink) { actions.onExclude(series, !excluded) }
+        item(R.drawable.ic_trash, stringResource(R.string.series_remove), Palette.Danger, Palette.Danger, onRemove)
     }
+}
+
+/** Fiches et recherches proposées par le menu d'une série. `mal` : compte MyAnimeList connecté ; `malFirst` : sa fiche passe devant. */
+class EntryLinks(val mal: Boolean = false, val malFirst: Boolean = false, val followed: Set<Platform> = Platform.entries.toSet())
+
+@Composable
+private fun MenuDivider() = HorizontalDivider(Modifier.padding(horizontal = 12.dp, vertical = 4.dp), color = MaterialTheme.colorScheme.outlineVariant)
+
+/** Le sous-menu de l'extension, déplié sur place : un second menu flottant ne tiendrait pas à côté sur un téléphone. */
+@Composable
+private fun SubMenu(@DrawableRes icon: Int, text: String, content: @Composable ColumnScope.() -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    MenuItem(
+        text,
+        leading = { SmallIcon(icon, null, 16.dp) },
+        trailing = { Box(Modifier.rotate(if (open) 0f else -90f)) { SmallIcon(R.drawable.ic_chevron_down, null, 14.dp, MaterialTheme.colorScheme.onSurfaceVariant) } },
+    ) { open = !open }
+    if (open) Column(Modifier.padding(horizontal = 12.dp).background(MaterialTheme.colorScheme.surface, MaterialTheme.shapes.small), content = content)
+}
+
+/** AniList refuse un commentaire plus long ; MyAnimeList n'annonce pas de limite. */
+private const val NOTES_MAX = 6000
+
+@Composable
+private fun NotesDialog(notes: SeriesNotes, actions: SeriesActions) {
+    var text by remember(notes.series.id, notes.text) { mutableStateOf(notes.text.orEmpty()) }
+    AlertDialog(
+        onDismissRequest = actions.onCloseNotes,
+        title = { Text(notes.series.title, style = MaterialTheme.typography.titleLarge) },
+        text = {
+            when {
+                notes.failed -> Text(stringResource(R.string.notes_failed), style = MaterialTheme.typography.bodyMedium)
+                notes.text == null -> Text(stringResource(R.string.notes_loading), style = MaterialTheme.typography.bodyMedium)
+                else -> OutlinedTextField(
+                    text,
+                    onValueChange = { text = it.take(NOTES_MAX) },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.notes_title)) },
+                    minLines = 3,
+                    maxLines = 8,
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = MaterialTheme.colorScheme.secondary,
+                        focusedLabelColor = MaterialTheme.colorScheme.secondary,
+                        cursorColor = MaterialTheme.colorScheme.secondary,
+                    ),
+                )
+            }
+        },
+        confirmButton = { if (notes.text != null) PrimaryButton(enabled = text.trim() != notes.text.trim(), onClick = { actions.onSaveNotes(notes.series, text) }) { Text(stringResource(R.string.schedule_delay_save)) } },
+        dismissButton = { PlainButton(onClick = actions.onCloseNotes) { Text(stringResource(R.string.action_cancel)) } },
+    )
 }
 
 @Composable
@@ -455,17 +545,17 @@ private fun delayText(ms: Long): String = when {
     else -> stringResource(R.string.delay_days, ms / DAY_MS)
 }
 
-/** Un changement de statut retire la série de l'écran : il est confirmé d'abord. */
+/** Un changement de statut ou un retrait fait partir la série de l'écran : il est confirmé d'abord. */
 @Composable
-private fun StatusDialog(series: Series, status: ListStatus, onClose: () -> Unit, onConfirm: () -> Unit) = AlertDialog(
+private fun ConfirmDialog(title: String, question: String, action: String, onClose: () -> Unit, onConfirm: () -> Unit) = AlertDialog(
     onDismissRequest = onClose,
-    title = { Text(series.title, style = MaterialTheme.typography.titleLarge) },
-    text = { Text(stringResource(status.question), style = MaterialTheme.typography.bodyLarge) },
+    title = { Text(title, style = MaterialTheme.typography.titleLarge) },
+    text = { Text(question, style = MaterialTheme.typography.bodyLarge) },
     confirmButton = {
         SecondaryButton(onClick = {
             onClose()
             onConfirm()
-        }) { Text(stringResource(R.string.action_confirm)) }
+        }) { Text(action) }
     },
     dismissButton = { PlainButton(onClick = onClose) { Text(stringResource(R.string.action_cancel)) } },
 )

@@ -31,6 +31,8 @@ data class Series(
     val status: ListStatus = ListStatus.CURRENT,
     val score: Double? = null,
     val links: List<PlatformLink> = emptyList(),
+    /** Fiche sur MyAnimeList, si elle existe. */
+    val malId: Int? = null,
 )
 
 /** Où en est la série : mêmes règles que l'extension (`shared/watching.ts`). */

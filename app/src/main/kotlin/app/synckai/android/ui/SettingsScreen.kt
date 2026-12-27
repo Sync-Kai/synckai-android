@@ -103,6 +103,14 @@ fun SettingsScreen(settings: Settings, permissions: Permissions, notAnime: List<
                 Page.ACCOUNTS -> {
                     SectionTitle(stringResource(R.string.accounts_lists))
                     profiles.forEach { AccountCard(it) }
+                    if (profiles.count { it.account.connected } > 1) {
+                        SectionTitle(stringResource(R.string.accounts_both))
+                        Panel {
+                            Text(stringResource(R.string.accounts_default), style = MaterialTheme.typography.labelLarge)
+                            Hint(stringResource(R.string.accounts_default_text))
+                            Segmented(Tracker.entries.map { it.short }, if (settings.malFirst) 1 else 0) { choice -> actions.onChange { it.copy(malFirst = choice == 1) } }
+                        }
+                    }
                     Text(stringResource(R.string.accounts_privacy), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Page.SYNC -> {

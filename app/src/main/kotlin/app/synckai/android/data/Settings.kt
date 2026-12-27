@@ -25,4 +25,6 @@ data class Settings(
     /** Séries exclues depuis « Mes séries » : titre par fiche AniList. */
     val excluded: Map<Int, String> = emptyMap(),
     val diagnostic: Boolean = BuildConfig.DEBUG,
+    /** « Fiche ouverte par défaut » : MyAnimeList plutôt qu'AniList, quand les deux comptes sont connectés. */
+    val malFirst: Boolean = false,
 )

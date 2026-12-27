@@ -187,6 +187,12 @@ private fun EpisodeRow(item: ScheduledEpisode, followed: Set<Platform>, actions:
     if (editing) DelayEditor(item, onClose = { onEdit(false) }) { actions.onDelay(item.series.id, it) }
 }
 
+/** Recherche de la série sur une plateforme de `searchable`. */
+fun searchPage(platform: Platform, title: String): String {
+    val search = if (platform == Platform.ADN) "https://animationdigitalnetwork.com/video?search=" else "https://www.crunchyroll.com/search?q="
+    return search + URLEncoder.encode(searchTitle(title), "UTF-8").replace("+", "%20")
+}
+
 @Composable
 private fun EpisodeMenu(item: ScheduledEpisode, followed: Set<Platform>, actions: ScheduleActions, onAdjust: () -> Unit) = Box {
     var open by remember { mutableStateOf(false) }
@@ -202,10 +208,7 @@ private fun EpisodeMenu(item: ScheduledEpisode, followed: Set<Platform>, actions
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         MenuItem(stringResource(R.string.schedule_open_entry), onClick = close { actions.onOpen("https://anilist.co/anime/${item.series.id}") })
         item.series.searchable(followed).forEach { platform ->
-            MenuItem(stringResource(R.string.schedule_search_on, platform.label), onClick = close {
-                val search = if (platform == Platform.ADN) "https://animationdigitalnetwork.com/video?search=" else "https://www.crunchyroll.com/search?q="
-                actions.onOpen(search + URLEncoder.encode(searchTitle(item.series.title), "UTF-8").replace("+", "%20"))
-            })
+            MenuItem(stringResource(R.string.schedule_search_on, platform.label), onClick = close { actions.onOpen(searchPage(platform, item.series.title)) })
         }
     }
 }

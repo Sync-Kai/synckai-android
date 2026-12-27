@@ -99,7 +99,6 @@
     <string name="series_not_rated">Not rated</string>
     <string name="series_score_value">%1$s / 10</string>
     <string name="series_score_save">Save the score</string>
-    <string name="series_open_on">Open on %1$s</string>
     <string name="no_browser">No app can open this page.</string>
     <string name="action_confirm">Confirm</string>
     <string name="nav_watching">Watching</string>
@@ -403,4 +402,22 @@
     <string name="activity_both">AniList and MyAnimeList</string>
     <string name="activity_not_on_mal">not on MyAnimeList</string>
     <string name="series_mal_failed">%1$s: AniList is up to date, but MyAnimeList did not answer.</string>
+    <string name="accounts_both">With both accounts</string>
+    <string name="accounts_default">Entry opened by default</string>
+    <string name="accounts_default_text">Page opened when you tap an anime; also picks the stats shown in Profile.</string>
+    <string name="notes_menu">Comment…</string>
+    <string name="notes_title">Comment</string>
+    <string name="notes_loading">Loading the comment…</string>
+    <string name="notes_failed">AniList is not answering. Try again in a moment.</string>
+    <string name="notes_saved">%1$s: comment saved.</string>
+    <string name="series_open_entry">Open the entry</string>
+    <string name="series_search">Search on…</string>
+    <string name="series_remove">Remove from the list</string>
+    <string name="series_remove_question">Remove this series from your list? It is removed from every connected account, with its progress, score and comment.</string>
+    <string name="series_remove_confirm">Remove</string>
+    <string name="series_removed">%1$s: removed from your list.</string>
+    <plurals name="profile_rewatched">
+        <item quantity="one">%1$d rewatch</item>
+        <item quantity="other">%1$d rewatches</item>
+    </plurals>
 </resources>

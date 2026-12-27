@@ -14,12 +14,16 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonPrimitive
 import java.net.HttpURLConnection
 
 /** Accolades encodées : `java.net.URL` les laisserait telles quelles. */
 private const val MAL_ENTRY = "?fields=num_episodes,my_list_status%7Bstatus,score,num_episodes_watched,is_rewatching,num_times_rewatched%7D"
+private const val MAL_COMMENTS = "?fields=my_list_status%7Bcomments%7D"
+/** La série n'a pas de fiche sur MyAnimeList. */
+private const val NO_ID = 0
 private const val MAL_VIEWER = "/users/@me?fields=picture,anime_statistics"
 
 /** Lecture d'une fiche avant d'écrire. `Absent` : MyAnimeList n'a pas cette série. */
@@ -41,11 +45,16 @@ class MalList(private val account: MalAccount, private val api: MalApi, private 
 
     val session: Account? get() = account.account.value?.takeIf { it.connected }
 
+    /** Page de la série sur MyAnimeList, `null` si elle n'existe pas ou reste inconnue. */
+    suspend fun page(mediaId: Int): String? = idOf(mediaId)?.takeIf { it != NO_ID }?.let(::malPage)
+
+    /** `NO_ID` : pas de fiche ; `null` : AniList ne répond pas. */
+    private suspend fun idOf(mediaId: Int): Int? =
+        ids[mediaId] ?: (catalog.malId(mediaId) as? ApiReply.Data)?.let { parseMalId(it.data) ?: NO_ID }?.also { if (it != NO_ID) ids[mediaId] = it }
+
     suspend fun read(session: Account, mediaId: Int): Reading {
-        val malId = ids[mediaId] ?: when (val reply = catalog.malId(mediaId)) {
-            is ApiReply.Data -> (parseMalId(reply.data) ?: return Reading.Absent).also { ids[mediaId] = it }
-            else -> return Reading.Failed
-        }
+        val malId = idOf(mediaId) ?: return Reading.Failed
+        if (malId == NO_ID) return Reading.Absent
         val reply = call(session, "GET", "/anime/$malId$MAL_ENTRY") ?: return Reading.Failed
         if (reply.status == HttpURLConnection.HTTP_NOT_FOUND) return Reading.Absent
         return reply.ok?.let(::parseMalMedia)?.let(Reading::Found) ?: Reading.Failed
@@ -69,6 +78,23 @@ class MalList(private val account: MalAccount, private val api: MalApi, private 
                 Reading.Absent -> true
                 Reading.Failed -> false
             }
+        }
+    }
+
+    /** Commentaire de l'entrée, `null` sans commentaire, sans compte ou en cas d'échec. */
+    suspend fun notes(mediaId: Int): String? {
+        val session = this.session ?: return null
+        val malId = idOf(mediaId)?.takeIf { it != NO_ID } ?: return null
+        val entry = call(session, "GET", "/anime/$malId$MAL_COMMENTS")?.ok?.get("my_list_status") as? JsonObject
+        return entry?.get("comments")?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+    }
+
+    /** `false` : le retrait n'est pas passé. Une série déjà absente est un succès. */
+    suspend fun remove(mediaId: Int): Boolean {
+        val session = this.session ?: return true
+        return writing.withLock {
+            val malId = idOf(mediaId) ?: return@withLock false
+            malId == NO_ID || call(session, "DELETE", "/anime/$malId/my_list_status")?.status.let { it == HttpURLConnection.HTTP_OK || it == HttpURLConnection.HTTP_NOT_FOUND }
         }
     }
 
@@ -106,6 +132,8 @@ internal fun ListUpdate.Write.toMalForm(): Map<String, String> = buildMap {
 
 /** `score` : sur 10. MyAnimeList ne connaît que les notes entières, arrondies en dessous comme dans l'extension. */
 internal fun malScoreForm(score: Double): Map<String, String> = mapOf("score" to score.toInt().coerceIn(1, 10).toString())
+
+fun malPage(malId: Int): String = "https://myanimelist.net/anime/$malId"
 
 internal fun parseMalId(data: JsonObject): Int? = (data["Media"] as? JsonObject)?.get("idMal")?.jsonPrimitive?.intOrNull
 
@@ -155,6 +183,7 @@ private data class MalStatistics(
     @SerialName("num_items") val items: Int = 0,
     @SerialName("num_days") val days: Double = 0.0,
     @SerialName("num_episodes") val episodes: Int = 0,
+    @SerialName("num_times_rewatched") val rewatched: Int? = null,
     @SerialName("mean_score") val mean: Double = 0.0,
 )
 
@@ -169,6 +198,7 @@ private data class MalUser(val name: String, val picture: String? = null, @Seria
             episodes = statistics.episodes,
             days = daysWatched((statistics.days * 24 * 60).toInt()),
             format = ScoreFormat.POINT_10,
+            rewatched = statistics.rewatched,
             mean = (statistics.mean * 10).takeIf { it > 0 },
             statuses = orderedStatuses(
                 mapOf(

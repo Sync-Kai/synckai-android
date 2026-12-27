@@ -23,6 +23,8 @@ data class ProfileStats(
     val formats: List<Tally> = emptyList(),
     val studios: List<Tally> = emptyList(),
     val decades: Map<Int, Int> = emptyMap(),
+    /** Revisionnages, `null` quand le service ne les compte pas. */
+    val rewatched: Int? = null,
 )
 
 private val STATUS_ORDER = listOf(ListStatus.CURRENT, ListStatus.COMPLETED, ListStatus.PAUSED, ListStatus.DROPPED, ListStatus.PLANNING, ListStatus.REPEATING)
