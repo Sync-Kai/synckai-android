@@ -1,6 +1,6 @@
 # Google Play internal testing
 
-Each push whose tests, lint and bundle pass is released to the [internal testing track](https://support.google.com/googleplay/android-developer/answer/9845334): the testers (100 at most) get it as a normal Play Store update. Nothing is public.
+Each push to `develop` whose tests, lint and bundle pass is released to the [internal testing track](https://support.google.com/googleplay/android-developer/answer/9845334): the testers (100 at most) get it as a normal Play Store update. Nothing is public.
 
 Google signs what testers install (Play App Signing). The upload key only proves that a bundle comes from us; if it is lost, Google can reset it. GitHub signs in to Google with a short-lived token (Workload Identity Federation), so there is no Google key to store. The `play` job is skipped until the setup below is done.
 
