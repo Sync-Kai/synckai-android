@@ -33,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -51,6 +52,8 @@ import app.synckai.android.core.list.Series
 import app.synckai.android.data.malPage
 import app.synckai.android.service.AnimePageState
 import app.synckai.android.service.SeriesNotice
+import app.synckai.android.service.SynopsisTranslation
+import app.synckai.android.service.TranslationStep
 import app.synckai.android.ui.theme.Palette
 import coil3.compose.AsyncImage
 import java.text.NumberFormat
@@ -67,11 +70,14 @@ class AnimeActions(
     val onOrder: (AnimePage) -> Unit = {},
     val onSimilar: (AnimePage) -> Unit = {},
     val onOpen: (String) -> Unit = {},
+    /** Synopsis à traduire, et si le téléchargement de la langue est accepté. */
+    val onTranslate: (String, Boolean) -> Unit = { _, _ -> },
+    val onKeepOriginal: () -> Unit = {},
 )
 
 /** Fiche d'un anime, d'après la carte « En lecture » de l'extension. `series` : son entrée dans « Mes séries », `parent` : l'écran d'où l'on vient. */
 @Composable
-fun AnimeScreen(state: AnimePageState, series: Series?, busy: Boolean, notice: SeriesNotice?, now: Long, parent: String, links: EntryLinks, actions: AnimeActions) = key(state.id) {
+fun AnimeScreen(state: AnimePageState, series: Series?, busy: Boolean, notice: SeriesNotice?, now: Long, parent: String, links: EntryLinks, actions: AnimeActions, translation: SynopsisTranslation? = null) = key(state.id) {
     Column(
         Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp),
         Arrangement.spacedBy(16.dp),
@@ -83,7 +89,7 @@ fun AnimeScreen(state: AnimePageState, series: Series?, busy: Boolean, notice: S
                 Heading(page, now)
                 YourList(state, page, series, busy, notice, links, actions)
                 if (page.links.isNotEmpty()) Panel { Where(page.links, actions.onOpen) }
-                page.synopsis?.let { Synopsis(it) }
+                page.synopsis?.let { Synopsis(it, translation, actions) }
                 More(page, links, actions)
             }
             state.failed -> StateCard(stringResource(R.string.page_failed), actions.onRetry)
@@ -151,15 +157,45 @@ private fun YourList(state: AnimePageState, page: AnimePage, series: Series?, bu
 }
 
 @Composable
-private fun Synopsis(text: String) = Panel {
+private fun Synopsis(original: String, translation: SynopsisTranslation?, actions: AnimeActions) = Panel {
+    var showOriginal by rememberSaveable { mutableStateOf(false) }
+    val translated = translation?.text
+    val text = translated?.takeUnless { showOriginal } ?: original
     var open by rememberSaveable { mutableStateOf(false) }
     // Court, il n'a pas de bouton
     var long by remember { mutableStateOf(false) }
     Text(stringResource(R.string.page_synopsis), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.semantics { heading() })
     Text(text, style = MaterialTheme.typography.bodyMedium, maxLines = if (open) Int.MAX_VALUE else FOLDED_LINES, overflow = TextOverflow.Ellipsis, onTextLayout = { if (it.hasVisualOverflow) long = true })
-    // Le texte du bouton s'aligne sur celui du synopsis
-    if (long) PlainButton(onClick = { open = !open }, Modifier.offset(x = (-12).dp)) { Text(stringResource(if (open) R.string.page_less else R.string.page_more)) }
-    Text(stringResource(R.string.page_source), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    // Le texte des boutons s'aligne sur celui du synopsis
+    FlowRow(Modifier.offset(x = (-12).dp)) {
+        if (long) PlainButton(onClick = { open = !open }) { Text(stringResource(if (open) R.string.page_less else R.string.page_more)) }
+        when {
+            // AniList écrit ses synopsis en anglais
+            LocalConfiguration.current.locales[0].language == "en" -> {}
+            translated != null -> PlainButton(onClick = { showOriginal = !showOriginal }) { Text(stringResource(if (showOriginal) R.string.page_translated else R.string.page_original)) }
+            translation == null -> PlainButton(onClick = { actions.onTranslate(original, false) }) { Text(stringResource(R.string.page_translate)) }
+        }
+    }
+    if (translation != null && translated == null) TranslationStatus(translation.step, { actions.onTranslate(original, it) }, actions.onKeepOriginal)
+    Text(stringResource(if (text === original) R.string.page_source else R.string.page_source_translated), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+@Composable
+private fun TranslationStatus(step: TranslationStep, onTranslate: (Boolean) -> Unit, onCancel: () -> Unit) = Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }, Arrangement.spacedBy(8.dp)) {
+    when (step) {
+        TranslationStep.ASKING -> {
+            Hint(stringResource(R.string.page_translate_ask))
+            SecondaryButton(onClick = { onTranslate(true) }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.page_translate_download)) }
+            PlainButton(onClick = onCancel, Modifier.fillMaxWidth()) { Text(stringResource(R.string.action_cancel)) }
+        }
+        TranslationStep.FAILED -> {
+            Text(stringResource(R.string.page_translate_failed), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error)
+            // La langue déjà là, rien n'est redemandé
+            SecondaryButton(onClick = { onTranslate(false) }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.action_retry)) }
+        }
+        TranslationStep.DOWNLOADING -> Hint(stringResource(R.string.page_translate_downloading))
+        TranslationStep.TRANSLATING, TranslationStep.DONE -> Hint(stringResource(R.string.page_translating))
+    }
 }
 
 /** Une ligne par action : leurs noms, de longueurs très différentes selon la langue, ne tiendraient pas côte à côte. */

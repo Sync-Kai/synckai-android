@@ -273,6 +273,7 @@
     <string name="settings_clear_journal">ログを消去</string>
     <string name="settings_version">SyncKai %1$s</string>
     <string name="settings_affiliation">SyncKaiはこれらのサービスとは提携していません。</string>
+    <!-- Texte imposé par Google : https://docs.cloud.google.com/translate/attribution -->
     <string name="action_clear">消去</string>
     <string name="action_cancel">キャンセル</string>
 
@@ -430,4 +431,13 @@
     <string name="page_more">続きを読む</string>
     <string name="page_less">折りたたむ</string>
     <string name="page_source">出典：AniList（英語）</string>
+    <string name="page_translate">Googleで翻訳</string>
+    <string name="page_translate_ask">言語データ（約30 MB）を一度だけダウンロードします。その後は、オフラインでも端末上であらすじを翻訳します。</string>
+    <string name="page_translate_download">ダウンロードして翻訳</string>
+    <string name="page_translate_downloading">言語データをダウンロード中…</string>
+    <string name="page_translating">翻訳中…</string>
+    <string name="page_translate_failed">翻訳できませんでした。接続を確認して、もう一度お試しください。</string>
+    <string name="page_original">原文を表示</string>
+    <string name="page_translated">翻訳を表示</string>
+    <string name="page_source_translated">出典：AniList・Google 翻訳による翻訳</string>
 </resources>

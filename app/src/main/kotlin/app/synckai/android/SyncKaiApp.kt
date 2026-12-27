@@ -16,6 +16,7 @@ import app.synckai.android.data.Journal
 import app.synckai.android.data.MalAccount
 import app.synckai.android.data.MalApi
 import app.synckai.android.data.MalList
+import app.synckai.android.data.OnDeviceTranslator
 import app.synckai.android.data.Settings
 import app.synckai.android.data.jsonStore
 import app.synckai.android.data.without
@@ -40,6 +41,7 @@ import app.synckai.android.service.SeriesCache
 import app.synckai.android.service.SeriesList
 import app.synckai.android.service.SimilarReader
 import app.synckai.android.service.SyncNotifier
+import app.synckai.android.service.SynopsisTranslator
 import app.synckai.android.service.ToRate
 import app.synckai.android.service.TrackingCoordinator
 import app.synckai.android.service.aniListProfile
@@ -124,6 +126,7 @@ class AppContainer(context: Context) {
     val announced = AnnouncedReader(scope, jsonStore(context, "announced.json", AnnouncedCache.serializer(), AnnouncedCache()), account, listApi, malList, journal) { syncNotifier.sequels(it) }
     val alerts = EpisodeAlerts(jsonStore(context, "alerts.json", AlertCache.serializer(), AlertCache()), session, series, schedule, journal) { syncNotifier.episodes(it) }
     val page = AnimePageReader(scope, account, listApi, journal)
+    val translator = SynopsisTranslator(scope, OnDeviceTranslator, journal)
     val similar = SimilarReader(scope, account, listApi, journal)
     val reco = RecoReader(scope, jsonStore(context, "reco.json", RecoCache.serializer(), RecoCache()), account, listApi, journal, announced::plan)
     val franchise = FranchiseReader(scope, account, listApi, journal)

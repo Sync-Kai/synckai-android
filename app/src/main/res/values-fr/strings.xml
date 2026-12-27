@@ -454,4 +454,13 @@
     <string name="page_more">Lire la suite</string>
     <string name="page_less">Réduire</string>
     <string name="page_source">Source : AniList, en anglais</string>
+    <string name="page_translate">Traduire avec Google</string>
+    <string name="page_translate_ask">La langue se télécharge une seule fois, environ 30 Mo. Les synopsis sont ensuite traduits sur ton téléphone, même hors connexion.</string>
+    <string name="page_translate_download">Télécharger et traduire</string>
+    <string name="page_translate_downloading">Téléchargement de la langue…</string>
+    <string name="page_translating">Traduction en cours…</string>
+    <string name="page_translate_failed">La traduction a échoué. Vérifie ta connexion, puis réessaie.</string>
+    <string name="page_original">Voir l\'original</string>
+    <string name="page_translated">Voir la traduction</string>
+    <string name="page_source_translated">Source : AniList · Traduit par Google Traduction</string>
 </resources>

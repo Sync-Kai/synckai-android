@@ -16,7 +16,8 @@
    9. Nine languages (`feature/languages`): en, fr, de, es, es-419, it, pt-BR, ja, pl.
    10. Anime page in the app (`feature/anime-page`).
    11. Language choice in the settings (`feature/language-setting`).
-   12. Comparison of the lists, backup.
+   12. Synopsis translated on the phone (`feature/translate-synopsis`, ML Kit). Before Google Play: official « Google Translate » badge next to the translation, ML Kit diagnostics in the data safety form and the privacy policy.
+   13. Comparison of the lists, backup.
 
    Not portable as they are: side panel, keyboard shortcuts, « On this page », history imports (they live in the browser).
 5. **Release**: privacy policy, accessibility declaration, Google Play.

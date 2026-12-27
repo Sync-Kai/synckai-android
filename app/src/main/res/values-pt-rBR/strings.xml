@@ -283,6 +283,7 @@
     <string name="settings_clear_journal">Limpar registro</string>
     <string name="settings_version">SyncKai %1$s</string>
     <string name="settings_affiliation">O SyncKai não é afiliado a nenhuma dessas plataformas.</string>
+    <!-- Texte imposé par Google : https://docs.cloud.google.com/translate/attribution -->
     <string name="action_clear">Limpar</string>
     <string name="action_cancel">Cancelar</string>
 
@@ -454,4 +455,13 @@
     <string name="page_more">Ler mais</string>
     <string name="page_less">Mostrar menos</string>
     <string name="page_source">Fonte: AniList, em inglês</string>
+    <string name="page_translate">Traduzir com o Google</string>
+    <string name="page_translate_ask">O idioma é baixado uma única vez, cerca de 30 MB. Depois, as sinopses são traduzidas no seu celular, mesmo sem conexão.</string>
+    <string name="page_translate_download">Baixar e traduzir</string>
+    <string name="page_translate_downloading">Baixando o idioma…</string>
+    <string name="page_translating">Traduzindo…</string>
+    <string name="page_translate_failed">A tradução falhou. Verifique sua conexão e tente de novo.</string>
+    <string name="page_original">Ver o original</string>
+    <string name="page_translated">Ver a tradução</string>
+    <string name="page_source_translated">Fonte: AniList · Traduzido pelo Google Tradutor</string>
 </resources>

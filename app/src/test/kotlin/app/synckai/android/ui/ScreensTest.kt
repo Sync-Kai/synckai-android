@@ -94,7 +94,9 @@ import app.synckai.android.service.ProfileState
 import app.synckai.android.service.RecoState
 import app.synckai.android.service.SeriesState
 import app.synckai.android.service.SimilarState
+import app.synckai.android.service.SynopsisTranslation
 import app.synckai.android.service.ToRate
+import app.synckai.android.service.TranslationStep
 import app.synckai.android.ui.theme.SyncKaiTheme
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Assert.assertEquals
@@ -905,6 +907,31 @@ class ScreensTest {
         genres = listOf("Adventure", "Drama", "Fantasy"), synopsis = "The adventure is over but life goes on for an elf mage just beginning to learn what living is all about. ".repeat(5), airing = AiringStatus.FINISHED,
         links = frieren.links, malId = 52991,
     )
+
+    @Test @Config(qualifiers = "fr-w411dp-h1100dp-xhdpi") fun translatingTheSynopsis() {
+        var translation by mutableStateOf<SynopsisTranslation?>(null)
+        val asked = mutableListOf<Boolean>()
+        fun at(step: TranslationStep, text: String? = null) { translation = SynopsisTranslation(1, "fr", step, text) }
+        val actions = AnimeActions(onTranslate = { _, accepted -> asked += accepted }, onKeepOriginal = { translation = null })
+        show("anime-to-translate") { AnimeScreen(AnimePageState(1, frierenPage), null, false, null, now, "Agenda", EntryLinks(), actions, translation) }
+        compose.onNodeWithText("Traduire avec Google").performScrollTo().performClick()
+        at(TranslationStep.ASKING)
+        compose.onNodeWithText("Télécharger et traduire").performScrollTo()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/anime-translate-ask.png")
+        compose.onNodeWithText("Télécharger et traduire").performClick()
+        compose.onNodeWithText("Annuler").performScrollTo().performClick()
+        compose.onNodeWithText("Traduire avec Google").assertExists()
+        at(TranslationStep.FAILED)
+        compose.onNodeWithText("Réessayer").performScrollTo().performClick()
+        assertEquals(listOf(false, true, false), asked)
+        at(TranslationStep.DONE, "L'aventure est terminée, mais la vie continue.")
+        compose.onNodeWithText("L'aventure est terminée, mais la vie continue.").assertExists()
+        compose.onNodeWithText("Source : AniList · Traduit par Google Traduction").performScrollTo().assertIsDisplayed()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/anime-translated.png")
+        compose.onNodeWithText("Voir l'original").performScrollTo().performClick()
+        compose.onNodeWithText("Source : AniList, en anglais").assertExists()
+        compose.onNodeWithText("Voir la traduction").assertExists()
+    }
 
     @Test @Config(qualifiers = "fr-w411dp-h1100dp-xhdpi") fun animePage() {
         var state by mutableStateOf(AnimePageState(1))

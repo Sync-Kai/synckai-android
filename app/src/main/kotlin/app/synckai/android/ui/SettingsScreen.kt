@@ -279,6 +279,7 @@ private fun Help(settings: Settings, actions: SettingsActions) {
     Panel {
         Text(stringResource(R.string.settings_version, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.titleMedium)
         Hint(stringResource(R.string.settings_affiliation))
+        Text(stringResource(R.string.google_translate_disclaimer), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

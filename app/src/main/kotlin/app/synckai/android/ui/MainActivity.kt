@@ -243,6 +243,8 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                 BackHandler { pages = pages.dropLast(1) }
                 val now by minuteClock()
                 val state by container.page.state.collectAsStateWithLifecycle()
+                val translation by container.translator.state.collectAsStateWithLifecycle()
+                val language = LocalConfiguration.current.locales[0].language
                 val entry = series.series?.find { it.id == opened }
                 // Relue aussi quand la série entre dans « Mes séries » ou en sort
                 LifecycleResumeEffect(opened, session.since, entry != null) {
@@ -266,7 +268,10 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                         onOrder = { showOrder(it.id, it.title) },
                         onSimilar = { container.similar.open(it.id, it.title, dismissed) },
                         onOpen = context::openPage,
+                        onTranslate = { text, accepted -> container.translator.translate(opened, text, language, accepted) },
+                        onKeepOriginal = container.translator::close,
                     ),
+                    translation?.takeIf { it.id == opened && it.language == language },
                 )
             } else screens.SaveableStateProvider("section") { when (section) {
                 Section.WATCHING -> if (forYou && session.connected) {

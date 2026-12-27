@@ -278,6 +278,7 @@
     <string name="settings_clear_journal">Protokoll löschen</string>
     <string name="settings_version">SyncKai %1$s</string>
     <string name="settings_affiliation">SyncKai steht mit keiner dieser Plattformen in Verbindung.</string>
+    <!-- Texte imposé par Google : https://docs.cloud.google.com/translate/attribution -->
     <string name="action_clear">Leeren</string>
     <string name="action_cancel">Abbrechen</string>
 
@@ -442,4 +443,13 @@
     <string name="page_more">Mehr lesen</string>
     <string name="page_less">Weniger</string>
     <string name="page_source">Quelle: AniList, auf Englisch</string>
+    <string name="page_translate">Mit Google übersetzen</string>
+    <string name="page_translate_ask">Die Sprache wird einmal heruntergeladen, etwa 30 MB. Danach werden die Inhaltsangaben auf deinem Handy übersetzt, auch offline.</string>
+    <string name="page_translate_download">Herunterladen und übersetzen</string>
+    <string name="page_translate_downloading">Sprache wird heruntergeladen…</string>
+    <string name="page_translating">Wird übersetzt…</string>
+    <string name="page_translate_failed">Übersetzung fehlgeschlagen. Prüfe deine Verbindung und versuche es noch einmal.</string>
+    <string name="page_original">Original anzeigen</string>
+    <string name="page_translated">Übersetzung anzeigen</string>
+    <string name="page_source_translated">Quelle: AniList · Übersetzt von Google Übersetzer</string>
 </resources>
