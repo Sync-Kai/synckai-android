@@ -13,10 +13,10 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/watching.png" alt="Watching: the series in progress and their next episode" width="165">
-  <img src="docs/images/anime.png" alt="Anime page: figures, synopsis and where to watch" width="165">
-  <img src="docs/images/schedule.png" alt="Schedule: the announced series and sequels" width="165">
-  <img src="docs/images/search.png" alt="Search: an anime by title or by filters" width="165">
+  <img src="docs/images/watching.png" alt="Watching: the series in progress and their next episode" width="150">
+  <img src="docs/images/anime.png" alt="Anime page: figures, synopsis and where to watch" width="150">
+  <img src="docs/images/schedule.png" alt="Schedule: the announced series and sequels" width="150">
+  <img src="docs/images/search.png" alt="Search: an anime by title or by filters" width="150">
 </p>
 
 **SyncKai for Android** is the companion of the [SyncKai browser extension](https://github.com/Sync-Kai/SyncKai). Watch an episode in its official app as usual: SyncKai recognizes the series, finds the right entry and saves your progress to AniList and/or MyAnimeList once the episode is almost over (85% by default).
