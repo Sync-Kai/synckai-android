@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -111,7 +112,7 @@ private fun Heading(page: AnimePage, now: Long) = Surface(Modifier.fillMaxWidth(
                     page.score?.let { Text("★ ${stringResource(R.string.series_score_value, NumberFormat.getInstance().format(it / 10.0))} · AniList", style = MaterialTheme.typography.labelMedium, color = Palette.Butter) }
                 }
             }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                 page.airing?.let { AiringChip(it) }
                 page.next?.takeIf { it.at > now }?.let { Text(badgeText(Badge.Upcoming(it.episode, it.at - now)), style = MaterialTheme.typography.labelMedium, color = Palette.Lavender) }
                 page.genres.forEach { Pill(genreText(it)) }
@@ -156,7 +157,8 @@ private fun Synopsis(text: String) = Panel {
     var long by remember { mutableStateOf(false) }
     Text(stringResource(R.string.page_synopsis), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.semantics { heading() })
     Text(text, style = MaterialTheme.typography.bodyMedium, maxLines = if (open) Int.MAX_VALUE else FOLDED_LINES, overflow = TextOverflow.Ellipsis, onTextLayout = { if (it.hasVisualOverflow) long = true })
-    if (long) PlainButton(onClick = { open = !open }) { Text(stringResource(if (open) R.string.page_less else R.string.page_more)) }
+    // Le texte du bouton s'aligne sur celui du synopsis
+    if (long) PlainButton(onClick = { open = !open }, Modifier.offset(x = (-12).dp)) { Text(stringResource(if (open) R.string.page_less else R.string.page_more)) }
     Text(stringResource(R.string.page_source), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 

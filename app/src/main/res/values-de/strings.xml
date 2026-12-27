@@ -83,7 +83,7 @@
     <string name="delay_hours">%1$d Std.</string>
     <string name="delay_days">%1$d T</string>
     <string name="series_pause">Pausieren</string>
-    <string name="series_drop">Abbrechen</string>
+    <string name="series_drop">Serie abbrechen</string>
     <string name="series_complete">Als abgeschlossen markieren</string>
     <string name="series_pause_question">Diese Serie pausieren?</string>
     <string name="series_drop_question">Diese Serie als abgebrochen markieren?</string>
@@ -232,6 +232,13 @@
     <string name="format_movie">Film</string>
     <string name="format_special">Special</string>
     <string name="format_tv_short">TV-Kurzserie</string>
+    <string name="genre_action">Action</string>
+    <string name="genre_ecchi">Ecchi</string>
+    <string name="genre_fantasy">Fantasy</string>
+    <string name="genre_mahou_shoujo">Mahou Shoujo</string>
+    <string name="genre_mecha">Mecha</string>
+    <string name="genre_romance">Romance</string>
+    <string name="genre_thriller">Thriller</string>
     <string name="genre_adventure">Abenteuer</string>
     <string name="genre_comedy">Comedy</string>
     <string name="genre_drama">Drama</string>

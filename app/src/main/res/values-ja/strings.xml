@@ -228,6 +228,13 @@
     <string name="format_movie">劇場版</string>
     <string name="format_special">特別編</string>
     <string name="format_tv_short">TVショート</string>
+    <string name="genre_action">アクション</string>
+    <string name="genre_ecchi">エッチ</string>
+    <string name="genre_fantasy">ファンタジー</string>
+    <string name="genre_mahou_shoujo">魔法少女</string>
+    <string name="genre_mecha">メカ</string>
+    <string name="genre_romance">ロマンス</string>
+    <string name="genre_thriller">スリラー</string>
     <string name="genre_adventure">冒険</string>
     <string name="genre_comedy">コメディ</string>
     <string name="genre_drama">ドラマ</string>

@@ -236,6 +236,13 @@
     <string name="format_movie">Film</string>
     <string name="format_special">Spécial</string>
     <string name="format_tv_short">TV court</string>
+    <string name="genre_action">Action</string>
+    <string name="genre_ecchi">Ecchi</string>
+    <string name="genre_fantasy">Fantasy</string>
+    <string name="genre_mahou_shoujo">Mahou Shoujo</string>
+    <string name="genre_mecha">Mecha</string>
+    <string name="genre_romance">Romance</string>
+    <string name="genre_thriller">Thriller</string>
     <string name="genre_adventure">Aventure</string>
     <string name="genre_comedy">Comédie</string>
     <string name="genre_drama">Drame</string>

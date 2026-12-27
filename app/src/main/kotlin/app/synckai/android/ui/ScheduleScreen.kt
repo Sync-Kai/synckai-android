@@ -32,6 +32,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -99,7 +100,7 @@ fun ScheduleScreen(
     service: Tracker = Tracker.ANILIST,
 ) = Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
     // Jamais mémorisée : « Semaine » à chaque ouverture, comme l'extension
-    var view by remember { mutableIntStateOf(0) }
+    var view by rememberSaveable { mutableIntStateOf(0) }
     // Reste en place quand la semaine défile
     Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp), Arrangement.spacedBy(8.dp)) {
         ScreenTitle(stringResource(R.string.nav_schedule))

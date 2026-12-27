@@ -298,6 +298,13 @@ fun formatText(format: String): String = when (format) {
 /** Les genres absents d'ici (Action, Fantasy, Romance…) s'écrivent pareil en français. */
 @Composable
 fun genreText(genre: String): String = when (genre) {
+    "Action" -> stringResource(R.string.genre_action)
+    "Ecchi" -> stringResource(R.string.genre_ecchi)
+    "Fantasy" -> stringResource(R.string.genre_fantasy)
+    "Mahou Shoujo" -> stringResource(R.string.genre_mahou_shoujo)
+    "Mecha" -> stringResource(R.string.genre_mecha)
+    "Romance" -> stringResource(R.string.genre_romance)
+    "Thriller" -> stringResource(R.string.genre_thriller)
     "Adventure" -> stringResource(R.string.genre_adventure)
     "Comedy" -> stringResource(R.string.genre_comedy)
     "Drama" -> stringResource(R.string.genre_drama)

@@ -242,11 +242,11 @@ class SeriesList(
         shown.update { it.copy(busy = it.busy + series.id, notice = null) }
         scope.launch {
             val result = first.service.writing.withLock { work(first, session, true) }
-            journal.log("liste", "Mes séries · fiche ${series.id} : ${result ?: SeriesNotice.Result.FAILED}")
+            journal.log("liste", "Mes séries · fiche ${series.id}, ${first.service.name} : ${result ?: SeriesNotice.Result.FAILED}")
             // Après le premier seulement : un nouvel essai après un échec ne compte pas deux fois
             val other = if (result == null || result == SeriesNotice.Result.UNCHANGED) null else other(first, series)
             val followed = other?.session?.let { other.service.writing.withLock { work(other, it, false) } != null } ?: true
-            if (!followed) journal.log("liste", "Mes séries · fiche ${series.id} : ${other?.service?.name} n'est pas à jour")
+            if (other != null) journal.log("liste", "Mes séries · fiche ${series.id}, ${other.service.name} : ${if (followed) "à jour" else "pas à jour"}")
             val notice = when {
                 !followed -> SeriesNotice(series.title, SeriesNotice.Result.OTHER_FAILED, first.service.name, other?.service?.name.orEmpty())
                 // Un « + » se voit déjà à la progression
