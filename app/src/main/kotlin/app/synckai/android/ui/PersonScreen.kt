@@ -78,14 +78,12 @@ fun PersonScreen(state: PersonState, kind: PersonKind, parent: String?, actions:
 @Composable
 private fun Content(person: Person, actions: PersonActions, translation: SynopsisTranslation?) {
     Identity(person)
+    person.stats?.let { Tiles(it) }
     person.about?.let { Synopsis(R.string.person_about, it, translation, actions.onTranslate, actions.onKeepOriginal) }
     if (person.roles.isNotEmpty()) Folded(if (person.kind == PersonKind.STAFF) R.string.person_voices else R.string.person_appears, person.roles, FEW_ROLES) { Roles(it, actions) }
-    if (person.works.isNotEmpty()) Folded(if (person.kind == PersonKind.MEMBER) R.string.person_favourite_anime else R.string.person_works, person.works, FEW_ROLES) { Roles(it, actions) }
+    if (person.works.isNotEmpty()) Folded(person.kind.works, person.works, FEW_ROLES) { Roles(it, actions) }
     if (person.characters.isNotEmpty()) Strip(R.string.person_favourite_characters) { person.characters.forEach { Favourite(it) { actions.onPerson(it.kind, it.id) } } }
-    person.stats?.let {
-        Tiles(it)
-        Blocks(it)
-    }
+    person.stats?.let { Blocks(it) }
     val label = stringResource(R.string.series_open_title_on, person.name, Tracker.ANILIST.label)
     SecondaryButton(onClick = { actions.onOpen(person.page) }, Modifier.fillMaxWidth().semantics { contentDescription = label }) {
         TrackerLogo(Tracker.ANILIST, 18.dp)
@@ -106,7 +104,7 @@ private fun Identity(person: Person) = Panel {
             person.favourites?.let { Info(R.string.page_favourites, numberText(it)) }
             person.birthday?.let { Info(R.string.person_birthday, birthdayText(it)) }
             person.age?.let { Info(R.string.person_age, it) }
-            if (person.jobs.isNotEmpty()) Info(R.string.person_jobs, person.jobs.joinToString(", "))
+            if (person.jobs.isNotEmpty()) Info(R.string.person_jobs, person.jobs.map { roleText(it) }.joinToString(", "))
         }
     }
 }
@@ -144,7 +142,7 @@ private fun jobsText(jobs: String): String = jobs.split(", ").map { roleText(it)
 /** La voix d'un personnage, ou le personnage doublé. */
 @Composable
 private fun LinkedPerson(link: PersonLink, onClick: () -> Unit) = Row(
-    Modifier.width(132.dp).heightIn(min = 48.dp).clip(MaterialTheme.shapes.small).clickable(role = Role.Button, onClick = onClick).padding(start = 8.dp),
+    Modifier.width(112.dp).heightIn(min = 48.dp).clip(MaterialTheme.shapes.small).clickable(role = Role.Button, onClick = onClick).padding(start = 8.dp),
     Arrangement.spacedBy(8.dp, Alignment.End),
     Alignment.CenterVertically,
 ) {
@@ -157,6 +155,13 @@ private fun Favourite(link: PersonLink, onClick: () -> Unit) = Column(Modifier.w
     Portrait(link.picture, PORTRAIT)
     Text(link.name, style = MaterialTheme.typography.labelMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
 }
+
+private val PersonKind.works
+    get() = when (this) {
+        PersonKind.MEMBER -> R.string.person_favourite_anime
+        PersonKind.STUDIO -> R.string.profile_animes
+        else -> R.string.person_works
+    }
 
 private val PersonKind.title
     get() = when (this) {

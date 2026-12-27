@@ -139,10 +139,10 @@ class AppContainer(context: Context) {
     val page = AnimePageReader(scope, account, listApi, journal)
     val search = AnimeSearch(scope) { text ->
         suspend fun find(words: String) = account.readPublic { listApi.find(it, words) }?.let(::parseFound)
-        val found = find(text)
-        // AniList ignore les synonymes accentués
+        // AniList range les accents à part : « pokémon » ne donne que deux titres mineurs, « pokemon » toute la série
         val plain = text.withoutAccents()
-        if (found?.isEmpty() == true && plain != text) find(plain) else found
+        val found = find(plain)
+        if (plain == text || found == null) found else (found + find(text).orEmpty()).distinctBy { it.id }
     }
     val feed = FeedReader(scope) { global, before ->
         if (global) return@FeedReader (listApi.globalFeed(before) as? ApiReply.Data)?.data?.let { parseFeed(it, null) }?.merged()

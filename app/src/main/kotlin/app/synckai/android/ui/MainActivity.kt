@@ -459,7 +459,7 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                     val now by minuteClock()
                     // Ouverte depuis une autre fiche : « retour » y revient
                     val previous = pages.getOrNull(pages.lastIndex - 1)?.let { page -> (page.animeId()?.let { container.page.recent(it)?.title } ?: container.person.recent(page)?.name) ?: stringResource(R.string.page_title) }
-                    val parent = previous ?: if (beside) null else stringResource(section.label)
+                    val parent = previous ?: if (beside) null else stringResource(if (section == Section.WATCHING && searching) R.string.entry_search else section.label)
                     val openPerson = { kind: PersonKind, id: Int -> openEntry(personPage(kind, id)) }
                     val translation by container.translator.state.collectAsStateWithLifecycle()
                     val language = LocalConfiguration.current.locales[0].language
