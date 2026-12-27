@@ -1,5 +1,7 @@
 package app.synckai.android.ui
 
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -155,8 +157,8 @@ private fun Blocks(stats: ProfileStats) {
     }
     // MyAnimeList ne donne ni la répartition des notes ni les autres blocs
     val rewatched = stats.rewatched
-    if (rewatched != null) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
-        val tile = Modifier.weight(1f).heightIn(min = 60.dp).background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.small).padding(12.dp)
+    if (rewatched != null) Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), Arrangement.spacedBy(8.dp)) {
+        val tile = Modifier.weight(1f).fillMaxHeight().heightIn(min = 60.dp).background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.small).padding(12.dp)
         stats.mean?.let { Box(tile, Alignment.CenterStart) { MeanScore(it, stats.format) } }
         Box(tile, Alignment.CenterStart) { Text(pluralStringResource(R.plurals.profile_rewatched, rewatched, rewatched), style = MaterialTheme.typography.titleMedium) }
     } else if (stats.mean != null || stats.scores.isNotEmpty()) Block(R.string.profile_scores) {

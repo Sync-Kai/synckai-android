@@ -1,5 +1,12 @@
 package app.synckai.android.ui
 
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.composed
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -261,11 +268,22 @@ private fun SortMenu(sort: SeriesSort, onSort: (SeriesSort) -> Unit) = Box {
 fun Menu(open: Boolean, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) = DropdownMenu(
     expanded = open,
     onDismissRequest = onDismiss,
+    modifier = Modifier.keepOpeningHeight(),
     shape = RoundedCornerShape(12.dp),
     containerColor = MaterialTheme.colorScheme.surfaceVariant,
     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
     content = content,
 )
+
+/** Un sous-menu déplié défile dans le menu : s'il l'agrandissait, le menu serait replacé et une autre ligne arriverait sous le doigt. */
+private fun Modifier.keepOpeningHeight() = composed {
+    var height by remember { mutableIntStateOf(Constraints.Infinity) }
+    layout { measurable, constraints ->
+        val placeable = measurable.measure(constraints.copy(maxHeight = minOf(constraints.maxHeight, height)))
+        if (height == Constraints.Infinity) height = placeable.height
+        layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+    }
+}
 
 @Composable
 fun MenuItem(text: String, color: Color = MaterialTheme.colorScheme.onSurface, description: String? = null, leading: (@Composable () -> Unit)? = null, trailing: (@Composable () -> Unit)? = null, onClick: () -> Unit) = DropdownMenuItem(
@@ -492,7 +510,11 @@ private fun SubMenu(@DrawableRes icon: Int, text: String, content: @Composable C
         leading = { SmallIcon(icon, null, 16.dp) },
         trailing = { Box(Modifier.rotate(if (open) 0f else -90f)) { SmallIcon(R.drawable.ic_chevron_down, null, 14.dp, MaterialTheme.colorScheme.onSurfaceVariant) } },
     ) { open = !open }
-    if (open) Column(Modifier.padding(horizontal = 12.dp).background(MaterialTheme.colorScheme.surface, MaterialTheme.shapes.small), content = content)
+    if (open) {
+        val shown = remember { BringIntoViewRequester() }
+        LaunchedEffect(Unit) { shown.bringIntoView() }
+        Column(Modifier.bringIntoViewRequester(shown).padding(horizontal = 12.dp).background(MaterialTheme.colorScheme.surface, MaterialTheme.shapes.small), content = content)
+    }
 }
 
 /** AniList refuse un commentaire plus long ; MyAnimeList n'annonce pas de limite. */

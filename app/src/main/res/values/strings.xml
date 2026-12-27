@@ -405,6 +405,7 @@
     <string name="accounts_both">With both accounts</string>
     <string name="accounts_default">Entry opened by default</string>
     <string name="accounts_default_text">Page opened when you tap an anime; also picks the stats shown in Profile.</string>
+    <string name="accounts_default_unavailable">Available when AniList and MyAnimeList are both connected.</string>
     <string name="notes_menu">Comment…</string>
     <string name="notes_title">Comment</string>
     <string name="notes_loading">Loading the comment…</string>

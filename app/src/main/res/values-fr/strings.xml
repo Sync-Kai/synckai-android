@@ -415,6 +415,7 @@
     <string name="accounts_both">Avec les deux comptes</string>
     <string name="accounts_default">Fiche ouverte par défaut</string>
     <string name="accounts_default_text">Page ouverte en touchant un anime ; choisit aussi les stats montrées dans Profil.</string>
+    <string name="accounts_default_unavailable">Disponible quand AniList et MyAnimeList sont connectés tous les deux.</string>
     <string name="notes_menu">Commentaire…</string>
     <string name="notes_title">Commentaire</string>
     <string name="notes_loading">Lecture du commentaire…</string>

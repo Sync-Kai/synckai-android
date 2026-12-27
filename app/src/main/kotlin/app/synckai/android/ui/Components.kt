@@ -1,5 +1,6 @@
 package app.synckai.android.ui
 
+import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -151,8 +152,8 @@ fun Panel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> 
 
 /** Choix segmenté : options de même largeur, sélection neutre. */
 @Composable
-fun Segmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit) = Row(
-    Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background, CircleShape).border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape).padding(2.dp).selectableGroup(),
+fun Segmented(options: List<String>, selected: Int, enabled: Boolean = true, onSelect: (Int) -> Unit) = Row(
+    Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background, CircleShape).border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape).padding(2.dp).alpha(if (enabled) 1f else 0.5f).selectableGroup(),
 ) {
     options.forEachIndexed { index, option ->
         val on = index == selected
@@ -160,7 +161,7 @@ fun Segmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit) = R
             Modifier.weight(1f).heightIn(min = 32.dp).clip(CircleShape)
                 .background(if (on) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent)
                 .border(1.dp, if (on) MaterialTheme.colorScheme.outline else Color.Transparent, CircleShape)
-                .selectable(on, role = Role.RadioButton) { onSelect(index) },
+                .selectable(on, enabled, Role.RadioButton) { onSelect(index) },
             Alignment.Center,
         ) { Text(option, style = MaterialTheme.typography.labelMedium, color = if (on) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant) }
     }

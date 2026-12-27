@@ -1,5 +1,6 @@
 package app.synckai.android.ui
 
+import androidx.compose.ui.test.isPopup
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -160,6 +161,8 @@ class ScreensTest {
         listOf("Exemple · connecté", "Non connecté").forEach { compose.onNodeWithText(it).assertIsDisplayed() }
         compose.onNodeWithContentDescription("Connecter MyAnimeList").performClick()
         assertEquals(1, asked)
+        compose.onNodeWithText("Disponible quand AniList et MyAnimeList sont connectés tous les deux.").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("MAL").assertIsNotEnabled()
     }
 
     @Test fun activityOnBothServices() {
@@ -503,7 +506,10 @@ class ScreensTest {
         }
         val menu = { compose.onNodeWithContentDescription("Actions : Frieren").performClick() }
         menu()
+        val height = { compose.onNode(isPopup()).fetchSemanticsNode().size.height }
+        val before = height()
         compose.onNodeWithText("Ouvrir la fiche").performScrollTo().performClick()
+        assertEquals("un menu agrandi serait replacé, et « Retirer » arriverait sous le doigt", before, height())
         captureScreenRoboImage("build/outputs/roborazzi/series-menu-open.png")
         compose.onNodeWithText("MyAnimeList").performScrollTo().performClick()
         menu()

@@ -103,13 +103,13 @@ fun SettingsScreen(settings: Settings, permissions: Permissions, notAnime: List<
                 Page.ACCOUNTS -> {
                     SectionTitle(stringResource(R.string.accounts_lists))
                     profiles.forEach { AccountCard(it) }
-                    if (profiles.count { it.account.connected } > 1) {
-                        SectionTitle(stringResource(R.string.accounts_both))
-                        Panel {
-                            Text(stringResource(R.string.accounts_default), style = MaterialTheme.typography.labelLarge)
-                            Hint(stringResource(R.string.accounts_default_text))
-                            Segmented(Tracker.entries.map { it.short }, if (settings.malFirst) 1 else 0) { choice -> actions.onChange { it.copy(malFirst = choice == 1) } }
-                        }
+                    val both = profiles.all { it.account.connected }
+                    SectionTitle(stringResource(R.string.accounts_both))
+                    Panel {
+                        Text(stringResource(R.string.accounts_default), style = MaterialTheme.typography.labelLarge, color = if (both) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
+                        Hint(stringResource(R.string.accounts_default_text))
+                        Segmented(Tracker.entries.map { it.short }, if (settings.malFirst) 1 else 0, both) { choice -> actions.onChange { it.copy(malFirst = choice == 1) } }
+                        if (!both) Hint(stringResource(R.string.accounts_default_unavailable))
                     }
                     Text(stringResource(R.string.accounts_privacy), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -162,7 +162,7 @@ private fun AccountsRow(profiles: List<ServiceProfile>, onClick: () -> Unit) {
         val text = if (it.account.connected) R.string.settings_connected else if (it.account.expired) R.string.settings_expired else R.string.settings_not_connected
         stringResource(text, it.service.short)
     }.joinToString(" · ")
-    val logos = @Composable { Row(horizontalArrangement = Arrangement.spacedBy((-8).dp)) { profiles.forEach { TrackerLogo(it.service, 32.dp, active = it.account.connected) } } }
+    val logos = @Composable { Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { profiles.forEach { TrackerLogo(it.service, 32.dp, active = it.account.connected) } } }
     SettingsRow(stringResource(Page.ACCOUNTS.title), summary, tone = tone, dot = true, logos = logos, onClick = onClick)
 }
 
