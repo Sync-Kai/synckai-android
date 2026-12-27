@@ -2,6 +2,7 @@ package app.synckai.android.core.tracking
 
 import app.synckai.android.core.detection.PLAYER_LOST_MS
 import app.synckai.android.core.detection.PlatformDetector
+import app.synckai.android.core.detection.Trace
 import app.synckai.android.core.detection.detectorFor
 import app.synckai.android.core.model.Platform
 import app.synckai.android.core.model.Playback
@@ -9,6 +10,7 @@ import app.synckai.android.core.model.Reason
 import app.synckai.android.core.model.ScreenNode
 import app.synckai.android.core.model.Verdict
 import app.synckai.android.core.text.plainSpaces
+import kotlinx.serialization.Serializable
 
 /** Lecture en cours sur une plateforme. `positionMs` et `durationMs` seulement si la plateforme les donne. */
 data class NowPlaying(val platform: Platform, val verdict: Verdict, val playing: Boolean, val positionMs: Long?, val durationMs: Long?)
@@ -21,12 +23,21 @@ data class Update(
     val nextCheckMs: Long?,
 )
 
+/** Un redémarrage pendant une pause : au-delà, c'est une autre séance. */
+private const val REMEMBERED_MS = 12 * 3_600_000L
+
+/** Épisode en cours, gardé pour le retrouver si SyncKai redémarre. `at` : date en millisecondes. */
+@Serializable
+data class Remembered(val platform: Platform, val title: String?, val subtitle: String?, val durationMs: Long, val trace: Trace, val at: Long)
+
 /** Relie, par plateforme, la détection et le suivi. Sans horloge ni Android : `now` est une horloge monotone en millisecondes. */
 class TrackingEngine {
     private class Channel(val detector: PlatformDetector) {
         val tracker = WatchTracker()
         var playback: Playback? = null
         var active = false
+        var verdict: Verdict? = null
+        var remembered: Remembered? = null
     }
 
     private val channels = Platform.entries.associateWith { Channel(detectorFor(it)) }
@@ -34,6 +45,16 @@ class TrackingEngine {
     var thresholdPercent: Int = DEFAULT_THRESHOLD_PERCENT
 
     fun memory(platform: Platform): String? = channel(platform).detector.memory
+
+    /** `null` : rien de sûr à garder. */
+    fun remember(platform: Platform, at: Long): Remembered? = channel(platform).run {
+        val playing = playback ?: return null
+        if (verdict == null || verdict is Verdict.Unknown) return null
+        Remembered(platform, playing.title, playing.subtitle, playing.durationMs ?: return null, detector.trace() ?: return null, at)
+    }
+
+    /** À appeler avant le premier évènement. */
+    fun restore(all: List<Remembered>, at: Long) = all.filter { at - it.at in 0..REMEMBERED_MS }.forEach { channel(it.platform).remembered = it }
 
     fun onScreen(platform: Platform, nodes: List<ScreenNode>, now: Long): Update {
         channel(platform).detector.onScreen(nodes.map { it.copy(text = it.text?.plainSpaces(), description = it.description?.plainSpaces()) }, now)
@@ -46,7 +67,17 @@ class TrackingEngine {
     fun onTap(platform: Platform, description: String?, now: Long) = channel(platform).detector.onTap(description, now)
 
     fun onPlayback(platform: Platform, playback: Playback, now: Long): Update {
-        channel(platform).run { this.playback = playback; active = true }
+        channel(platform).run {
+            this.playback = playback
+            active = true
+            remembered?.let { before ->
+                // Une session qui n'a pas encore tout dit ne prouve ni l'un ni l'autre
+                if (playback.title == null || playback.durationMs == null) return@let
+                // Un titre seul peut être celui d'une autre série : la durée, à la milliseconde, doit aussi être la même
+                if (playback.title == before.title && playback.subtitle == before.subtitle && playback.durationMs == before.durationMs) detector.restore(before.trace)
+                remembered = null
+            }
+        }
         return judge(platform, now)
     }
 
@@ -65,6 +96,7 @@ class TrackingEngine {
         val seen = detector.screenPlayback(now)
         val playback = seen ?: playback ?: return Update(null, null, emptyList(), null)
         val verdict = detector.onPlayback(playback, now)
+        this.verdict = verdict
         val result = tracker.update(verdict, playback, detector.remainingMs(now), detector.durationMs, thresholdPercent, now)
         // Prime Video laisse sa session en pause après la sortie du lecteur : plus rien n'est regardé
         val left = !playback.playing && verdict.reason == Reason.OUTSIDE_PLAYER

@@ -10,8 +10,6 @@ import android.service.notification.NotificationListenerService
 import app.synckai.android.container
 import app.synckai.android.core.model.Platform
 import app.synckai.android.core.model.Playback
-import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 private val ACTIVE = setOf(PlaybackState.STATE_PLAYING, PlaybackState.STATE_PAUSED, PlaybackState.STATE_BUFFERING)
@@ -32,7 +30,7 @@ class PlaybackListenerService : NotificationListenerService() {
         container.journal.log("lecture", "Suivi de la lecture actif")
         // Une lecture signalée avant que les réglages soient lus serait ignorée
         container.scope.launch {
-            container.settings.filterNotNull().first()
+            container.tracking.ready()
             if (manager === sessions) follow(sessions.getActiveSessions(self))
         }
     }

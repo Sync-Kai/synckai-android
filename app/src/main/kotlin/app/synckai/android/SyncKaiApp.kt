@@ -5,6 +5,7 @@ import android.content.Context
 import app.synckai.android.core.anime.animeKey
 import app.synckai.android.core.matching.EntryAnswer
 import app.synckai.android.core.matching.titlesOf
+import app.synckai.android.core.tracking.Remembered
 import app.synckai.android.core.tracking.Watched
 import app.synckai.android.data.Account
 import app.synckai.android.data.AniListAccount
@@ -79,7 +80,7 @@ class AppContainer(context: Context) {
     /** `null` tant que les réglages ne sont pas lus : rien n'est suivi avant de savoir ce qui est autorisé. */
     val settings = settingsStore.data.stateIn(scope, SharingStarted.Eagerly, null)
     val journal = Journal(context) { settings.value?.diagnostic == true }
-    val tracking = TrackingCoordinator(scope, settings, historyStore, journal)
+    val tracking = TrackingCoordinator(scope, settings, historyStore, jsonStore(context, "playing.json", ListSerializer(Remembered.serializer()), emptyList()), journal)
     private val api = AniListApi()
     private val catalog = AniListCatalog(api)
     val anime = AnimeRecognizer(

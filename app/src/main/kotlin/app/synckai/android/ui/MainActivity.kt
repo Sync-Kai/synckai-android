@@ -406,7 +406,10 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                             },
                             onShowAgain = container::reactivate,
                             onReactivate = container::reactivate,
-                            onClearHistory = { container.scope.launch { container.historyStore.updateData { emptyList() } } },
+                            onClearHistory = {
+                                container.tracking.forgetEpisodes()
+                                container.scope.launch { container.historyStore.updateData { emptyList() } }
+                            },
                             onRestoreReco = { container.reco.restore(reopen = false) },
                             onShareJournal = { context.shareText(container.journal.read().takeLast(MAX_SHARED)) },
                             onClearJournal = container.journal::clear,

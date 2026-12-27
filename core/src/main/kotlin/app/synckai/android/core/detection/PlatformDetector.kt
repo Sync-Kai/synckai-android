@@ -5,12 +5,18 @@ import app.synckai.android.core.model.Platform
 import app.synckai.android.core.model.Playback
 import app.synckai.android.core.model.ScreenNode
 import app.synckai.android.core.model.Verdict
+import kotlinx.serialization.Serializable
 
 /**
  * Rapproche la série vue à l'écran de l'épisode annoncé par la session. Ne devine jamais : sans preuve, `Unknown`.
  * Une instance par plateforme, à état ; `now` en millisecondes, fourni par l'appelant.
  */
 interface PlatformDetector {
+    /** De quoi reconnaître encore l'épisode en cours après un redémarrage, `null` quand la session ou l'écran suffisent. */
+    fun trace(): Trace? = null
+
+    fun restore(trace: Trace) = Unit
+
     fun onScreen(nodes: List<ScreenNode>, now: Long)
 
     fun onTap(description: String?, now: Long) = Unit
@@ -43,6 +49,10 @@ fun detectorFor(platform: Platform): PlatformDetector = when (platform) {
     Platform.DISNEY -> DisneyDetector()
     Platform.PRIME -> PrimeVideoDetector()
 }
+
+/** Dernier épisode prouvé, puis les titres enchaînés depuis et le suivant annoncé (Crunchyroll). */
+@Serializable
+data class Trace(val series: String, val episode: Episode, val chain: List<String> = emptyList(), val next: String? = null)
 
 /** Page d'une série : son nom et les épisodes lisibles. */
 internal data class SeriesPage(val series: String, val episodes: List<Episode>)

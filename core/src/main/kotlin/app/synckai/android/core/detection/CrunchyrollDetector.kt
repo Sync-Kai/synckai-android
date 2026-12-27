@@ -38,6 +38,16 @@ class CrunchyrollDetector : PlatformDetector {
         return verdict
     }
 
+    override fun trace(): Trace? = last?.let { Trace(it.series, it.episode, chain.toList(), queued) }
+
+    override fun restore(trace: Trace) {
+        last = Verdict.Sure(trace.series, trace.episode, Reason.PLAYER_SCREEN)
+        chain.clear()
+        chain.addAll(trace.chain)
+        current = trace.chain.lastOrNull() ?: trace.episode.title
+        queued = trace.next
+    }
+
     override fun takeConfirmed(): List<Verdict.Sure> = confirmed.toList().also { confirmed.clear() }
 
     private fun decide(playback: Playback): Verdict {

@@ -8,6 +8,7 @@ import app.synckai.android.core.model.Playback
 import app.synckai.android.core.model.ScreenNode
 import app.synckai.android.core.model.Verdict
 import app.synckai.android.core.tracking.NowPlaying
+import app.synckai.android.core.tracking.Remembered
 import app.synckai.android.core.tracking.TrackingEngine
 import app.synckai.android.core.tracking.Update
 import app.synckai.android.core.tracking.Watched
@@ -23,13 +24,18 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+
+/** Une longue pause ne fait pas expirer l'épisode gardé. */
+private const val KEEP_MS = 3_600_000L
 
 /** Reçoit les évènements des deux services, interroge le moteur et enregistre les épisodes terminés. Fil principal seulement. */
 class TrackingCoordinator(
     private val scope: CoroutineScope,
     private val settings: StateFlow<Settings?>,
     private val history: DataStore<List<Watched>>,
+    private val remembered: DataStore<List<Remembered>>,
     private val journal: Journal,
 ) {
     private val engine = TrackingEngine()
@@ -39,16 +45,31 @@ class TrackingCoordinator(
     private val _nowPlaying = MutableStateFlow<NowPlaying?>(null)
     val nowPlaying: StateFlow<NowPlaying?> = _nowPlaying.asStateFlow()
 
+    private val kept = HashMap<Platform, Remembered>()
+    private val loading = scope.launch {
+        val before = remembered.data.first()
+        before.associateByTo(kept) { it.platform }
+        engine.restore(before, System.currentTimeMillis())
+    }
+
+    /** Les réglages et l'épisode d'avant le redémarrage sont lus : une lecture signalée plus tôt est ignorée. */
+    suspend fun ready() {
+        loading.join()
+        settings.filterNotNull().first()
+    }
+
     init {
         scope.launch {
             settings.filterNotNull().collect { value ->
                 engine.thresholdPercent = value.thresholdPercent
                 value.ignored.forEach(::forget)
+                loading.join()
+                forgetEpisodes(value.ignored)
             }
         }
     }
 
-    fun isFollowed(platform: Platform): Boolean = settings.value?.let { platform !in it.ignored } == true
+    fun isFollowed(platform: Platform): Boolean = loading.isCompleted && settings.value?.let { platform !in it.ignored } == true
 
     /** Une lecture est ouverte, en cours ou en pause. */
     fun isOpen(platform: Platform): Boolean = platform in current
@@ -91,6 +112,7 @@ class TrackingCoordinator(
         shown?.let { journal.log("$platform verdict", "${platform.label} · ${describe(it.verdict)}") }
 
         val date = System.currentTimeMillis()
+        keep(platform, date)
         val finished = update.finished?.toWatched(platform, date)?.copy(minutes = shown?.durationMs?.let { it / 60_000.0 })
         if (finished != null || update.confirmed.isNotEmpty()) {
             finished?.let { journal.log("$platform terminé", "${platform.label} · terminé : ${it.series ?: "série inconnue"}, ${describe(it.episode)}") }
@@ -109,6 +131,19 @@ class TrackingCoordinator(
                 apply(platform, engine.onTimer(platform, now()))
             }
         }
+    }
+
+    /** Une écriture par épisode, pas à chaque pause. */
+    private fun keep(platform: Platform, date: Long) {
+        val now = engine.remember(platform, date) ?: return
+        if (kept[platform]?.copy(at = date) == now && date - kept.getValue(platform).at < KEEP_MS) return
+        kept[platform] = now
+        scope.launch { remembered.updateData { all -> all.filter { it.platform != platform } + now } }
+    }
+
+    /** Avec l'historique, ou quand la plateforme n'est plus suivie. */
+    fun forgetEpisodes(platforms: Set<Platform> = Platform.entries.toSet()) {
+        if (kept.keys.removeAll(platforms)) scope.launch { remembered.updateData { all -> all.filter { it.platform !in platforms } } }
     }
 
     private fun forget(platform: Platform) {

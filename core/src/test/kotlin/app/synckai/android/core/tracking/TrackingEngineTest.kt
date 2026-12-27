@@ -3,6 +3,7 @@ package app.synckai.android.core.tracking
 import app.synckai.android.core.model.Episode
 import app.synckai.android.core.model.Platform
 import app.synckai.android.core.model.Playback
+import app.synckai.android.core.model.Reason
 import app.synckai.android.core.model.ScreenNode
 import app.synckai.android.core.model.Verdict
 import org.junit.Assert.*
@@ -151,5 +152,46 @@ class TrackingEngineTest {
         assertNull(engine.onTimer(Platform.DISNEY, 15_000).finished)
         engine.onPlayback(Platform.DISNEY, paused.copy(playing = true, positionAt = 20_000), 20_000)
         assertNotNull(engine.onTimer(Platform.DISNEY, 31_000).finished)
+    }
+
+    private fun crunchyroll(title: String, next: String? = null, playing: Boolean = true, duration: Long = 24 * MINUTE) = Playback(title, null, playing, next, 5 * MINUTE, 0, durationMs = duration)
+
+    /** Relevé le 2026-12-27 : épisode 11 enchaîné, mis en pause, puis SyncKai mis à jour ; la session ne redonne que « Cher Shinpei ». */
+    @Test fun pausedEpisodeSurvivesARestart() {
+        val screen = listOf(ScreenNode("Les Noces des Lucioles", null, "show_title"), ScreenNode("E10 - Avant", null, "asset_title"))
+        engine.onPlayback(Platform.CRUNCHYROLL, crunchyroll("Avant", "Cher Shinpei"), 0)
+        engine.onScreen(Platform.CRUNCHYROLL, screen, 1)
+        val before = engine.onPlayback(Platform.CRUNCHYROLL, crunchyroll("Cher Shinpei", "Après"), 2).nowPlaying!!.verdict
+        assertEquals(Verdict.Proposed("Les Noces des Lucioles", Episode(null, 11, "Cher Shinpei"), Reason.QUEUE_CHAIN), before)
+        val kept = listOfNotNull(engine.remember(Platform.CRUNCHYROLL, at = 1_000))
+
+        fun restarted(playback: Playback, at: Long = 2_000) = TrackingEngine().run { restore(kept, at); onPlayback(Platform.CRUNCHYROLL, playback, 0).nowPlaying!!.verdict }
+        assertEquals(before, restarted(crunchyroll("Cher Shinpei", playing = false)))
+        assertTrue("autre épisode du même titre", restarted(crunchyroll("Cher Shinpei", duration = 23 * MINUTE)) is Verdict.Unknown)
+        assertTrue("autre titre", restarted(crunchyroll("Prologue")) is Verdict.Unknown)
+        assertTrue("trop vieux", restarted(crunchyroll("Cher Shinpei"), at = 13 * 60 * MINUTE) is Verdict.Unknown)
+
+        // La file continue après le redémarrage
+        val next = TrackingEngine().run {
+            restore(kept, 2_000)
+            onPlayback(Platform.CRUNCHYROLL, crunchyroll("Cher Shinpei", "Après"), 0)
+            onPlayback(Platform.CRUNCHYROLL, crunchyroll("Après"), 1).nowPlaying!!.verdict
+        }
+        assertEquals(12, next.episodeOrNull()?.number)
+    }
+
+    @Test fun netflixEpisodeSurvivesARestart() {
+        val playback = Playback("Fool Night", "S1:E1 « Un titre »", true, positionMs = 0, durationMs = 24 * MINUTE)
+        engine.onTap(Platform.NETFLIX, "Regarder Fool Night, il reste 23 minutes", 0)
+        engine.onPlayback(Platform.NETFLIX, playback, 1)
+        val kept = listOfNotNull(engine.remember(Platform.NETFLIX, 1_000))
+        val after = TrackingEngine().run { restore(kept, 2_000); onPlayback(Platform.NETFLIX, playback, 0) }.nowPlaying!!.verdict
+        assertEquals("Fool Night", (after as Verdict.Sure).series)
+        assertTrue(TrackingEngine().onPlayback(Platform.NETFLIX, playback, 0).nowPlaying!!.verdict is Verdict.Unknown)
+    }
+
+    @Test fun nothingToRememberWithoutASeries() {
+        engine.onPlayback(Platform.CRUNCHYROLL, crunchyroll("Cher Shinpei"), 0)
+        assertNull(engine.remember(Platform.CRUNCHYROLL, 0))
     }
 }

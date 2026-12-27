@@ -62,6 +62,13 @@ class NetflixDetector : PlatformDetector {
             lastAt = now
         }
 
+    override fun trace(): Trace? = last?.let { Trace(it.series, it.episode) }
+
+    /** Sans la lecture d'avant, l'épisode suivant reste à confirmer. */
+    override fun restore(trace: Trace) {
+        last = Verdict.Sure(trace.series, trace.episode, Reason.SERIES_PAGE)
+    }
+
     private fun decide(playback: Playback, now: Long): Verdict {
         val episode = parseEpisodeLabel(playback.subtitle) ?: Episode(null, null, playback.title)
         // La session se vide entre deux lectures : l'épisode d'avant n'est plus annoncé
