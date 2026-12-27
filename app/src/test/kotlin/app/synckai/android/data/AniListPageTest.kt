@@ -59,6 +59,8 @@ class AniListPageTest {
         val read = lists("""{"user":{"mediaListOptions":{"animeList":{"customLists":["S+","S"]}}},"lists":[{"name":"Completed","isCustomList":false,"status":"COMPLETED","entries":[$entry]},{"name":"S","isCustomList":true,"status":null,"entries":[$entry]}]}""")!!
         assertEquals(listOf("S+" to 0, "S" to 1, null to 1), read.map { it.name to it.animes.size })
         assertEquals(ListAnime(1, "X", "https://x/m.jpg", 12, 12, 9.5), read.last().animes.single())
+        val animes = listOf(ListAnime(1, "Boku no Hero Academia", english = "My Hero Academia"), ListAnime(2, "Pokémon"))
+        assertEquals(listOf(listOf(1), listOf(1), listOf(2), emptyList(), listOf(1, 2)), listOf("academia  HERO", "my", "pokemon", "my pokemon", " ").map { words -> animes.matching(words).map { it.id } })
         assertEquals("aucune liste", emptyList<AnimeList>(), lists("""{"user":{"mediaListOptions":{"animeList":{"customLists":[]}}},"lists":[]}"""))
         assertNull(lists("""{"lists":"x"}"""))
         assertEquals("sans liste, AniList rend un tableau", emptyMap<String, Boolean>(), page("""{"id":3,"mediaListEntry":{"status":"CURRENT","customLists":[]}}""")?.customLists)

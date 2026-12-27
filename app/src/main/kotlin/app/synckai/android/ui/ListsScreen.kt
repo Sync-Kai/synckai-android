@@ -1,5 +1,11 @@
 package app.synckai.android.ui
 
+import app.synckai.android.data.matching
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.runtime.remember
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -43,9 +49,12 @@ fun WatchingTabs(lists: Boolean, onSelect: (Boolean) -> Unit) = Segmented(listOf
 @Composable
 fun ListsScreen(state: ListsState, onOpen: (Int) -> Unit, tabs: @Composable () -> Unit) {
     var chosen by rememberSaveable { mutableStateOf<String?>(null) }
+    var query by rememberSaveable { mutableStateOf("") }
+    val focus = LocalFocusManager.current
     val lists = state.lists.orEmpty()
     // Une liste a pu être supprimée ou vidée depuis
     val open = lists.find { it.key == chosen } ?: lists.firstOrNull()
+    val shown = remember(open, query) { open?.animes.orEmpty().matching(query) }
     LazyColumn(
         modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
         contentPadding = PaddingValues(horizontal = sideMargin(), vertical = 16.dp),
@@ -69,8 +78,21 @@ fun ListsScreen(state: ListsState, onOpen: (Int) -> Unit, tabs: @Composable () -
         }
         if (open != null) {
             item("name") { Text(nameOf(open), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp)) }
-            if (open.animes.isEmpty()) item { Hint(stringResource(R.string.lists_empty)) }
-            items(open.animes, key = { it.id }) { anime -> ListedRow(anime) { onOpen(anime.id) } }
+            if (open.animes.isEmpty()) item { Hint(stringResource(R.string.lists_empty)) } else item("search") {
+                val label = stringResource(R.string.lists_search)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    CompactField(query, { query = it }, Modifier.weight(1f).semantics { contentDescription = label }, label, action = ImeAction.Search, icon = R.drawable.ic_search) { focus.clearFocus() }
+                    if (query.isNotEmpty()) RowButton(R.drawable.ic_close, stringResource(R.string.action_clear), true, 48.dp) { query = "" }
+                }
+            }
+            if (shown.isEmpty() && open.animes.isNotEmpty()) item { Hint(stringResource(R.string.lists_no_match)) }
+            items(shown, key = { it.id }) { anime ->
+                ListedRow(anime) {
+                    // Sinon le clavier reste par-dessus la fiche
+                    focus.clearFocus()
+                    onOpen(anime.id)
+                }
+            }
         }
     }
 }

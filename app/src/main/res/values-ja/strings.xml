@@ -696,4 +696,6 @@
     <string name="lists_loading">リストを読み込み中…</string>
     <string name="lists_none">リストはまだ空です。</string>
     <string name="lists_empty">このリストにアニメはありません。</string>
+    <string name="lists_search">このリスト内を検索</string>
+    <string name="lists_no_match">このリストに該当するタイトルはありません。</string>
 </resources>

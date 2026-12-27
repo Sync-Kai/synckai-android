@@ -742,4 +742,6 @@
     <string name="lists_loading">Cargando tus listas…</string>
     <string name="lists_none">Tus listas todavía están vacías.</string>
     <string name="lists_empty">No hay ningún anime en esta lista.</string>
+    <string name="lists_search">Buscar en esta lista</string>
+    <string name="lists_no_match">Ningún título coincide en esta lista.</string>
 </resources>

@@ -12,7 +12,7 @@ data class AnimeList(val status: ListStatus? = null, val name: String? = null, v
 }
 
 /** `score` : sur 10, 0 sans note. */
-data class ListAnime(val id: Int, val title: String, val cover: String? = null, val progress: Int = 0, val episodes: Int? = null, val score: Double = 0.0)
+data class ListAnime(val id: Int, val title: String, val cover: String? = null, val progress: Int = 0, val episodes: Int? = null, val score: Double = 0.0, val english: String? = null)
 
 /**
  * Les listes à montrer : d'abord les personnalisées, vides comprises, dans l'ordre d'AniList (`names`), puis celles des statuts.

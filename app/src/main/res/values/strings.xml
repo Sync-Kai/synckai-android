@@ -721,4 +721,6 @@
     <string name="lists_loading">Loading your lists…</string>
     <string name="lists_none">Your lists are still empty.</string>
     <string name="lists_empty">No anime in this list.</string>
+    <string name="lists_search">Search this list</string>
+    <string name="lists_no_match">No title matches in this list.</string>
 </resources>
