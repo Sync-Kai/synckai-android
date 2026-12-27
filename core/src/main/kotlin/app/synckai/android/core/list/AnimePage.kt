@@ -28,8 +28,6 @@ data class AnimePage(
     val links: List<PlatformLink> = emptyList(),
     val malId: Int? = null,
     val listed: ListEntry? = null,
-    /** `false` : on ne sait pas s'il est dans la liste, ou elle n'a pas de place pour lui. */
-    val canList: Boolean = true,
     /** Commentaire de la personne. */
     val comment: String? = null,
     /** Note de la personne, sur 10, et ses dates. */
@@ -37,6 +35,8 @@ data class AnimePage(
     val startedOn: PartialDate? = null,
     val finishedOn: PartialDate? = null,
     val details: AnimeDetails = AnimeDetails(),
+    /** `false` : on ne sait pas s'il est dans la liste, ou elle n'a pas de place pour lui. */
+    val canList: Boolean = true,
 )
 
 /** Ce qu'AniList sait de plus d'un anime. Une liste vide n'est pas affichée. */
