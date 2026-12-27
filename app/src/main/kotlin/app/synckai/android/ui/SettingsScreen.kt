@@ -5,6 +5,7 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,6 +19,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -41,20 +44,27 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.synckai.android.BuildConfig
 import app.synckai.android.R
 import app.synckai.android.core.model.Platform
 import app.synckai.android.data.AnimeAnswer
 import app.synckai.android.data.Settings
+import app.synckai.android.data.languageName
+import app.synckai.android.data.languages
+import app.synckai.android.data.matching
 import app.synckai.android.service.Permissions
 import app.synckai.android.ui.theme.Palette
 import kotlin.math.roundToInt
@@ -73,6 +83,8 @@ class SettingsActions(
     val onRestoreReco: () -> Unit = {},
     val onShareJournal: () -> Unit = {},
     val onClearJournal: () -> Unit = {},
+    /** `null` : celle du téléphone. */
+    val onLanguage: (String?) -> Unit = {},
 )
 
 /** Pages des réglages, comme dans l'extension. `parent` : où ramène la flèche. */
@@ -83,12 +95,13 @@ private enum class Page(@StringRes val title: Int, val parent: Page? = null) {
     EXCLUDED(R.string.settings_not_anime, SYNC),
     PLATFORMS(R.string.settings_platforms, HOME),
     PERMISSIONS(R.string.settings_permissions, HOME),
+    LANGUAGE(R.string.settings_language, HOME),
     DATA(R.string.settings_data, HOME),
     HELP(R.string.settings_help, HOME),
 }
 
 @Composable
-fun SettingsScreen(settings: Settings, permissions: Permissions, notAnime: List<AnimeAnswer>, profiles: List<ServiceProfile>, actions: SettingsActions, dismissed: Int = 0) {
+fun SettingsScreen(settings: Settings, permissions: Permissions, notAnime: List<AnimeAnswer>, profiles: List<ServiceProfile>, actions: SettingsActions, dismissed: Int = 0, language: String? = null, phoneLanguage: String = "en") {
     var page by rememberSaveable { mutableStateOf(Page.HOME) }
     val parent = page.parent
     BackHandler(enabled = parent != null) { page = parent ?: Page.HOME }
@@ -99,7 +112,7 @@ fun SettingsScreen(settings: Settings, permissions: Permissions, notAnime: List<
         ) {
             if (parent == null) ScreenTitle(stringResource(page.title)) else BackLine(stringResource(parent.title), stringResource(page.title)) { page = parent }
             when (page) {
-                Page.HOME -> Home(settings, permissions, profiles, actions) { page = it }
+                Page.HOME -> Home(settings, permissions, profiles, actions, languageSummary(language, phoneLanguage)) { page = it }
                 Page.ACCOUNTS -> {
                     SectionTitle(stringResource(R.string.accounts_lists))
                     profiles.forEach { AccountCard(it) }
@@ -136,6 +149,7 @@ fun SettingsScreen(settings: Settings, permissions: Permissions, notAnime: List<
                     }
                 }
                 Page.PERMISSIONS -> PermissionCards(permissions)
+                Page.LANGUAGE -> LanguagePage(language, phoneLanguage, actions.onLanguage)
                 Page.DATA -> {
                     SectionTitle(stringResource(R.string.settings_history))
                     ClearHistoryButton(actions.onClearHistory)
@@ -168,7 +182,7 @@ private fun AccountsRow(profiles: List<ServiceProfile>, onClick: () -> Unit) {
 
 /** Carte du compte, accès rapide, puis les catégories. */
 @Composable
-private fun Home(settings: Settings, permissions: Permissions, profiles: List<ServiceProfile>, actions: SettingsActions, onOpen: (Page) -> Unit) {
+private fun Home(settings: Settings, permissions: Permissions, profiles: List<ServiceProfile>, actions: SettingsActions, language: String, onOpen: (Page) -> Unit) {
     SettingsCard { AccountsRow(profiles) { onOpen(Page.ACCOUNTS) } }
     SettingsCard {
         SwitchRow(stringResource(R.string.settings_notification_switch), settings.notification && permissions.notifications, stringResource(R.string.settings_notification_text), onChange = actions.onNotification)
@@ -192,11 +206,61 @@ private fun Home(settings: Settings, permissions: Permissions, profiles: List<Se
             if (allowed) R.drawable.ic_check else R.drawable.ic_triangle,
             if (allowed) Palette.Mint else Palette.Butter,
         ) { onOpen(Page.PERMISSIONS) }
+        RowDivider()
+        SettingsRow(stringResource(Page.LANGUAGE.title), language, R.drawable.ic_globe, Palette.Lavender) { onOpen(Page.LANGUAGE) }
     }
     SettingsCard {
         SettingsRow(stringResource(Page.DATA.title), stringResource(R.string.settings_history), R.drawable.ic_folder, Palette.Muted) { onOpen(Page.DATA) }
         RowDivider()
         SettingsRow(stringResource(Page.HELP.title), stringResource(R.string.settings_version, BuildConfig.VERSION_NAME), R.drawable.ic_help, Palette.Muted) { onOpen(Page.HELP) }
+    }
+}
+
+@Composable
+private fun languageSummary(language: String?, phoneLanguage: String) =
+    if (language == null) stringResource(R.string.settings_language_summary, languageName(phoneLanguage)) else languageName(language)
+
+/** « Automatique », toujours en tête, puis les langues retenues par la recherche. */
+@Composable
+private fun LanguagePage(language: String?, phoneLanguage: String, onLanguage: (String?) -> Unit) {
+    val display = LocalConfiguration.current.locales[0]
+    val all = remember(display) { languages(display) }
+    var query by rememberSaveable { mutableStateOf("") }
+    val label = stringResource(R.string.settings_language_search)
+    CompactField(query, { query = it }, Modifier.fillMaxWidth().semantics { contentDescription = label }, label, action = ImeAction.Search, icon = R.drawable.ic_search)
+    SettingsCard {
+        Column(Modifier.padding(4.dp).selectableGroup()) {
+            LanguageRow(stringResource(R.string.settings_language_auto), stringResource(R.string.settings_language_phone, languageName(phoneLanguage)), language == null, stacked = true) { onLanguage(null) }
+            HorizontalDivider(Modifier.padding(horizontal = 8.dp, vertical = 4.dp), color = MaterialTheme.colorScheme.outlineVariant)
+            val shown = all.matching(query)
+            shown.forEach { LanguageRow(it.name, it.translated, language == it.tag) { onLanguage(it.tag) } }
+            if (shown.isEmpty()) Box(Modifier.padding(horizontal = 8.dp, vertical = 12.dp)) { Hint(stringResource(R.string.settings_language_none)) }
+        }
+    }
+}
+
+/** `stacked` : précision sous le nom, sinon à droite. */
+@Composable
+private fun LanguageRow(name: String, detail: String?, selected: Boolean, stacked: Boolean = false, onSelect: () -> Unit) = Row(
+    Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small)
+        .background(if (selected) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent)
+        .selectable(selected, role = Role.RadioButton, onClick = onSelect)
+        .heightIn(min = 48.dp).padding(horizontal = 8.dp, vertical = 8.dp),
+    Arrangement.spacedBy(12.dp),
+    Alignment.CenterVertically,
+) {
+    val tone = if (selected) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.outline
+    Box(Modifier.size(20.dp).border(2.dp, tone, CircleShape), Alignment.Center) {
+        if (selected) Box(Modifier.size(8.dp).background(tone, CircleShape))
+    }
+    val title = @Composable { Text(name, style = MaterialTheme.typography.labelLarge) }
+    val note = @Composable { if (detail != null) Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = if (stacked) null else TextAlign.End) }
+    if (stacked) Column(Modifier.weight(1f)) {
+        title()
+        note()
+    } else {
+        Box(Modifier.weight(1f)) { title() }
+        note()
     }
 }
 

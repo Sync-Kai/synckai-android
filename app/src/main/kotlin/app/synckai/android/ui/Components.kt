@@ -186,6 +186,7 @@ fun CompactField(
     keyboard: KeyboardType = KeyboardType.Text,
     action: ImeAction = ImeAction.Done,
     onDone: (() -> Unit)? = null,
+    @DrawableRes icon: Int? = null,
 ) = BasicTextField(
     value,
     onChange,
@@ -202,8 +203,11 @@ fun CompactField(
             .border(1.dp, if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outline, MaterialTheme.shapes.small).padding(horizontal = 12.dp),
         Alignment.CenterStart,
     ) {
-        if (value.isEmpty()) Text(placeholder, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-        field()
+        if (icon != null) SmallIcon(icon, null, 16.dp, MaterialTheme.colorScheme.onSurfaceVariant)
+        Box(Modifier.padding(start = if (icon == null) 0.dp else 24.dp)) {
+            if (value.isEmpty()) Text(placeholder, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            field()
+        }
     }
 }
 

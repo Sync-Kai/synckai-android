@@ -72,7 +72,7 @@ Touching an anime, on any screen, opens its page in the app (`ui/AnimeScreen.kt`
 | `:core` | Pure Kotlin, no Android. `detection/` holds one detector per platform, `tracking/` decides when an episode is finished, `matching/` runs the engine that finds the AniList entry, `sync/` decides what is written to the list, `list/` holds the rules of « Mes séries », `profile/` those of the profile statistics. |
 | `:app` | Services, storage (DataStore) and Compose screens. |
 
-The app speaks nine languages: English, French, German, Spanish (Spain and Latin America), Italian, Brazilian Portuguese, Japanese and Polish. It follows the phone; Android 13+ can set a language for SyncKai alone. **This is about SyncKai's own texts, not about what it can read in the other apps.**
+The app speaks nine languages: English, French, German, Spanish (Spain and Latin America), Italian, Brazilian Portuguese, Japanese and Polish. It follows the phone, or the language chosen in Settings › Language (on Android 13+, the same choice as in the phone's settings). **This is about SyncKai's own texts, not about what it can read in the other apps.**
 
 The screens read by the detectors were captured in French on a real phone (all platforms) and in English on an emulator (Prime Video and Crunchyroll). Netflix pages are read in French only, and Disney+ in English was never observed. Another language stays unknown until its screens are captured.
 

@@ -285,6 +285,12 @@
     <string name="settings_accounts">Accounts</string>
     <string name="settings_sync">Sync</string>
     <string name="settings_data">My data</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_language_auto">Automatic</string>
+    <string name="settings_language_phone">Phone language · %1$s</string>
+    <string name="settings_language_search">Search languages</string>
+    <string name="settings_language_none">No language found</string>
+    <string name="settings_language_summary">Automatic (%1$s)</string>
     <string name="settings_help">Help &amp; about</string>
     <string name="settings_about">About</string>
     <string name="settings_back">Back to %1$s</string>

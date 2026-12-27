@@ -294,6 +294,12 @@
     <string name="settings_accounts">Konta</string>
     <string name="settings_sync">Synchronizacja</string>
     <string name="settings_data">Moje dane</string>
+    <string name="settings_language">Język</string>
+    <string name="settings_language_auto">Automatycznie</string>
+    <string name="settings_language_phone">Język telefonu · %1$s</string>
+    <string name="settings_language_search">Szukaj języka</string>
+    <string name="settings_language_none">Nie znaleziono języka</string>
+    <string name="settings_language_summary">Automatycznie (%1$s)</string>
     <string name="settings_help">Pomoc i informacje</string>
     <string name="settings_about">O SyncKai</string>
     <string name="settings_back">Wróć do sekcji %1$s</string>

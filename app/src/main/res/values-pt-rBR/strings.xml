@@ -289,6 +289,12 @@
     <string name="settings_accounts">Contas</string>
     <string name="settings_sync">Sincronização</string>
     <string name="settings_data">Meus dados</string>
+    <string name="settings_language">Idioma</string>
+    <string name="settings_language_auto">Automático</string>
+    <string name="settings_language_phone">Idioma do celular · %1$s</string>
+    <string name="settings_language_search">Buscar idioma</string>
+    <string name="settings_language_none">Nenhum idioma encontrado</string>
+    <string name="settings_language_summary">Automático (%1$s)</string>
     <string name="settings_help">Ajuda e informações</string>
     <string name="settings_about">Sobre</string>
     <string name="settings_back">Voltar para %1$s</string>

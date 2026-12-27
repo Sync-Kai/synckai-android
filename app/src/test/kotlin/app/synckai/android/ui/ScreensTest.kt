@@ -23,6 +23,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.isRoot
@@ -391,6 +392,24 @@ class ScreensTest {
         assertEquals(setOf(Platform.NETFLIX), settings.ignored)
         compose.onNodeWithContentDescription("Retour à Réglages").performClick()
         compose.onNodeWithText("Comptes", useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    @Test fun choosingTheLanguage() {
+        var language by mutableStateOf<String?>(null)
+        show("settings-language-row") { SettingsScreen(Settings(), granted, emptyList(), emptyList(), SettingsActions(onLanguage = { language = it }), language = language, phoneLanguage = "fr") }
+        compose.onNodeWithText("Automatique (Français)", useUnmergedTree = true).performScrollTo().performClick()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/settings-language.png")
+        compose.onNodeWithText("Langue du téléphone · Français", substring = true).assertIsSelected()
+        compose.onNode(hasSetTextAction()).performTextInput("alle")
+        compose.onNodeWithText("Français").assertDoesNotExist()
+        compose.onNodeWithText("Deutsch").performClick()
+        assertEquals("de", language)
+        compose.onNodeWithText("Deutsch").assertIsSelected()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/settings-language-search.png")
+        compose.onNode(hasSetTextAction()).performTextInput("xyz")
+        compose.onNodeWithText("Aucune langue trouvée").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Retour à Réglages").performClick()
+        compose.onNodeWithText("Deutsch", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
     }
 
     @Test fun excludedSeries() {

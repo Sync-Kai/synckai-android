@@ -11,6 +11,7 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -56,6 +57,9 @@ import app.synckai.android.core.tracking.seriesOrNull
 import app.synckai.android.data.Account
 import app.synckai.android.data.verdictOf
 import app.synckai.android.data.malPage
+import app.synckai.android.data.inLanguage
+import app.synckai.android.data.language
+import app.synckai.android.data.phoneLanguage
 import app.synckai.android.service.AnimePageState
 import app.synckai.android.service.Permissions
 import app.synckai.android.service.SeriesState
@@ -79,8 +83,12 @@ class MainActivity : ComponentActivity() {
     /** Section demandée par une notification, jusqu'à son ouverture. */
     private var requested by mutableStateOf<Section?>(null)
 
+    override fun attachBaseContext(base: Context) = super.attachBaseContext(base.inLanguage())
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Un changement de langue recrée l'activité : les catégories de notifications suivent
+        container.nameChannels()
         val bars = SystemBarStyle.dark(Color.Transparent.toArgb())
         enableEdgeToEdge(bars, bars)
         if (savedInstanceState == null) open(intent)
@@ -109,7 +117,7 @@ class MainActivity : ComponentActivity() {
         container.scope.launch {
             val service = if (answer.host == "mal") Tracker.MAL else Tracker.ANILIST
             val done = if (service == Tracker.MAL) app.container.malAccount.onRedirect(answer) else app.container.account.onRedirect(answer)
-            Toast.makeText(app, app.getString(if (done) R.string.account_connected else R.string.account_failed, service.label), Toast.LENGTH_LONG).show()
+            Toast.makeText(app, app.inLanguage().getString(if (done) R.string.account_connected else R.string.account_failed, service.label), Toast.LENGTH_LONG).show()
         }
     }
 
@@ -121,6 +129,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun AppContent(container: AppContainer, requested: Section?, onOpened: () -> Unit) {
     val context = LocalContext.current
+    val activity = LocalActivity.current
     val settings = container.settings.collectAsStateWithLifecycle().value ?: return
     val nowPlaying by container.tracking.nowPlaying.collectAsStateWithLifecycle()
     val announced by container.announced.state.collectAsStateWithLifecycle()
@@ -410,8 +419,15 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                         onRestoreReco = { container.reco.restore(reopen = false) },
                         onShareJournal = { context.shareText(container.journal.read().takeLast(MAX_SHARED)) },
                         onClearJournal = container.journal::clear,
+                        onLanguage = {
+                            context.language = it
+                            // Android 13 et plus recrée l'activité lui-même
+                            if (Build.VERSION.SDK_INT < 33) activity?.recreate()
+                        },
                     ),
                     dismissed.size,
+                    context.language,
+                    context.phoneLanguage,
                 )
             } }
             similar?.let { open ->

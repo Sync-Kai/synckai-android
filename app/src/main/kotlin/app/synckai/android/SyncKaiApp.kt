@@ -62,7 +62,7 @@ class SyncKaiApp : Application() {
         container.anime.start(container.tracking.nowPlaying)
         container.entries.start(container.tracking.nowPlaying, container.anime.answers, container.historyStore.data, container.session)
         container.list.start()
-        NowPlayingNotifier(this).start(container)
+        container.nowPlayingNotifier.start(container)
         container.syncNotifier.start()
         AlertJob.schedule(this)
     }
@@ -120,6 +120,7 @@ class AppContainer(context: Context) {
     )
     val schedule = ReleaseSchedule(scope, listApi, journal)
     val syncNotifier = SyncNotifier(context, this)
+    val nowPlayingNotifier = NowPlayingNotifier(context)
     val announced = AnnouncedReader(scope, jsonStore(context, "announced.json", AnnouncedCache.serializer(), AnnouncedCache()), account, listApi, malList, journal) { syncNotifier.sequels(it) }
     val alerts = EpisodeAlerts(jsonStore(context, "alerts.json", AlertCache.serializer(), AlertCache()), session, series, schedule, journal) { syncNotifier.episodes(it) }
     val page = AnimePageReader(scope, account, listApi, journal)
@@ -134,6 +135,12 @@ class AppContainer(context: Context) {
         if (onAniList && toRate) series.askScore(session, ToRate(entry.id, entry.title, entry.cover))
         // Une seule notification par épisode : celle d'AniList quand les deux comptes sont connectés
         if (onAniList || account.account.value?.connected != true) syncNotifier.saved(watched, entry, toRate && onAniList, service.name)
+    }
+
+    /** Dans la langue du moment. */
+    fun nameChannels() {
+        nowPlayingNotifier.nameChannels()
+        syncNotifier.nameChannels()
     }
 
     /** « Ne plus synchroniser », depuis « Mes séries ». */

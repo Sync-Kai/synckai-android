@@ -279,6 +279,12 @@
     <string name="settings_accounts">アカウント</string>
     <string name="settings_sync">同期</string>
     <string name="settings_data">マイデータ</string>
+    <string name="settings_language">言語</string>
+    <string name="settings_language_auto">自動</string>
+    <string name="settings_language_phone">端末の言語 · %1$s</string>
+    <string name="settings_language_search">言語を検索</string>
+    <string name="settings_language_none">言語が見つかりません</string>
+    <string name="settings_language_summary">自動（%1$s）</string>
     <string name="settings_help">ヘルプと情報</string>
     <string name="settings_about">アプリ情報</string>
     <string name="settings_back">「%1$s」に戻る</string>

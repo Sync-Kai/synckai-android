@@ -16,6 +16,7 @@ import app.synckai.android.core.sync.Review
 import app.synckai.android.core.sync.activity
 import app.synckai.android.core.tracking.Watched
 import app.synckai.android.data.verdictOf
+import app.synckai.android.data.inLanguage
 import app.synckai.android.ui.MainActivity
 import app.synckai.android.ui.Section
 import app.synckai.android.ui.episodeLabel
@@ -35,14 +36,19 @@ private const val REVIEW = "review"
 private const val MAX_SINGLE = 3
 
 /** Dit ce que devient un épisode terminé (ajouté à AniList, ou en attente d'une réponse), les épisodes sortis et les suites annoncées. Silencieux, comme l'épisode en cours. */
-class SyncNotifier(private val context: Context, private val container: AppContainer) {
-    private val manager = context.getSystemService(NotificationManager::class.java)
+class SyncNotifier(private val app: Context, private val container: AppContainer) {
+    private val context get() = app.inLanguage()
+    private val manager = app.getSystemService(NotificationManager::class.java)
     private val enabled get() = container.settings.value?.syncNotification == true
 
-    fun start() {
+    fun nameChannels() {
         manager.createNotificationChannel(NotificationChannel(CHANNEL, context.getString(R.string.sync_channel), NotificationManager.IMPORTANCE_LOW))
         manager.createNotificationChannel(NotificationChannel(SEQUELS, context.getString(R.string.sequel_channel), NotificationManager.IMPORTANCE_LOW))
         manager.createNotificationChannel(NotificationChannel(EPISODES, context.getString(R.string.episode_channel), NotificationManager.IMPORTANCE_LOW))
+    }
+
+    fun start() {
+        nameChannels()
         container.scope.launch {
             val started = System.currentTimeMillis()
             var shown = emptySet<Long>()

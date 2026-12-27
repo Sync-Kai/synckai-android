@@ -16,6 +16,7 @@ import app.synckai.android.core.tracking.confidence
 import app.synckai.android.core.tracking.episodeOrNull
 import app.synckai.android.core.tracking.seriesOrNull
 import app.synckai.android.data.verdictOf
+import app.synckai.android.data.inLanguage
 import app.synckai.android.ui.MainActivity
 import app.synckai.android.ui.episodeText
 import kotlinx.coroutines.flow.combine
@@ -31,13 +32,18 @@ private const val NOTIFICATION_ID = 1
 data class NowPlayingText(val title: String, val text: String, val subText: String, val playing: Boolean)
 
 /** Notification silencieuse de l'épisode en cours, tant qu'un lecteur est ouvert. */
-class NowPlayingNotifier(private val context: Context) {
-    private val manager = context.getSystemService(NotificationManager::class.java)
+class NowPlayingNotifier(private val app: Context) {
+    private val context get() = app.inLanguage()
+    private val manager = app.getSystemService(NotificationManager::class.java)
 
-    fun start(container: AppContainer) {
+    fun nameChannels() {
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL, context.getString(R.string.notification_channel), NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) },
         )
+    }
+
+    fun start(container: AppContainer) {
+        nameChannels()
         container.scope.launch {
             // Netflix vide sa session entre deux épisodes : la notification reste en place au lieu de clignoter
             container.tracking.nowPlaying.filterNot { it?.verdict?.reason == Reason.EMPTY_SESSION }
