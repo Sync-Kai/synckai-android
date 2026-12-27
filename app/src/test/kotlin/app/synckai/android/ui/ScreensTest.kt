@@ -1068,14 +1068,15 @@ class ScreensTest {
         assertEquals(listOf(1, 101) to ActivityTab.GLOBAL, opened to tab)
     }
 
-    /** MyAnimeList seul : ses propres changements, sans membre, « J'aime » ni commentaires. */
+    /** MyAnimeList seul : ses propres changements, à son nom, sans « J'aime » ni commentaires. */
     @Test fun malFeed() {
         val opened = mutableListOf<Int>()
         fun item(id: Int, action: FeedAction, episodes: String?, title: String = "Anime $id") = FeedItem(id, now - id * 3_600_000L, null, action, episodes, -id, title, null, mine = true)
         var tab by mutableStateOf(ActivityTab.GLOBAL)
         show("mal-feed") { FeedScreen(FeedState(items = listOf(item(1, FeedAction.WATCHED, "5"), item(2, FeedAction.COMPLETED, "12", "Ansatsu Kizoku ga Tensei suru to Isekai Kizoku ni naru, un titre bien trop long pour une ligne"), item(3, FeedAction.REWATCHED_EPISODE, "1 - 5"))), now, FeedActions(onAnime = opened::add), stringResource(R.string.feed_mal_hint)) { ActivityTabs(tab, mal = true) { tab = it } } }
         listOf("Le dernier changement de chaque série de ta liste MyAnimeList.", "A regardé l'épisode 5", "A revu les épisodes 1–5", "A terminé", "MyAnimeList").forEach { compose.onNodeWithText(it, useUnmergedTree = true).assertExists() }
-        listOf("Abonnements", "Global", "Toi").forEach { compose.onNodeWithText(it, useUnmergedTree = true).assertDoesNotExist() }
+        compose.onAllNodesWithText("Toi", useUnmergedTree = true).assertCountEquals(3)
+        listOf("Abonnements", "Global").forEach { compose.onNodeWithText(it, useUnmergedTree = true).assertDoesNotExist() }
         compose.onAllNodesWithContentDescription("J'aime", useUnmergedTree = true).assertCountEquals(0)
         compose.onNodeWithText("Anime 1", useUnmergedTree = true).performClick()
         compose.onNodeWithText("SyncKai").performClick()

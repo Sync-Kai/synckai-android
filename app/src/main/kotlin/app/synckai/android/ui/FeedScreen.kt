@@ -65,9 +65,9 @@ fun ActivityTabs(shown: ActivityTab, mal: Boolean = false, onSelect: (ActivityTa
     Segmented(listOf(stringResource(R.string.app_name)) + feeds, shown.ordinal.coerceAtMost(feeds.size)) { onSelect(ActivityTab.entries[it]) }
 }
 
-/** Fil d'activité. `tabs` : le choix du fil, sous le titre ; `hint` : ce que montre ce fil. */
+/** Fil d'activité. `tabs` : le choix du fil, sous le titre ; `hint` : ce que montre ce fil ; `picture` : l'image de la personne, quand le fil ne la donne pas. */
 @Composable
-fun FeedScreen(state: FeedState, now: Long, actions: FeedActions, hint: String? = null, tabs: @Composable () -> Unit) = LazyColumn(
+fun FeedScreen(state: FeedState, now: Long, actions: FeedActions, hint: String? = null, picture: String? = null, tabs: @Composable () -> Unit) = LazyColumn(
     modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
     contentPadding = PaddingValues(horizontal = sideMargin(), vertical = 16.dp),
     verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -79,14 +79,14 @@ fun FeedScreen(state: FeedState, now: Long, actions: FeedActions, hint: String? 
     if (items == null && !state.failed) item { Hint(stringResource(R.string.feed_loading)) }
     if (state.failed && items == null) item { StateCard(stringResource(R.string.entry_search_failed), actions.onRefresh) }
     if (items?.isEmpty() == true) item { Hint(stringResource(R.string.feed_empty)) }
-    items(items.orEmpty(), key = { it.id }) { FeedRow(it, now, actions) }
+    items(items.orEmpty(), key = { it.id }) { FeedRow(it, now, actions, picture) }
     if (state.failed && items != null) item { Hint(stringResource(R.string.entry_search_failed)) }
     if (state.before != null) item { SecondaryButton(onClick = actions.onMore, Modifier.fillMaxWidth(), enabled = !state.loading) { Text(stringResource(if (state.loading) R.string.feed_loading else R.string.feed_more)) } }
 }
 
 /** `onTalk` : `null` dans la page des commentaires. */
 @Composable
-internal fun FeedRow(item: FeedItem, now: Long, actions: FeedActions, onTalk: (() -> Unit)? = { actions.onTalk(item) }) = Surface(
+internal fun FeedRow(item: FeedItem, now: Long, actions: FeedActions, picture: String? = null, onTalk: (() -> Unit)? = { actions.onTalk(item) }) = Surface(
     Modifier.fillMaxWidth(),
     shape = MaterialTheme.shapes.medium,
     color = if (isOpen(item.anime)) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surface,
@@ -94,13 +94,13 @@ internal fun FeedRow(item: FeedItem, now: Long, actions: FeedActions, onTalk: ((
 ) {
     Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
         val muted = MaterialTheme.colorScheme.onSurfaceVariant
-        val ago = agoText(now - item.at, LocalConfiguration.current.locales[0])
         val member = item.member
-        if (member != null) Row(Modifier.fillMaxWidth().heightIn(min = 40.dp).clip(MaterialTheme.shapes.small).clickable(role = Role.Button) { actions.onMember(member.id) }, Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+        val open = if (member == null) Modifier else Modifier.clip(MaterialTheme.shapes.small).clickable(role = Role.Button) { actions.onMember(member.id) }
+        Row(Modifier.fillMaxWidth().heightIn(min = 40.dp).then(open), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
             // Décoratif : le nom est écrit à côté
-            AsyncImage(member.picture, null, Modifier.size(28.dp).clip(CircleShape).background(MaterialTheme.colorScheme.outlineVariant), contentScale = ContentScale.Crop)
-            Text(if (item.mine) stringResource(R.string.feed_you) else member.name, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            Text(ago, style = MaterialTheme.typography.labelSmall, color = muted)
+            AsyncImage(member?.picture ?: picture, null, Modifier.size(28.dp).clip(CircleShape).background(MaterialTheme.colorScheme.outlineVariant), contentScale = ContentScale.Crop)
+            Text(if (member == null || item.mine) stringResource(R.string.feed_you) else member.name, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            Text(agoText(now - item.at, LocalConfiguration.current.locales[0]), style = MaterialTheme.typography.labelSmall, color = muted)
         }
         Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable(role = Role.Button) { actions.onAnime(item.anime) }.padding(vertical = 4.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             SmallCover(item.cover)
@@ -108,7 +108,6 @@ internal fun FeedRow(item: FeedItem, now: Long, actions: FeedActions, onTalk: ((
                 Text(actionText(item), style = MaterialTheme.typography.bodySmall, color = muted)
                 Text(item.title, style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
-            if (member == null) Text(ago, style = MaterialTheme.typography.labelSmall, color = muted)
         }
         if (member != null) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             LikeButton(item.like, { actions.onLikers(item) }) { actions.onLike(item) }

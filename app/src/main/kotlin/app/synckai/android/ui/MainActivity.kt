@@ -371,6 +371,8 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                         val feed by reader.state.collectAsStateWithLifecycle()
                         LifecycleResumeEffect(reader, tab, session.since, malSession.since) {
                             reader.open(global)
+                            // Son image, que la liste ne donne pas
+                            if (malOnly) container.malProfile.refresh()
                             onPauseOrDispose {}
                         }
                         val actions = FeedActions(
@@ -388,7 +390,7 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                         feeds.SaveableStateProvider(if (talk == null) "feed-$global" else "talk-${talk.item.id}") {
                             if (talk == null) {
                                 val shown = feed.takeIf { it.global == global } ?: FeedState(global)
-                                KaiRefresh(shown.loading, shown.failed, actions.onRefresh) { FeedScreen(shown, now, actions, if (malOnly) stringResource(R.string.feed_mal_hint) else null) { ActivityTabs(tab, malOnly) { tab = it } } }
+                                KaiRefresh(shown.loading, shown.failed, actions.onRefresh) { FeedScreen(shown, now, actions, if (malOnly) stringResource(R.string.feed_mal_hint) else null, malProfile.profile?.picture) { ActivityTabs(tab, malOnly) { tab = it } } }
                             } else {
                                 BackHandler { container.feed.closeTalk() }
                                 val talks = TalkActions(container.feed::closeTalk, container.feed::draft, container.feed::send, { container.feed.like(it) }, { container.feed.openLikers(it) }, container.feed::delete, container.feed::moreReplies, context::openPage)
