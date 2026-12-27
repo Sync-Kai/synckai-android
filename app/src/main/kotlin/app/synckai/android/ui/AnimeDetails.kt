@@ -1,0 +1,163 @@
+package app.synckai.android.ui
+
+import androidx.annotation.StringRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import app.synckai.android.R
+import app.synckai.android.core.list.AnimeCharacter
+import app.synckai.android.core.list.AnimeDetails
+import app.synckai.android.core.list.AnimePage
+import app.synckai.android.core.list.AnimeTag
+import app.synckai.android.core.list.Ranking
+import app.synckai.android.core.list.RelatedAnime
+import app.synckai.android.core.list.Relation
+import app.synckai.android.core.list.StaffMember
+import app.synckai.android.ui.theme.Palette
+import coil3.compose.AsyncImage
+
+private const val FEW_TAGS = 8
+
+/** Note, popularité et favoris sur une ligne, puis les classements. */
+@Composable
+fun Figures(page: AnimePage) {
+    val details = page.details
+    val tiles = listOfNotNull(
+        page.score?.let { "★ ${numberText(it / 10.0)}" to R.string.profile_mean },
+        details.popularity?.let { numberText(it) to R.string.page_popularity },
+        details.favourites?.let { numberText(it) to R.string.page_favourites },
+    )
+    if (tiles.isNotEmpty()) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) { tiles.forEach { (value, label) -> Tile(value, stringResource(label), Modifier.weight(1f)) } }
+    if (details.rankings.isNotEmpty()) Column { details.rankings.forEach { Text(rankingText(it), style = MaterialTheme.typography.labelMedium, color = Palette.Butter) } }
+}
+
+/** « N° 3 des plus populaires · Automne 2026 ». */
+@Composable
+private fun rankingText(ranking: Ranking): String {
+    val period = if (ranking.year == null) stringResource(R.string.page_all_time) else periodText(ranking.season, ranking.year)
+    return stringResource(if (ranking.popular) R.string.page_rank_popular else R.string.page_rank_rated, ranking.rank) + " · " + period
+}
+
+/** Les blocs sous le synopsis. Un bloc sans donnée n'est pas affiché. */
+@Composable
+fun Details(details: AnimeDetails, onOpen: (String) -> Unit, onAnime: (Int) -> Unit) {
+    if (details.characters.isNotEmpty()) Strip(R.string.page_characters) { details.characters.forEach { Character(it) } }
+    if (details.related.isNotEmpty()) Strip(R.string.page_related) { details.related.forEach { Related(it) { onAnime(it.id) } } }
+    if (details.tags.isNotEmpty()) Tags(details.tags)
+    if (details.scores.isNotEmpty()) Block(R.string.profile_scores) {
+        BarColumns(details.scores.map { (score, count) -> BarColumn(score.toString(), count, "${stringResource(R.string.series_score_value, score.toString())} · ${numberText(count)}") }, Caps.PEAK)
+    }
+    if (details.staff.isNotEmpty()) Block(R.string.page_staff) { details.staff.forEach { Member(it) } }
+    if (details.native != null || details.otherTitles.isNotEmpty() || details.trailer != null) Block(R.string.page_info) {
+        details.native?.let { Info(R.string.page_native, it) }
+        if (details.otherTitles.isNotEmpty()) Info(R.string.page_other_titles, details.otherTitles.joinToString("\n"))
+        details.trailer?.let { trailer ->
+            SecondaryButton(onClick = { onOpen(trailer) }, Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.page_trailer), Modifier.weight(1f))
+                SmallIcon(R.drawable.ic_external, null, 14.dp, MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+/** Rangée qui défile sur le côté. */
+@Composable
+private fun Strip(@StringRes title: Int, content: @Composable () -> Unit) = Block(title) {
+    Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(12.dp)) { content() }
+}
+
+@Composable
+private fun Character(character: AnimeCharacter) = Column(Modifier.width(88.dp).semantics(mergeDescendants = true) {}) {
+    Portrait(character.image)
+    Text(character.name, style = MaterialTheme.typography.labelMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    val small = MaterialTheme.typography.labelSmall
+    Text(stringResource(if (character.main) R.string.page_role_main else R.string.page_role_supporting), style = small, color = if (character.main) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant)
+    character.voice?.let { Text(stringResource(R.string.page_voice, it), style = small, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+}
+
+@Composable
+private fun Related(anime: RelatedAnime, onClick: () -> Unit) = Column(Modifier.width(88.dp).clip(MaterialTheme.shapes.small).clickable(role = Role.Button, onClick = onClick)) {
+    Portrait(anime.cover)
+    Text(stringResource(anime.relation.label), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
+    Text(anime.title, style = MaterialTheme.typography.labelMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+}
+
+/** Décoratif : le nom est écrit dessous. */
+@Composable
+private fun Portrait(url: String?) = AsyncImage(url, null, Modifier.size(88.dp, 124.dp).clip(RoundedCornerShape(6.dp)).background(MaterialTheme.colorScheme.surfaceVariant), contentScale = ContentScale.Crop)
+
+/** Écrits en anglais par AniList. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Tags(tags: List<AnimeTag>) = Block(R.string.page_tags) {
+    var all by rememberSaveable { mutableStateOf(false) }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        (if (all) tags else tags.take(FEW_TAGS)).forEach { Pill("${it.name} · ${stringResource(R.string.percent, it.percent)}") }
+    }
+    if (tags.size > FEW_TAGS) PlainButton(onClick = { all = !all }, Modifier.offset(x = (-12).dp)) { Text(stringResource(if (all) R.string.page_less else R.string.page_show_all)) }
+}
+
+@Composable
+private fun Member(member: StaffMember) = Row(Modifier.fillMaxWidth().heightIn(min = 24.dp).semantics(mergeDescendants = true) {}, Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+    Text(member.name, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+    Text(member.role, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
+}
+
+@Composable
+private fun Info(@StringRes label: Int, value: String) = Column(Modifier.semantics(mergeDescendants = true) {}) {
+    Text(stringResource(label), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(value, style = MaterialTheme.typography.bodyMedium)
+}
+
+private val Relation.label
+    get() = when (this) {
+        Relation.PREQUEL -> R.string.relation_prequel
+        Relation.SEQUEL -> R.string.relation_sequel
+        Relation.PARENT -> R.string.relation_parent
+        Relation.SIDE_STORY -> R.string.relation_side_story
+        Relation.SPIN_OFF -> R.string.relation_spin_off
+        Relation.ALTERNATIVE -> R.string.relation_alternative
+        Relation.SUMMARY -> R.string.relation_summary
+    }
+
+/** `null` : œuvre d'origine inconnue, ou trop rare pour être nommée. */
+@Composable
+fun sourceText(source: String?): String? = when (source) {
+    "ORIGINAL" -> R.string.source_original
+    "MANGA" -> R.string.source_manga
+    "LIGHT_NOVEL" -> R.string.source_light_novel
+    "NOVEL" -> R.string.source_novel
+    "WEB_NOVEL" -> R.string.source_web_novel
+    "VISUAL_NOVEL" -> R.string.source_visual_novel
+    "VIDEO_GAME", "GAME" -> R.string.source_game
+    else -> null
+}?.let { stringResource(it) }

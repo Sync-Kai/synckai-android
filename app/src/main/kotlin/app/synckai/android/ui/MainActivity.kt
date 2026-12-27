@@ -449,6 +449,7 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                             onOpen = context::openPage,
                             onTranslate = { text, accepted -> container.translator.translate(opened, text, language, accepted) },
                             onKeepOriginal = container.translator::close,
+                            onAnime = { openEntry(aniListPage(it)) },
                         ),
                         translation?.takeIf { it.id == opened && it.language == language },
                     )

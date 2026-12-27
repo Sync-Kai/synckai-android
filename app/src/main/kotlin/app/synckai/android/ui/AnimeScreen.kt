@@ -37,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -48,6 +49,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.synckai.android.R
+import app.synckai.android.core.list.AiringStatus
 import app.synckai.android.core.list.AnimePage
 import app.synckai.android.core.list.Badge
 import app.synckai.android.core.list.ListEdit
@@ -59,7 +61,6 @@ import app.synckai.android.service.SynopsisTranslation
 import app.synckai.android.service.TranslationStep
 import app.synckai.android.ui.theme.Palette
 import coil3.compose.AsyncImage
-import java.text.NumberFormat
 
 private const val FOLDED_LINES = 5
 
@@ -76,6 +77,8 @@ class AnimeActions(
     /** Synopsis à traduire, et si le téléchargement de la langue est accepté. */
     val onTranslate: (String, Boolean) -> Unit = { _, _ -> },
     val onKeepOriginal: () -> Unit = {},
+    /** Un autre anime, dans SyncKai. */
+    val onAnime: (Int) -> Unit = {},
 )
 
 /** Fiche d'un anime, d'après la carte « En lecture » de l'extension. `series` : son entrée dans « Mes séries », `parent` : l'écran d'où l'on vient, `null` quand la fiche est à côté de lui. */
@@ -97,6 +100,7 @@ fun AnimeScreen(state: AnimePageState, series: Series?, busy: Boolean, notice: S
                 YourList(state, page, series, busy, notice, links, actions)
                 if (page.links.isNotEmpty()) Panel { Where(page.links, actions.onOpen) }
                 page.synopsis?.let { Synopsis(it, translation, actions) }
+                Details(page.details, actions.onOpen, actions.onAnime)
                 More(page, links, actions)
             }
             state.failed -> StateCard(stringResource(R.string.page_failed), actions.onRetry)
@@ -122,7 +126,13 @@ private fun Heading(page: AnimePage, now: Long) = Surface(Modifier.fillMaxWidth(
                     val episodes = page.episodes?.takeIf { it > 1 }?.let { pluralStringResource(R.plurals.entry_episodes, it, it) }
                     Text(listOfNotNull(page.format?.let { formatText(it) }, period, episodes, page.minutes?.let { timeText(it) }).joinToString(" · "), style = small, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     page.studio?.let { Text(it, style = small, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                    page.score?.let { Text("★ ${stringResource(R.string.series_score_value, NumberFormat.getInstance().format(it / 10.0))} · AniList", style = MaterialTheme.typography.labelMedium, color = Palette.Butter) }
+                    page.details.start?.let { start ->
+                        val resources = LocalResources.current
+                        val end = page.details.end?.takeIf { it != start }
+                        val dates = resources.dateText(start) + if (end != null) " – ${resources.dateText(end)}" else if (page.airing == AiringStatus.RELEASING) " –" else ""
+                        Text(dates, style = small, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    sourceText(page.details.source)?.let { Text(stringResource(R.string.page_origin, it), style = small, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 }
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
@@ -130,6 +140,7 @@ private fun Heading(page: AnimePage, now: Long) = Surface(Modifier.fillMaxWidth(
                 page.next?.takeIf { it.at > now }?.let { Text(badgeText(Badge.Upcoming(it.episode, it.at - now)), style = MaterialTheme.typography.labelMedium, color = Palette.Lavender) }
                 page.genres.forEach { Pill(genreText(it)) }
             }
+            Figures(page)
         }
     }
 }
@@ -192,7 +203,7 @@ private fun TranslationStatus(step: TranslationStep, onTranslate: (Boolean) -> U
     // Les boutons s'ouvrent souvent sous le bas de l'écran
     val view = remember { BringIntoViewRequester() }
     LaunchedEffect(step) { view.bringIntoView() }
-    Column(Modifier.bringIntoViewRequester(view).semantics { liveRegion = LiveRegionMode.Polite }, Arrangement.spacedBy(8.dp)) { when (step) {
+    Column(Modifier.bringIntoViewRequester(view).padding(bottom = 12.dp).semantics { liveRegion = LiveRegionMode.Polite }, Arrangement.spacedBy(8.dp)) { when (step) {
         TranslationStep.ASKING -> {
             Hint(stringResource(R.string.page_translate_ask))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

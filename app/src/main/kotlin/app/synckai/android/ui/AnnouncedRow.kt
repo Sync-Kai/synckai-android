@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import app.synckai.android.R
 import app.synckai.android.core.list.Announced
 import app.synckai.android.core.list.AnimeSeason
+import app.synckai.android.core.list.PartialDate
 import app.synckai.android.core.list.Upcoming
 import app.synckai.android.service.AnnouncedState
 import java.time.LocalDate
@@ -84,10 +85,7 @@ fun Resources.releaseText(anime: Upcoming): String {
     return when {
         anime.airing -> getString(R.string.announced_airing)
         year != null && month != null && month in 1..12 -> {
-            val locale = configuration.locales[0]
-            val pattern = DateFormat.getBestDateTimePattern(locale, if (anime.day == null) "MMMMyyyy" else "dMMMyyyy")
-            // Une date impossible ne ferme pas l'écran
-            LocalDate.of(year, month, 1).plusDays((anime.day ?: 1) - 1L).format(DateTimeFormatter.ofPattern(pattern, locale))
+            dateText(PartialDate(year, month, anime.day))
         }
         anime.seasonYear != null -> this.periodText(anime.season, anime.seasonYear)
         else -> this.periodText(null, year)
@@ -110,4 +108,13 @@ private fun Resources.periodText(season: AnimeSeason?, year: Int?): String = whe
         },
         year,
     )
+}
+
+/** « 9 oct. 2026 », « octobre 2026 » ou « 2026 ». */
+fun Resources.dateText(date: PartialDate): String {
+    val month = date.month ?: return date.year.toString()
+    val locale = configuration.locales[0]
+    val pattern = DateFormat.getBestDateTimePattern(locale, if (date.day == null) "MMMMyyyy" else "dMMMyyyy")
+    // Une date impossible ne ferme pas l'écran
+    return LocalDate.of(date.year, month, 1).plusDays((date.day ?: 1) - 1L).format(DateTimeFormatter.ofPattern(pattern, locale))
 }

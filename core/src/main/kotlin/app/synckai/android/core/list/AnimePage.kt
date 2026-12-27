@@ -27,7 +27,50 @@ data class AnimePage(
     val links: List<PlatformLink> = emptyList(),
     val malId: Int? = null,
     val listed: ListEntry? = null,
+    val details: AnimeDetails = AnimeDetails(),
 )
+
+/** Ce qu'AniList sait de plus d'un anime. Une liste vide n'est pas affichée. */
+data class AnimeDetails(
+    /** Titre dans la langue d'origine. */
+    val native: String? = null,
+    val otherTitles: List<String> = emptyList(),
+    /** Œuvre d'origine : `MANGA`, `LIGHT_NOVEL`… */
+    val source: String? = null,
+    val start: PartialDate? = null,
+    val end: PartialDate? = null,
+    /** Nombre de listes où il figure. */
+    val popularity: Int? = null,
+    val favourites: Int? = null,
+    val rankings: List<Ranking> = emptyList(),
+    /** Sans ceux qui révèlent l'histoire. */
+    val tags: List<AnimeTag> = emptyList(),
+    val characters: List<AnimeCharacter> = emptyList(),
+    val staff: List<StaffMember> = emptyList(),
+    /** Nombre de personnes par note, de 1 à 10. */
+    val scores: Map<Int, Int> = emptyMap(),
+    val trailer: String? = null,
+    val related: List<RelatedAnime> = emptyList(),
+)
+
+/** `month` et `day` manquent tant que la date n'est pas arrêtée. */
+data class PartialDate(val year: Int, val month: Int? = null, val day: Int? = null)
+
+/** `popular` : par popularité, sinon par note. `year` : `null` pour le classement de tous les temps. */
+data class Ranking(val rank: Int, val popular: Boolean, val season: AnimeSeason? = null, val year: Int? = null)
+
+data class AnimeTag(val name: String, val percent: Int)
+
+/** `voice` : doublage japonais. */
+data class AnimeCharacter(val name: String, val image: String?, val main: Boolean, val voice: String?)
+
+/** `role` : en anglais, comme AniList l'écrit. */
+data class StaffMember(val name: String, val role: String)
+
+/** Dans l'ordre d'affichage. */
+enum class Relation { PREQUEL, SEQUEL, PARENT, SIDE_STORY, SPIN_OFF, ALTERNATIVE, SUMMARY }
+
+data class RelatedAnime(val id: Int, val title: String, val cover: String?, val relation: Relation)
 
 private const val MAX_SYNOPSIS = 4000
 private val ENTITY = Regex("&(#x[0-9a-fA-F]+|#\\d+|[a-zA-Z]+);")

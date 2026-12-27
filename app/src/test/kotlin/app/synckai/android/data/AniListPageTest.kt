@@ -1,8 +1,15 @@
 package app.synckai.android.data
 
 import app.synckai.android.core.list.AiringStatus
+import app.synckai.android.core.list.AnimeCharacter
 import app.synckai.android.core.list.AnimeSeason
+import app.synckai.android.core.list.AnimeTag
 import app.synckai.android.core.list.NextEpisode
+import app.synckai.android.core.list.PartialDate
+import app.synckai.android.core.list.Ranking
+import app.synckai.android.core.list.RelatedAnime
+import app.synckai.android.core.list.Relation
+import app.synckai.android.core.list.StaffMember
 import app.synckai.android.core.model.Platform
 import app.synckai.android.core.sync.ListEntry
 import app.synckai.android.core.sync.ListStatus
@@ -44,5 +51,28 @@ class AniListPageTest {
         assertEquals(null to 2027, page.season to page.year)
         assertNull(page.listed)
         assertNull(page("null"))
+    }
+
+    @Test fun details() {
+        val details = page(
+            """{"id":1,"title":{"userPreferred":"Sousou no Frieren","english":"Frieren","native":"葬送のフリーレン"},"synonyms":["Frieren","Frieren at the Funeral",""],"source":"MANGA",
+            "startDate":{"year":2023,"month":9,"day":29},"endDate":{"year":2024,"month":3,"day":null},"popularity":400000,"favourites":0,"trailer":{"id":"qgQY_UTtbCA","site":"youtube"},
+            "rankings":[{"rank":1,"type":"RATED","allTime":false,"season":"FALL","year":2023},{"rank":2,"type":"RATED","allTime":true,"season":null,"year":null},{"rank":7,"type":"POPULAR","allTime":false,"season":null,"year":2023},{"rank":140,"type":"POPULAR","allTime":true}],
+            "tags":[{"name":"Travel","rank":80,"isMediaSpoiler":false,"isGeneralSpoiler":false},{"name":"Elf","rank":96},{"name":"Death","rank":99,"isMediaSpoiler":true}],
+            "stats":{"scoreDistribution":[{"score":90,"amount":3},{"score":100,"amount":5}]},
+            "characters":{"edges":[{"role":"MAIN","node":{"name":{"full":"Frieren"},"image":{"medium":"https://x/f.png"}},"voiceActors":[{"name":{"full":"Atsumi Tanezaki"}}]},{"role":"SUPPORTING","node":{"name":{"full":"Himmel"},"image":null},"voiceActors":[]}]},
+            "staff":{"edges":[{"role":"Director","node":{"name":{"full":"Keiichirou Saitou"}}}]},
+            "relations":{"edges":[{"relationType":"SOURCE","node":{"id":9,"type":"MANGA","title":{"userPreferred":"Manga"}}},{"relationType":"SEQUEL","node":{"id":2,"type":"ANIME","title":{"userPreferred":"Season 2"},"coverImage":{"large":"https://x/2.jpg"}}},{"relationType":"CHARACTER","node":{"id":3,"type":"ANIME"}}]}}""",
+        )!!.details
+        assertEquals("葬送のフリーレン" to listOf("Frieren at the Funeral"), details.native to details.otherTitles)
+        assertEquals(PartialDate(2023, 9, 29) to PartialDate(2024, 3), details.start to details.end)
+        assertEquals(400_000 to null, details.popularity to details.favourites)
+        assertEquals("le plus large, dans les cent premiers", listOf(Ranking(2, false), Ranking(7, true, year = 2023)), details.rankings)
+        assertEquals("sans révélation", listOf(AnimeTag("Elf", 96), AnimeTag("Travel", 80)), details.tags)
+        assertEquals(listOf(0, 3, 5), listOf(1, 9, 10).map { details.scores[it] })
+        assertEquals(listOf(AnimeCharacter("Frieren", "https://x/f.png", true, "Atsumi Tanezaki"), AnimeCharacter("Himmel", null, false, null)), details.characters)
+        assertEquals(listOf(StaffMember("Keiichirou Saitou", "Director")), details.staff)
+        assertEquals("https://www.youtube.com/watch?v=qgQY_UTtbCA", details.trailer)
+        assertEquals(listOf(RelatedAnime(2, "Season 2", "https://x/2.jpg", Relation.SEQUEL)), details.related)
     }
 }

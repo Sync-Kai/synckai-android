@@ -140,14 +140,17 @@ private fun AllTimeDivider(service: Tracker) = Row(verticalAlignment = Alignment
 private fun Tiles(stats: ProfileStats) = Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
     val tiles = listOf<Pair<Number, Int>>(stats.animes to R.string.profile_animes, stats.episodes to R.string.profile_episodes, stats.days to R.string.profile_days)
     tiles.forEach { (value, label) ->
-        Column(
-            Modifier.weight(1f).background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.small).padding(8.dp).semantics(mergeDescendants = true) {},
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(numberText(value), style = MaterialTheme.typography.headlineSmall, maxLines = 1)
-            Text(stringResource(label), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-        }
+        Tile(numberText(value), stringResource(label), Modifier.weight(1f))
     }
+}
+
+@Composable
+fun Tile(value: String, label: String, modifier: Modifier) = Column(
+    modifier.background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.small).padding(8.dp).semantics(mergeDescendants = true) {},
+    horizontalAlignment = Alignment.CenterHorizontally,
+) {
+    Text(value, style = MaterialTheme.typography.headlineSmall, maxLines = 1)
+    Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
 }
 
 /** Les blocs de l'extension, dans son ordre. Un bloc vide n'est pas affiché. */
@@ -179,7 +182,7 @@ private fun Blocks(stats: ProfileStats) {
 }
 
 @Composable
-private fun Block(@StringRes title: Int, content: @Composable ColumnScope.() -> Unit) {
+fun Block(@StringRes title: Int, content: @Composable ColumnScope.() -> Unit) {
     SectionTitle(stringResource(title))
     Panel(content = content)
 }
@@ -220,10 +223,10 @@ private fun BarRows(bars: List<Bar>) {
 }
 
 /** Nombre écrit au-dessus : toutes les colonnes, la plus haute, ou aucune. */
-private enum class Caps { NONE, PEAK, ALL }
+enum class Caps { NONE, PEAK, ALL }
 
 /** `spoken` : ce que TalkBack lit. */
-private class BarColumn(val label: String, val count: Int, val spoken: String)
+class BarColumn(val label: String, val count: Int, val spoken: String)
 
 /** Au-delà, seules les deux extrémités ont leur libellé. */
 private const val MAX_LABELS = 12
@@ -233,7 +236,7 @@ private fun Map<Int, Int>.columns(): List<BarColumn> = map { (value, count) -> B
 
 /** Note, décennie, jour ou mois. TalkBack saute les colonnes vides. */
 @Composable
-private fun BarColumns(bars: List<BarColumn>, caps: Caps) = Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(2.dp)) {
+fun BarColumns(bars: List<BarColumn>, caps: Caps) = Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(2.dp)) {
     val max = bars.maxOf { it.count }.coerceAtLeast(1)
     val peak = bars.indexOfFirst { it.count == max }
     val style = MaterialTheme.typography.labelSmall
@@ -264,7 +267,7 @@ private fun BarColumns(bars: List<BarColumn>, caps: Caps) = Column(Modifier.fill
     }
 }
 
-private fun numberText(value: Number): String = NumberFormat.getInstance().format(value)
+fun numberText(value: Number): String = NumberFormat.getInstance().format(value)
 
 val ListStatus.label
     get() = when (this) {
