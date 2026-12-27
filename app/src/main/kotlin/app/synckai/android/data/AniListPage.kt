@@ -14,7 +14,7 @@ import app.synckai.android.core.list.plainSynopsis
 import app.synckai.android.core.list.Ranking
 import app.synckai.android.core.list.RelatedAnime
 import app.synckai.android.core.list.Relation
-import app.synckai.android.core.list.Review
+import app.synckai.android.core.list.MediaReview
 import app.synckai.android.core.profile.orderedStatuses
 import app.synckai.android.core.list.StaffMember
 import app.synckai.android.core.sync.ListEntry
@@ -142,7 +142,7 @@ private data class PageMedia(
         producers = producers.nodes.mapNotNull { it.toLink() }.distinctBy { it.id },
         mean = meanScore?.takeIf { it > 0 },
         statuses = orderedStatuses(stats?.statusDistribution.orEmpty().mapNotNull { row -> row.status?.let { it to row.amount } }.toMap()),
-        reviews = reviews.nodes.mapNotNull { review -> review.summary?.trim()?.ifEmpty { null }?.let { Review(review.id, review.user?.name.orEmpty(), it, review.score) } },
+        reviews = reviews.nodes.mapNotNull { review -> review.summary?.trim()?.ifEmpty { null }?.let { MediaReview(review.id, review.user?.name.orEmpty(), it, review.score) } },
     )
 
     /** Un classement par popularité et un par note, le plus large d'abord : de tous les temps, de l'année, de la saison. Au-delà du centième, il n'apprend rien. */

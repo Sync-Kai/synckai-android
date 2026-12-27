@@ -1,6 +1,6 @@
 package app.synckai.android.data
 
-import app.synckai.android.core.list.Review
+import app.synckai.android.core.list.MediaReview
 import app.synckai.android.core.list.AiringStatus
 import app.synckai.android.core.list.AnimeCharacter
 import app.synckai.android.core.list.AnimeSeason
@@ -47,7 +47,7 @@ class AniListPageTest {
         assertEquals(ListEntry(ListStatus.CURRENT, 5) to "Très beau.", page.listed to page.comment)
         assertEquals(Triple(8.5, PartialDate(2026, 12, 3), null), Triple(page.myScore, page.startedOn, page.finishedOn))
         assertEquals(listOf(ListStatus.CURRENT to 9, ListStatus.PLANNING to 4), page.details.statuses.toList())
-        assertEquals(listOf(Review(3, "A", "Beau", 90)) to "Aniplex", page.details.reviews to page.details.producers.single().name)
+        assertEquals(listOf(MediaReview(3, "A", "Beau", 90)) to "Aniplex", page.details.reviews to page.details.producers.single().name)
     }
 
     @Test fun almostEmptyPage() {

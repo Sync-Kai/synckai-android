@@ -65,11 +65,11 @@ data class AnimeDetails(
     val mean: Int? = null,
     /** Nombre de membres par statut. */
     val statuses: Map<ListStatus, Int> = emptyMap(),
-    val reviews: List<Review> = emptyList(),
+    val reviews: List<MediaReview> = emptyList(),
 )
 
 /** Critique d'un membre, en anglais le plus souvent. `score` : sur 100. */
-data class Review(val id: Int, val member: String, val summary: String, val score: Int?)
+data class MediaReview(val id: Int, val member: String, val summary: String, val score: Int?)
 
 /** `month` et `day` manquent tant que la date n'est pas arrêtée. */
 data class PartialDate(val year: Int, val month: Int? = null, val day: Int? = null)

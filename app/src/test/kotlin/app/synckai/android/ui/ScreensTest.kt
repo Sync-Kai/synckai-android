@@ -63,7 +63,7 @@ import app.synckai.android.core.list.Reply
 import app.synckai.android.core.list.Ranking
 import app.synckai.android.core.list.RelatedAnime
 import app.synckai.android.core.list.Relation
-import app.synckai.android.core.list.Review
+import app.synckai.android.core.list.MediaReview
 import app.synckai.android.core.list.StaffMember
 import app.synckai.android.core.list.AnimeSeason
 import app.synckai.android.core.list.Announced
@@ -1121,7 +1121,7 @@ class ScreensTest {
         characters = listOf(AnimeCharacter("Frieren", null, true, "Atsumi Tanezaki"), AnimeCharacter("Himmel", null, false, "Nobuhiko Okamoto"), AnimeCharacter("Fern", null, true, null), AnimeCharacter("Stark", null, true, null), AnimeCharacter("Eisen", null, false, null)),
         staff = listOf(StaffMember("Keiichirou Saitou", "Director"), StaffMember("Kanehito Yamada", "Original Creator (manga)")), scores = (1..10).associateWith { it * it * 100 },
         trailer = "https://www.youtube.com/watch?v=x", related = listOf(RelatedAnime(182255, "Sousou no Frieren 2nd Season", null, Relation.SEQUEL)),
-        mean = 89, statuses = mapOf(ListStatus.CURRENT to 41_200, ListStatus.COMPLETED to 310_000, ListStatus.PLANNING to 61_000), reviews = listOf(Review(3, "Membre 4", "A quiet and moving journey.", 95)), producers = listOf(PersonLink(PersonKind.STUDIO, 17, "Aniplex")),
+        mean = 89, statuses = mapOf(ListStatus.CURRENT to 41_200, ListStatus.COMPLETED to 310_000, ListStatus.PLANNING to 61_000), reviews = listOf(MediaReview(3, "Membre 4", "A quiet and moving journey.", 95)), producers = listOf(PersonLink(PersonKind.STUDIO, 17, "Aniplex")),
     )
 
     @Test @Config(qualifiers = "fr-w411dp-h1600dp-xhdpi") fun animePageOfALongRun() {

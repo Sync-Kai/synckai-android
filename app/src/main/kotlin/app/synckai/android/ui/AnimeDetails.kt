@@ -51,7 +51,7 @@ import app.synckai.android.core.list.PersonLink
 import app.synckai.android.core.list.Ranking
 import app.synckai.android.core.list.RelatedAnime
 import app.synckai.android.core.list.Relation
-import app.synckai.android.core.list.Review
+import app.synckai.android.core.list.MediaReview
 import app.synckai.android.core.list.StaffMember
 import app.synckai.android.R
 import app.synckai.android.ui.theme.Palette
@@ -209,7 +209,7 @@ private fun Modifier.opens(id: Int?, onOpen: (Int) -> Unit) =
 
 /** Le résumé de la critique ; le texte entier est sur AniList. */
 @Composable
-private fun ReviewRow(review: Review, onClick: () -> Unit) = Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable(role = Role.Button, onClick = onClick).heightIn(min = 48.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+private fun ReviewRow(review: MediaReview, onClick: () -> Unit) = Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable(role = Role.Button, onClick = onClick).heightIn(min = 48.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
     Column(Modifier.weight(1f)) {
         Text(review.summary, style = MaterialTheme.typography.bodyMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
         Text(listOfNotNull(review.member.ifEmpty { null }, review.score?.let { stringResource(R.string.percent, it) }).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
