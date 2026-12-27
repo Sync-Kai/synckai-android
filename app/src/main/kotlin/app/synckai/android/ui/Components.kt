@@ -37,6 +37,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -66,11 +67,15 @@ import app.synckai.android.core.model.Platform
 import app.synckai.android.core.tracking.Confidence
 import app.synckai.android.ui.theme.Palette
 
-/** Nom de l'écran, avec ses actions à droite. */
+/** Ouvre les réglages depuis le haut de chaque section. */
+val LocalOpenSettings = staticCompositionLocalOf<(() -> Unit)?> { null }
+
+/** Nom de l'écran, avec ses actions à droite, puis les réglages. */
 @Composable
 fun ScreenTitle(text: String, actions: @Composable RowScope.() -> Unit = {}) = Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
     Text(text, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f).semantics { heading() })
     actions()
+    LocalOpenSettings.current?.let { RowButton(R.drawable.ic_gear, stringResource(R.string.settings_title), true, 48.dp, it) }
 }
 
 /** Retour à `parent`, le titre de la page au milieu. */

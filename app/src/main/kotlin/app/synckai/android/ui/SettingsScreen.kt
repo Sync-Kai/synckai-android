@@ -101,8 +101,9 @@ private enum class Page(@StringRes val title: Int, val parent: Page? = null) {
     HELP(R.string.settings_help, HOME),
 }
 
+/** `from` : la section d'où l'on vient. */
 @Composable
-fun SettingsScreen(settings: Settings, permissions: Permissions, notAnime: List<AnimeAnswer>, profiles: List<ServiceProfile>, actions: SettingsActions, dismissed: Int = 0, language: String? = null, phoneLanguage: String = "en") {
+fun SettingsScreen(settings: Settings, permissions: Permissions, notAnime: List<AnimeAnswer>, profiles: List<ServiceProfile>, actions: SettingsActions, dismissed: Int = 0, language: String? = null, phoneLanguage: String = "en", from: String? = null, onBack: () -> Unit = {}) {
     var page by rememberSaveable { mutableStateOf(Page.HOME) }
     val parent = page.parent
     BackHandler(enabled = parent != null) { page = parent ?: Page.HOME }
@@ -111,7 +112,7 @@ fun SettingsScreen(settings: Settings, permissions: Permissions, notAnime: List<
             modifier = Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal = sideMargin(), vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(if (parent == null) 16.dp else 12.dp),
         ) {
-            if (parent == null) ScreenTitle(stringResource(page.title)) else BackLine(stringResource(parent.title), stringResource(page.title)) { page = parent }
+            if (parent == null) { if (from == null) ScreenTitle(stringResource(page.title)) else BackLine(from, stringResource(page.title), onBack) } else BackLine(stringResource(parent.title), stringResource(page.title)) { page = parent }
             when (page) {
                 Page.HOME -> Home(settings, permissions, profiles, actions, languageSummary(language, phoneLanguage)) { page = it }
                 Page.ACCOUNTS -> {

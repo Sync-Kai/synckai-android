@@ -51,7 +51,7 @@
     <string name="entry_change">Zmień</string>
     <string name="entry_search">Szukaj</string>
     <string name="entry_other_title">Inny tytuł</string>
-    <string name="entry_search_hint">Spróbuj tytułu japońskiego lub angielskiego, na przykład „Hajime no Ippo”.</string>
+    <string name="entry_search_hint">Spróbuj tytułu japońskiego lub angielskiego.</string>
     <string name="entry_searching">Wyszukiwanie…</string>
     <string name="entry_search_empty">Brak wpisu dla tego tytułu. Spróbuj innego.</string>
     <string name="entry_search_failed">AniList nie odpowiada. Spróbuj ponownie za chwilę.</string>
@@ -546,4 +546,26 @@
     <string name="feed_rewatched">Obejrzane ponownie</string>
     <string name="staff_voice">Dubbing</string>
     <string name="series_other_kept">%1$s: %2$s jest aktualne. Twój komentarz na %3$s jest inny i nie został zmieniony.</string>
+    <string name="filter_winter">Zima</string>
+    <string name="filter_spring">Wiosna</string>
+    <string name="filter_summer">Lato</string>
+    <string name="filter_fall">Jesień</string>
+    <string name="search_hint">Wpisz tytuł albo wybierz filtry.</string>
+    <string name="search_none">Brak pasujących anime. Spróbuj mniej filtrów albo innego tytułu.</string>
+    <string name="filter_genres">Gatunki</string>
+    <string name="filter_year">Rok</string>
+    <string name="filter_season">Sezon</string>
+    <string name="filter_format">Format</string>
+    <string name="filter_status">Emisja</string>
+    <string name="filter_any">Wszystko</string>
+    <string name="filter_clear">Wyczyść filtry</string>
+    <string name="filter_finished">Zakończone</string>
+    <string name="sort_match">Trafność</string>
+    <string name="sort_popular">Popularność</string>
+    <string name="sort_score">Średnia ocena</string>
+    <string name="sort_trending">Na czasie</string>
+    <string name="sort_newest">Najnowsze</string>
+    <string name="page_comment">Twój komentarz</string>
+    <string name="page_comment_add">Dodaj komentarz</string>
+    <string name="page_comment_edit">Edytuj</string>
 </resources>

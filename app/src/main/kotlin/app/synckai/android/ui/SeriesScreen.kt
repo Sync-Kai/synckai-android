@@ -42,8 +42,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -77,7 +75,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.synckai.android.R
-import app.synckai.android.service.SeriesNotes
 import app.synckai.android.data.malPage
 import app.synckai.android.core.model.Platform
 import app.synckai.android.core.list.searchable
@@ -118,7 +115,6 @@ class SeriesActions(
     val onOrder: (Series) -> Unit = {},
     val onSimilar: (Series) -> Unit = {},
     val onForYou: () -> Unit = {},
-    val onSearch: () -> Unit = {},
     val onRefresh: () -> Unit = {},
     /** Adresse d'une plateforme ou d'un site. */
     val onOpen: (String) -> Unit = {},
@@ -126,8 +122,6 @@ class SeriesActions(
     val onDetails: (Series) -> Unit = {},
     val onSignIn: () -> Unit = {},
     val onNotes: (Series) -> Unit = {},
-    val onSaveNotes: (Series, String) -> Unit = { _, _ -> },
-    val onCloseNotes: () -> Unit = {},
     val onRemove: (Series) -> Unit = {},
 )
 
@@ -151,7 +145,6 @@ fun SeriesScreen(state: SeriesState, account: Account, sort: SeriesSort, now: Lo
     ) {
         item {
             ScreenTitle(stringResource(R.string.nav_watching)) {
-                RowButton(R.drawable.ic_search, stringResource(R.string.search_anime), true, 48.dp, actions.onSearch)
                 if (account.connected && links.aniList) PlainButton(onClick = actions.onForYou) {
                     SmallIcon(R.drawable.ic_sparkles, null, 16.dp, MaterialTheme.colorScheme.secondary)
                     Text(stringResource(R.string.reco_title), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 8.dp))
@@ -189,7 +182,6 @@ fun SeriesScreen(state: SeriesState, account: Account, sort: SeriesSort, now: Lo
     removing?.let { series ->
         ConfirmDialog(series.title, stringResource(R.string.series_remove_question), stringResource(R.string.series_remove_confirm), onClose = { removing = null }) { actions.onRemove(series) }
     }
-    state.notes?.let { NotesDialog(it, actions) }
 }
 
 /** « Mes séries マイシリーズ », le tri, et le temps qu'il reste à rattraper. */
@@ -543,38 +535,6 @@ private fun SubMenu(@DrawableRes icon: Int, text: String, content: @Composable C
     }
 }
 
-/** AniList refuse un commentaire plus long ; MyAnimeList n'annonce pas de limite. */
-private const val NOTES_MAX = 6000
-
-@Composable
-private fun NotesDialog(notes: SeriesNotes, actions: SeriesActions) {
-    var text by rememberSaveable(notes.series.id, notes.text, notes.draft) { mutableStateOf(notes.draft ?: notes.text.orEmpty()) }
-    AlertDialog(
-        onDismissRequest = actions.onCloseNotes,
-        title = { Text(notes.series.title, style = MaterialTheme.typography.titleLarge) },
-        text = {
-            when {
-                notes.failed -> Text(stringResource(R.string.notes_failed), style = MaterialTheme.typography.bodyMedium)
-                notes.text == null -> Text(stringResource(R.string.notes_loading), style = MaterialTheme.typography.bodyMedium)
-                else -> OutlinedTextField(
-                    text,
-                    onValueChange = { text = it.take(NOTES_MAX) },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text(stringResource(R.string.notes_title)) },
-                    minLines = 3,
-                    maxLines = 8,
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = MaterialTheme.colorScheme.secondary,
-                        focusedLabelColor = MaterialTheme.colorScheme.secondary,
-                        cursorColor = MaterialTheme.colorScheme.secondary,
-                    ),
-                )
-            }
-        },
-        confirmButton = { if (notes.text != null) PrimaryButton(enabled = text.trim() != notes.text.trim(), onClick = { actions.onSaveNotes(notes.series, text) }) { Text(stringResource(R.string.schedule_delay_save)) } },
-        dismissButton = { PlainButton(onClick = actions.onCloseNotes) { Text(stringResource(R.string.action_cancel)) } },
-    )
-}
 
 @Composable
 fun badgeText(badge: Badge): String = when (badge) {

@@ -72,6 +72,8 @@ import app.synckai.android.core.list.PlatformLink
 import app.synckai.android.core.list.Release
 import app.synckai.android.core.list.ScheduleDay
 import app.synckai.android.core.list.ScoreFormat
+import app.synckai.android.core.list.SearchFilters
+import app.synckai.android.core.list.SearchSort
 import app.synckai.android.core.list.Series
 import app.synckai.android.core.list.SeriesSort
 import app.synckai.android.core.list.RecoCard
@@ -893,12 +895,18 @@ class ScreensTest {
             FoundAnime(1, "Hotaru no Yomeiri", "Firefly Wedding", null, "TV", 2026, 12, 78, ListStatus.CURRENT),
             FoundAnime(2, "Ansatsu Kizoku ga Tensei suru to Isekai Kizoku ni naru, un titre bien trop long pour une ligne", null, null, "MOVIE", 2021, 1, null, null),
         )
-        show("search") { SearchScreen(SearchState("hotaru", found), SearchActions(onType = typed::add, onOpen = opened::add)) }
+        var state by mutableStateOf(SearchState("hotaru", results = found))
+        show("search") { SearchScreen(state, 2026, SearchActions(onType = typed::add, onFilter = { state = state.copy(filters = it) }, onOpen = opened::add)) }
         listOf("Firefly Wedding", "TV · 2026 · 12 épisodes · ★ 7,8", "Film · 2021").forEach { compose.onNodeWithText(it, useUnmergedTree = true).assertIsDisplayed() }
         compose.onNodeWithText("Hotaru no Yomeiri", useUnmergedTree = true).performClick()
         assertEquals(listOf("https://anilist.co/anime/1"), opened)
         compose.onNodeWithContentDescription("Chercher un anime").performTextReplacement("frieren")
         assertEquals(listOf("frieren"), typed)
+        compose.onNodeWithText("Genres").performClick()
+        compose.onNodeWithText("Aventure").performClick()
+        compose.onNodeWithText("Comédie").performClick()
+        assertEquals("le menu reste ouvert", setOf("Adventure", "Comedy"), state.filters.genres)
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/search-filters.png")
     }
 
     @Test fun similarSeries() {
@@ -945,7 +953,7 @@ class ScreensTest {
         val profiles = listOf(profileOf(connected), profileOf(Account(), service = Tracker.MAL))
         var section by mutableStateOf(Section.WATCHING)
         show(name) {
-            Row {
+            CompositionLocalProvider(LocalOpenSettings provides { section = Section.SETTINGS }) { Row {
                 SectionRail(section, 2) { section = it }
                 Box(Modifier.weight(1f)) {
                     when (section) {
@@ -954,14 +962,14 @@ class ScreensTest {
                         else -> SettingsScreen(Settings(), granted, emptyList(), profiles, SettingsActions())
                     }
                 }
-            }
+            } }
         }
         val left = MENU_WIDTH + (width.dp - MENU_WIDTH - 720.dp) / 2
         compose.onNodeWithText("Mes séries").assertLeftPositionInRootIsEqualTo(left)
         compose.onNodeWithText("Agenda").performClick()
         compose.onNodeWithText("Semaine").assertLeftPositionInRootIsEqualTo(left + 2.dp)
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/$name-agenda.png")
-        compose.onNodeWithText("Réglages").performClick()
+        compose.onNodeWithContentDescription("Réglages").performClick()
         compose.onNodeWithText("Synchronisation", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/$name-settings.png")
     }
@@ -1019,9 +1027,10 @@ class ScreensTest {
         @Composable fun Screen(section: Section) = when (section) {
             Section.WATCHING -> SeriesScreen(series, connected, SeriesSort.NEXT_EPISODE, now, SeriesActions(), links = EntryLinks(mal = true))
             Section.ACTIVITY -> ActivityScreen(activity, emptyMap(), AnnouncedState(), { false }, connected, ActivityActions(), SeriesState(toRate = listOf(ToRate(3588, "Soul Eater")), canRate = true))
+            Section.SEARCH -> SearchScreen(SearchState(filters = SearchFilters(setOf("Drama"), 2023, AnimeSeason.FALL, "TV", AiringStatus.NOT_YET_RELEASED, SearchSort.SCORE)), 2026, SearchActions())
             Section.AGENDA -> ScheduleScreen(week, releases.byDay(week, series.series.orEmpty(), emptyMap(), zone), sunday, false, AnnouncedState(), Platform.entries.toSet(), connected, ScheduleActions())
             Section.PROFILE -> ProfileScreen(accounts, emptyList(), listOf(600), sunday, zone)
-            Section.SETTINGS -> SettingsScreen(Settings(), granted, emptyList(), accounts, SettingsActions())
+            Section.SETTINGS -> SettingsScreen(Settings(), granted, emptyList(), accounts, SettingsActions(), from = "SyncKai")
         }
         var language by mutableStateOf("en")
         var shown by mutableStateOf(Section.WATCHING)
@@ -1031,7 +1040,7 @@ class ScreensTest {
             CompositionLocalProvider(LocalConfiguration provides configuration, LocalContext provides base.createConfigurationContext(configuration)) {
                 SyncKaiTheme {
                     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                        key(language, shown) { Column { Box(Modifier.weight(1f)) { Screen(shown) }; SectionBar(shown) {} } }
+                        CompositionLocalProvider(LocalOpenSettings provides {}) { key(language, shown) { Column { Box(Modifier.weight(1f)) { Screen(shown) }; SectionBar(shown) {} } } }
                     }
                 }
             }
@@ -1117,7 +1126,7 @@ class ScreensTest {
         val done = mutableListOf<String>()
         val actions = AnimeActions(
             onBack = { done += "retour" }, onRetry = { done += "relire" }, onAdd = { done += "ajouter" }, onEdit = { _, edit -> done += "$edit" },
-            onOrder = { done += "ordre" }, onSimilar = { done += "esprit" }, onOpen = done::add,
+            onOrder = { done += "ordre" }, onSimilar = { done += "esprit" }, onOpen = done::add, onComment = { done += "commenter ${it.id}" },
         )
         show("anime-loading") { AnimeScreen(state, series, false, null, now, "Agenda", EntryLinks(mal = true, malFirst = true), actions) }
         compose.onNodeWithText("Chargement de la fiche…").assertIsDisplayed()
@@ -1139,8 +1148,13 @@ class ScreensTest {
         state = AnimePageState(1, frierenPage.copy(listed = ListEntry(ListStatus.COMPLETED, 28)))
         compose.onNodeWithText("Ép. 28 / 28").assertIsDisplayed()
         compose.onNodeWithContentDescription("Ajouter Sousou no Frieren à À regarder").assertDoesNotExist()
+        compose.onNodeWithText("Ajouter un commentaire").performScrollTo().performClick()
+        assertEquals("commenter 1", done.last())
         // En cours : − et + comme dans « Mes séries »
         series = frieren
+        state = AnimePageState(1, frierenPage.copy(listed = ListEntry(ListStatus.CURRENT, 5), comment = "Le meilleur départ de l'année."))
+        compose.onNodeWithText("Le meilleur départ de l'année.").assertExists()
+        compose.onNodeWithText("Modifier").assertExists()
         compose.onNodeWithContentDescription("Marquer l'épisode suivant comme vu : Frieren").performClick()
         assertEquals("${ListEdit.Step(1)}", done.last())
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/anime-page-watching.png")

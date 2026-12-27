@@ -51,7 +51,7 @@
     <string name="entry_change">変更</string>
     <string name="entry_search">検索</string>
     <string name="entry_other_title">別のタイトル</string>
-    <string name="entry_search_hint">日本語または英語のタイトルで試してください（例：「はじめの一歩」）。</string>
+    <string name="entry_search_hint">日本語または英語のタイトルで試してください。</string>
     <string name="entry_searching">検索中…</string>
     <string name="entry_search_empty">このタイトルの作品ページはありません。別のタイトルをお試しください。</string>
     <string name="entry_search_failed">AniListが応答しません。しばらくしてからもう一度お試しください。</string>
@@ -510,4 +510,26 @@
     <string name="feed_rewatched">再視聴完了</string>
     <string name="staff_voice">声優</string>
     <string name="series_other_kept">%1$s：%2$sは更新済みです。%3$sのコメントは内容が違うため、変更していません。</string>
+    <string name="filter_winter">冬</string>
+    <string name="filter_spring">春</string>
+    <string name="filter_summer">夏</string>
+    <string name="filter_fall">秋</string>
+    <string name="search_hint">タイトルを入力するか、フィルターを選んでください。</string>
+    <string name="search_none">該当するアニメがありません。フィルターを減らすか、別のタイトルで試してください。</string>
+    <string name="filter_genres">ジャンル</string>
+    <string name="filter_year">年</string>
+    <string name="filter_season">シーズン</string>
+    <string name="filter_format">形式</string>
+    <string name="filter_status">放送状況</string>
+    <string name="filter_any">すべて</string>
+    <string name="filter_clear">フィルターを解除</string>
+    <string name="filter_finished">放送終了</string>
+    <string name="sort_match">関連度</string>
+    <string name="sort_popular">人気</string>
+    <string name="sort_score">平均スコア</string>
+    <string name="sort_trending">トレンド</string>
+    <string name="sort_newest">新しい順</string>
+    <string name="page_comment">あなたのコメント</string>
+    <string name="page_comment_add">コメントを追加</string>
+    <string name="page_comment_edit">編集</string>
 </resources>

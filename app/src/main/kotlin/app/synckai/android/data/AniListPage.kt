@@ -16,12 +16,13 @@ import app.synckai.android.core.list.RelatedAnime
 import app.synckai.android.core.list.Relation
 import app.synckai.android.core.list.StaffMember
 import app.synckai.android.core.sync.ListEntry
+import app.synckai.android.core.sync.ListStatus
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.Serializable
 
 /** Publique ; `mediaListEntry` reste vide sans compte. */
 internal const val ANIME_PAGE = "query(\$id:Int!){Media(id:\$id,type:ANIME){id idMal title{userPreferred english native}synonyms coverImage{extraLarge color}bannerImage format season seasonYear startDate{year month day}endDate{year month day}" +
-    "episodes duration averageScore genres status description(asHtml:false)nextAiringEpisode{episode airingAt}studios(isMain:true){nodes{id name}}externalLinks{url}mediaListEntry{status progress repeat}" +
+    "episodes duration averageScore genres status description(asHtml:false)nextAiringEpisode{episode airingAt}studios(isMain:true){nodes{id name}}externalLinks{url}mediaListEntry{status progress repeat notes}" +
     "source(version:3)popularity favourites trailer{id site}rankings{rank type allTime season year}tags{name rank isMediaSpoiler isGeneralSpoiler}stats{scoreDistribution{score amount}}" +
     "characters(sort:[ROLE,RELEVANCE,ID],perPage:12){edges{role node{id name{full}image{medium}}voiceActors(language:JAPANESE,sort:[RELEVANCE,ID]){name{full}}}}" +
     "staff(sort:[RELEVANCE,ID],perPage:8){edges{role node{id name{full}}}}relations{edges{relationType(version:2)node{id type title{userPreferred}coverImage{large}}}}}}"
@@ -59,6 +60,7 @@ internal fun String?.image() = this?.takeIf { it.startsWith("https://") }
 @Serializable private data class PageAiring(val episode: Int, val airingAt: Long)
 @Serializable private data class PageStudios(val nodes: List<PageStudio> = emptyList())
 @Serializable private data class PageStudio(val id: Int? = null, val name: String? = null)
+@Serializable private data class PageEntry(val status: ListStatus, val progress: Int = 0, val repeat: Int = 0, val notes: String? = null)
 @Serializable private data class PageLink(val url: String? = null)
 
 @Serializable
@@ -81,7 +83,7 @@ private data class PageMedia(
     val nextAiringEpisode: PageAiring? = null,
     val studios: PageStudios = PageStudios(),
     val externalLinks: List<PageLink> = emptyList(),
-    val mediaListEntry: ListEntry? = null,
+    val mediaListEntry: PageEntry? = null,
     val synonyms: List<String> = emptyList(),
     val source: String? = null,
     val endDate: PageDate = PageDate(),
@@ -100,7 +102,7 @@ private data class PageMedia(
         return AnimePage(
             id, name, title.english?.takeUnless { it.equals(name, ignoreCase = true) }, coverImage.extraLarge.image(), bannerImage.image(), coverImage.color, format,
             season.takeIf { seasonYear != null }, seasonYear ?: startDate.year, episodes, duration, averageScore, studios.nodes.firstNotNullOfOrNull { it.name }, genres,
-            plainSynopsis(description), status, nextAiringEpisode?.let { NextEpisode(it.episode, it.airingAt * 1000) }, externalLinks.map { it.url }.toPlatformLinks(), idMal, mediaListEntry, details(name),
+            plainSynopsis(description), status, nextAiringEpisode?.let { NextEpisode(it.episode, it.airingAt * 1000) }, externalLinks.map { it.url }.toPlatformLinks(), idMal, mediaListEntry?.let { ListEntry(it.status, it.progress, it.repeat) }, mediaListEntry?.notes?.trim()?.ifEmpty { null }, details(name),
         )
     }
 

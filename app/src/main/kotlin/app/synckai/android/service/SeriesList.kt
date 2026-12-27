@@ -46,8 +46,8 @@ data class SeriesNotice(val title: String, val result: Result, val done: String 
     enum class Result { SAVED, COMPLETED, PAUSED, DROPPED, RATED, UNCHANGED, NOTED, REMOVED, FAILED, OTHER_FAILED, OTHER_KEPT }
 }
 
-/** Commentaire ouvert dans l'éditeur. `text` : `null` pendant la lecture ; `draft` : ce que la personne avait écrit, si l'envoi a échoué. */
-data class SeriesNotes(val series: Series, val text: String? = null, val failed: Boolean = false, val draft: String? = null)
+/** Commentaire ouvert dans l'éditeur. `text` : `null` pendant la lecture ; `draft` : ce que la personne avait écrit, si l'envoi a échoué ; `onAniList` : celui d'AniList, quel que soit le compte par défaut. */
+data class SeriesNotes(val series: Series, val text: String? = null, val failed: Boolean = false, val draft: String? = null, val onAniList: Boolean = false)
 
 /** `series` : `null` tant que rien n'a été lu avec ce compte. `busy` : séries dont un changement est en route. */
 data class SeriesState(
@@ -205,10 +205,10 @@ class SeriesList(
     }
 
     /** Ouvre l'éditeur, puis y met le commentaire du service affiché. Celui de l'autre n'y est pas mêlé : il serait recopié. */
-    fun openNotes(series: Series) {
-        val first = chosen()
+    fun openNotes(series: Series, onAniList: Boolean = false) {
+        val first = if (onAniList) aniList else chosen()
         val session = first.session ?: return
-        val opened = SeriesNotes(series)
+        val opened = SeriesNotes(series, onAniList = onAniList)
         shown.update { it.copy(notes = opened) }
         scope.launch {
             val text = first.service.notes(session, series.id)
@@ -224,7 +224,7 @@ class SeriesList(
         val opened = shown.value.notes ?: return
         closeNotes()
         val notes = text.plain()
-        act(series) { shelf, session, main ->
+        act(series, if (opened.onAniList) aniList else chosen()) { shelf, session, main ->
             onEntry(shelf, session, series, main) { _, _ ->
                 // Un autre commentaire sur l'autre compte n'a pas été montré : il est gardé
                 if (!main) {

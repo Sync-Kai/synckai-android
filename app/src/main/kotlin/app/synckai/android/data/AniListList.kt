@@ -8,6 +8,7 @@ import app.synckai.android.core.list.PersonKind
 import app.synckai.android.core.list.PlatformLink
 import app.synckai.android.core.list.Release
 import app.synckai.android.core.list.ScoreFormat
+import app.synckai.android.core.list.SearchFilters
 import app.synckai.android.core.list.Series
 import app.synckai.android.core.model.Platform
 import app.synckai.android.core.sync.ListEntry
@@ -80,7 +81,16 @@ class AniListList(private val api: AniListApi) {
     /** Fiche publique, lue sans le compte. */
     suspend fun person(kind: PersonKind, id: Int): ApiReply = api.query(personQuery(kind)) { put("id", id) }
 
-    suspend fun find(token: String?, text: String): ApiReply = api.query(FIND_ANIME, token) { put("search", text) }
+    suspend fun find(token: String?, text: String, filters: SearchFilters, page: Int): ApiReply = api.query(FIND_ANIME, token) {
+        put("page", page)
+        if (text.isNotEmpty()) put("search", text)
+        if (filters.genres.isNotEmpty()) putJsonArray("genres") { filters.genres.forEach { add(it) } }
+        filters.year?.let { put("year", it) }
+        filters.season?.let { put("season", it.name) }
+        filters.format?.let { put("format", it) }
+        filters.status?.let { put("status", it.name) }
+        put("sort", filters.sortFor(text).api)
+    }
 
     /** Relations publiques, lues sans le compte. */
     suspend fun sequels(ids: List<Int>): ApiReply = api.query(SEQUELS) { putJsonArray("ids") { ids.forEach { add(it) } } }

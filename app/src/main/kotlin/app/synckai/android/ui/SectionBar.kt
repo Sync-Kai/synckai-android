@@ -55,17 +55,21 @@ import app.synckai.android.ui.theme.Palette
 enum class Section(@get:StringRes val label: Int, @get:DrawableRes val icon: Int) {
     WATCHING(R.string.nav_watching, R.drawable.ic_list),
     ACTIVITY(R.string.nav_activity, R.drawable.ic_history),
+    SEARCH(R.string.entry_search, R.drawable.ic_search),
     AGENDA(R.string.nav_schedule, R.drawable.ic_calendar),
     PROFILE(R.string.nav_profile, R.drawable.ic_user),
+    /** Hors du menu : le bouton en haut des autres sections y mène. */
     SETTINGS(R.string.settings_title, R.drawable.ic_gear),
 }
+
+private val MENU = Section.entries - Section.SETTINGS
 
 /** Le rail de l'extension, couché en bas de l'écran. `toCheck` : cartes « À vérifier ». La sélection est neutre : le sakura est réservé à l'action principale. */
 @Composable
 fun SectionBar(selected: Section, toCheck: Int = 0, onSelect: (Section) -> Unit) = Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 4.dp, vertical = 8.dp).selectableGroup()) {
-        Section.entries.forEach { Item(it, it == selected, if (it == Section.ACTIVITY) toCheck else 0, Modifier.weight(1f)) { onSelect(it) } }
+        MENU.forEach { Item(it, it == selected, if (it == Section.ACTIVITY) toCheck else 0, Modifier.weight(1f)) { onSelect(it) } }
     }
 }
 
@@ -77,7 +81,7 @@ fun SectionRail(selected: Section, toCheck: Int = 0, onSelect: (Section) -> Unit
             .verticalScroll(rememberScrollState()).width(MENU_WIDTH - 1.dp).padding(horizontal = 8.dp, vertical = 8.dp).selectableGroup(),
         Arrangement.spacedBy(8.dp),
     ) {
-        Section.entries.forEach { Item(it, it == selected, if (it == Section.ACTIVITY) toCheck else 0, Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium)) { onSelect(it) } }
+        MENU.forEach { Item(it, it == selected, if (it == Section.ACTIVITY) toCheck else 0, Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium)) { onSelect(it) } }
     }
     VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 }

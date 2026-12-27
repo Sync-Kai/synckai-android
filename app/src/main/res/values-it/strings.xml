@@ -51,7 +51,7 @@
     <string name="entry_change">Modifica</string>
     <string name="entry_search">Cerca</string>
     <string name="entry_other_title">Altro titolo</string>
-    <string name="entry_search_hint">Prova con il titolo giapponese o inglese, per esempio “Hajime no Ippo”.</string>
+    <string name="entry_search_hint">Prova con il titolo giapponese o inglese.</string>
     <string name="entry_searching">Ricerca…</string>
     <string name="entry_search_empty">Nessuna scheda per questo titolo. Provane un altro.</string>
     <string name="entry_search_failed">AniList non risponde. Riprova tra poco.</string>
@@ -534,4 +534,26 @@
     <string name="feed_rewatched">Ha rivisto</string>
     <string name="staff_voice">Doppiaggio</string>
     <string name="series_other_kept">%1$s: %2$s è aggiornato. Il tuo commento su %3$s è diverso e non è stato modificato.</string>
+    <string name="filter_winter">Inverno</string>
+    <string name="filter_spring">Primavera</string>
+    <string name="filter_summer">Estate</string>
+    <string name="filter_fall">Autunno</string>
+    <string name="search_hint">Scrivi un titolo o scegli dei filtri.</string>
+    <string name="search_none">Nessun anime corrisponde. Prova con meno filtri o un altro titolo.</string>
+    <string name="filter_genres">Generi</string>
+    <string name="filter_year">Anno</string>
+    <string name="filter_season">Stagione</string>
+    <string name="filter_format">Formato</string>
+    <string name="filter_status">Stato</string>
+    <string name="filter_any">Tutto</string>
+    <string name="filter_clear">Rimuovi i filtri</string>
+    <string name="filter_finished">Concluso</string>
+    <string name="sort_match">Pertinenza</string>
+    <string name="sort_popular">Popolarità</string>
+    <string name="sort_score">Voto medio</string>
+    <string name="sort_trending">Di tendenza</string>
+    <string name="sort_newest">Più recenti</string>
+    <string name="page_comment">Il tuo commento</string>
+    <string name="page_comment_add">Aggiungi un commento</string>
+    <string name="page_comment_edit">Modifica</string>
 </resources>

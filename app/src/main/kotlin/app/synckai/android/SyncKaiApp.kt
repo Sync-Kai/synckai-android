@@ -141,12 +141,12 @@ class AppContainer(context: Context) {
     val announced = AnnouncedReader(scope, jsonStore(context, "announced.json", AnnouncedCache.serializer(), AnnouncedCache()), account, listApi, malList, journal) { syncNotifier.sequels(it) }
     val alerts = EpisodeAlerts(jsonStore(context, "alerts.json", AlertCache.serializer(), AlertCache()), session, series, schedule, journal) { syncNotifier.episodes(it) }
     val page = AnimePageReader(scope, account, listApi, journal)
-    val search = AnimeSearch(scope) { text ->
-        suspend fun find(words: String) = account.readPublic { listApi.find(it, words) }?.let(::parseFound)
+    val search = AnimeSearch(scope) { text, filters, page ->
+        suspend fun find(words: String) = account.readPublic { listApi.find(it, words, filters, page) }?.let(::parseFound)
         // AniList range les accents à part : « pokémon » ne donne que deux titres mineurs, « pokemon » toute la série
         val plain = text.withoutAccents()
         val found = find(plain)
-        if (plain == text || found == null) found else (found + find(text).orEmpty()).distinctBy { it.id }
+        if (plain == text || found == null || page > 1) found else found.copy(items = (found.items + find(text)?.items.orEmpty()).distinctBy { it.id })
     }
     val feed = FeedReader(scope) { global, before ->
         if (global) return@FeedReader (listApi.globalFeed(before) as? ApiReply.Data)?.data?.let { parseFeed(it, null) }?.merged()

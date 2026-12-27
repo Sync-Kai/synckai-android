@@ -52,7 +52,7 @@
     <string name="entry_change">Change</string>
     <string name="entry_search">Search</string>
     <string name="entry_other_title">Another title</string>
-    <string name="entry_search_hint">Try the Japanese or English title, for example “Hajime no Ippo”.</string>
+    <string name="entry_search_hint">Try the Japanese or English title.</string>
     <string name="entry_searching">Searching…</string>
     <string name="entry_search_empty">No entry for this title. Try another one.</string>
     <string name="entry_search_failed">AniList is not answering. Try again in a moment.</string>
@@ -524,4 +524,26 @@
     <string name="feed_rewatched">Rewatched</string>
     <string name="staff_voice">Voice acting</string>
     <string name="series_other_kept">%1$s: %2$s is up to date. Your comment on %3$s is different, so it was left as it is.</string>
+    <string name="filter_winter">Winter</string>
+    <string name="filter_spring">Spring</string>
+    <string name="filter_summer">Summer</string>
+    <string name="filter_fall">Fall</string>
+    <string name="search_hint">Type a title, or pick filters.</string>
+    <string name="search_none">No anime matches. Try fewer filters or another title.</string>
+    <string name="filter_genres">Genres</string>
+    <string name="filter_year">Year</string>
+    <string name="filter_season">Season</string>
+    <string name="filter_format">Format</string>
+    <string name="filter_status">Status</string>
+    <string name="filter_any">All</string>
+    <string name="filter_clear">Clear filters</string>
+    <string name="filter_finished">Finished</string>
+    <string name="sort_match">Relevance</string>
+    <string name="sort_popular">Popularity</string>
+    <string name="sort_score">Average score</string>
+    <string name="sort_trending">Trending</string>
+    <string name="sort_newest">Newest</string>
+    <string name="page_comment">Your comment</string>
+    <string name="page_comment_add">Add a comment</string>
+    <string name="page_comment_edit">Edit</string>
 </resources>

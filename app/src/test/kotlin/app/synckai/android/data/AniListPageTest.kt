@@ -31,7 +31,7 @@ class AniListPageTest {
             """{"id":154587,"idMal":52991,"title":{"userPreferred":"Sousou no Frieren","english":"Frieren: Beyond Journey’s End"},"coverImage":{"extraLarge":"https://x/c.jpg","color":"#d6bb1a"},
             "bannerImage":"http://x/b.jpg","format":"TV","season":"FALL","seasonYear":2023,"startDate":{"year":2023},"episodes":28,"duration":24,"averageScore":91,"genres":["Drama"],"status":"RELEASING",
             "description":"An elf.<br>~!Spoiler!~","nextAiringEpisode":{"episode":6,"airingAt":1798340000},"studios":{"nodes":[{"name":"MADHOUSE"}]},
-            "externalLinks":[{"url":"https://www.crunchyroll.com/series/x"},{"url":"https://twitter.com/x"}],"mediaListEntry":{"status":"CURRENT","progress":5,"repeat":0}}""",
+            "externalLinks":[{"url":"https://www.crunchyroll.com/series/x"},{"url":"https://twitter.com/x"}],"mediaListEntry":{"status":"CURRENT","progress":5,"repeat":0,"notes":" Très beau. "}}""",
         )!!
         assertEquals("Frieren: Beyond Journey’s End", page.english)
         assertEquals("https://x/c.jpg", page.cover)
@@ -42,7 +42,7 @@ class AniListPageTest {
         assertEquals(AiringStatus.RELEASING, page.airing)
         assertEquals(NextEpisode(6, 1_798_340_000_000), page.next)
         assertEquals(listOf(Platform.CRUNCHYROLL), page.links.map { it.platform })
-        assertEquals(ListEntry(ListStatus.CURRENT, 5), page.listed)
+        assertEquals(ListEntry(ListStatus.CURRENT, 5) to "Très beau.", page.listed to page.comment)
     }
 
     @Test fun almostEmptyPage() {

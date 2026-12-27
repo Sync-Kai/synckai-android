@@ -38,7 +38,7 @@ private val ACTIONS = mapOf(
 
 /** Une page peut être incomplète (activités retirées par AniList) : seul `hasNextPage` dit s'il y a une suite. */
 @Serializable private data class RawFeed(val activities: List<RawActivity>, val pageInfo: RawNext = RawNext())
-@Serializable private data class RawNext(val hasNextPage: Boolean = false)
+@Serializable internal data class RawNext(val hasNextPage: Boolean = false)
 @Serializable private data class RawMember(val id: Int, val name: String, val avatar: RoleImage? = null)
 
 @Serializable

@@ -51,7 +51,7 @@
     <string name="entry_change">Alterar</string>
     <string name="entry_search">Buscar</string>
     <string name="entry_other_title">Outro título</string>
-    <string name="entry_search_hint">Tente o título japonês ou inglês, por exemplo “Hajime no Ippo”.</string>
+    <string name="entry_search_hint">Tente o título japonês ou inglês.</string>
     <string name="entry_searching">Buscando…</string>
     <string name="entry_search_empty">Nenhuma ficha com este título. Tente outro.</string>
     <string name="entry_search_failed">O AniList não está respondendo. Tente de novo daqui a pouco.</string>
@@ -534,4 +534,26 @@
     <string name="feed_rewatched">Reassistiu</string>
     <string name="staff_voice">Dublagem</string>
     <string name="series_other_kept">%1$s: %2$s está em dia. Seu comentário no %3$s é diferente e não foi alterado.</string>
+    <string name="filter_winter">Inverno</string>
+    <string name="filter_spring">Primavera</string>
+    <string name="filter_summer">Verão</string>
+    <string name="filter_fall">Outono</string>
+    <string name="search_hint">Digite um título ou escolha filtros.</string>
+    <string name="search_none">Nenhum anime corresponde. Tente menos filtros ou outro título.</string>
+    <string name="filter_genres">Gêneros</string>
+    <string name="filter_year">Ano</string>
+    <string name="filter_season">Temporada</string>
+    <string name="filter_format">Formato</string>
+    <string name="filter_status">Status</string>
+    <string name="filter_any">Tudo</string>
+    <string name="filter_clear">Limpar filtros</string>
+    <string name="filter_finished">Finalizado</string>
+    <string name="sort_match">Relevância</string>
+    <string name="sort_popular">Popularidade</string>
+    <string name="sort_score">Nota média</string>
+    <string name="sort_trending">Em alta</string>
+    <string name="sort_newest">Mais recentes</string>
+    <string name="page_comment">Seu comentário</string>
+    <string name="page_comment_add">Adicionar comentário</string>
+    <string name="page_comment_edit">Editar</string>
 </resources>

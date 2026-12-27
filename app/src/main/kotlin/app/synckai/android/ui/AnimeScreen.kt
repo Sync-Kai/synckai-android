@@ -73,6 +73,7 @@ class AnimeActions(
     val onRetry: () -> Unit = {},
     val onAdd: () -> Unit = {},
     val onEdit: (Series, ListEdit) -> Unit = { _, _ -> },
+    val onComment: (Series) -> Unit = {},
     val onOrder: (AnimePage) -> Unit = {},
     val onSimilar: (AnimePage) -> Unit = {},
     val onOpen: (String) -> Unit = {},
@@ -173,6 +174,7 @@ private fun YourList(state: AnimePageState, page: AnimePage, series: Series?, bu
                 Text(stringResource(series.status.label), style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
                 ProgressStepper(series, busy, actions.onEdit)
             }
+            Comment(page, series, actions.onComment)
             notice?.let { Notice(it) }
         }
         listed != null -> Panel {
@@ -181,6 +183,8 @@ private fun YourList(state: AnimePageState, page: AnimePage, series: Series?, bu
                 Text(stringResource(listed.status.label), style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
                 if (listed.progress > 0) Text(progressText(listed.progress, page.episodes), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+            Comment(page, Series(page.id, page.title, page.cover), actions.onComment)
+            notice?.let { Notice(it) }
         }
         links.aniList -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val label = stringResource(R.string.announced_add_label, page.title)
@@ -188,6 +192,22 @@ private fun YourList(state: AnimePageState, page: AnimePage, series: Series?, bu
             if (state.notAdded) Text(stringResource(R.string.announced_not_added), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error, modifier = live)
         }
     }
+}
+
+/** Commentaire de la personne : entier, il n'est lu que par elle. */
+@Composable
+private fun Comment(page: AnimePage, series: Series, onComment: (Series) -> Unit) = Column {
+    page.comment?.let {
+        PanelTitle(R.string.page_comment)
+        Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
+    }
+    val label = when {
+        page.comment != null -> R.string.page_comment_edit
+        page.listed != null -> R.string.page_comment_add
+        // Sans compte AniList, la fiche ne dit pas s'il y en a un
+        else -> R.string.notes_title
+    }
+    PlainButton(onClick = { onComment(series) }, Modifier.offset(x = (-12).dp)) { Text(stringResource(label)) }
 }
 
 @Composable

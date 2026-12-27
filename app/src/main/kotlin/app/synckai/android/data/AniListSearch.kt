@@ -4,17 +4,21 @@ import app.synckai.android.core.sync.ListStatus
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 
-/** Publique ; `mediaListEntry` reste vide sans compte. */
-internal const val FIND_ANIME = "query(\$search:String){Page(perPage:20){media(search:\$search,type:ANIME,isAdult:false,sort:SEARCH_MATCH){" +
+/** Publique ; `mediaListEntry` reste vide sans compte. Un filtre absent des variables est ignoré par AniList. */
+internal const val FIND_ANIME = "query(\$page:Int,\$search:String,\$genres:[String],\$year:Int,\$season:MediaSeason,\$format:MediaFormat,\$status:MediaStatus,\$sort:[MediaSort]){Page(page:\$page,perPage:30){pageInfo{hasNextPage}" +
+    "media(search:\$search,genre_in:\$genres,seasonYear:\$year,season:\$season,format:\$format,status:\$status,type:ANIME,isAdult:false,sort:\$sort){" +
     "id title{userPreferred english}coverImage{medium}format seasonYear startDate{year}episodes averageScore mediaListEntry{status}}}}"
 
 /** Résultat d'une recherche. `english` : seulement s'il diffère ; `listed` : statut dans la liste de la personne. */
 data class FoundAnime(val id: Int, val title: String, val english: String?, val cover: String?, val format: String?, val year: Int?, val episodes: Int?, val score: Int?, val listed: ListStatus?)
 
-/** `null` si la réponse n'a pas la forme attendue. */
-internal fun parseFound(data: JsonObject): List<FoundAnime>? = data.read("Page", FoundPage.serializer())?.media?.map { it.toFound() }
+/** Une page de résultats. `more` : il y en a d'autres. */
+data class FoundPage(val items: List<FoundAnime>, val more: Boolean = false)
 
-@Serializable private data class FoundPage(val media: List<FoundMedia>)
+/** `null` si la réponse n'a pas la forme attendue. */
+internal fun parseFound(data: JsonObject): FoundPage? = data.read("Page", RawFound.serializer())?.let { page -> FoundPage(page.media.map { it.toFound() }, page.pageInfo.hasNextPage) }
+
+@Serializable private data class RawFound(val media: List<FoundMedia>, val pageInfo: RawNext = RawNext())
 @Serializable private data class FoundTitle(val userPreferred: String? = null, val english: String? = null)
 @Serializable private data class FoundCover(val medium: String? = null)
 @Serializable private data class FoundDate(val year: Int? = null)

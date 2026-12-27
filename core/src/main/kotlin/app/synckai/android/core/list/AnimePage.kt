@@ -27,6 +27,8 @@ data class AnimePage(
     val links: List<PlatformLink> = emptyList(),
     val malId: Int? = null,
     val listed: ListEntry? = null,
+    /** Commentaire de la personne sur AniList. */
+    val comment: String? = null,
     val details: AnimeDetails = AnimeDetails(),
 )
 

@@ -190,6 +190,18 @@ class SeriesListTest {
         assertEquals("suite" to "suite", aniList.comments[1] to mal.comments[1])
     }
 
+    @Test fun thePageOpensTheAniListComment() {
+        aniList.comments[1] = "d'AniList"
+        mal.comments[1] = "de MyAnimeList"
+        val list = open()
+        val series = list.read().first()
+        list.openNotes(series, onAniList = true)
+        assertEquals("d'AniList", list.wait { it.notes?.text != null }.notes?.text)
+        list.saveNotes(series, "relu")
+        assertEquals(SeriesNotice.Result.OTHER_KEPT, list.wait { it.busy.isEmpty() && it.notice != null }.notice?.result)
+        assertEquals("relu" to "de MyAnimeList", aniList.comments[1] to mal.comments[1])
+    }
+
     @Test fun aCommentNotSentIsGivenBack() {
         mal.refuses = true
         val list = open()

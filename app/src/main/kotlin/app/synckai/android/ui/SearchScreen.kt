@@ -20,10 +20,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.pluralStringResource
@@ -34,18 +31,16 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.synckai.android.core.list.SearchFilters
 import app.synckai.android.data.FoundAnime
 import app.synckai.android.R
 import app.synckai.android.service.SearchState
 
-class SearchActions(val onBack: () -> Unit = {}, val onType: (String) -> Unit = {}, val onSearch: () -> Unit = {}, val onOpen: (String) -> Unit = {})
+class SearchActions(val onType: (String) -> Unit = {}, val onSearch: () -> Unit = {}, val onFilter: (SearchFilters) -> Unit = {}, val onMore: () -> Unit = {}, val onOpen: (String) -> Unit = {})
 
-/** Recherche d'un anime ; chaque résultat ouvre sa fiche. */
+/** Recherche d'un anime, par son titre ou par des filtres ; chaque résultat ouvre sa fiche. */
 @Composable
-fun SearchScreen(state: SearchState, actions: SearchActions) {
-    val field = remember { FocusRequester() }
-    // Le clavier s'ouvre à l'arrivée, pas au retour sur des résultats
-    LaunchedEffect(Unit) { if (state.query.isEmpty()) field.requestFocus() }
+fun SearchScreen(state: SearchState, year: Int, actions: SearchActions) {
     val list = rememberLazyListState()
     val focus = LocalFocusManager.current
     // Le clavier couvre la liste : il se ferme dès qu'on la fait défiler
@@ -56,27 +51,31 @@ fun SearchScreen(state: SearchState, actions: SearchActions) {
         contentPadding = PaddingValues(horizontal = sideMargin(), vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        item { BackLine(stringResource(R.string.nav_watching), stringResource(R.string.entry_search), actions.onBack) }
+        item { ScreenTitle(stringResource(R.string.entry_search)) }
         item {
             val label = stringResource(R.string.search_anime)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                CompactField(state.query, actions.onType, Modifier.weight(1f).focusRequester(field).semantics { contentDescription = label }, label, action = ImeAction.Search, icon = R.drawable.ic_search) {
-                    focus.clearFocus()
-                    actions.onSearch()
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    CompactField(state.query, actions.onType, Modifier.weight(1f).semantics { contentDescription = label }, label, action = ImeAction.Search, icon = R.drawable.ic_search) {
+                        focus.clearFocus()
+                        actions.onSearch()
+                    }
+                    if (state.query.isNotEmpty()) RowButton(R.drawable.ic_close, stringResource(R.string.action_clear), true, 48.dp) { actions.onType("") }
                 }
-                if (state.query.isNotEmpty()) RowButton(R.drawable.ic_close, stringResource(R.string.action_clear), true, 48.dp) {
-                    actions.onType("")
-                    field.requestFocus()
-                }
+                SearchFilterChips(state.filters, state.query, year, actions.onFilter)
             }
         }
         val results = state.results
         when {
-            state.failed -> item { StateCard(stringResource(R.string.entry_search_failed), actions.onSearch) }
+            state.failed && results == null -> item { StateCard(stringResource(R.string.entry_search_failed), actions.onSearch) }
             !results.isNullOrEmpty() -> item { RowCard(results, FoundAnime::id) { FoundRow(it) { actions.onOpen(aniListPage(it.id)) } } }
             state.searching -> item { Hint(stringResource(R.string.entry_searching)) }
-            results != null -> item { Hint(stringResource(R.string.entry_search_empty)) }
-            else -> item { Hint(stringResource(R.string.entry_search_hint)) }
+            results != null -> item { Hint(stringResource(R.string.search_none)) }
+            else -> item { Hint(stringResource(R.string.search_hint)) }
+        }
+        if (state.failed && results != null) item { Hint(stringResource(R.string.entry_search_failed)) }
+        if (state.next != null && !results.isNullOrEmpty()) item {
+            SecondaryButton(onClick = actions.onMore, Modifier.fillMaxWidth(), enabled = !state.searching) { Text(stringResource(if (state.searching) R.string.entry_searching else R.string.feed_more)) }
         }
     }
 }

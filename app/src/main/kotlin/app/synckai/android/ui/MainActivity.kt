@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
@@ -70,6 +71,7 @@ import app.synckai.android.service.AnimePageState
 import app.synckai.android.service.FeedState
 import app.synckai.android.service.Permissions
 import app.synckai.android.service.PersonState
+import app.synckai.android.service.SeriesNotice
 import app.synckai.android.service.SeriesState
 import app.synckai.android.ui.theme.SyncKaiTheme
 import java.time.Instant
@@ -81,6 +83,7 @@ import kotlinx.coroutines.launch
 
 /** Pages d'AniList que SyncKai sait montrer. */
 private val ANILIST_PAGE = Regex("""^https://anilist\.co/((?:anime|character|staff|studio|user)/\d+)(?:/|$)""")
+private val COMMENTED = setOf(SeriesNotice.Result.NOTED, SeriesNotice.Result.OTHER_KEPT, SeriesNotice.Result.OTHER_FAILED)
 private const val MAX_SHARED = 100_000
 private const val REFRESH_MS = 5_000L
 
@@ -223,12 +226,12 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
     )
     var section by rememberSaveable { mutableStateOf(Section.WATCHING) }
     var forYou by rememberSaveable { mutableStateOf(false) }
-    var searching by rememberSaveable { mutableStateOf(false) }
+    // Où ramène le retour des réglages
+    var beforeSettings by rememberSaveable { mutableStateOf(Section.WATCHING) }
     var tab by rememberSaveable { mutableStateOf(ActivityTab.SYNCKAI) }
     LaunchedEffect(requested) {
         if (requested != null) {
             forYou = false
-            searching = false
             tab = ActivityTab.SYNCKAI
             pages = emptyList()
             section = requested
@@ -241,7 +244,8 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
             container.malProfile.refresh()
         }
     }
-    BackHandler(enabled = section != Section.WATCHING) { section = Section.WATCHING }
+    val leave = { section = if (section == Section.SETTINGS) beforeSettings else Section.WATCHING }
+    BackHandler(enabled = section != Section.WATCHING) { leave() }
     val animes = known.orEmpty()
     val found = entries.orEmpty()
     fun verdict(watched: Watched) = animes.verdictOf(watched.platform, watched.series)
@@ -252,11 +256,15 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
     val select = { chosen: Section ->
         section = chosen
         forYou = false
-        searching = false
+        pages = emptyList()
+    }
+    val openSettings = {
+        beforeSettings = section
+        section = Section.SETTINGS
         pages = emptyList()
     }
     // Une seule place pour le contenu : tourner la tablette ne fait pas perdre la page ouverte
-    Row {
+    CompositionLocalProvider(LocalOpenSettings provides openSettings) { Row {
         if (wide) SectionRail(section, toCheck, select)
         Column(Modifier.weight(1f)) {
             // Le menu occupe déjà la place de la navigation d'Android, ou du bord gauche
@@ -270,11 +278,11 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                 val opened = pages.lastOrNull()
                 val openedAnime = opened?.animeId()
                 ListAndPage(opened != null, openedAnime, list = { screens.SaveableStateProvider("section") { when (section) {
-                    Section.WATCHING -> if (searching) {
-                        BackHandler { searching = false }
+                    Section.SEARCH -> {
                         val search by container.search.state.collectAsStateWithLifecycle()
-                        SearchScreen(search, SearchActions({ searching = false }, container.search::type, container.search::now, openFromList))
-                    } else if (forYou && session.connected) {
+                        SearchScreen(search, LocalDate.now().year, SearchActions(container.search::type, container.search::now, container.search::filter, container.search::more, openFromList))
+                    }
+                    Section.WATCHING -> if (forYou && session.connected) {
                         BackHandler { forYou = false }
                         LifecycleResumeEffect(session) {
                             container.reco.open()
@@ -314,13 +322,10 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                                 onDetails = { if (it.id > 0) openFromList(aniListPage(it.id)) else it.malId?.let { id -> context.openPage(malPage(id)) } },
                                 onSimilar = { container.similar.open(it.id, it.title, dismissed) },
                                 onForYou = { forYou = true },
-                                onSearch = { searching = true },
                                 onRefresh = { container.series.refresh(force = true) },
                                 onOpen = context::openPage,
                                 onSignIn = if (main == Tracker.MAL) signInMal else signIn,
-                                onNotes = container.series::openNotes,
-                                onSaveNotes = container.series::saveNotes,
-                                onCloseNotes = container.series::closeNotes,
+                                onNotes = { container.series.openNotes(it) },
                                 onRemove = container.series::remove,
                             ),
                             settings.excluded.keys,
@@ -456,6 +461,8 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                         dismissed.size,
                         context.language,
                         context.phoneLanguage,
+                        stringResource(beforeSettings.label),
+                        leave,
                     )
                 } } }) { beside ->
                     if (opened == null) return@ListAndPage
@@ -463,7 +470,7 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                     val now by minuteClock()
                     // Ouverte depuis une autre fiche : « retour » y revient
                     val previous = pages.getOrNull(pages.lastIndex - 1)?.let { page -> (page.animeId()?.let { container.page.recent(it)?.title } ?: container.person.recent(page)?.name) ?: stringResource(R.string.page_title) }
-                    val parent = previous ?: if (beside) null else stringResource(if (section == Section.WATCHING && searching) R.string.entry_search else section.label)
+                    val parent = previous ?: if (beside) null else stringResource(section.label)
                     val openPerson = { kind: PersonKind, id: Int -> openEntry(personPage(kind, id)) }
                     val translation by container.translator.state.collectAsStateWithLifecycle()
                     val language = LocalConfiguration.current.locales[0].language
@@ -493,6 +500,8 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                     }
                     val state by container.page.state.collectAsStateWithLifecycle()
                     val entry = series.series?.find { it.id == openedAnime }
+                    // Le commentaire vient de la fiche : relue dès qu'il change
+                    LaunchedEffect(series.notice) { if (series.notice?.result in COMMENTED) container.page.open(openedAnime) }
                     // Relue aussi quand la série entre dans « Mes séries » ou en sort
                     LifecycleResumeEffect(openedAnime, session.since, entry != null) {
                         container.page.open(openedAnime)
@@ -503,7 +512,7 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                         state?.takeIf { it.id == openedAnime } ?: AnimePageState(openedAnime, container.page.recent(openedAnime)),
                         entry,
                         openedAnime in series.busy,
-                        series.notice?.takeIf { it.title == entry?.title },
+                        series.notice?.takeIf { it.title == entry?.title || it.title == state?.page?.title },
                         now,
                         parent,
                         links,
@@ -512,6 +521,7 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                             onRetry = { container.page.open(openedAnime) },
                             onAdd = { container.page.add(container.announced::plan) },
                             onEdit = container.series::edit,
+                            onComment = { container.series.openNotes(it, session.connected) },
                             onOrder = { showOrder(it.id, it.title) },
                             onSimilar = { container.similar.open(it.id, it.title, dismissed) },
                             onOpen = context::openPage,
@@ -530,7 +540,8 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
             }
             if (!wide) SectionBar(section, toCheck, select)
         }
-    }
+    } }
+    series.notes?.let { NotesDialog(it, container.series::saveNotes, container.series::closeNotes) }
 }
 
 private fun personPage(kind: PersonKind, id: Int) = "https://anilist.co/${kind.path}/$id"
