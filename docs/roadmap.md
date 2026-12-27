@@ -8,7 +8,7 @@
 
 ## Known limits
 
-- French screens only; ADN is not supported.
+- Screens in French, and in English for Prime Video and Crunchyroll; Netflix in English still to capture. ADN is not supported.
 - Ads may shift the position (not measured).
 - Prime Video: the duration is read on the progress bar; until it is seen, 24 minutes are assumed.
 - Films are not recognised: the session gives a title without a series.

@@ -38,7 +38,7 @@ The Internet access serves AniList only. For the searches, titles, and the ids o
 | `:core` | Pure Kotlin, no Android. `detection/` holds one detector per platform, `tracking/` decides when an episode is finished, `matching/` runs the engine that finds the AniList entry, `sync/` decides what is written to the list. |
 | `:app` | Services, storage (DataStore) and Compose screens. |
 
-The screens read by the detectors were captured on a real phone, in French. Another language stays unknown until its screens are captured.
+The screens read by the detectors were captured in French on a real phone (all platforms) and in English on an emulator (Prime Video and Crunchyroll). Netflix pages are read in French only, and Disney+ in English was never observed. Another language stays unknown until its screens are captured.
 
 ## Build
 

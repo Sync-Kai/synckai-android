@@ -219,4 +219,42 @@ class PrimeVideoDetectorTest {
         assertEquals(23 * 60 + 40, readDuration(nodes))
         assertEquals("sans le temps affiché", 21 * 60 + 48, readRemaining(nodes.take(1)))
     }
+
+    /** Écrans en anglais relevés le 2026-12-27 : KILL BLUE, épisode 2. */
+    private val englishPage = listOf(ScreenNode("KILL BLUE"), ScreenNode(null, "Prime Video"), ScreenNode("Included with Prime", "Included with Prime"),
+        ScreenNode("Resume Episode 2"), ScreenNode("23min left"), ScreenNode("Download Episode 2", "Download Episode 2"), ScreenNode("Start over"), ScreenNode("Anime"),
+        ScreenNode("Episodes"), ScreenNode("1. Let's Go to School"), ScreenNode("2. Noren Mitsuoka"), ScreenNode(null, "Back"))
+    private val englishBar = ScreenNode(null, "Player progress bar. At 1 minute, 6 seconds. 23 minutes, 22 seconds remaining")
+    private val englishPlayer = listOf(ScreenNode(null, "Video player"), englishBar, ScreenNode(null, "Play/Pause"), ScreenNode("X-Ray"),
+        ScreenNode("KILL BLUE"), ScreenNode("S1 E2 Noren Mitsuoka"))
+
+    @Test fun primeInEnglish() {
+        val d = PrimeVideoDetector(); val s = Playback(null, null, true)
+        d.onScreen(englishPage, 0)
+        assertEquals("KILL BLUE", d.animeSeries)
+        d.onScreen(englishPlayer, 0)
+        assertEquals(Verdict.Sure("KILL BLUE", Episode(1, 2, "Noren Mitsuoka"), Reason.PLAYER_SCREEN), d.onPlayback(s, 0))
+        assertEquals((23 * 60 + 22) * 1000L, d.remainingMs(0))
+        assertEquals((24 * 60 + 28) * 1000L, d.durationMs)
+        // Commandes masquées
+        d.onScreen(listOf(ScreenNode(null, "Video player")), 1_000)
+        assertEquals("KILL BLUE", sure(d.onPlayback(s, 1_000)).series)
+        d.onScreen(englishPlayer + listOf(ScreenNode("Next up: KILL BLUE"), ScreenNode("S1 E3 Wipe Your Own Butt")), 2_000)
+        assertEquals(0L, d.remainingMs(2_000))
+    }
+
+    @Test fun primeXRayAndHomeInEnglish() {
+        val panel = listOf(ScreenNode(null, "Video player"), englishBar, ScreenNode("X-Ray"), ScreenNode("Playing now", "Playing now"),
+            ScreenNode(null, "KILL BLUE Season 1 Episode 2 Noren Mitsuoka.IMAGE"), ScreenNode("KILL BLUE", "KILL BLUE Season 1 Episode 2 Noren Mitsuoka"))
+        assertEquals(Episode(1, 2, "Noren Mitsuoka"), readPrimePlayer(panel)!!.episode)
+        assertNull(readPrime(listOf(ScreenNode("Continue watching"), ScreenNode(null, "KILL BLUE. Prime Video"), ScreenNode(null, "Prime Video"), ScreenNode("S1 E2"), ScreenNode("24 min left"))))
+        assertNull(readRemaining(listOf(ScreenNode(null, "23 minutes left"), ScreenNode("24 min left"))))
+    }
+
+    /** Retour sur la page sans que le lecteur ait dit l'épisode. */
+    @Test fun primeProposalInEnglish() {
+        val d = PrimeVideoDetector()
+        d.onScreen(englishPage, 0); d.onScreen(listOf(ScreenNode(null, "Video player")), 0); d.onScreen(englishPage, 0)
+        assertEquals(Verdict.Proposed("KILL BLUE", Episode(null, 2, null), Reason.RESUME_BUTTON), d.onPlayback(Playback(null, null, true), 0))
+    }
 }

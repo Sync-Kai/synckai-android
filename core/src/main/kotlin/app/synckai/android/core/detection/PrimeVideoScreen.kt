@@ -6,21 +6,22 @@ import app.synckai.android.core.text.parseEpisodeLabel
 import app.synckai.android.core.text.parseListRow
 
 private val EPISODE_COUNT = Regex("""^.*?\(?(\d+)\s+[ÉE]pisodes?\)?$""", RegexOption.IGNORE_CASE)
-// Bouton d'une page : « Reprendre S. 1 Ép. 1 », « Lire S. 1 Ép. 6 », « Reprendre l'épisode 5 »
-private val BUTTON = Regex("""^(Reprendre|Regarder|Lire)\s+(?:(S\..+)|l['’]épisode (\d+))$""")
+// Bouton d'une page : « Reprendre S. 1 Ép. 1 », « Lire S. 1 Ép. 6 », « Reprendre l'épisode 5 », « Resume Episode 2 »
+// « Watch » n'a été vu que dans le menu d'une vignette (« Watch Episode 2 again ») : au pire, l'épisode reste à confirmer
+private val BUTTON = Regex("""^(Reprendre|Regarder|Lire|Resume|Watch)\s+(?:(S\.?\s*\d.+)|(?:l['’]épisode|Episode) (\d+))$""")
 private val XRAY = Regex("""^ Season (\d+) Episode (\d+)(?: (.+))?$""")
-private val AMOUNT = Regex("""(?:(\d+) heures?)?\D*(?:(\d+) minutes?)?\D*(?:(\d+) secondes?)?""")
-private val NEXT_CARD = Regex("""^Épisode suivant\s*:\s*(.+)$""")
+private val AMOUNT = Regex("""(?:(\d+) (?:heure|hour)s?)?\D*(?:(\d+) minutes?)?\D*(?:(\d+) seconde?s?)?""")
+private val NEXT_CARD = Regex("""^(?:Épisode suivant|Next up)\s*:\s*(.+)$""")
 private val CLOCK = Regex("""^(-?)\s*(?:(\d+):)?(\d+):(\d{2})$""")
 
 /** Épisode affiché dans le lecteur, et secondes avant la fin si elles sont visibles. */
 internal data class PrimePlayer(val series: String, val episode: Episode, val remaining: Int?)
 
-/** Page d'une série et épisode de son bouton. `resumes` : le bouton dit « Reprendre ». */
+/** Page d'une série et épisode de son bouton. `resumes` : le bouton dit « Reprendre » ou « Resume ». */
 internal data class PrimePage(val series: String, val episode: Episode, val resumes: Boolean)
 
 /** Le lecteur garde cet élément, commandes affichées ou non. */
-internal fun isPrimePlayer(nodes: List<ScreenNode>): Boolean = nodes.any { it.description == "Lecteur vidéo" }
+internal fun isPrimePlayer(nodes: List<ScreenNode>): Boolean = nodes.any { it.description == "Lecteur vidéo" || it.description == "Video player" }
 
 /** Pendant l'animation d'ouverture ou de fermeture, l'écran contient à la fois le lecteur et la page. */
 internal fun isPrimeTransition(nodes: List<ScreenNode>): Boolean = isPrimePlayer(nodes) && nodes.any { it.description == "Back" }
@@ -50,7 +51,7 @@ internal fun readPrimePlayer(nodes: List<ScreenNode>): PrimePlayer? {
     return parseEpisodeLabel(texts[at])?.let { PrimePlayer(texts[at - 1], it, remaining) }
 }
 
-/** Carton de fin du lecteur, pendant que l'épisode en cours est encore à l'écran : « Épisode suivant: Série », « S. 1 Ép. 8 Titre ». */
+/** Carton de fin du lecteur, pendant que l'épisode en cours est encore à l'écran : « Épisode suivant: Série » ou « Next up: Série », « S. 1 Ép. 8 Titre ». */
 internal fun readPrimeNextCard(nodes: List<ScreenNode>): PrimePlayer? {
     val texts = visibleTexts(nodes)
     val at = texts.indexOfFirst { NEXT_CARD.matches(it) }
@@ -70,10 +71,10 @@ internal fun readPrimePage(nodes: List<ScreenNode>): PrimePage? {
     val logoAt = nodes.subList(0, buttonAt).indexOfLast { it.description == "Prime Video" }
     val title = nodes.getOrNull(logoAt - 1)?.let { it.text ?: it.description }?.trim()
     // Titre défilé hors de l'écran : le menu du bas de la page précédente peut prendre sa place
-    if (title.isNullOrEmpty() || title == "Rechercher") return null
+    if (title.isNullOrEmpty() || title == "Rechercher" || title == "Search") return null
     val (verb, label, number) = BUTTON.find(nodes[buttonAt].text.orEmpty().trim())?.destructured ?: return null
     val episode = if (label.isEmpty()) Episode(null, number.toIntOrNull(), null) else parseEpisodeLabel(label) ?: return null
-    return PrimePage(title, episode, resumes = verb == "Reprendre")
+    return PrimePage(title, episode, resumes = verb == "Reprendre" || verb == "Resume")
 }
 
 /**
@@ -81,19 +82,32 @@ internal fun readPrimePage(nodes: List<ScreenNode>): PrimePage? {
  * shortcut: à la verticale le temps n'est pas affiché, la fin est jugée jusqu'à la durée des publicités trop tard ; à revoir si elle devient lisible
  */
 internal fun readRemaining(nodes: List<ScreenNode>): Int? {
-    val bar = nodes.firstNotNullOfOrNull { node -> node.description?.takeIf { "Il reste" in it }?.let { AMOUNT.matchAt(it, it.indexOf("Il reste") + "Il reste ".length) } }
     val clock = nodes.firstNotNullOfOrNull { node -> node.text?.trim()?.let { CLOCK.find(it) }?.takeIf { it.groupValues[1] == "-" } }
-    val parts = clock?.groupValues?.drop(2) ?: bar?.groupValues?.drop(1) ?: return null
-    return seconds(parts)
+    return if (clock != null) seconds(clock.groupValues.drop(2)) else readBar(nodes)?.let { (_, left) -> amount(left) }
 }
 
-/** Secondes de l'épisode entier, temps écoulé compris : « À 9 minutes, 54 secondes. Il reste 12 minutes, 43 secondes ». */
+/** Secondes de l'épisode entier, temps écoulé compris. */
 internal fun readDuration(nodes: List<ScreenNode>): Int? {
     val left = readRemaining(nodes) ?: return null
-    val bar = nodes.firstNotNullOfOrNull { node -> node.description?.takeIf { "Il reste" in it } }?.substringBefore("Il reste") ?: return null
-    val from = bar.lastIndexOf("À ").takeIf { it >= 0 } ?: return null
-    return AMOUNT.matchAt(bar, from + 2)?.groupValues?.drop(1)?.let(::seconds)?.plus(left)
+    val (elapsed) = readBar(nodes) ?: return null
+    return amount(elapsed)?.plus(left)
 }
+
+/**
+ * Temps écoulé et restant de la barre : « … À 9 minutes, 54 secondes. Il reste 12 minutes, 43 secondes »,
+ * « Player progress bar. At 1 minute, 6 seconds. 23 minutes, 22 seconds remaining ».
+ */
+private fun readBar(nodes: List<ScreenNode>): Pair<String, String>? = nodes.firstNotNullOfOrNull { node ->
+    val bar = node.description ?: return@firstNotNullOfOrNull null
+    val english = bar.removeSuffix(" remaining")
+    when {
+        "Il reste " in bar -> bar.substringBefore("Il reste ").substringAfterLast("À ", "") to bar.substringAfter("Il reste ")
+        english != bar -> english.substringBeforeLast(". ").substringAfterLast("At ", "") to english.substringAfterLast(". ")
+        else -> null
+    }
+}
+
+private fun amount(text: String): Int? = AMOUNT.matchAt(text, 0)?.groupValues?.drop(1)?.let(::seconds)
 
 private fun seconds(parts: List<String>): Int? =
     if (parts.all { it.isEmpty() }) null else parts.fold(0) { total, part -> total * 60 + (part.toIntOrNull() ?: 0) }

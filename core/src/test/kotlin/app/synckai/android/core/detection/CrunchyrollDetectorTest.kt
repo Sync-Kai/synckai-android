@@ -59,4 +59,11 @@ class CrunchyrollDetectorTest {
         assertTrue(d.onPlayback(Playback("Choix tabou", null, true, "Duel de titans"), 0) is Verdict.Unknown)
         assertTrue(d.onPlayback(Playback("Duel de titans", null, true), 0) is Verdict.Unknown)
     }
+
+    /** Relevé en anglais le 2026-12-27 : l'apostrophe de la session peut différer de celle de l'écran. */
+    @Test fun crunchyrollInEnglish() {
+        val d = CrunchyrollDetector()
+        d.onScreen(crunchyScreen("Berserk of Gluttony", "E3 - Roxy's Inspection"), 0)
+        assertEquals(3, sure(d.onPlayback(Playback("Roxy’s Inspection", null, true), 0)).episode.number)
+    }
 }

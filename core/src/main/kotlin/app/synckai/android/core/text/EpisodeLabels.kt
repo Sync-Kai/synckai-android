@@ -6,8 +6,8 @@ import java.text.Normalizer
 private const val TITLE = """(?:\s*[-,:]?\s+(.+))?"""
 
 // Formes relevées le 2026-12-25, en français : « S1 : E1 - Titre », « S1:E1 Titre », « S. 1 Ép. 1 Titre »,
-// « Saison 1, épisode 1, Titre », « E179 - Titre »
-private val SEASON_EPISODE = Regex("""^(?:S\.?|Saison)\s*(\d+)\s*[:,]?\s*(?:E|É|Ép\.|Ep\.|Épisode)\s*(\d+)$TITLE$""", RegexOption.IGNORE_CASE)
+// « Saison 1, épisode 1, Titre », « E179 - Titre ». En anglais le 2026-12-27 : « S1 E2 Titre », « E3 - Titre »
+private val SEASON_EPISODE = Regex("""^(?:S\.?|Saison|Season)\s*(\d+)\s*[:,]?\s*(?:E|É|Ép\.|Ep\.|Épisode|Episode)\s*(\d+)$TITLE$""", RegexOption.IGNORE_CASE)
 private val EPISODE_ONLY = Regex("""^E\s*(\d+)$TITLE$""")
 private val LIST_ROW = Regex("""^(\d+)\.\s+(.+)$""")
 

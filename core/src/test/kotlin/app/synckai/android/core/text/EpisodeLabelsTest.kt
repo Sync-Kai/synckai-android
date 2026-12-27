@@ -15,6 +15,8 @@ class EpisodeLabelsTest {
         assertEquals(Episode(1, 1, "J'ai une petite amie !"), parseEpisodeLabel("S. 1 Ép. 1 J'ai une petite amie !"))
         assertEquals(Episode(1, 1, null), parseEpisodeLabel("S. 1 Ép. 1"))
         assertEquals(Episode(null, 179, "Yuno Grinberryall"), parseEpisodeLabel("E179 - Yuno Grinberryall"))
-        for (other in listOf("Fool Night", "Saison 1", "S1", "Extras", "E", "12 Épisodes", null)) assertNull(other, parseEpisodeLabel(other))
+        assertEquals(Episode(1, 2, "Noren Mitsuoka"), parseEpisodeLabel("S1 E2 Noren Mitsuoka"))
+        assertEquals(Episode(1, 2, null), parseEpisodeLabel("Season 1 Episode 2"))
+        for (other in listOf("Fool Night", "Saison 1", "S1", "Extras", "E", "12 Épisodes", "Season 1", null)) assertNull(other, parseEpisodeLabel(other))
     }
 }
