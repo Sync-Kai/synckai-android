@@ -2,6 +2,7 @@ package app.synckai.android
 
 import android.app.Application
 import android.content.Context
+import app.synckai.android.core.matching.EntryAnswer
 import app.synckai.android.core.tracking.Watched
 import app.synckai.android.data.AniListCatalog
 import app.synckai.android.data.AnimeAnswer
@@ -9,6 +10,7 @@ import app.synckai.android.data.Journal
 import app.synckai.android.data.Settings
 import app.synckai.android.data.jsonStore
 import app.synckai.android.service.AnimeRecognizer
+import app.synckai.android.service.EntryFinder
 import app.synckai.android.service.NowPlayingNotifier
 import app.synckai.android.service.TrackingCoordinator
 import kotlinx.coroutines.CoroutineScope
@@ -26,6 +28,7 @@ class SyncKaiApp : Application() {
     override fun onCreate() {
         super.onCreate()
         container.anime.start(container.tracking.nowPlaying)
+        container.entries.start(container.tracking.nowPlaying, container.anime.answers)
         NowPlayingNotifier(this).start(container)
     }
 }
@@ -40,12 +43,19 @@ class AppContainer(context: Context) {
     val settings = settingsStore.data.stateIn(scope, SharingStarted.Eagerly, null)
     val journal = Journal(context) { settings.value?.diagnostic == true }
     val tracking = TrackingCoordinator(scope, settings, historyStore, journal)
+    private val catalog = AniListCatalog()
     val anime = AnimeRecognizer(
         scope,
         jsonStore(context, "anime.json", MapSerializer(String.serializer(), AnimeAnswer.serializer()), emptyMap()),
         journal,
         tracking::animeSeries,
-        AniListCatalog()::search,
+        catalog::search,
+    )
+    val entries = EntryFinder(
+        scope,
+        jsonStore(context, "entries.json", MapSerializer(String.serializer(), EntryAnswer.serializer()), emptyMap()),
+        journal,
+        catalog::answer,
     )
 }
 

@@ -19,13 +19,17 @@ A verdict is **sure**, **to confirm** or **unknown**. SyncKai never guesses: wit
 
 A series is an anime when the platform says so (Crunchyroll, the « Anime » genre of a Prime Video page), or when one AniList entry has the same title, a link to that platform and a compatible duration. The title alone proves nothing: « One Piece » is also a live-action series. If every entry with that title is contradicted by the duration or the episode number, the series is hidden (Settings › Séries masquées shows it again). Otherwise the app asks once.
 
-The Internet access serves this search only: the title is sent to AniList's public API, without any account, once per new series.
+### Which AniList entry
+
+The extension's matching engine ([engine/](engine/README.md)) finds the AniList entry and the episode number in it, for example « Tokyo Revengers » season 2 episode 14 on Disney+ is episode 1 of the second entry. When it is not proven (Crunchyroll's app never shows the season), the app asks and remembers the choice. The finished-episode list shows the result; nothing is sent to an AniList account.
+
+The Internet access serves these searches only: titles, and the ids of the entries found, are sent to AniList's public API, without any account. The answers are kept: per season, or per episode when the season is unknown.
 
 ## Modules
 
 | Module | Role |
 | --- | --- |
-| `:core` | Pure Kotlin, no Android. `detection/` holds one detector per platform, `tracking/` decides when an episode is finished. |
+| `:core` | Pure Kotlin, no Android. `detection/` holds one detector per platform, `tracking/` decides when an episode is finished, `matching/` runs the engine that finds the AniList entry. |
 | `:app` | Services, storage (DataStore) and Compose screens. |
 
 The screens read by the detectors were captured on a real phone, in French. Another language stays unknown until its screens are captured.
@@ -35,7 +39,7 @@ The screens read by the detectors were captured on a real phone, in French. Anot
 Requires JDK 17+ and the Android SDK (platform 37.1).
 
 ```sh
-./gradlew :core:test                 # detection and tracking
+./gradlew :core:test                 # detection, tracking and matching
 ./gradlew :app:testDebugUnitTest     # screens and manifest
 ./gradlew :app:recordRoborazziDebug  # screenshots in app/build/outputs/roborazzi
 ./gradlew :app:lintDebug :app:assembleDebug

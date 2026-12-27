@@ -1,0 +1,94 @@
+package app.synckai.android.core.matching
+
+import app.synckai.android.core.model.Platform
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Cas réels de l'extension (`corpus.json`, exporté de son corpus) : AniList est remplacé par ses réponses enregistrées. */
+class MatchEngineTest {
+    private val corpus = Json.parseToJsonElement(javaClass.getResource("/corpus.json")!!.readText()).jsonObject
+    private val searches = corpus.getValue("searches").jsonObject
+    private val byIds = corpus.getValue("byIds").jsonObject
+    private val media = corpus.getValue("media").jsonObject
+    private val asked = ArrayList<CatalogRequest>()
+
+    private fun entries(ids: JsonArray) = JsonArray(ids.mapNotNull { media[it.jsonPrimitive.content] })
+
+    private fun answer(request: CatalogRequest): List<JsonArray> {
+        asked.add(request)
+        return when (request) {
+            is CatalogRequest.Search -> request.titles.map { title -> entries((searches[title] as? JsonArray) ?: JsonArray(emptyList())) }
+            is CatalogRequest.ByIds -> listOf(entries((byIds[request.ids.sorted().joinToString(",")] as? JsonArray) ?: JsonArray(request.ids.map(::JsonPrimitive))))
+        }
+    }
+
+    private fun find(platform: Platform, series: String, season: Int?, number: Int, minutes: Double? = 24.0) =
+        runBlocking { MatchEngine.find(MatchQuery(platform, series, season, number, null, minutes, anime = true), ::answer)!! }
+
+    @Test fun sameResultsAsTheExtension() = runBlocking {
+        val cases = corpus.getValue("cases").jsonArray.map { it.jsonObject }
+        assertTrue(cases.size > 70)
+        for (case in cases) {
+            val expected = case.getValue("expected").jsonObject
+            val found = MatchEngine.findFull(case.getValue("episode").jsonObject, ::answer)!!
+            val statuses = mapOf("high" to MatchStatus.SURE, "low" to MatchStatus.TO_CONFIRM, "ignored" to MatchStatus.IGNORED, "not-found" to MatchStatus.NOT_FOUND)
+            assertEquals(
+                case.getValue("id").jsonPrimitive.content,
+                Triple(statuses[expected.getValue("confidence").jsonPrimitive.content], expected.int("mediaId"), expected.int("progress")),
+                Triple(found.status, found.mediaId, found.progress),
+            )
+        }
+    }
+
+    private fun JsonObject.int(key: String) = (this[key] ?: JsonNull).jsonPrimitive.intOrNull
+
+    /** Le téléphone n'a ni l'identifiant de la série ni, sur Crunchyroll, la saison : jamais une fiche fausse donnée pour sûre. */
+    @Test fun neverSureAndWrongWithWhatThePhoneKnows() = runBlocking {
+        var sure = 0
+        for (case in corpus.getValue("cases").jsonArray.map { it.jsonObject }) {
+            val episode = case.getValue("episode").jsonObject
+            val platform = Platform.entries.find { it.name.lowercase() == episode.getValue("platform").jsonPrimitive.content } ?: continue
+            val expected = ((case["ideal"] as? JsonObject) ?: case.getValue("expected").jsonObject)
+            val onCrunchyroll = platform == Platform.CRUNCHYROLL
+            val number = (if (onCrunchyroll) episode.int("displayedEpisodeNumber") else null) ?: episode.int("seasonEpisodeNumber") ?: continue
+            val minutes = expected.int("mediaId")?.let { media[it.toString()]?.jsonObject?.int("duration") }?.toDouble()
+            val isAnime = onCrunchyroll || episode["primeAnime"]?.jsonPrimitive?.contentOrNull == "anime"
+            val query = MatchQuery(platform, episode.getValue("animeTitle").jsonPrimitive.content, if (onCrunchyroll) null else episode.int("seasonNumber"), number, null, minutes, isAnime)
+            val found = MatchEngine.find(query, ::answer)!!
+            if (found.status != MatchStatus.SURE) continue
+            sure++
+            assertEquals(case.getValue("id").jsonPrimitive.content, expected.int("mediaId") to expected.int("progress"), found.mediaId to found.progress)
+        }
+        assertTrue("reconnus : $sure", sure >= 19)
+    }
+
+    @Test fun seasonsOfDisney() {
+        val second = find(Platform.DISNEY, "Tokyo Revengers", 2, 14)
+        assertEquals(Triple(MatchStatus.SURE, 163329, 1), Triple(second.status, second.mediaId, second.progress))
+    }
+
+    /** « E5 » de Frieren sur Crunchyroll : saison 1 ou 2, le téléphone ne le voit pas. */
+    @Test fun unknownSeasonIsAsked() {
+        val found = find(Platform.CRUNCHYROLL, "Frieren: Beyond Journey’s End", null, 5)
+        assertEquals(MatchStatus.TO_CONFIRM, found.status)
+        assertEquals(listOf(154587 to 5, 182255 to 5), found.choices.take(2).map { it.id to it.progress })
+        assertNull(found.toAnswer(Platform.CRUNCHYROLL, "Frieren", null, 5).entry)
+    }
+
+    @Test fun noAnswerFromAniList() = runBlocking {
+        assertNull(MatchEngine.find(MatchQuery(Platform.DISNEY, "ISHURA", 1, 1, null, 24.0, anime = true)) { null })
+    }
+}

@@ -1,0 +1,190 @@
+import './stubs/url';
+import type { AniListMedia } from '@synckai/background/anilist/media';
+import { candidateSteps, type CandidateSteps, type CatalogRequest, type CollectedCandidates } from '@synckai/background/sync/candidates';
+import { gateByPlatformLink } from '@synckai/background/sync/matching/judge';
+import { isLinked, SERIES_FORMATS, type MediaCandidate, type ResolveResult, type SyncTarget } from '@synckai/background/sync/matching/model';
+import { policyOf } from '@synckai/background/sync/matching/policies/registry';
+import { resolveTarget } from '@synckai/background/sync/matching/rules-engine';
+import { groupSeasons } from '@synckai/background/sync/matching/season-groups';
+import { seasonPool } from '@synckai/background/sync/matching/season-pool';
+import { hasSeriesTitle } from '@synckai/background/sync/matching/season-titles';
+import { normalizeTitle } from '@synckai/shared/title';
+import type { EpisodeInfo, StreamingPlatform } from '@synckai/shared/episode.types';
+import { parseMedia, type RawMedia } from './media';
+
+// Moteur de correspondance de l'extension, piloté par l'application : chaque appel rend soit une requête à envoyer à
+// AniList, soit le résultat. Aucun réseau, aucune horloge, aucun stockage ici ; tout passe en texte JSON.
+
+/** Ce que le téléphone sait d'un épisode : jamais d'identifiant de série, saison absente sur Crunchyroll. */
+interface PhoneEpisode {
+  platform: StreamingPlatform;
+  series: string;
+  season: number | null;
+  number: number | null;
+  title: string | null;
+  /** Durée de l'épisode (minutes) */
+  minutes: number | null;
+  /** La plateforme ou la personne a dit que c'est un anime */
+  anime: boolean;
+}
+
+interface Choice {
+  id: number;
+  title: string;
+  format: string | null;
+  episodes: number | null;
+  year: number | null;
+  /** Numéro de l'épisode dans cette fiche, `null` s'il n'y tient pas */
+  progress: number | null;
+}
+
+type Answer = readonly (readonly RawMedia[])[];
+type Output = { search: readonly string[] } | { ids: readonly number[] } | { result: Result };
+type Result = { status: 'high' | 'low' | 'ignored' | 'not-found'; mediaId: number | null; progress: number | null; reason: string; choices: Choice[] };
+
+const MAX_CHOICES = 8;
+/** Écart de durée admis, comme la concordance de l'extension */
+const DURATION_TOLERANCE = 0.3;
+
+type Run = Generator<CatalogRequest, Result, readonly (readonly AniListMedia[])[]>;
+let run: Run | null = null;
+
+function* collect(episode: EpisodeInfo, known: Map<string, readonly (readonly AniListMedia[])[]>): Generator<CatalogRequest, CollectedCandidates, readonly (readonly AniListMedia[])[]> {
+  const steps: CandidateSteps = candidateSteps(episode);
+  let step = steps.next([]);
+  while (!step.done) {
+    const key = JSON.stringify(step.value);
+    const answer = known.get(key) ?? (yield step.value);
+    known.set(key, answer);
+    step = steps.next(answer);
+  }
+  return step.value;
+}
+
+/** Épisode complet, tel que l'extension le lit sur le site : sert à vérifier que le moteur donne les mêmes résultats. */
+function* resolveFull(episode: EpisodeInfo): Run {
+  const collected = yield* collect(episode, new Map());
+  return toResult(gateByPlatformLink(episode, collected.candidates, resolveTarget(episode, collected.candidates)), collected, episode);
+}
+
+function* resolvePhone(phone: PhoneEpisode): Run {
+  const known = new Map<string, readonly (readonly AniListMedia[])[]>();
+  const episode = toEpisode(phone);
+  let collected = yield* collect(episode, known);
+  const series = seriesOf(phone, collected.media);
+  if (series) {
+    Object.assign(episode, series);
+    collected = yield* collect(episode, known);
+  }
+  const { candidates } = collected;
+  const result = gateByPlatformLink(episode, candidates, resolveTarget(episode, candidates));
+  const output = toResult(result, collected, episode);
+  // Série connue mais saison indécise : à la personne de choisir, sans fiche proposée
+  if (output.status === 'not-found' && candidates.some((c) => ofSeries(c, episode.animeTitle))) return { ...output, status: 'low' };
+  const doubt = result.ok && result.target.confidence === 'high' ? phoneDoubt(phone, candidates, result.target) : null;
+  return doubt === null ? output : { ...output, status: 'low', reason: doubt };
+}
+
+function toEpisode({ platform, series, season, number, title, minutes, anime }: PhoneEpisode): EpisodeInfo {
+  return {
+    platform,
+    episodeId: '',
+    seriesId: null,
+    seriesSlug: null,
+    animeTitle: series,
+    seasonNumber: season,
+    seasonTitle: null,
+    seasonEpisodeNumber: number,
+    displayedEpisodeNumber: number,
+    episodeTitle: title,
+    url: '',
+    ...(platform === 'prime' ? { primeAnime: anime ? 'anime' : 'animation-exact-only' } : {}),
+    ...(minutes === null ? {} : { signals: { episodeMinutes: minutes } }),
+  };
+}
+
+/**
+ * Le téléphone ne voit pas l'identifiant de la série. Si toutes les fiches à ce titre mènent à une seule série de la
+ * plateforme, c'est elle ; plusieurs séries homonymes : aucune.
+ */
+function seriesOf({ platform, series }: PhoneEpisode, media: readonly AniListMedia[]): Pick<EpisodeInfo, 'seriesId' | 'seriesSlug'> | null {
+  const policy = policyOf(platform);
+  if (policy.titleBound) return null;
+  const urls = media.filter((m) => hasSeriesTitle(m.titles, series)).flatMap((m) => m.externalLinkUrls);
+  const only = (read: (url: string) => string | null): string | null => {
+    const found = new Set(urls.flatMap((url) => read(url) ?? []));
+    return found.size === 1 ? ([...found][0] ?? null) : null;
+  };
+  const seriesId = only((url) => policy.seriesIdInLink(url));
+  const seriesSlug = seriesId === null ? only((url) => policy.legacySlugInLink(url)) : null;
+  return seriesId === null && seriesSlug === null ? null : { seriesId, seriesSlug };
+}
+
+/** Ce que l'extension prouve par la page, et que le téléphone doit prouver autrement. */
+function phoneDoubt({ platform, series, season, number, minutes, anime }: PhoneEpisode, candidates: readonly MediaCandidate[], target: SyncTarget): string | null {
+  const chosen = candidates.find((c) => c.id === target.mediaId);
+  if (season === null && (groupSeasons(seasonPool(candidates, series)).length > 1 || candidates.some((c) => c.id !== target.mediaId && couldHold(c, series, number)))) return 'phone.seasonUnknown';
+  // La plateforme donne la saison : un numéro au-delà de sa fiche ne se compte pas depuis le début de la série
+  if (season !== null && target.reason === 'match.absoluteSplit') return 'phone.beyondSeason';
+  const isGeneralist = platform !== 'crunchyroll' && !(platform === 'prime' && anime);
+  const duration = chosen?.duration ?? null;
+  if (minutes !== null && duration !== null && Math.abs(minutes - duration) > duration * DURATION_TOLERANCE) return 'phone.duration';
+  return isGeneralist && (minutes === null || duration === null) ? 'phone.durationUnknown' : null;
+}
+
+/** Autre œuvre au nom de la série où ce numéro existe aussi (« One Piece HEROINES », une saison à part sur Crunchyroll) */
+function couldHold(candidate: MediaCandidate, series: string, number: number | null): boolean {
+  if (candidate.format === 'MUSIC' || candidate.format === 'MOVIE') return false;
+  const key = `${normalizeTitle(series)} `;
+  return candidate.titles.some((title) => `${normalizeTitle(title)} `.startsWith(key)) && (candidate.episodes === null || number === null || candidate.episodes >= number);
+}
+
+const ofSeries = (candidate: MediaCandidate, series: string): boolean => isLinked(candidate) || hasSeriesTitle(candidate.titles, series);
+
+/** Fiches proposées : celle retenue, puis les saisons de la série dans l'ordre de diffusion, puis le reste. */
+function toResult(result: ResolveResult, { candidates, media }: CollectedCandidates, { animeTitle: series, displayedEpisodeNumber: number }: EpisodeInfo): Result {
+  const target = result.ok ? result.target : null;
+  const start = (m: AniListMedia): number => (m.startDate?.year ?? 9999) * 100 + (m.startDate?.month ?? 0);
+  const own = new Set(candidates.filter((c) => ofSeries(c, series)).map((c) => c.id));
+  const rank = (m: AniListMedia): number => (m.id === target?.mediaId ? 0 : own.has(m.id) ? (SERIES_FORMATS.has(m.format ?? '') ? 1 : 2) : 3);
+  const seasons = media.filter((m) => own.has(m.id) && SERIES_FORMATS.has(m.format ?? '')).sort((a, b) => start(a) - start(b));
+  // Numéro compté dans la saison, sinon depuis le début de la série
+  const progressIn = ({ id, episodes }: AniListMedia): number | null => {
+    if (id === target?.mediaId) return target.progress;
+    if (number === null || !Number.isInteger(number)) return null;
+    if (episodes === null || number <= episodes) return number;
+    const before = seasons.slice(0, Math.max(0, seasons.findIndex((m) => m.id === id)));
+    const rest = number - before.reduce((sum, m) => sum + (m.episodes ?? number), 0);
+    return rest >= 1 && rest <= episodes ? rest : null;
+  };
+  const choices = media
+    .filter((m) => m.format !== 'MUSIC')
+    .sort((a, b) => rank(a) - rank(b) || start(a) - start(b))
+    .slice(0, MAX_CHOICES)
+    .map((m) => ({ id: m.id, title: m.displayTitle, format: m.format, episodes: m.episodes, year: m.year, progress: progressIn(m) }));
+  if (target) return { status: target.confidence, mediaId: target.mediaId, progress: target.progress, reason: target.reason, choices };
+  return { status: !result.ok && result.ignored ? 'ignored' : 'not-found', mediaId: null, progress: null, reason: result.ok ? '' : result.reason, choices };
+}
+
+function advance(answer: readonly (readonly AniListMedia[])[]): string {
+  if (!run) throw new Error('aucun épisode en cours');
+  const step = run.next(answer);
+  if (step.done) run = null;
+  const output: Output = step.done ? { result: step.value } : step.value.kind === 'search' ? { search: step.value.queries } : { ids: step.value.ids };
+  return JSON.stringify(output);
+}
+
+export function start(episode: string): string {
+  run = resolvePhone(JSON.parse(episode) as PhoneEpisode);
+  return advance([]);
+}
+
+export function startFull(episode: string): string {
+  run = resolveFull(JSON.parse(episode) as EpisodeInfo);
+  return advance([]);
+}
+
+/** Une liste de fiches par recherche, ou une seule pour des identifiants. */
+export function next(answer: string): string {
+  return advance((JSON.parse(answer) as Answer).map((list) => list.map(parseMedia)));
+}

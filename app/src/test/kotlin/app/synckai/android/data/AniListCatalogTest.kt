@@ -12,10 +12,11 @@ class AniListCatalogTest {
         val answer = """{"data":{"Page":{"media":[{"title":{"romaji":"Kimetsu no Yaiba","english":"Demon Slayer","native":null},"synonyms":["DS"],
             "format":"TV","episodes":26,"duration":24,"relations":{"edges":[{"relationType":"SEQUEL"}]},"externalLinks":[{"url":"https://www.netflix.com/title/1"},{"url":null}]}]}}}"""
         val expected = CatalogEntry(listOf("Kimetsu no Yaiba", "Demon Slayer", "DS"), "TV", 26, 24, true, listOf("https://www.netflix.com/title/1"))
-        assertEquals(listOf(expected), parseCatalog(answer))
-        assertEquals(emptyList<CatalogEntry>(), parseCatalog("""{"data":{"Page":{"media":[]}}}"""))
-        assertNull("erreur", parseCatalog("""{"errors":[{"message":"x"}],"data":null}"""))
-        assertNull("page d'un proxy", parseCatalog("<html>"))
+        assertEquals(listOf(expected), parsePage(answer)?.toEntries())
+        assertEquals(emptyList<CatalogEntry>(), parsePage("""{"data":{"Page":{"media":[]}}}""")?.toEntries())
+        assertNull("erreur", parsePage("""{"errors":[{"message":"x"}],"data":null}"""))
+        assertNull("fiche mal formée", parsePage("""{"data":{"Page":{"media":[{"title":3}]}}}"""))
+        assertNull("page d'un proxy", parsePage("<html>"))
     }
 
     /** La réponse de la personne l'emporte sur toute recherche. */

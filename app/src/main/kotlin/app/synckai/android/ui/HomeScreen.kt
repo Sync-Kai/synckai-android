@@ -28,6 +28,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.synckai.android.R
 import app.synckai.android.core.anime.AnimeVerdict
+import app.synckai.android.core.matching.EntryAnswer
+import app.synckai.android.core.matching.EntryAnswers
+import app.synckai.android.core.matching.EntryChoice
+import app.synckai.android.core.matching.of
 import app.synckai.android.core.model.Episode
 import app.synckai.android.core.model.Platform
 import app.synckai.android.core.model.Reason
@@ -40,6 +44,13 @@ import app.synckai.android.data.AnimeAnswers
 import app.synckai.android.data.verdictOf
 import app.synckai.android.service.Permissions
 
+/** Actions de l'accueil. */
+class HomeActions(
+    val onAnswer: (Platform, String, Boolean) -> Unit = { _, _, _ -> },
+    val onChoose: (EntryAnswer, EntryChoice) -> Unit = { _, _ -> },
+    val onSettings: () -> Unit = {},
+)
+
 @Composable
 fun HomeScreen(
     nowPlaying: NowPlaying?,
@@ -47,8 +58,8 @@ fun HomeScreen(
     finished: List<Watched>,
     permissions: Permissions,
     answers: AnimeAnswers,
-    onAnswer: (Platform, String, Boolean) -> Unit,
-    onSettings: () -> Unit,
+    entries: EntryAnswers,
+    actions: HomeActions,
 ) = LazyColumn(
     modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
     contentPadding = PaddingValues(20.dp),
@@ -57,7 +68,7 @@ fun HomeScreen(
     item {
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
-            TextButton(onClick = onSettings) { Text(stringResource(R.string.home_settings)) }
+            TextButton(onClick = actions.onSettings) { Text(stringResource(R.string.home_settings)) }
         }
     }
     if (!permissions.all) {
@@ -74,15 +85,25 @@ fun HomeScreen(
         else -> R.string.home_now_playing
     }
     item { SectionTitle(stringResource(title)) }
-    item { NowPlayingCard(now ?: before) { platform, series -> AnimeQuestion(platform, series, answers, onAnswer) } }
+    item {
+        NowPlayingCard(now ?: before) { platform, series, episode ->
+            AnimeQuestion(platform, series, answers, actions.onAnswer)
+            EntryLine(entries.of(platform, series, episode), actions.onChoose)
+        }
+    }
     item { SectionTitle(stringResource(R.string.home_finished)) }
     item { Hint(stringResource(R.string.home_not_syncing)) }
     if (seen.isEmpty()) item { Panel { Hint(stringResource(R.string.home_nothing_finished)) } }
-    items(seen) { watched -> WatchedCard(watched) { AnimeQuestion(watched.platform, watched.series, answers, onAnswer) } }
+    items(seen) { watched ->
+        WatchedCard(watched) {
+            AnimeQuestion(watched.platform, watched.series, answers, actions.onAnswer)
+            EntryLine(entries.of(watched.platform, watched.series, watched.episode), actions.onChoose)
+        }
+    }
 }
 
 @Composable
-private fun NowPlayingCard(now: NowPlaying?, question: @Composable (Platform, String?) -> Unit) = Panel {
+private fun NowPlayingCard(now: NowPlaying?, questions: @Composable (Platform, String?, Episode?) -> Unit) = Panel {
     if (now == null) {
         Hint(stringResource(R.string.home_nothing_playing))
         return@Panel
@@ -106,7 +127,7 @@ private fun NowPlayingCard(now: NowPlaying?, question: @Composable (Platform, St
         Reason.NO_SERIES -> Hint(stringResource(R.string.hint_open_series_page))
         else -> Unit
     }
-    question(now.platform, verdict.seriesOrNull())
+    questions(now.platform, verdict.seriesOrNull(), verdict.episodeOrNull())
 }
 
 /** Posée seulement si ni la plateforme ni AniList n'ont pu répondre. */

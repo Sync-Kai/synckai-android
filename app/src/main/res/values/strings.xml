@@ -18,7 +18,7 @@
     <string name="permission_restricted_hint">Si Android refuse, ouvre les informations de l\'application, puis le menu ⋮, et choisis « Autoriser les paramètres restreints ».</string>
 
     <string name="consent_title">Lire l\'écran de tes applications de streaming ?</string>
-    <string name="consent_text">SyncKai lit le texte affiché par Crunchyroll, Netflix, Disney+ et Prime Video, avec le service d\'accessibilité d\'Android. Il s\'en sert uniquement pour connaître la série et l\'épisode que tu lances.\n\nLe texte est analysé sur ton téléphone. Seul le titre d\'une série peut être envoyé à AniList, sans ton compte, pour savoir si c\'est un anime. SyncKai ne lit pas tes autres applications et n\'appuie sur rien.</string>
+    <string name="consent_text">SyncKai lit le texte affiché par Crunchyroll, Netflix, Disney+ et Prime Video, avec le service d\'accessibilité d\'Android. Il s\'en sert uniquement pour connaître la série et l\'épisode que tu lances.\n\nLe texte est analysé sur ton téléphone. Seul le titre d\'une série peut être envoyé à AniList, sans ton compte, pour savoir si c\'est un anime et trouver sa fiche. SyncKai ne lit pas tes autres applications et n\'appuie sur rien.</string>
     <string name="consent_accept">J\'accepte</string>
     <string name="consent_refuse">Refuser</string>
 
@@ -42,6 +42,18 @@
     <string name="anime_question">Est-ce un anime ?</string>
     <string name="anime_yes">Oui</string>
     <string name="anime_no">Non</string>
+
+    <string name="entry_found">AniList : %1$s, épisode %2$d</string>
+    <string name="entry_not_found">Introuvable sur AniList</string>
+    <string name="entry_question">Quelle est la bonne fiche AniList ?</string>
+    <string name="entry_choose">Choisir</string>
+    <string name="entry_change">Changer</string>
+    <string name="entry_progress">Épisode %1$d</string>
+    <plurals name="entry_episodes">
+        <item quantity="one">%1$d épisode</item>
+        <item quantity="many">%1$d épisodes</item>
+        <item quantity="other">%1$d épisodes</item>
+    </plurals>
 
     <string name="settings_title">Réglages</string>
     <string name="settings_back">Retour</string>

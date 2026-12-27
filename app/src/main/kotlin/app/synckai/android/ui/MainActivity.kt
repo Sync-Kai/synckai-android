@@ -57,6 +57,7 @@ private fun AppContent(container: AppContainer) {
     val last by container.tracking.last.collectAsStateWithLifecycle()
     val finished by container.historyStore.data.collectAsStateWithLifecycle(emptyList())
     val answers by container.anime.answers.collectAsStateWithLifecycle()
+    val entries by container.entries.answers.collectAsStateWithLifecycle()
     var showSettings by rememberSaveable { mutableStateOf(false) }
 
     // Les autorisations se donnent dans les réglages d'Android : relues à chaque retour
@@ -96,7 +97,15 @@ private fun AppContent(container: AppContainer) {
                 ),
             )
         }
-        else -> HomeScreen(nowPlaying, last, finished, permissions, answers.orEmpty(), container.anime::answer, onSettings = { showSettings = true })
+        else -> HomeScreen(
+            nowPlaying,
+            last,
+            finished,
+            permissions,
+            answers.orEmpty(),
+            entries.orEmpty(),
+            HomeActions(container.anime::answer, container.entries::choose, onSettings = { showSettings = true }),
+        )
     }
 }
 

@@ -14,6 +14,9 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
+import app.synckai.android.core.matching.EntryAnswer
+import app.synckai.android.core.matching.EntryChoice
+import app.synckai.android.core.matching.with
 import app.synckai.android.core.model.Episode
 import app.synckai.android.core.model.Platform
 import app.synckai.android.core.model.Reason
@@ -60,7 +63,7 @@ class ScreensTest {
     }
 
     @Test fun homeWithoutAnything() {
-        show("home-empty") { HomeScreen(null, null, emptyList(), granted, emptyMap(), { _, _, _ -> }) {} }
+        show("home-empty") { HomeScreen(null, null, emptyList(), granted, emptyMap(), emptyMap(), HomeActions()) }
         compose.onNodeWithText("Lance un épisode dans une de tes applications, il apparaîtra ici.").assertIsDisplayed()
     }
 
@@ -76,7 +79,7 @@ class ScreensTest {
         val hidden = AnimeAnswer(Platform.PRIME, "The Boys", anime = false, byUser = true)
         val answers = emptyMap<String, AnimeAnswer>().with(hidden).with(AnimeAnswer(Platform.PRIME, "TOUGEN ANKI", anime = true, byUser = false))
         var answered: Pair<String, Boolean>? = null
-        show("home-playing") { HomeScreen(playing, playing, finished, granted, answers, { _, series, anime -> answered = series to anime }) {} }
+        show("home-playing") { HomeScreen(playing, playing, finished, granted, answers, emptyMap(), HomeActions(onAnswer = { _, series, anime -> answered = series to anime })) }
         compose.onNodeWithText("Sword Art Online").assertIsDisplayed()
         compose.onNodeWithText("Saison 3, épisode 3 · « Les massifs lointains »").assertIsDisplayed()
         compose.onNodeWithText("À confirmer").assertIsDisplayed()
@@ -116,5 +119,24 @@ class ScreensTest {
         compose.onNodeWithText("Autoriser").performScrollTo().performClick()
         val opened = shadowOf(ApplicationProvider.getApplicationContext<android.app.Application>()).nextStartedActivity
         assertEquals(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS, opened.action)
+    }
+
+    @Test fun choosingTheAniListEntry() {
+        val first = EntryChoice(154587, "Sousou no Frieren", "TV", 28, 2023, 5)
+        val second = EntryChoice(182255, "Sousou no Frieren 2nd Season", "TV", 10, 2026, 5)
+        val question = EntryAnswer(Platform.CRUNCHYROLL, "Frieren", null, 5, null, listOf(first, second))
+        val settled = EntryAnswer(Platform.PRIME, "KILL BLUE", 1, 1, EntryChoice(1, "Kill Ao", "TV", 13, 2026, 1), emptyList())
+        val playing = NowPlaying(Platform.CRUNCHYROLL, Verdict.Sure("Frieren", Episode(null, 5, "Fantômes"), Reason.PLAYER_SCREEN), true, 409_000, 1_426_000)
+        val finished = listOf(Watched(Platform.PRIME, "KILL BLUE", Episode(1, 1, "Au collège !"), Confidence.SURE, 1_798_300_000_000))
+        val anime = emptyMap<String, AnimeAnswer>().with(AnimeAnswer(Platform.PRIME, "KILL BLUE", anime = true, byUser = false))
+        var chosen: EntryChoice? = null
+        show("home-entry") {
+            HomeScreen(playing, playing, finished, granted, anime, emptyMap<String, EntryAnswer>().with(question).with(settled), HomeActions(onChoose = { _, choice -> chosen = choice }))
+        }
+        compose.onNodeWithText("AniList : Kill Ao, épisode 1").assertIsDisplayed()
+        compose.onNodeWithText("Choisir").performClick()
+        compose.onNodeWithText("Sousou no Frieren 2nd Season").performClick()
+        assertEquals(second, chosen)
+        compose.onNodeWithText("Sousou no Frieren").assertDoesNotExist()
     }
 }
