@@ -1,5 +1,6 @@
 package app.synckai.android.ui
 
+import androidx.compose.foundation.layout.size
 import app.synckai.android.core.list.ListSide
 import org.junit.Assert.assertNull
 import androidx.compose.ui.test.hasAnyAncestor
@@ -559,6 +560,32 @@ class ScreensTest {
         assertEquals(false, restored)
         state = BackupState(BackupError.CORRUPTED.message, failed = true)
         compose.onNodeWithText("La sauvegarde est incomplète ou corrompue.").assertIsDisplayed()
+    }
+
+    @Test fun kaiWakesUpThenLeaves() {
+        var done = 0
+        compose.mainClock.autoAdvance = false
+        show("splash-start") { SplashScreen { done++ } }
+        listOf(550L, 550L, 550L).forEachIndexed { index, time ->
+            compose.mainClock.advanceTimeBy(time)
+            compose.onRoot().captureRoboImage("build/outputs/roborazzi/splash-${index + 1}.png")
+        }
+        assertEquals("encore à l'écran", 0, done)
+        compose.mainClock.advanceTimeBy(1_500)
+        assertEquals(1, done)
+    }
+
+    @Test fun kaiFaces() {
+        show("splash-faces") { Column { KaiFace.entries.forEach { Kai(it, Modifier.size(160.dp)) } } }
+    }
+
+    @Test fun aTapSkipsTheSplash() {
+        var done = 0
+        compose.mainClock.autoAdvance = false
+        show("splash-tap") { SplashScreen { done++ } }
+        compose.onRoot().performTouchInput { click() }
+        compose.mainClock.advanceTimeBy(500)
+        assertTrue(done > 0)
     }
 
     @Test fun syncAndDisplaySettings() {

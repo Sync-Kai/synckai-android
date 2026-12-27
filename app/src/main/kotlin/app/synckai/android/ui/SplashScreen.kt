@@ -1,0 +1,121 @@
+package app.synckai.android.ui
+
+import android.content.Context
+import android.provider.Settings
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.gestures.detectTapGestures
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+private fun path(data: String): Path = PathParser().parsePathString(data).toPath()
+
+/** Un œil et l'épaisseur de son trait. */
+internal class Eye(data: String, val width: Float = 9.5f) {
+    val shape = path(data)
+}
+
+/** Expressions du logo « casque » (kai-pause, kai-repos, kai-ravi, et le clin d'œil fait des deux dernières), dans un carré de 128. */
+internal enum class KaiFace(vararg val eyes: Eye) {
+    ASLEEP(Eye("M41,72H57"), Eye("M71,72H87")),
+    AWAKE(Eye("M50,62V78", 12f), Eye("M78,62V78", 12f)),
+    WINK(Eye("M50,62V78", 12f), Eye("M72,75Q80.5,54 89,75")),
+    HAPPY(Eye("M39,75Q47.5,54 56,75"), Eye("M72,75Q80.5,54 89,75")),
+}
+
+private const val VIEWPORT = 128f
+private val HELMET = path("M106,62V70A36,36 0,0 1,70 106H58A36,36 0,0 1,22 70V66A36,36 0,0 1,58 30H74")
+private val PLAY = path("M75,18L93,30L75,42Z")
+private val GRADIENT = Brush.linearGradient(0f to Color(0xFFFFB38A), 0.5f to Color(0xFFF58AC4), 1f to Color(0xFF8E7BFF), start = Offset(24f, 26f), end = Offset(106f, 108f))
+private val EYES = Color(0xFF7FE9FF)
+
+/** Hauteur des yeux : ils se ferment et s'ouvrent autour. */
+private const val EYE_LINE = 70f
+
+/** `open` : 1 les yeux ouverts, 0 fermés. */
+private fun DrawScope.kai(face: KaiFace, open: Float) = scale(size.width / VIEWPORT, Offset.Zero) {
+    fun stroke(width: Float) = Stroke(width, cap = StrokeCap.Round, join = StrokeJoin.Round)
+    drawPath(HELMET, GRADIENT, style = stroke(12f))
+    drawPath(PLAY, GRADIENT)
+    drawPath(PLAY, GRADIENT, style = stroke(5f))
+    scale(1f, open, Offset(VIEWPORT / 2, EYE_LINE)) { face.eyes.forEach { drawPath(it.shape, EYES, style = stroke(it.width)) } }
+}
+
+@Composable
+internal fun Kai(face: KaiFace, modifier: Modifier = Modifier, open: () -> Float = { 1f }) = Canvas(modifier) { kai(face, open()) }
+
+private const val BLINK_MS = 90
+
+/** Expressions à la suite, et le temps où chacune reste : deux secondes en tout. La première est celle de l'écran de démarrage d'Android. */
+private val SCENES = listOf(KaiFace.ASLEEP to 250L, KaiFace.AWAKE to 350L, KaiFace.WINK to 400L, KaiFace.HAPPY to 350L)
+
+/**
+ * Suite de l'écran de démarrage d'Android (`ic_splash`), au même endroit et à la même taille : Kai se réveille, fait un clin
+ * d'œil et sourit pendant que l'application se charge dessous. Un appui passe à la suite.
+ */
+@Composable
+fun SplashScreen(onDone: () -> Unit) {
+    val done by rememberUpdatedState(onDone)
+    var face by remember { mutableStateOf(KaiFace.ASLEEP) }
+    val open = remember { Animatable(1f) }
+    val size = remember { Animatable(1f) }
+    val shown = remember { Animatable(1f) }
+    LaunchedEffect(Unit) {
+        for ((next, duration) in SCENES) {
+            if (next != face) {
+                open.animateTo(0.1f, tween(BLINK_MS))
+                face = next
+                launch {
+                    size.animateTo(1.08f, tween(BLINK_MS))
+                    size.animateTo(1f, spring(Spring.DampingRatioMediumBouncy))
+                }
+                open.animateTo(1f, tween(BLINK_MS))
+            }
+            delay(duration)
+        }
+        shown.animateTo(0f, tween(200))
+        done()
+    }
+    Box(
+        Modifier.fillMaxSize().graphicsLayer { alpha = shown.value }.background(MaterialTheme.colorScheme.background).pointerInput(Unit) { detectTapGestures { done() } },
+        Alignment.Center,
+    ) {
+        Kai(face, Modifier.size(160.dp).graphicsLayer {
+            scaleX = size.value
+            scaleY = size.value
+        }) { open.value }
+    }
+}
+
+/** Animations coupées dans les réglages d'Android : pas d'écran de démarrage animé. */
+fun Context.hasAnimations(): Boolean = Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f

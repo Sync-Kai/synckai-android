@@ -103,10 +103,17 @@ class MainActivity : ComponentActivity() {
         container.nameChannels()
         val bars = SystemBarStyle.dark(Color.Transparent.toArgb())
         enableEdgeToEdge(bars, bars)
+        // Une notification ou un retour de connexion mène droit au but
+        val direct = intent.hasExtra(SECTION) || intent.data != null
         if (savedInstanceState == null) open(intent)
+        val animated = savedInstanceState == null && !direct && hasAnimations()
         setContent {
             SyncKaiTheme {
-                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { AppContent(container, requested) { requested = null } }
+                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                    AppContent(container, requested) { requested = null }
+                    var starting by rememberSaveable { mutableStateOf(animated) }
+                    if (starting) SplashScreen { starting = false }
+                }
             }
         }
     }
