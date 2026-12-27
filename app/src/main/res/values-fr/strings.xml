@@ -712,4 +712,9 @@
         <item quantity="many">%1$d notes modifiées</item>
         <item quantity="other">%1$d notes modifiées</item>
     </plurals>
+    <string name="compare_swap">Inverser le sens</string>
+    <string name="compare_direction">Écrit les valeurs %1$s sur %2$s</string>
+    <string name="compare_keep_mal">Garder MAL</string>
+    <string name="compare_all_mal">Tout aligner sur MAL</string>
+    <string name="compare_all_filtered_mal">Aligner ce filtre sur MAL</string>
 </resources>

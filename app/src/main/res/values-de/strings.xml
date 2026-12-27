@@ -690,4 +690,9 @@
         <item quantity="one">%1$d Bewertung geändert</item>
         <item quantity="other">%1$d Bewertungen geändert</item>
     </plurals>
+    <string name="compare_swap">Richtung umkehren</string>
+    <string name="compare_direction">Schreibt die Werte von %1$s nach %2$s</string>
+    <string name="compare_keep_mal">MAL behalten</string>
+    <string name="compare_all_mal">Alle wie MAL</string>
+    <string name="compare_all_filtered_mal">Filter wie MAL</string>
 </resources>

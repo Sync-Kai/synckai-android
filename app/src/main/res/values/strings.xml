@@ -692,4 +692,9 @@
         <item quantity="one">%1$d score changed</item>
         <item quantity="other">%1$d scores changed</item>
     </plurals>
+    <string name="compare_swap">Swap direction</string>
+    <string name="compare_direction">Writes the %1$s values to %2$s</string>
+    <string name="compare_keep_mal">Keep MAL</string>
+    <string name="compare_all_mal">Match all to MAL</string>
+    <string name="compare_all_filtered_mal">Match filter to MAL</string>
 </resources>

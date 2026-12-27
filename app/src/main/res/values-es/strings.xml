@@ -713,4 +713,9 @@
         <item quantity="many">%1$d notas modificadas</item>
         <item quantity="other">%1$d notas modificadas</item>
     </plurals>
+    <string name="compare_swap">Invertir el sentido</string>
+    <string name="compare_direction">Escribe los valores de %1$s en %2$s</string>
+    <string name="compare_keep_mal">Mantener MAL</string>
+    <string name="compare_all_mal">Igualar todo a MAL</string>
+    <string name="compare_all_filtered_mal">Igualar estas a MAL</string>
 </resources>

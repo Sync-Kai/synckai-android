@@ -667,4 +667,9 @@
     <plurals name="compare_changed_score">
         <item quantity="other">%1$d作品の評価を変更</item>
     </plurals>
+    <string name="compare_swap">方向を入れ替える</string>
+    <string name="compare_direction">%1$sの内容を%2$sに書き込みます</string>
+    <string name="compare_keep_mal">MALを採用</string>
+    <string name="compare_all_mal">MALに合わせる</string>
+    <string name="compare_all_filtered_mal">表示中をMALに合わせる</string>
 </resources>

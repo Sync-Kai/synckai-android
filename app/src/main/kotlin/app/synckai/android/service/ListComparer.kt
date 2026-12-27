@@ -1,5 +1,6 @@
 package app.synckai.android.service
 
+import app.synckai.android.core.list.ListSide
 import kotlinx.coroutines.ensureActive
 import app.synckai.android.data.CopyResult
 import app.synckai.android.core.list.Comparison
@@ -18,18 +19,19 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
-/** Entre deux écritures sur MyAnimeList, comme l'extension. */
-private const val WRITE_GAP_MS = 1_000L
+/** Entre deux écritures. AniList n'accepte que 30 demandes par minute, et chaque série en prend deux ou trois. */
+private const val MAL_GAP_MS = 1_000L
+private const val ANILIST_GAP_MS = 6_000L
 
-/** MyAnimeList ne répond plus : inutile d'insister. */
+/** Le service ne répond plus : inutile d'insister. */
 private const val MAX_FAILURES = 3
 
 /** Ce que la comparaison lit et écrit. `null` : échec. */
 interface ListsToCompare {
     suspend fun compare(): Comparison?
 
-    /** Relit l'entrée de MyAnimeList juste avant : `CHANGED` si elle n'est plus celle de la comparaison. */
-    suspend fun copy(diff: ListDiff): CopyResult
+    /** Écrit sur l'autre service que `source`, après avoir relu son entrée : `CHANGED` si elle n'est plus celle de la comparaison. */
+    suspend fun copy(diff: ListDiff, source: ListSide): CopyResult
 }
 
 /** Alignement en cours. */
@@ -44,7 +46,7 @@ data class CompareState(val comparison: Comparison? = null, val reading: Boolean
 }
 
 /** « Écarts AniList ↔ MAL » : en mémoire seulement, rien n'est écrit sans que la personne le demande. */
-class ListComparer(private val scope: CoroutineScope, accounts: Flow<List<Account?>>, private val lists: ListsToCompare, private val pause: suspend () -> Unit = { delay(WRITE_GAP_MS) }) {
+class ListComparer(private val scope: CoroutineScope, accounts: Flow<List<Account?>>, private val lists: ListsToCompare, private val pause: suspend (ListSide) -> Unit = { source -> delay(if (source == ListSide.MAL) ANILIST_GAP_MS else MAL_GAP_MS) }) {
     private val shown = MutableStateFlow(CompareState())
     val state: StateFlow<CompareState> = shown.asStateFlow()
     private var job: Job? = null
@@ -69,9 +71,9 @@ class ListComparer(private val scope: CoroutineScope, accounts: Flow<List<Accoun
         }
     }
 
-    /** Copie AniList sur MyAnimeList. Les listes sont relues d'abord : seules les séries inchangées depuis la comparaison montrée sont écrites. */
-    fun align(asked: List<ListDiff>) {
-        val wanted = asked.filter { it.toCopy() != null }
+    /** Copie `source` sur l'autre service. Les listes sont relues d'abord : seules les séries inchangées depuis la comparaison montrée sont écrites. */
+    fun align(asked: List<ListDiff>, source: ListSide) {
+        val wanted = asked.filter { it.toCopy(source) != null }
         if (shown.value.busy || wanted.isEmpty()) return
         stopping = false
         shown.update { it.copy(aligning = Aligning(0, wanted.size), failed = false, aligned = null) }
@@ -91,7 +93,7 @@ class ListComparer(private val scope: CoroutineScope, accounts: Flow<List<Accoun
                     result = result.copy(stopped = true)
                     break
                 }
-                val copied = if (diff in fresh.items) lists.copy(diff) else CopyResult.CHANGED
+                val copied = if (diff in fresh.items) lists.copy(diff, source) else CopyResult.CHANGED
                 inARow = if (copied == CopyResult.FAILED) inARow + 1 else 0
                 result = when (copied) {
                     CopyResult.DONE -> result.copy(updated = result.updated + 1)
@@ -102,7 +104,7 @@ class ListComparer(private val scope: CoroutineScope, accounts: Flow<List<Accoun
                     val left = if (copied == CopyResult.DONE) now.comparison?.let { it.copy(items = it.items - diff) } else now.comparison
                     now.copy(comparison = left, aligning = Aligning(index + 1, wanted.size))
                 }
-                if (index < wanted.lastIndex) pause()
+                if (index < wanted.lastIndex) pause(source)
             }
             shown.update { it.copy(aligning = null, aligned = result) }
         }

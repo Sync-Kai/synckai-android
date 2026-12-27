@@ -1,5 +1,6 @@
 package app.synckai.android.ui
 
+import app.synckai.android.core.list.ListSide
 import org.junit.Assert.assertNull
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.isDialog
@@ -485,9 +486,13 @@ class ScreensTest {
         val only = ListDiff(3, "Zom 100", null, null, entry(2), setOf(Difference.ONLY_MAL))
         var state by mutableStateOf(CompareState())
         val asked = mutableListOf<List<ListDiff>>()
+        val sides = mutableListOf<ListSide>()
         var analyses = 0
         val both = listOf(profileOf(connected), profileOf(connected, service = Tracker.MAL))
-        show("compare-home") { SettingsScreen(Settings(), granted, emptyList(), both, SettingsActions(compare = CompareActions({ analyses++ }, { asked += it })), compare = state) }
+        show("compare-home") { SettingsScreen(Settings(), granted, emptyList(), both, SettingsActions(compare = CompareActions({ analyses++ }, { items, source ->
+            asked += items
+            sides += source
+        })), compare = state) }
         compose.onNodeWithText("Mes données", useUnmergedTree = true).performScrollTo().performClick()
         compose.onNodeWithText("Écarts AniList ↔ MAL", useUnmergedTree = true).performClick()
         compose.onNodeWithText("Analyser").performClick()
@@ -503,6 +508,13 @@ class ScreensTest {
         compose.onNode(isDialog()).captureRoboImage("build/outputs/roborazzi/compare-confirm.png")
         compose.onNodeWithText("Annuler").performClick()
         assertEquals("rien sans confirmation", 1, asked.size)
+        compose.onNodeWithContentDescription("Inverser le sens").performScrollTo().performClick()
+        compose.onNodeWithText("Écrit les valeurs MyAnimeList sur AniList").assertIsDisplayed()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/compare-swapped.png")
+        compose.onNodeWithText("Tout aligner sur MAL").assertExists()
+        compose.onNodeWithContentDescription("Zom 100 : garder MyAnimeList (écrit sur AniList)").performScrollTo().performClick()
+        assertEquals(listOf(only) to ListSide.MAL, asked.removeAt(asked.lastIndex) to sides.last())
+        compose.onNodeWithContentDescription("Inverser le sens").performScrollTo().performClick()
         compose.onNodeWithText("Progression · 1").performScrollTo().performClick().assertIsSelected()
         compose.onNodeWithText("Undead Unluck").assertDoesNotExist()
         compose.onNodeWithText("Aligner ce filtre sur AniList").performClick()

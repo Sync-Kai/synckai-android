@@ -3,18 +3,21 @@ package app.synckai.android.core.list
 import app.synckai.android.core.sync.ListEntry
 import app.synckai.android.core.sync.ListUpdate
 
-/** Série d'une des deux listes complètes. La note de `entry` est celle du service : format du profil AniList, ou entier de MyAnimeList. */
-data class Listed(val malId: Int?, val title: String, val cover: String?, val entry: ListEntry)
+/** Série d'une des deux listes complètes. `mediaId` : sa fiche AniList, inconnue pour une entrée de MyAnimeList. La note de `entry` est celle du service : format du profil AniList, ou entier de MyAnimeList. */
+data class Listed(val malId: Int?, val title: String, val cover: String?, val entry: ListEntry, val mediaId: Int? = null)
+
+/** Service de référence : ses valeurs sont écrites sur l'autre. */
+enum class ListSide { ANILIST, MAL }
 
 enum class Difference { ONLY_ANILIST, ONLY_MAL, PROGRESS, STATUS, SCORE }
 
 /** Série différente sur les deux services ; `null` : absente. Notes sur 10, 0 sans note. */
-data class ListDiff(val malId: Int, val title: String, val cover: String?, val aniList: ListEntry?, val mal: ListEntry?, val differences: Set<Difference>)
+data class ListDiff(val malId: Int, val title: String, val cover: String?, val aniList: ListEntry?, val mal: ListEntry?, val differences: Set<Difference>, val mediaId: Int? = null)
 
 /** `compared` : séries examinées ; `skipped` : fiches AniList sans numéro MyAnimeList, ou deux fiches pour le même. */
 data class Comparison(val items: List<ListDiff>, val compared: Int, val skipped: Int)
 
-/** Ce qui serait écrit sur MyAnimeList. `score` : sur 10. */
+/** Ce qui serait écrit sur l'autre service. `score` : sur 10. */
 data class ListCopy(val update: ListUpdate.Write?, val score: Double?)
 
 /**
@@ -38,7 +41,7 @@ fun compareLists(aniList: List<Listed>, mal: List<Listed>, format: ScoreFormat):
         }
         if (differences.isEmpty()) return@mapNotNull null
         val shown = left ?: right!!
-        ListDiff(id, shown.title, shown.cover ?: right?.cover, left?.entry?.let { it.copy(score = format.on10(it.score)) }, right?.entry, differences)
+        ListDiff(id, shown.title, shown.cover ?: right?.cover, left?.entry?.let { it.copy(score = format.on10(it.score)) }, right?.entry, differences, left?.mediaId)
     }
     return Comparison(items.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER, ListDiff::title)), onAniList.size + (onMal.keys - onAniList.keys).size, aniList.size - onAniList.size)
 }
@@ -51,13 +54,14 @@ private fun ScoreFormat.sameScore(raw: Double, mal: Double): Boolean =
     if (raw == 0.0 || mal == 0.0) raw == mal else on10(raw).toInt().coerceIn(1, 10) == mal.toInt() || encode(mal) == raw
 
 /**
- * Pour que MyAnimeList soit comme AniList ; `null` : rien à écrire. Jamais l'inverse, jamais de retrait, et une série sans
- * note sur AniList garde celle de MyAnimeList.
+ * Pour que l'autre service soit comme `source` ; `null` : rien à écrire. Jamais de retrait, et une série sans note sur
+ * `source` garde celle de l'autre.
  */
-fun ListDiff.toCopy(): ListCopy? {
-    val from = aniList ?: return null
-    val score = from.score.takeIf { it > 0 && (mal == null || Difference.SCORE in differences) }
-    val moved = mal == null || Difference.PROGRESS in differences || Difference.STATUS in differences
+fun ListDiff.toCopy(source: ListSide): ListCopy? {
+    val from = (if (source == ListSide.ANILIST) aniList else mal) ?: return null
+    val to = if (source == ListSide.ANILIST) mal else aniList
+    val score = from.score.takeIf { it > 0 && (to == null || Difference.SCORE in differences) }
+    val moved = to == null || Difference.PROGRESS in differences || Difference.STATUS in differences
     if (!moved && score == null) return null
-    return ListCopy(if (moved) ListUpdate.Write(from.progress, from.status, from.repeat.takeIf { it != (mal?.repeat ?: 0) }) else null, score)
+    return ListCopy(if (moved) ListUpdate.Write(from.progress, from.status, from.repeat.takeIf { it != (to?.repeat ?: 0) }) else null, score)
 }

@@ -736,4 +736,9 @@
         <item quantity="many">%1$d zmian oceny</item>
         <item quantity="other">%1$d zmiany oceny</item>
     </plurals>
+    <string name="compare_swap">Odwróć kierunek</string>
+    <string name="compare_direction">Zapisuje wartości z %1$s na %2$s</string>
+    <string name="compare_keep_mal">Zachowaj MAL</string>
+    <string name="compare_all_mal">Wszystko jak na MAL</string>
+    <string name="compare_all_filtered_mal">Widoczne jak na MAL</string>
 </resources>

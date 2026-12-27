@@ -1,5 +1,6 @@
 package app.synckai.android.ui
 
+import app.synckai.android.core.list.ListSide
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -45,13 +46,14 @@ import app.synckai.android.service.CompareState
 /** Lignes montrées d'un coup. */
 private const val SHOWN = 30
 
-private const val ANILIST = "AniList"
-private const val MAL = "MyAnimeList"
+private val ListSide.tracker get() = if (this == ListSide.ANILIST) Tracker.ANILIST else Tracker.MAL
+
+private val ListSide.other get() = if (this == ListSide.ANILIST) ListSide.MAL else ListSide.ANILIST
 
 /** Actions de « Écarts AniList ↔ MAL ». */
-class CompareActions(val onAnalyze: () -> Unit = {}, val onAlign: (List<ListDiff>) -> Unit = {}, val onStop: () -> Unit = {})
+class CompareActions(val onAnalyze: () -> Unit = {}, val onAlign: (List<ListDiff>, ListSide) -> Unit = { _, _ -> }, val onStop: () -> Unit = {})
 
-/** Écarts entre les deux listes. Seul MyAnimeList peut être aligné : ce qu'il contient n'est jamais écrit sur AniList. */
+/** Écarts entre les deux listes. Tous les boutons suivent le sens choisi, AniList vers MyAnimeList au départ. */
 @Composable
 fun CompareLists(state: CompareState, connected: Boolean, actions: CompareActions) {
     if (!connected) {
@@ -60,6 +62,7 @@ fun CompareLists(state: CompareState, connected: Boolean, actions: CompareAction
     }
     val comparison = state.comparison
     var filter by rememberSaveable { mutableStateOf<Difference?>(null) }
+    var source by rememberSaveable { mutableStateOf(ListSide.ANILIST) }
     var confirming by rememberSaveable { mutableStateOf(false) }
     var limit by rememberSaveable { mutableIntStateOf(SHOWN) }
     Panel {
@@ -91,22 +94,24 @@ fun CompareLists(state: CompareState, connected: Boolean, actions: CompareAction
         Panel { Hint(stringResource(R.string.compare_none)) }
         return
     }
+    Direction(source, !state.busy) { source = source.other }
     Filters(comparison.items, filter) {
         filter = it
         limit = SHOWN
     }
     val items = comparison.items.filter { filter == null || filter in it.differences }
-    val writable = items.filter { it.toCopy() != null }
+    val writable = items.filter { it.toCopy(source) != null }
     if (writable.isNotEmpty()) PrimaryButton(onClick = { confirming = true }, modifier = Modifier.fillMaxWidth(), enabled = !state.busy) {
-        Text(stringResource(if (filter == null) R.string.compare_all else R.string.compare_all_filtered))
+        val texts = if (source == ListSide.ANILIST) R.string.compare_all to R.string.compare_all_filtered else R.string.compare_all_mal to R.string.compare_all_filtered_mal
+        Text(stringResource(if (filter == null) texts.first else texts.second))
     }
     if (items.isEmpty()) Panel { Hint(stringResource(R.string.compare_filter_empty)) } else Panel {
-        items.take(limit).forEach { diff -> DiffRow(diff, state.busy) { actions.onAlign(listOf(diff)) } }
+        items.take(limit).forEach { diff -> DiffRow(diff, source, state.busy) { actions.onAlign(listOf(diff), source) } }
         if (items.size > limit) PlainButton(onClick = { limit += SHOWN }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.compare_more, items.size - limit)) }
     }
-    if (confirming) Confirm(writable, onCancel = { confirming = false }) {
+    if (confirming) Confirm(writable, source, onCancel = { confirming = false }) {
         confirming = false
-        actions.onAlign(writable)
+        actions.onAlign(writable, source)
     }
 }
 
@@ -130,6 +135,23 @@ private val Difference.label
         Difference.STATUS -> R.string.compare_filter_status
         Difference.SCORE -> R.string.compare_filter_score
     }
+
+/** La référence à gauche, le service modifié à droite, et de quoi les inverser. */
+@Composable
+private fun Direction(source: ListSide, enabled: Boolean, onSwap: () -> Unit) = Panel {
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+        Side(source, Modifier.weight(1f))
+        RowButton(R.drawable.ic_swap, stringResource(R.string.compare_swap), enabled, 48.dp, onSwap)
+        Side(source.other, Modifier.weight(1f))
+    }
+    Notice(stringResource(R.string.compare_direction, source.tracker.label, source.other.tracker.label), MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+@Composable
+private fun Side(side: ListSide, modifier: Modifier) = Row(modifier, Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
+    TrackerLogo(side.tracker, 24.dp)
+    Text(side.tracker.short, style = MaterialTheme.typography.labelLarge)
+}
 
 /** Les types d'écart présents, et celui qui est choisi même vidé. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -156,15 +178,15 @@ private fun Filters(items: List<ListDiff>, filter: Difference?, onFilter: (Diffe
 }
 
 @Composable
-private fun DiffRow(diff: ListDiff, busy: Boolean, onKeep: () -> Unit) = Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+private fun DiffRow(diff: ListDiff, source: ListSide, busy: Boolean, onKeep: () -> Unit) = Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
     Portrait(diff.cover, Modifier.size(36.dp, 52.dp))
     Column(Modifier.weight(1f)) {
         Text(diff.title, style = MaterialTheme.typography.labelLarge)
         differences(diff).forEach { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
-    if (diff.toCopy() != null) {
-        val label = stringResource(R.string.compare_keep_label, diff.title, ANILIST, MAL)
-        PlainButton(onClick = onKeep, modifier = Modifier.semantics { contentDescription = label }, enabled = !busy) { Text(stringResource(R.string.compare_keep)) }
+    if (diff.toCopy(source) != null) {
+        val label = stringResource(R.string.compare_keep_label, diff.title, source.tracker.label, source.other.tracker.label)
+        PlainButton(onClick = onKeep, modifier = Modifier.semantics { contentDescription = label }, enabled = !busy) { Text(stringResource(if (source == ListSide.ANILIST) R.string.compare_keep else R.string.compare_keep_mal)) }
     }
 }
 
@@ -175,7 +197,7 @@ private fun differences(diff: ListDiff): List<String> {
     if (here == null || there == null) {
         val entry = here ?: there ?: return emptyList()
         val missing = stringResource(if (there == null) R.string.compare_missing_mal else R.string.compare_missing_anilist)
-        return listOf(missing, stringResource(R.string.compare_entry, if (there == null) ANILIST else MAL, stringResource(entry.status.label), entry.progress))
+        return listOf(missing, stringResource(R.string.compare_entry, if (there == null) Tracker.ANILIST.label else Tracker.MAL.label, stringResource(entry.status.label), entry.progress))
     }
     return listOfNotNull(
         if (Difference.PROGRESS in diff.differences) stringResource(R.string.compare_progress, here.progress, there.progress) else null,
@@ -186,17 +208,19 @@ private fun differences(diff: ListDiff): List<String> {
 
 private fun scoreOrDash(score: Double) = if (score == 0.0) "–" else numberText(score)
 
-/** Ce qui va changer sur MyAnimeList, avant tout alignement en lot. */
+/** Ce qui va changer sur l'autre service, avant tout alignement en lot. */
 @Composable
-private fun Confirm(items: List<ListDiff>, onCancel: () -> Unit, onConfirm: () -> Unit) = AlertDialog(
+private fun Confirm(items: List<ListDiff>, source: ListSide, onCancel: () -> Unit, onConfirm: () -> Unit) = AlertDialog(
     onDismissRequest = onCancel,
     text = {
-        val created = items.count { it.mal == null }
-        val changed = { difference: Difference -> items.count { it.mal != null && difference in it.differences && (difference != Difference.SCORE || it.toCopy()?.score != null) } }
+        val target = source.other.tracker.label
+        val isNew = { diff: ListDiff -> (if (source == ListSide.ANILIST) diff.mal else diff.aniList) == null }
+        val created = items.count(isNew)
+        val changed = { difference: Difference -> items.count { !isNew(it) && difference in it.differences && (difference != Difference.SCORE || it.toCopy(source)?.score != null) } }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(pluralStringResource(R.plurals.compare_question, items.size, items.size, ANILIST, MAL), style = MaterialTheme.typography.bodyLarge)
+            Text(pluralStringResource(R.plurals.compare_question, items.size, items.size, source.tracker.label, target), style = MaterialTheme.typography.bodyLarge)
             listOfNotNull(
-                created.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.compare_created, it, it, MAL) },
+                created.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.compare_created, it, it, target) },
                 changed(Difference.PROGRESS).takeIf { it > 0 }?.let { pluralStringResource(R.plurals.compare_changed_progress, it, it) },
                 changed(Difference.STATUS).takeIf { it > 0 }?.let { pluralStringResource(R.plurals.compare_changed_status, it, it) },
                 changed(Difference.SCORE).takeIf { it > 0 }?.let { pluralStringResource(R.plurals.compare_changed_score, it, it) },

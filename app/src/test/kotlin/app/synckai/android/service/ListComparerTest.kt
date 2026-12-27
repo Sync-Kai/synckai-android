@@ -1,5 +1,6 @@
 package app.synckai.android.service
 
+import app.synckai.android.core.list.ListSide
 import kotlinx.coroutines.CompletableDeferred
 import app.synckai.android.core.list.Comparison
 import app.synckai.android.core.list.Difference
@@ -22,9 +23,13 @@ class ListComparerTest {
     private var lists: Comparison? = null
     private val results = mutableMapOf<Int, CopyResult>()
     private val written = mutableListOf<Int>()
+    private val sources = mutableSetOf<ListSide>()
     private val service = object : ListsToCompare {
         override suspend fun compare() = lists
-        override suspend fun copy(diff: ListDiff) = (results[diff.malId] ?: CopyResult.DONE).also { written += diff.malId }
+        override suspend fun copy(diff: ListDiff, source: ListSide) = (results[diff.malId] ?: CopyResult.DONE).also {
+            written += diff.malId
+            sources += source
+        }
     }
 
     private var between: suspend () -> Unit = {}
@@ -40,28 +45,36 @@ class ListComparerTest {
         // La série 2 a avancé entre-temps
         lists = compared(diff(1), diff(2, progress = 1), diff(3), diff(4, onAniList = false))
         results[3] = CopyResult.CHANGED
-        comparer.align(shown)
+        comparer.align(shown, ListSide.ANILIST)
         assertEquals("ni la 2, ni celle absente d'AniList", listOf(1, 3), written)
         assertEquals(Aligned(1, 2, 0, stopped = false), comparer.state.value.aligned)
         assertEquals(listOf(2, 3, 4), comparer.state.value.comparison!!.items.map { it.malId })
+    }
+
+    @Test fun theOtherWay() {
+        val items = listOf(diff(1), diff(2, onAniList = false))
+        lists = compared(*items.toTypedArray())
+        comparer.align(items, ListSide.MAL)
+        assertEquals("celle absente d'AniList aussi", listOf(1, 2), written)
+        assertEquals(setOf(ListSide.MAL), sources)
     }
 
     @Test fun stops() {
         val items = (1..5).map { diff(it) }
         lists = compared(*items.toTypedArray())
         between = { comparer.stop() }
-        comparer.align(items)
+        comparer.align(items, ListSide.ANILIST)
         assertEquals("celle en cours se termine", listOf(1), written)
         assertTrue(comparer.state.value.aligned!!.stopped)
         written.clear()
         between = {}
         items.forEach { results[it.malId] = CopyResult.FAILED }
-        comparer.align(items)
+        comparer.align(items, ListSide.ANILIST)
         assertEquals("trois échecs de suite suffisent", listOf(1, 2, 3), written)
     }
 
     @Test fun nothingIsWrittenWithoutReadingAgain() {
-        comparer.align(listOf(diff(1)))
+        comparer.align(listOf(diff(1)), ListSide.ANILIST)
         assertTrue(comparer.state.value.failed && written.isEmpty())
     }
 
@@ -70,7 +83,7 @@ class ListComparerTest {
         comparer.analyze()
         val pause = CompletableDeferred<Unit>()
         between = { pause.await() }
-        comparer.align(listOf(diff(1), diff(2)))
+        comparer.align(listOf(diff(1), diff(2)), ListSide.ANILIST)
         accounts.value = listOf(Account(token = "x", since = 5), Account())
         pause.complete(Unit)
         assertNull(comparer.state.value.comparison)

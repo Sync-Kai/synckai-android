@@ -1,5 +1,11 @@
 package app.synckai.android.service
 
+import kotlinx.coroutines.sync.withLock
+import app.synckai.android.data.parseByMal
+import app.synckai.android.core.sync.ListEntry
+import app.synckai.android.core.list.on10
+import app.synckai.android.core.list.ListCopy
+import app.synckai.android.core.list.ListSide
 import app.synckai.android.data.CopyResult
 import app.synckai.android.core.list.toCopy
 import app.synckai.android.core.list.ListDiff
@@ -85,6 +91,14 @@ class AniListService(private val session: AniListAccount, private val list: AniL
     override suspend fun notes(session: Account, mediaId: Int) = own(session, mediaId)?.let { it.entry?.notes.orEmpty() }
     override suspend fun comment(session: Account, mediaId: Int, notes: String) = call(session) { list.saveNotes(it, mediaId, notes) }?.let(::parseSaved) != null
 
+    /** Si l'entrée est toujours `before`, dont la note est sur 10. */
+    suspend fun copy(session: Account, mediaId: Int, before: ListEntry?, copy: ListCopy, format: ScoreFormat): CopyResult = writing.withLock {
+        val entry = (read(session, mediaId) as? Reading.Found ?: return CopyResult.FAILED).media.mediaListEntry
+        if (entry?.let { it.copy(score = format.on10(it.score)) } != before) return CopyResult.CHANGED
+        val saved = call(session) { list.copy(it, mediaId, copy, copy.score?.let(format::encode)) }?.let(::parseSaved)
+        if (saved == null) CopyResult.FAILED else CopyResult.DONE
+    }
+
     suspend fun compared(session: Account, viewer: Viewer) = call(session) { list.compared(it, viewer.id) }?.let(::parseCompared)
 
     override suspend fun remove(session: Account, mediaId: Int): Boolean {
@@ -125,18 +139,30 @@ class MalService(override val account: StateFlow<Account?>, private val list: Ma
     override suspend fun remove(session: Account, mediaId: Int) = list.remove(session, mediaId)
 }
 
-/** Les deux listes complètes. AniList est seulement lu : MyAnimeList n'y est jamais recopié. */
-class BothLists(private val aniList: AniListService, private val mal: MalList) : ListsToCompare {
+/** Les deux listes complètes. Chacune peut être alignée sur l'autre, au choix de la personne. `onWritten` : une entrée a changé. */
+class BothLists(private val aniList: AniListService, private val mal: MalList, private val catalog: AniListList, private val onWritten: () -> Unit) : ListsToCompare {
+    private var format = ScoreFormat.POINT_10_DECIMAL
+
     override suspend fun compare(): Comparison? {
         val session = aniList.account.value?.takeIf { it.connected } ?: return null
         val malSession = mal.session ?: return null
         val viewer = aniList.viewer(session) ?: return null
         val listed = aniList.compared(session, viewer) ?: return null
-        return compareLists(listed, mal.all(malSession) ?: return null, viewer.mediaListOptions.scoreFormat)
+        format = viewer.mediaListOptions.scoreFormat
+        return compareLists(listed, mal.all(malSession) ?: return null, format)
     }
 
-    override suspend fun copy(diff: ListDiff): CopyResult {
-        val session = mal.session ?: return CopyResult.FAILED
-        return mal.copy(session, diff.malId, diff.mal, diff.toCopy() ?: return CopyResult.CHANGED)
+    override suspend fun copy(diff: ListDiff, source: ListSide): CopyResult {
+        val copy = diff.toCopy(source) ?: return CopyResult.CHANGED
+        val result = if (source == ListSide.ANILIST) mal.session?.let { mal.copy(it, diff.malId, diff.mal, copy) } else toAniList(diff, copy)
+        if (result == CopyResult.DONE) onWritten()
+        return result ?: CopyResult.FAILED
+    }
+
+    private suspend fun toAniList(diff: ListDiff, copy: ListCopy): CopyResult? {
+        val session = aniList.account.value?.takeIf { it.connected } ?: return null
+        // Absente d'AniList : sa fiche se cherche par son numéro MyAnimeList. Sans fiche, il n'y a rien à écrire
+        val mediaId = diff.mediaId ?: ((catalog.byMal(listOf(diff.malId)) as? ApiReply.Data)?.let { parseByMal(it.data) } ?: return null).firstOrNull()?.id ?: return CopyResult.CHANGED
+        return aniList.copy(session, mediaId, diff.aniList, copy, format)
     }
 }

@@ -36,7 +36,7 @@ class CompareTest {
 
     @Test fun copiesOnlyWhatDiffers() {
         val here = ListEntry(COMPLETED, 12, 1, 85.0)
-        fun copy(aniList: ListEntry?, mal: ListEntry?) = diff(aniList, mal, ScoreFormat.POINT_100)?.toCopy()
+        fun copy(aniList: ListEntry?, mal: ListEntry?) = diff(aniList, mal, ScoreFormat.POINT_100)?.toCopy(ListSide.ANILIST)
         assertEquals("absente : tout", ListCopy(ListUpdate.Write(12, COMPLETED, 1), 8.5), copy(here, null))
         assertEquals("sans note ni revisionnage", ListCopy(ListUpdate.Write(0, PLANNING), null), copy(ListEntry(PLANNING), null))
         assertEquals("statut et progression ensemble", ListCopy(ListUpdate.Write(12, COMPLETED), null), copy(here, ListEntry(COMPLETED, 11, 1, 8.0)))
@@ -44,5 +44,14 @@ class CompareTest {
         assertEquals(ListCopy(ListUpdate.Write(2, REPEATING, 0), null), copy(ListEntry(REPEATING, 2), ListEntry(REPEATING, 1, 4)))
         assertNull("une note de MyAnimeList n'est jamais effacée", copy(here.copy(score = 0.0), ListEntry(COMPLETED, 12, 1, 6.0)))
         assertNull("absente d'AniList : rien n'est retiré", copy(null, here))
+    }
+
+    @Test fun copiesTheOtherWay() {
+        fun copy(aniList: ListEntry?, mal: ListEntry?) = diff(aniList, mal, ScoreFormat.POINT_100)?.toCopy(ListSide.MAL)
+        assertEquals("absente d'AniList", ListCopy(ListUpdate.Write(12, COMPLETED, 2), 8.0), copy(null, ListEntry(COMPLETED, 12, 2, 8.0)))
+        assertEquals(ListCopy(ListUpdate.Write(5, CURRENT), 9.0), copy(ListEntry(CURRENT, 3, score = 60.0), ListEntry(CURRENT, 5, score = 9.0)))
+        assertEquals("85 et 8 sont la même note : 85 reste", ListCopy(ListUpdate.Write(5, CURRENT), null), copy(ListEntry(CURRENT, 3, score = 85.0), ListEntry(CURRENT, 5, score = 8.0)))
+        assertNull("la note d'AniList n'est jamais effacée", copy(ListEntry(CURRENT, 3, score = 60.0), ListEntry(CURRENT, 3)))
+        assertNull("absente de MyAnimeList : rien n'est retiré", copy(ListEntry(CURRENT, 3), null))
     }
 }

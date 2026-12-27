@@ -33,7 +33,7 @@ Signing in to AniList uses its implicit grant in the browser: the app never sees
 
 An episode is sent without asking only when the series and the entry are both sure (or the entry was chosen by the user) and it was watched since the sign-in. Otherwise « Activité » shows a card « À vérifier », one per season, and so does a jump of more than 12 episodes to the finale: the person picks the entry and the episode number, ignores the episode, or excludes the series. « Corriger » reopens a card for an episode already sent; the entry filled by mistake is never emptied, the card says so. What is left to send is deduced from the history, so it survives a restart or a lost connection.
 
-Settings › My data compares the two full lists (`core/list/Compare.kt`, `ListComparer`). On request, MyAnimeList can be aligned on AniList, never the other way round: MyAnimeList's data is not written to AniList. Both lists are read again first, each entry once more just before its write, and nothing is ever removed.
+Settings › My data compares the two full lists (`core/list/Compare.kt`, `ListComparer`). On request, one list is aligned on the other, in the direction the user picks (AniList to MyAnimeList at first), as in the extension. Both lists are read again first, each entry once more just before its write, and nothing is ever removed.
 
 The same page exports a backup file and reads it back (`data/Backup.kt`): settings, matches and exclusions made by the user, finished episodes. Never the sign-ins. An import adds to what is there, and its episodes are never sent to a list.
 

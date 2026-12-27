@@ -176,7 +176,7 @@ class AppContainer(context: Context) {
     }
 
     /** Écarts AniList ↔ MAL. */
-    val compare = ListComparer(scope, bothAccounts(account.account, malAccount.account), BothLists(aniListService, malList))
+    val compare = ListComparer(scope, bothAccounts(account.account, malAccount.account), BothLists(aniListService, malList, listApi) { series.expire() })
 
     fun backup(): String? {
         val now = settings.value ?: return null

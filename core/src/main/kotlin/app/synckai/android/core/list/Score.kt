@@ -20,7 +20,7 @@ fun ScoreFormat.encode(score: Double): Double {
 }
 
 /** Valeur lue vers la note sur 10, sans arrondi. */
-internal fun ScoreFormat.on10(raw: Double): Double = when (this) {
+fun ScoreFormat.on10(raw: Double): Double = when (this) {
     ScoreFormat.POINT_100 -> raw / 10
     ScoreFormat.POINT_10_DECIMAL, ScoreFormat.POINT_10 -> raw
     ScoreFormat.POINT_5 -> raw * 2

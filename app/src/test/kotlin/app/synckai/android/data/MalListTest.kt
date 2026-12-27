@@ -81,7 +81,7 @@ class MalListTest {
     @Test fun readsTheWholeAniListOnce() {
         val entry = """{"status":"CURRENT","progress":3,"repeat":0,"score":8.5,"media":{"id":10,"idMal":1,"title":{"userPreferred":"X"},"coverImage":{"medium":"https://x/m.jpg"}}}"""
         val list = parseCompared(json("""{"MediaListCollection":{"lists":[{"entries":[$entry]},{"entries":[$entry]}]}}"""))
-        assertEquals("dans deux listes", listOf(Listed(1, "X", "https://x/m.jpg", ListEntry(ListStatus.CURRENT, 3, 0, 8.5))), list)
+        assertEquals("dans deux listes", listOf(Listed(1, "X", "https://x/m.jpg", ListEntry(ListStatus.CURRENT, 3, 0, 8.5), mediaId = 10)), list)
     }
 
     @Test fun findsTheEntryFromAniList() {

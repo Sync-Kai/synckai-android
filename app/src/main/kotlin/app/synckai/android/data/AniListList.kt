@@ -1,5 +1,6 @@
 package app.synckai.android.data
 
+import app.synckai.android.core.list.ListCopy
 import app.synckai.android.core.list.Listed
 import androidx.core.net.toUri
 import app.synckai.android.core.list.AiringStatus
@@ -28,6 +29,8 @@ import kotlinx.serialization.SerialName
 private const val ENTRY = "query(\$id:Int!){Media(id:\$id,type:ANIME){episodes mediaListEntry{status progress repeat score}}}"
 private const val SAVE = "mutation(\$id:Int!,\$progress:Int!,\$status:MediaListStatus!,\$repeat:Int){" +
     "SaveMediaListEntry(mediaId:\$id,progress:\$progress,status:\$status,repeat:\$repeat){status progress repeat}}"
+private const val COPY = "mutation(\$id:Int!,\$progress:Int,\$status:MediaListStatus,\$repeat:Int,\$score:Float){" +
+    "SaveMediaListEntry(mediaId:\$id,progress:\$progress,status:\$status,repeat:\$repeat,score:\$score){status progress repeat}}"
 private const val MAL_ID = "query(\$id:Int!){Media(id:\$id,type:ANIME){idMal}}"
 private const val SCORE = "mutation(\$id:Int!,\$score:Float!){SaveMediaListEntry(mediaId:\$id,score:\$score){status progress repeat}}"
 private const val OWN_ENTRY = "query(\$id:Int!){Media(id:\$id,type:ANIME){mediaListEntry{id notes}}}"
@@ -157,6 +160,17 @@ class AniListList(private val api: AniListApi) {
 
     suspend fun read(token: String, mediaId: Int): ApiReply = api.query(ENTRY, token) { put("id", mediaId) }
 
+    /** Seulement ce qui change ; `score` : au format du profil. */
+    suspend fun copy(token: String, mediaId: Int, copy: ListCopy, score: Double?): ApiReply = api.query(COPY, token) {
+        put("id", mediaId)
+        copy.update?.let {
+            put("progress", it.progress)
+            put("status", it.status.name)
+            it.repeat?.let { repeat -> put("repeat", repeat) }
+        }
+        score?.let { put("score", it) }
+    }
+
     suspend fun save(token: String, mediaId: Int, update: ListUpdate.Write): ApiReply = api.query(SAVE, token) {
         put("id", mediaId)
         put("progress", update.progress)
@@ -203,7 +217,7 @@ internal fun <T> JsonObject.read(key: String, serializer: KSerializer<T>): T? = 
 /** Une série par fiche, même rangée dans plusieurs listes. Notes au format du profil. */
 internal fun parseCompared(data: JsonObject): List<Listed>? =
     data.read("MediaListCollection", ComparedList.serializer())?.lists?.flatMap { it.entries }?.distinctBy { it.media.id }?.map {
-        Listed(it.media.idMal, it.media.title.userPreferred ?: "#${it.media.id}", it.media.coverImage.medium?.takeIf { url -> url.startsWith("https://") }, ListEntry(it.status, it.progress, it.repeat, it.score))
+        Listed(it.media.idMal, it.media.title.userPreferred ?: "#${it.media.id}", it.media.coverImage.medium?.takeIf { url -> url.startsWith("https://") }, ListEntry(it.status, it.progress, it.repeat, it.score), it.media.id)
     }
 
 @Serializable private data class ComparedList(val lists: List<ComparedGroup> = emptyList())

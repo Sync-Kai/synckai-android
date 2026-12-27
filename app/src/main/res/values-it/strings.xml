@@ -713,4 +713,9 @@
         <item quantity="many">%1$d voti modificati</item>
         <item quantity="other">%1$d voti modificati</item>
     </plurals>
+    <string name="compare_swap">Inverti direzione</string>
+    <string name="compare_direction">Scrive i valori di %1$s su %2$s</string>
+    <string name="compare_keep_mal">Tieni MAL</string>
+    <string name="compare_all_mal">Allinea tutto a MAL</string>
+    <string name="compare_all_filtered_mal">Allinea filtro a MAL</string>
 </resources>
