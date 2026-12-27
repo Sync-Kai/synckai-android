@@ -6,6 +6,7 @@ import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
@@ -29,6 +30,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.synckai.android.AppContainer
+import app.synckai.android.R
 import app.synckai.android.container
 import app.synckai.android.service.Permissions
 import app.synckai.android.ui.theme.SyncKaiTheme
@@ -43,11 +45,25 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val bars = SystemBarStyle.dark(Color.Transparent.toArgb())
         enableEdgeToEdge(bars, bars)
+        if (savedInstanceState == null) signInWith(intent)
         setContent {
             SyncKaiTheme {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { AppContent(container) }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        signInWith(intent)
+    }
+
+    private fun signInWith(intent: Intent) {
+        val answer = intent.data ?: return
+        // Le jeton ne reste pas dans l'activité
+        setIntent(Intent(this, MainActivity::class.java))
+        val text = if (container.account.onRedirect(answer)) R.string.account_connected else R.string.account_failed
+        Toast.makeText(this, text, Toast.LENGTH_LONG).show()
     }
 }
 
@@ -60,6 +76,7 @@ private fun AppContent(container: AppContainer) {
     val finished by container.historyStore.data.collectAsStateWithLifecycle(emptyList())
     val answers by container.anime.answers.collectAsStateWithLifecycle()
     val entries by container.entries.answers.collectAsStateWithLifecycle()
+    val account by container.account.account.collectAsStateWithLifecycle()
     var showSettings by rememberSaveable { mutableStateOf(false) }
 
     // Les autorisations se donnent dans les réglages d'Android : relues à chaque retour
@@ -83,6 +100,8 @@ private fun AppContent(container: AppContainer) {
         permissions = Permissions.read(context)
     }
 
+    val signIn = { context.startActivity(Intent(Intent.ACTION_VIEW, container.account.signInPage())) }
+
     when {
         !settings.welcomed -> WelcomeScreen(permissions) {
             if (!permissions.notifications && Build.VERSION.SDK_INT >= 33) askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -94,7 +113,10 @@ private fun AppContent(container: AppContainer) {
                 settings,
                 permissions,
                 answers.orEmpty().values.filterNot { it.anime },
+                account,
                 SettingsActions(
+                    onSignIn = signIn,
+                    onSignOut = container.account::signOut,
                     onBack = { showSettings = false },
                     onChange = { change -> container.scope.launch { container.settingsStore.updateData { change(it) } } },
                     onNotification = { on ->
@@ -116,7 +138,8 @@ private fun AppContent(container: AppContainer) {
             permissions,
             answers.orEmpty(),
             entries.orEmpty(),
-            HomeActions(container.anime::answer, container.entries::choose, onSettings = { showSettings = true }),
+            account,
+            HomeActions(container.anime::answer, container.entries::choose, container.list::confirm, signIn, onSettings = { showSettings = true }),
         )
     }
 }

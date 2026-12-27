@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import app.synckai.android.BuildConfig
 import app.synckai.android.R
 import app.synckai.android.core.model.Platform
+import app.synckai.android.data.Account
 import app.synckai.android.data.AnimeAnswer
 import app.synckai.android.data.Settings
 import app.synckai.android.service.Permissions
@@ -43,6 +44,8 @@ import kotlin.math.roundToInt
 
 /** Actions de l'écran Réglages. */
 class SettingsActions(
+    val onSignIn: () -> Unit = {},
+    val onSignOut: () -> Unit = {},
     val onBack: () -> Unit = {},
     val onChange: ((Settings) -> Settings) -> Unit = {},
     val onNotification: (Boolean) -> Unit = {},
@@ -53,13 +56,18 @@ class SettingsActions(
 )
 
 @Composable
-fun SettingsScreen(settings: Settings, permissions: Permissions, notAnime: List<AnimeAnswer>, actions: SettingsActions) = Column(
+fun SettingsScreen(settings: Settings, permissions: Permissions, notAnime: List<AnimeAnswer>, account: Account?, actions: SettingsActions) = Column(
     modifier = Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp),
     verticalArrangement = Arrangement.spacedBy(12.dp),
 ) {
     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
         Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
         TextButton(onClick = actions.onBack) { Text(stringResource(R.string.settings_back)) }
+    }
+
+    if (account != null) {
+        SectionTitle(stringResource(R.string.account_title))
+        AccountPanel(account, actions.onSignIn, actions.onSignOut)
     }
 
     SectionTitle(stringResource(R.string.settings_platforms))

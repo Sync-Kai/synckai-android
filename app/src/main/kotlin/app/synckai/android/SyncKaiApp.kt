@@ -4,13 +4,18 @@ import android.app.Application
 import android.content.Context
 import app.synckai.android.core.matching.EntryAnswer
 import app.synckai.android.core.tracking.Watched
+import app.synckai.android.data.Account
+import app.synckai.android.data.AniListAccount
+import app.synckai.android.data.AniListApi
 import app.synckai.android.data.AniListCatalog
+import app.synckai.android.data.AniListList
 import app.synckai.android.data.AnimeAnswer
 import app.synckai.android.data.Journal
 import app.synckai.android.data.Settings
 import app.synckai.android.data.jsonStore
 import app.synckai.android.service.AnimeRecognizer
 import app.synckai.android.service.EntryFinder
+import app.synckai.android.service.ListSyncer
 import app.synckai.android.service.NowPlayingNotifier
 import app.synckai.android.service.TrackingCoordinator
 import kotlinx.coroutines.CoroutineScope
@@ -29,6 +34,7 @@ class SyncKaiApp : Application() {
         super.onCreate()
         container.anime.start(container.tracking.nowPlaying)
         container.entries.start(container.tracking.nowPlaying, container.anime.answers)
+        container.list.start()
         NowPlayingNotifier(this).start(container)
     }
 }
@@ -43,7 +49,8 @@ class AppContainer(context: Context) {
     val settings = settingsStore.data.stateIn(scope, SharingStarted.Eagerly, null)
     val journal = Journal(context) { settings.value?.diagnostic == true }
     val tracking = TrackingCoordinator(scope, settings, historyStore, journal)
-    private val catalog = AniListCatalog()
+    private val api = AniListApi()
+    private val catalog = AniListCatalog(api)
     val anime = AnimeRecognizer(
         scope,
         jsonStore(context, "anime.json", MapSerializer(String.serializer(), AnimeAnswer.serializer()), emptyMap()),
@@ -57,6 +64,8 @@ class AppContainer(context: Context) {
         journal,
         catalog::answer,
     )
+    val account = AniListAccount(scope, jsonStore(context, "account.json", Account.serializer(), Account()), journal)
+    val list = ListSyncer(scope, historyStore, entries.answers, anime.answers, account, AniListList(api), journal)
 }
 
 val Context.container: AppContainer get() = (applicationContext as SyncKaiApp).container

@@ -13,7 +13,7 @@ class ManifestTest {
         assertEquals(Platform.entries.map { it.packageName }.toSet(), packages)
     }
 
-    /** Internet sert à chercher un titre sur AniList, rien d'autre n'est demandé. */
+    /** Internet sert à AniList seulement, rien d'autre n'est demandé. */
     @Test fun onlyTheNeededPermissions() {
         val asked = Regex("""<uses-permission android:name="android\.permission\.(\w+)"""").findAll(File("src/main/AndroidManifest.xml").readText())
         assertEquals(setOf("INTERNET", "POST_NOTIFICATIONS"), asked.map { it.groupValues[1] }.toSet())

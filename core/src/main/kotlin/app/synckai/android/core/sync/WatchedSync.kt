@@ -1,0 +1,38 @@
+package app.synckai.android.core.sync
+
+import app.synckai.android.core.matching.EntryAnswers
+import app.synckai.android.core.matching.EntryChoice
+import app.synckai.android.core.matching.of
+import app.synckai.android.core.tracking.Confidence
+import app.synckai.android.core.tracking.Watched
+import kotlinx.serialization.Serializable
+
+enum class SyncResult { SAVED, ALREADY_THERE, ASK }
+
+/** Ce qu'a donné l'envoi d'un épisode terminé vers la fiche `mediaId`. */
+@Serializable
+data class ListSync(val mediaId: Int, val result: SyncResult)
+
+enum class SendState { NO_ENTRY, TO_CONFIRM, READY, DONE }
+
+/**
+ * Seul un épisode sûr, vu depuis la connexion (`since`), part sans demander ; `confirmed` : la personne l'a demandé.
+ * Un épisode déjà envoyé ne repart que si la personne choisit une autre fiche.
+ */
+fun Watched.sendState(entries: EntryAnswers, since: Long): SendState {
+    val answer = entries.of(platform, series, episode)
+    val mediaId = answer?.entry?.takeIf { it.progress != null }?.id
+    if (answer == null || mediaId == null) return if (sync == null || sync.result == SyncResult.ASK) SendState.NO_ENTRY else SendState.DONE
+    val changed = sync != null && answer.byUser && sync.mediaId != mediaId
+    return when {
+        sync != null && sync.result != SyncResult.ASK && !changed -> SendState.DONE
+        confirmed -> SendState.READY
+        sync?.result == SyncResult.ASK -> SendState.TO_CONFIRM
+        confidence == Confidence.SURE && at >= since -> SendState.READY
+        else -> SendState.TO_CONFIRM
+    }
+}
+
+/** Prochain épisode à envoyer, du plus ancien au plus récent. */
+fun List<Watched>.nextToSend(entries: EntryAnswers, since: Long): Pair<Watched, EntryChoice>? =
+    lastOrNull { it.sendState(entries, since) == SendState.READY }?.let { it to entries.of(it.platform, it.series, it.episode)!!.entry!! }

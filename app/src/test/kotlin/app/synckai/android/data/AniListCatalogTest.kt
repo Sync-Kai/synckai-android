@@ -8,15 +8,17 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class AniListCatalogTest {
+    private fun page(body: String) = (parseReply(200, body, signedIn = false) as? ApiReply.Data)?.let { parsePage(it.data) }
+
     @Test fun readsAnAnswer() {
         val answer = """{"data":{"Page":{"media":[{"title":{"romaji":"Kimetsu no Yaiba","english":"Demon Slayer","native":null},"synonyms":["DS"],
             "format":"TV","episodes":26,"duration":24,"relations":{"edges":[{"relationType":"SEQUEL"}]},"externalLinks":[{"url":"https://www.netflix.com/title/1"},{"url":null}]}]}}}"""
         val expected = CatalogEntry(listOf("Kimetsu no Yaiba", "Demon Slayer", "DS"), "TV", 26, 24, true, listOf("https://www.netflix.com/title/1"))
-        assertEquals(listOf(expected), parsePage(answer)?.toEntries())
-        assertEquals(emptyList<CatalogEntry>(), parsePage("""{"data":{"Page":{"media":[]}}}""")?.toEntries())
-        assertNull("erreur", parsePage("""{"errors":[{"message":"x"}],"data":null}"""))
-        assertNull("fiche mal formée", parsePage("""{"data":{"Page":{"media":[{"title":3}]}}}"""))
-        assertNull("page d'un proxy", parsePage("<html>"))
+        assertEquals(listOf(expected), page(answer)?.toEntries())
+        assertEquals(emptyList<CatalogEntry>(), page("""{"data":{"Page":{"media":[]}}}""")?.toEntries())
+        assertNull("erreur", page("""{"errors":[{"message":"x"}],"data":null}"""))
+        assertNull("fiche mal formée", page("""{"data":{"Page":{"media":[{"title":3}]}}}"""))
+        assertNull("page d'un proxy", page("<html>"))
     }
 
     /** La réponse de la personne l'emporte sur toute recherche. */

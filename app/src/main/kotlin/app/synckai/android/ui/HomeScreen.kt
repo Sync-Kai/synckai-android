@@ -35,11 +35,13 @@ import app.synckai.android.core.matching.of
 import app.synckai.android.core.model.Episode
 import app.synckai.android.core.model.Platform
 import app.synckai.android.core.model.Reason
+import app.synckai.android.core.sync.sendState
 import app.synckai.android.core.tracking.NowPlaying
 import app.synckai.android.core.tracking.Watched
 import app.synckai.android.core.tracking.confidence
 import app.synckai.android.core.tracking.episodeOrNull
 import app.synckai.android.core.tracking.seriesOrNull
+import app.synckai.android.data.Account
 import app.synckai.android.data.AnimeAnswers
 import app.synckai.android.data.verdictOf
 import app.synckai.android.service.Permissions
@@ -48,6 +50,8 @@ import app.synckai.android.service.Permissions
 class HomeActions(
     val onAnswer: (Platform, String, Boolean) -> Unit = { _, _, _ -> },
     val onChoose: (EntryAnswer, EntryChoice) -> Unit = { _, _ -> },
+    val onConfirm: (Watched) -> Unit = {},
+    val onSignIn: () -> Unit = {},
     val onSettings: () -> Unit = {},
 )
 
@@ -59,6 +63,7 @@ fun HomeScreen(
     permissions: Permissions,
     answers: AnimeAnswers,
     entries: EntryAnswers,
+    account: Account?,
     actions: HomeActions,
 ) = LazyColumn(
     modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
@@ -92,12 +97,15 @@ fun HomeScreen(
         }
     }
     item { SectionTitle(stringResource(R.string.home_finished)) }
-    item { Hint(stringResource(R.string.home_not_syncing)) }
+    if (account != null) item { AccountPanel(account, actions.onSignIn) }
     if (seen.isEmpty()) item { Panel { Hint(stringResource(R.string.home_nothing_finished)) } }
     items(seen) { watched ->
         WatchedCard(watched) {
             AnimeQuestion(watched.platform, watched.series, answers, actions.onAnswer)
             EntryLine(entries.of(watched.platform, watched.series, watched.episode), actions.onChoose)
+            if (account?.connected == true && answers.verdictOf(watched.platform, watched.series) == AnimeVerdict.ANIME) {
+                ListLine(watched, watched.sendState(entries, account.since)) { actions.onConfirm(watched) }
+            }
         }
     }
 }

@@ -1,6 +1,6 @@
 # SyncKai for Android
 
-Companion of the [SyncKai](https://github.com/Sync-Kai/SyncKai) browser extension: it detects the anime episode you watch in the official Crunchyroll, Netflix, Disney+ and Prime Video apps. Updating the AniList list comes in a later step (see [docs/roadmap.md](docs/roadmap.md)): **this version writes nothing to AniList.**
+Companion of the [SyncKai](https://github.com/Sync-Kai/SyncKai) browser extension: it detects the anime episode you watch in the official Crunchyroll, Netflix, Disney+ and Prime Video apps. Once an AniList account is connected, the finished episodes are added to its list (see [docs/roadmap.md](docs/roadmap.md) for what comes next).
 
 ## How it works
 
@@ -21,15 +21,21 @@ A series is an anime when the platform says so (Crunchyroll, the « Anime » gen
 
 ### Which AniList entry
 
-The extension's matching engine ([engine/](engine/README.md)) finds the AniList entry and the episode number in it, for example « Tokyo Revengers » season 2 episode 14 on Disney+ is episode 1 of the second entry. When it is not proven (Crunchyroll's app never shows the season), the app asks and remembers the choice. The finished-episode list shows the result; nothing is sent to an AniList account.
+The extension's matching engine ([engine/](engine/README.md)) finds the AniList entry and the episode number in it, for example « Tokyo Revengers » season 2 episode 14 on Disney+ is episode 1 of the second entry. When it is not proven (Crunchyroll's app never shows the season), the app asks and remembers the choice. The finished-episode list shows the result.
 
-The Internet access serves these searches only: titles, and the ids of the entries found, are sent to AniList's public API, without any account. The answers are kept: per season, or per episode when the season is unknown.
+### Updating the list
+
+Signing in uses AniList's implicit grant in the browser: the app never sees the password, and the token is encrypted with a key kept by the Android Keystore. The rules are the extension's (`core/sync/ListUpdate.kt`): progress never goes back, a completed series is never touched, a rewatch stays a rewatch.
+
+An episode is sent without asking only when the series and the entry are both sure (or the entry was chosen by the user) and it was watched since the sign-in. Otherwise « Ajouter » asks, and so does a jump of more than 12 episodes to the finale. What is left to send is deduced from the history, so it survives a restart or a lost connection.
+
+The Internet access serves AniList only. For the searches, titles, and the ids of the entries found, are sent to AniList's public API, without any account. The answers are kept: per season, or per episode when the season is unknown.
 
 ## Modules
 
 | Module | Role |
 | --- | --- |
-| `:core` | Pure Kotlin, no Android. `detection/` holds one detector per platform, `tracking/` decides when an episode is finished, `matching/` runs the engine that finds the AniList entry. |
+| `:core` | Pure Kotlin, no Android. `detection/` holds one detector per platform, `tracking/` decides when an episode is finished, `matching/` runs the engine that finds the AniList entry, `sync/` decides what is written to the list. |
 | `:app` | Services, storage (DataStore) and Compose screens. |
 
 The screens read by the detectors were captured on a real phone, in French. Another language stays unknown until its screens are captured.

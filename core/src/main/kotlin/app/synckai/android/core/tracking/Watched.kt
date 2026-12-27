@@ -3,6 +3,7 @@ package app.synckai.android.core.tracking
 import app.synckai.android.core.model.Episode
 import app.synckai.android.core.model.Platform
 import app.synckai.android.core.model.Verdict
+import app.synckai.android.core.sync.ListSync
 import app.synckai.android.core.text.sameText
 import kotlinx.serialization.Serializable
 
@@ -12,9 +13,17 @@ private const val MAX_ENTRIES = 200
 /** Dans l'ordre croissant de certitude. */
 enum class Confidence { UNKNOWN, TO_CONFIRM, SURE }
 
-/** Épisode terminé. `at` : date en millisecondes. */
+/** Épisode terminé. `at` : date en millisecondes ; `sync` : son envoi vers AniList ; `confirmed` : envoi demandé par la personne. */
 @Serializable
-data class Watched(val platform: Platform, val series: String?, val episode: Episode, val confidence: Confidence, val at: Long)
+data class Watched(
+    val platform: Platform,
+    val series: String?,
+    val episode: Episode,
+    val confidence: Confidence,
+    val at: Long,
+    val sync: ListSync? = null,
+    val confirmed: Boolean = false,
+)
 
 fun Verdict.episodeOrNull(): Episode? = when (this) {
     is Verdict.Sure -> episode
@@ -46,7 +55,7 @@ fun List<Watched>.record(new: Watched): List<Watched> {
     val at = indexOfFirst { it.isSameAs(new) }
     if (at < 0) return (listOf(new) + this).take(MAX_ENTRIES)
     if (this[at].confidence >= new.confidence) return this
-    return toMutableList().also { it[at] = new.copy(at = this[at].at) }
+    return toMutableList().also { it[at] = new.copy(at = this[at].at, sync = this[at].sync, confirmed = this[at].confirmed) }
 }
 
 /** Passe à « reconnu » un épisode déjà terminé, prouvé après coup. Ne l'ajoute pas s'il n'a pas été vu jusqu'au bout. */

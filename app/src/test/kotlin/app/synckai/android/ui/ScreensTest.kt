@@ -21,9 +21,12 @@ import app.synckai.android.core.model.Episode
 import app.synckai.android.core.model.Platform
 import app.synckai.android.core.model.Reason
 import app.synckai.android.core.model.Verdict
+import app.synckai.android.core.sync.ListSync
+import app.synckai.android.core.sync.SyncResult
 import app.synckai.android.core.tracking.Confidence
 import app.synckai.android.core.tracking.NowPlaying
 import app.synckai.android.core.tracking.Watched
+import app.synckai.android.data.Account
 import app.synckai.android.data.AnimeAnswer
 import app.synckai.android.data.Settings
 import app.synckai.android.data.with
@@ -47,6 +50,7 @@ import org.robolectric.annotation.GraphicsMode
 class ScreensTest {
     @get:Rule val compose = createComposeRule()
 
+    private val connected = Account(token = "x", expiresAt = Long.MAX_VALUE, since = 1_798_250_000_000)
     private val granted = Permissions(playback = true, screen = true)
 
     private fun show(name: String, content: @Composable () -> Unit) {
@@ -63,7 +67,7 @@ class ScreensTest {
     }
 
     @Test fun homeWithoutAnything() {
-        show("home-empty") { HomeScreen(null, null, emptyList(), granted, emptyMap(), emptyMap(), HomeActions()) }
+        show("home-empty") { HomeScreen(null, null, emptyList(), granted, emptyMap(), emptyMap(), Account(), HomeActions()) }
         compose.onNodeWithText("Lance un épisode dans une de tes applications, il apparaîtra ici.").assertIsDisplayed()
     }
 
@@ -79,7 +83,7 @@ class ScreensTest {
         val hidden = AnimeAnswer(Platform.PRIME, "The Boys", anime = false, byUser = true)
         val answers = emptyMap<String, AnimeAnswer>().with(hidden).with(AnimeAnswer(Platform.PRIME, "TOUGEN ANKI", anime = true, byUser = false))
         var answered: Pair<String, Boolean>? = null
-        show("home-playing") { HomeScreen(playing, playing, finished, granted, answers, emptyMap(), HomeActions(onAnswer = { _, series, anime -> answered = series to anime })) }
+        show("home-playing") { HomeScreen(playing, playing, finished, granted, answers, emptyMap(), Account(), HomeActions(onAnswer = { _, series, anime -> answered = series to anime })) }
         compose.onNodeWithText("Sword Art Online").assertIsDisplayed()
         compose.onNodeWithText("Saison 3, épisode 3 · « Les massifs lointains »").assertIsDisplayed()
         compose.onNodeWithText("À confirmer").assertIsDisplayed()
@@ -94,7 +98,7 @@ class ScreensTest {
         var settings = Settings(ignored = setOf(Platform.DISNEY))
         val hidden = AnimeAnswer(Platform.PRIME, "The Boys", anime = false, byUser = true)
         var shown: AnimeAnswer? = null
-        show("settings") { SettingsScreen(settings, granted, listOf(hidden), SettingsActions(onChange = { settings = it(settings) }, onShowAgain = { shown = it })) }
+        show("settings") { SettingsScreen(settings, granted, listOf(hidden), connected, SettingsActions(onChange = { settings = it(settings) }, onShowAgain = { shown = it })) }
         compose.onNodeWithText("Disney+").assertIsOff().performClick()
         assertTrue(settings.ignored.isEmpty())
         compose.onNodeWithText("Netflix").performClick()
@@ -105,7 +109,7 @@ class ScreensTest {
 
     @Test fun clearingTheHistoryAsksFirst() {
         var cleared = 0
-        show("settings-clear") { SettingsScreen(Settings(), granted, emptyList(), SettingsActions(onClearHistory = { cleared++ })) }
+        show("settings-clear") { SettingsScreen(Settings(), granted, emptyList(), Account(), SettingsActions(onClearHistory = { cleared++ })) }
         compose.onNodeWithText("Effacer les épisodes terminés").performScrollTo().performClick()
         compose.onNodeWithText("Annuler").performClick()
         assertEquals(0, cleared)
@@ -131,12 +135,35 @@ class ScreensTest {
         val anime = emptyMap<String, AnimeAnswer>().with(AnimeAnswer(Platform.PRIME, "KILL BLUE", anime = true, byUser = false))
         var chosen: EntryChoice? = null
         show("home-entry") {
-            HomeScreen(playing, playing, finished, granted, anime, emptyMap<String, EntryAnswer>().with(question).with(settled), HomeActions(onChoose = { _, choice -> chosen = choice }))
+            HomeScreen(playing, playing, finished, granted, anime, emptyMap<String, EntryAnswer>().with(question).with(settled), connected, HomeActions(onChoose = { _, choice -> chosen = choice }))
         }
         compose.onNodeWithText("AniList : Kill Ao, épisode 1").assertIsDisplayed()
         compose.onNodeWithText("Choisir").performClick()
         compose.onNodeWithText("Sousou no Frieren 2nd Season").performClick()
         assertEquals(second, chosen)
         compose.onNodeWithText("Sousou no Frieren").assertDoesNotExist()
+    }
+
+    @Test fun episodesSentToTheList() {
+        val entry = EntryChoice(1, "Kill Ao", "TV", 13, 2026, 1)
+        val entries = emptyMap<String, EntryAnswer>().with(EntryAnswer(Platform.PRIME, "KILL BLUE", 1, 1, entry, emptyList()))
+        val anime = emptyMap<String, AnimeAnswer>().with(AnimeAnswer(Platform.PRIME, "KILL BLUE", anime = true, byUser = false))
+        fun seen(number: Int, sync: ListSync? = null, confidence: Confidence = Confidence.SURE) =
+            Watched(Platform.PRIME, "KILL BLUE", Episode(1, number, null), confidence, 1_798_300_000_000 + number, sync)
+        val doubtful = seen(2, confidence = Confidence.TO_CONFIRM)
+        var confirmed: Watched? = null
+        show("home-list") {
+            HomeScreen(null, null, listOf(doubtful, seen(1, ListSync(1, SyncResult.SAVED))), granted, anime, entries, connected, HomeActions(onConfirm = { confirmed = it }))
+        }
+        compose.onNodeWithText("Ajouté à ta liste AniList").assertExists()
+        compose.onNodeWithText("Ajouter").performClick()
+        assertEquals(doubtful, confirmed)
+    }
+
+    @Test fun signingInAndOut() {
+        var opened = 0
+        show("home-signed-out") { HomeScreen(null, null, emptyList(), granted, emptyMap(), emptyMap(), Account(), HomeActions(onSignIn = { opened++ })) }
+        compose.onNodeWithText("Connecter AniList").performClick()
+        assertEquals(1, opened)
     }
 }

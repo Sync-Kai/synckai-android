@@ -18,12 +18,11 @@
     <string name="permission_restricted_hint">Si Android refuse, ouvre les informations de l\'application, puis le menu ⋮, et choisis « Autoriser les paramètres restreints ».</string>
 
     <string name="consent_title">Lire l\'écran de tes applications de streaming ?</string>
-    <string name="consent_text">SyncKai lit le texte affiché par Crunchyroll, Netflix, Disney+ et Prime Video, avec le service d\'accessibilité d\'Android. Il s\'en sert uniquement pour connaître la série et l\'épisode que tu lances.\n\nLe texte est analysé sur ton téléphone. Seul le titre d\'une série peut être envoyé à AniList, sans ton compte, pour savoir si c\'est un anime et trouver sa fiche. SyncKai ne lit pas tes autres applications et n\'appuie sur rien.</string>
+    <string name="consent_text">SyncKai lit le texte affiché par Crunchyroll, Netflix, Disney+ et Prime Video, avec le service d\'accessibilité d\'Android. Il s\'en sert uniquement pour connaître la série et l\'épisode que tu lances.\n\nLe texte est analysé sur ton téléphone. Seul le titre d\'une série peut être envoyé à AniList, sans ton compte, pour savoir si c\'est un anime et trouver sa fiche. Si tu connectes ton compte AniList, les épisodes terminés s\'ajoutent aussi à ta liste. SyncKai ne lit pas tes autres applications et n\'appuie sur rien.</string>
     <string name="consent_accept">J\'accepte</string>
     <string name="consent_refuse">Refuser</string>
 
     <string name="home_settings">Réglages</string>
-    <string name="home_not_syncing">Rien n\'est encore écrit dans ta liste AniList : la connexion arrive dans une prochaine version.</string>
     <string name="home_now_playing">En lecture</string>
     <string name="home_paused">En pause</string>
     <string name="home_last">Dernier épisode détecté</string>
@@ -42,6 +41,22 @@
     <string name="anime_question">Est-ce un anime ?</string>
     <string name="anime_yes">Oui</string>
     <string name="anime_no">Non</string>
+
+    <string name="account_title">Compte AniList</string>
+    <string name="account_offer">Connecte ton compte AniList pour que tes épisodes terminés s\'ajoutent à ta liste. Ceux d\'avant la connexion ne partent pas tout seuls.</string>
+    <string name="account_expired">AniList ne reconnaît plus ta connexion. Reconnecte-toi : les épisodes en attente partiront ensuite.</string>
+    <string name="account_active">Tes épisodes terminés s\'ajoutent à ta liste AniList. SyncKai te demande quand il n\'est pas sûr.</string>
+    <string name="account_sign_in">Connecter AniList</string>
+    <string name="account_sign_out">Se déconnecter</string>
+    <string name="account_connected">Ton compte AniList est connecté.</string>
+    <string name="account_failed">La connexion à AniList n\'a pas abouti. Recommence.</string>
+
+    <string name="list_saved">Ajouté à ta liste AniList</string>
+    <string name="list_already_there">Déjà dans ta liste AniList</string>
+    <string name="list_waiting">En attente d\'envoi vers AniList</string>
+    <string name="list_question">Ajouter cet épisode à ta liste ?</string>
+    <string name="list_finale_question">C\'est le dernier épisode, et ta liste en est loin. Terminer la série ?</string>
+    <string name="list_add">Ajouter</string>
 
     <string name="entry_found">AniList : %1$s, épisode %2$d</string>
     <string name="entry_not_found">Introuvable sur AniList</string>
