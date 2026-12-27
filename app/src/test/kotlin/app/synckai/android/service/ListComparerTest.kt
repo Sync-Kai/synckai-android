@@ -1,5 +1,6 @@
 package app.synckai.android.service
 
+import kotlinx.coroutines.CompletableDeferred
 import app.synckai.android.core.list.Comparison
 import app.synckai.android.core.list.Difference
 import app.synckai.android.core.list.ListDiff
@@ -26,7 +27,7 @@ class ListComparerTest {
         override suspend fun copy(diff: ListDiff) = (results[diff.malId] ?: CopyResult.DONE).also { written += diff.malId }
     }
 
-    private var between = {}
+    private var between: suspend () -> Unit = {}
     private val comparer = ListComparer(CoroutineScope(Dispatchers.Unconfined), accounts, service) { between() }
 
     private fun compared(vararg items: ListDiff) = Comparison(items.toList(), 10, 0)
@@ -48,7 +49,7 @@ class ListComparerTest {
     @Test fun stops() {
         val items = (1..5).map { diff(it) }
         lists = compared(*items.toTypedArray())
-        between = comparer::stop
+        between = { comparer.stop() }
         comparer.align(items)
         assertEquals("celle en cours se termine", listOf(1), written)
         assertTrue(comparer.state.value.aligned!!.stopped)
@@ -67,8 +68,11 @@ class ListComparerTest {
     @Test fun anotherAccountStartsAgain() {
         lists = compared(diff(1), diff(2))
         comparer.analyze()
-        between = { accounts.value = listOf(Account(token = "x", since = 5), Account()) }
+        val pause = CompletableDeferred<Unit>()
+        between = { pause.await() }
         comparer.align(listOf(diff(1), diff(2)))
+        accounts.value = listOf(Account(token = "x", since = 5), Account())
+        pause.complete(Unit)
         assertNull(comparer.state.value.comparison)
         assertEquals("l'alignement s'arrête avec l'ancien compte", listOf(1), written)
     }
