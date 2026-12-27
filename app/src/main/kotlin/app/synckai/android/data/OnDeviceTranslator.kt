@@ -1,5 +1,6 @@
 package app.synckai.android.data
 
+import app.synckai.android.core.list.translatable
 import com.google.android.gms.tasks.Task
 import com.google.mlkit.common.model.DownloadConditions
 import com.google.mlkit.common.model.RemoteModelManager
@@ -29,7 +30,7 @@ object OnDeviceTranslator : SynopsisEngine {
 
     /** Un paragraphe à la fois, pour garder les retours à la ligne. */
     override suspend fun translate(text: String, language: String): String =
-        translator(language).use { translator -> text.lines().map { if (it.isBlank()) "" else translator.translate(it).await() }.joinToString("\n") }
+        translator(language).use { translator -> text.lines().map { line -> translatable(line)?.let { translator.translate(it).await() } ?: line }.joinToString("\n") }
 
     private fun translator(language: String) =
         Translation.getClient(TranslatorOptions.Builder().setSourceLanguage(TranslateLanguage.ENGLISH).setTargetLanguage(language).build())

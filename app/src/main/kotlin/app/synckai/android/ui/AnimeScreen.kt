@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -23,6 +25,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -165,7 +168,7 @@ private fun Synopsis(original: String, translation: SynopsisTranslation?, action
     // Court, il n'a pas de bouton
     var long by remember { mutableStateOf(false) }
     Text(stringResource(R.string.page_synopsis), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.semantics { heading() })
-    Text(text, style = MaterialTheme.typography.bodyMedium, maxLines = if (open) Int.MAX_VALUE else FOLDED_LINES, overflow = TextOverflow.Ellipsis, onTextLayout = { if (it.hasVisualOverflow) long = true })
+    Text(text, style = MaterialTheme.typography.bodyMedium, maxLines = if (open) Int.MAX_VALUE else FOLDED_LINES, overflow = TextOverflow.Ellipsis, onTextLayout = { long = if (open) it.lineCount > FOLDED_LINES else it.hasVisualOverflow })
     // Le texte des boutons s'aligne sur celui du synopsis
     FlowRow(Modifier.offset(x = (-12).dp)) {
         if (long) PlainButton(onClick = { open = !open }) { Text(stringResource(if (open) R.string.page_less else R.string.page_more)) }
@@ -181,12 +184,17 @@ private fun Synopsis(original: String, translation: SynopsisTranslation?, action
 }
 
 @Composable
-private fun TranslationStatus(step: TranslationStep, onTranslate: (Boolean) -> Unit, onCancel: () -> Unit) = Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }, Arrangement.spacedBy(8.dp)) {
-    when (step) {
+private fun TranslationStatus(step: TranslationStep, onTranslate: (Boolean) -> Unit, onCancel: () -> Unit) {
+    // Les boutons s'ouvrent souvent sous le bas de l'écran
+    val view = remember { BringIntoViewRequester() }
+    LaunchedEffect(step) { view.bringIntoView() }
+    Column(Modifier.bringIntoViewRequester(view).semantics { liveRegion = LiveRegionMode.Polite }, Arrangement.spacedBy(8.dp)) { when (step) {
         TranslationStep.ASKING -> {
             Hint(stringResource(R.string.page_translate_ask))
-            SecondaryButton(onClick = { onTranslate(true) }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.page_translate_download)) }
-            PlainButton(onClick = onCancel, Modifier.fillMaxWidth()) { Text(stringResource(R.string.action_cancel)) }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SecondaryButton(onClick = { onTranslate(true) }) { Text(stringResource(R.string.page_translate_download)) }
+                PlainButton(onClick = onCancel) { Text(stringResource(R.string.action_cancel)) }
+            }
         }
         TranslationStep.FAILED -> {
             Text(stringResource(R.string.page_translate_failed), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error)
@@ -195,7 +203,7 @@ private fun TranslationStatus(step: TranslationStep, onTranslate: (Boolean) -> U
         }
         TranslationStep.DOWNLOADING -> Hint(stringResource(R.string.page_translate_downloading))
         TranslationStep.TRANSLATING, TranslationStep.DONE -> Hint(stringResource(R.string.page_translating))
-    }
+    } }
 }
 
 /** Une ligne par action : leurs noms, de longueurs très différentes selon la langue, ne tiendraient pas côte à côte. */

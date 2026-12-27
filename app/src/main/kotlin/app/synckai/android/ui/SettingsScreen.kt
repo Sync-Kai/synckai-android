@@ -226,14 +226,19 @@ private fun LanguagePage(language: String?, phoneLanguage: String, onLanguage: (
     val display = LocalConfiguration.current.locales[0]
     val all = remember(display) { languages(display) }
     var query by rememberSaveable { mutableStateOf("") }
+    // La recherche ne vaut plus dans la nouvelle langue : elle cacherait celle qui vient d'être choisie
+    val pick = { tag: String? ->
+        query = ""
+        onLanguage(tag)
+    }
     val label = stringResource(R.string.settings_language_search)
     CompactField(query, { query = it }, Modifier.fillMaxWidth().semantics { contentDescription = label }, label, action = ImeAction.Search, icon = R.drawable.ic_search)
     SettingsCard {
         Column(Modifier.padding(4.dp).selectableGroup()) {
-            LanguageRow(stringResource(R.string.settings_language_auto), stringResource(R.string.settings_language_phone, languageName(phoneLanguage)), language == null, stacked = true) { onLanguage(null) }
+            LanguageRow(stringResource(R.string.settings_language_auto), stringResource(R.string.settings_language_phone, languageName(phoneLanguage)), language == null, stacked = true) { pick(null) }
             HorizontalDivider(Modifier.padding(horizontal = 8.dp, vertical = 4.dp), color = MaterialTheme.colorScheme.outlineVariant)
             val shown = all.matching(query)
-            shown.forEach { LanguageRow(it.name, it.translated, language == it.tag) { onLanguage(it.tag) } }
+            shown.forEach { LanguageRow(it.name, it.translated, language == it.tag) { pick(it.tag) } }
             if (shown.isEmpty()) Box(Modifier.padding(horizontal = 8.dp, vertical = 12.dp)) { Hint(stringResource(R.string.settings_language_none)) }
         }
     }

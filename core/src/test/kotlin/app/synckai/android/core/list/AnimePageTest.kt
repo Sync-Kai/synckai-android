@@ -20,4 +20,10 @@ class AnimePageTest {
     }
 
     @Test fun veryLongTextIsCut() = assertEquals(4000, plainSynopsis("a".repeat(9000))?.length)
+
+    @Test fun preparedForTheTranslator() {
+        assertEquals("She has a wish, to live, in 2010–2012", translatable("She has a wish—to live – in 2010–2012"))
+        assertEquals(null, translatable("(Source: VIZ Media)"))
+        assertEquals(null, translatable(" "))
+    }
 }

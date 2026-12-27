@@ -56,6 +56,12 @@ fun plainSynopsis(raw: String?): String? {
     }
 }
 
+private val SOURCE = Regex("^\\(Source:.*\\)$", RegexOption.IGNORE_CASE)
+private val DASH = Regex("\\s*—\\s*|\\s+–\\s+")
+
+/** Ligne du synopsis préparée pour le traducteur, `null` si elle reste telle quelle (vide, ou « (Source: …) »). Un tiret long lui fait coller deux mots. */
+fun translatable(line: String): String? = line.takeUnless { it.isBlank() || SOURCE.matches(it.trim()) }?.replace(DASH, ", ")
+
 private fun decode(entity: String): String? {
     if (!entity.startsWith("#")) return ENTITIES[entity.lowercase()]
     val code = if (entity.startsWith("#x")) entity.drop(2).toIntOrNull(16) else entity.drop(1).toIntOrNull()
