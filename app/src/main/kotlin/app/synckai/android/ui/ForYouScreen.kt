@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -32,6 +31,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -41,6 +42,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.toColorInt
 import app.synckai.android.R
@@ -134,7 +136,7 @@ private fun Suggestion(item: RecoItem, state: RecoState, actions: ForYouActions)
     }
     ActivityCard {
         Banner(card)
-        Row(Modifier.offset(y = (-24).dp), Arrangement.spacedBy(12.dp), Alignment.Bottom) {
+        Row(Modifier.raised(24.dp), Arrangement.spacedBy(12.dp), Alignment.Bottom) {
             // Décorative : le titre est écrit à côté
             AsyncImage(card.cover, null, Modifier.size(84.dp, 118.dp).clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.surfaceVariant), contentScale = ContentScale.Crop)
             Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) {
@@ -150,18 +152,24 @@ private fun Suggestion(item: RecoItem, state: RecoState, actions: ForYouActions)
                         contentDescription = spoken
                     },
                 )
-                val episodes = card.episodes?.let { pluralStringResource(R.plurals.entry_episodes, it, it) }
+                val episodes = card.episodes?.takeIf { it > 1 }?.let { pluralStringResource(R.plurals.entry_episodes, it, it) }
                 Text(listOfNotNull(card.format?.let { formatText(it) }, card.year?.toString(), episodes).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 card.score?.let { Text("★ ${stringResource(R.string.series_score_value, NumberFormat.getInstance().format(it / 10.0))}", style = MaterialTheme.typography.labelMedium, color = Palette.Butter) }
             }
         }
-        Column(Modifier.offset(y = (-12).dp), Arrangement.spacedBy(12.dp)) {
+        Column(Modifier, Arrangement.spacedBy(12.dp)) {
             item.reason?.let { Reason(it, card.genres) }
             if (card.links.isNotEmpty()) Where(card.links, actions.onOpen)
-            if (state.dismissed) Dismissed(card.title, actions.onUndo) else Choices(state, actions)
-            PlainButton(onClick = { actions.onOpen(page(card)) }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.series_open_on, "AniList")) }
+            if (state.dismissed) Dismissed(card.title, actions.onUndo) else Choices(card, state, actions)
         }
     }
+}
+
+/** Remonte sur ce qui précède, sans laisser de vide en dessous. */
+private fun Modifier.raised(by: Dp) = layout { measurable, constraints ->
+    val placed = measurable.measure(constraints)
+    val up = by.roundToPx()
+    layout(placed.width, placed.height - up) { placed.place(0, -up) }
 }
 
 /** Bannière d'AniList, ou la couleur dominante de l'affiche. */
@@ -170,7 +178,7 @@ private fun Banner(card: RecoCard) = Box(
     Modifier.fillMaxWidth().height(72.dp).clip(RoundedCornerShape(8.dp)).background(card.color?.takeIf(HEX::matches)?.let { Color(it.toColorInt()) } ?: Palette.Raised),
 ) {
     if (card.banner != null) AsyncImage(card.banner, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, MaterialTheme.colorScheme.surface))))
+    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, MaterialTheme.colorScheme.surface), endY = with(LocalDensity.current) { 64.dp.toPx() })))
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -189,7 +197,7 @@ private fun Reason(reason: RecoReason, genres: List<String>) = Column(
                 genreText(label),
                 style = MaterialTheme.typography.labelSmall,
                 color = Palette.Lavender,
-                modifier = Modifier.background(Palette.Lavender.copy(alpha = 0.16f), CircleShape).padding(horizontal = 8.dp, vertical = 3.dp),
+                modifier = Modifier.background(Palette.Lavender.copy(alpha = 0.16f), CircleShape).padding(horizontal = 8.dp, vertical = 2.dp),
             )
         }
     }
@@ -214,7 +222,7 @@ private fun Where(links: List<PlatformLink>, onOpen: (String) -> Unit) = Column(
 }
 
 @Composable
-private fun Choices(state: RecoState, actions: ForYouActions) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+private fun Choices(card: RecoCard, state: RecoState, actions: ForYouActions) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
         val added = state.added
         if (added == null) Button(onClick = actions.onAdd, Modifier.weight(1f), enabled = !state.busy) { Text(stringResource(if (state.notAdded) R.string.action_retry else R.string.announced_add), maxLines = 1) }
@@ -229,7 +237,10 @@ private fun Choices(state: RecoState, actions: ForYouActions) = Column(verticalA
         }
     }
     if (state.notAdded) Text(stringResource(R.string.announced_not_added), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-    if (state.added == null) PlainButton(onClick = actions.onDismiss, Modifier.fillMaxWidth(), enabled = !state.busy) { Text(stringResource(R.string.reco_dismiss)) }
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+        if (state.added == null) PlainButton(onClick = actions.onDismiss, Modifier.weight(1f), enabled = !state.busy) { Text(stringResource(R.string.reco_dismiss)) }
+        PlainButton(onClick = { actions.onOpen(page(card)) }, Modifier.weight(1f)) { Text(stringResource(R.string.series_open_on, "AniList")) }
+    }
 }
 
 @Composable

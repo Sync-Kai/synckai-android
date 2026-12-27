@@ -121,14 +121,14 @@ class RecoReader(
         val left = batch.items.filter { it.card.id !in drawn }
         val next = left.filter { shown.value.filter.accepts(it.card) }.draw(Random.nextDouble())
         next?.let { drawn += it.card.id }
-        shown.update { it.copy(loading = false, current = next, more = left.isNotEmpty(), added = null, notAdded = false, dismissed = false) }
+        shown.update {
+            val replaced = it.current.takeUnless { _ -> it.dismissed }
+            it.copy(loading = false, current = next, previous = (listOfNotNull(replaced) + it.previous).take(MAX_PREVIOUS), more = left.isNotEmpty(), added = null, notAdded = false, dismissed = false)
+        }
     }
 
     fun another() {
-        val now = shown.value
-        if (now.current == null || now.busy) return
-        if (!now.dismissed) shown.update { it.copy(previous = (listOf(now.current) + it.previous).take(MAX_PREVIOUS)) }
-        draw()
+        if (shown.value.current != null && !shown.value.busy) draw()
     }
 
     fun filter(filter: RecoFilter) {

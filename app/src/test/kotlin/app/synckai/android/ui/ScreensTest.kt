@@ -706,6 +706,7 @@ class ScreensTest {
         var restored = 0
         show("settings-reco") { SettingsScreen(Settings(), granted, emptyList(), connected, SettingsActions(onRestoreReco = { restored++ }), dismissed = 3) }
         compose.onNodeWithText("Mes données", useUnmergedTree = true).performScrollTo().performClick()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/settings-data.png")
         compose.onNodeWithText("Réafficher 3 suggestions ignorées").performClick()
         assertEquals(1, restored)
     }
