@@ -90,6 +90,7 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import androidx.compose.ui.test.hasClickAction
 import app.synckai.android.service.SeriesNotes
@@ -495,6 +496,7 @@ class ScreensTest {
         compose.onNodeWithText("Enregistrer la note").assertIsNotEnabled()
     }
 
+    @OptIn(ExperimentalRoborazziApi::class)
     @Test fun theSeriesMenu() {
         val done = mutableListOf<String>()
         var state by mutableStateOf(SeriesState(listOf(frieren.copy(malId = 52991))))
