@@ -89,4 +89,23 @@ class AdnDetectorTest {
         assertEquals(Episode(2, 2, "Je suis rentrée"), (next.nowPlaying!!.verdict as Verdict.Sure).episode)
         assertEquals("jamais terminé avant d'être vu", emptyList<Int>(), watch(21, 60))
     }
+
+    /** Série à une seule saison : le lecteur ne nomme pas la saison. */
+    @Test fun singleSeason() {
+        val now = screen(controls("00:06", playing = false, subtitle = "E1 : Épisode 1"), 0).nowPlaying!!
+        val episode = (now.verdict as Verdict.Sure).episode
+        assertNull(episode.season)
+        assertEquals(1, episode.number)
+    }
+
+    @Test fun aMessageOverThePlayerKeepsTheEpisode() {
+        screen(controls("10:00", playing = true), 0)
+        screen(listOf(ScreenNode("Une erreur est survenue", null, "alertTitle"), ScreenNode("Abonnement requis", null, "message")), 1)
+        assertTrue(screen(hidden, 3).nowPlaying!!.verdict is Verdict.Sure)
+    }
+
+    /** L'écran d'abonnement s'ouvre à la place du lecteur. */
+    @Test fun theSubscriptionScreenIsNotAPlayback() {
+        assertNull(screen(listOf(ScreenNode("Commencer mon essai gratuit"), ScreenNode("Déjà client ? Connectez-vous !")), 0).nowPlaying)
+    }
 }

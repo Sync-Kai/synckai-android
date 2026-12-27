@@ -29,6 +29,8 @@ class AdnDetector : PlatformDetector {
     override val memory: String? get() = player?.let { "lecteur « ${it.series} », ${it.positionMs / 60_000} min" }
 
     override fun onScreen(nodes: List<ScreenNode>, now: Long) {
+        // Message par-dessus le lecteur (« Abonnement requis ») : il est toujours là derrière
+        if (inPlayer && nodes.any { it.id == "alertTitle" }) return
         val gap = now - seenAt
         inPlayer = isAdnPlayer(nodes)
         if (!inPlayer) {
