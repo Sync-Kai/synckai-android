@@ -468,8 +468,8 @@
     <string name="page_popularity">Nelle liste</string>
     <string name="page_favourites">Preferiti</string>
     <string name="page_all_time">di sempre</string>
-    <string name="page_rank_rated">N. %1$d tra i più votati</string>
-    <string name="page_rank_popular">N. %1$d tra i più popolari</string>
+    <string name="page_rank_rated">N. %1$s tra i più votati</string>
+    <string name="page_rank_popular">N. %1$s tra i più popolari</string>
     <string name="page_origin">Opera originale: %1$s</string>
     <string name="source_original">soggetto originale</string>
     <string name="source_manga">manga</string>

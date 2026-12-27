@@ -458,8 +458,8 @@
     <string name="page_popularity">In lists</string>
     <string name="page_favourites">Favorites</string>
     <string name="page_all_time">all time</string>
-    <string name="page_rank_rated">No. %1$d highest rated</string>
-    <string name="page_rank_popular">No. %1$d most popular</string>
+    <string name="page_rank_rated">No. %1$s highest rated</string>
+    <string name="page_rank_popular">No. %1$s most popular</string>
     <string name="page_origin">Based on: %1$s</string>
     <string name="source_original">original story</string>
     <string name="source_manga">manga</string>
