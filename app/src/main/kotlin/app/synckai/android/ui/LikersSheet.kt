@@ -46,7 +46,7 @@ fun LikersSheet(likers: Likers, onMember: (Int) -> Unit, onMore: () -> Unit, onC
 /** « Aimé par » : un appui ouvre la page du membre. */
 @Composable
 fun LikersList(likers: Likers, onMember: (Int) -> Unit, onMore: () -> Unit) = LazyColumn(Modifier.fillMaxWidth(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
-    item { Text(counted(R.string.feed_likers, likers.members?.size?.takeIf { likers.next == null } ?: likers.count), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() }) }
+    item { Text(counted(R.string.feed_likers, likers.count), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() }) }
     if (likers.members?.isEmpty() == true) item { Hint(stringResource(R.string.feed_likers_none)) }
     items(likers.members.orEmpty(), key = { it.id }) { member ->
         Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(MaterialTheme.shapes.small).clickable(role = Role.Button) { onMember(member.id) }, Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {

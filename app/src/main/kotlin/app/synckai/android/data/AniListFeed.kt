@@ -16,7 +16,9 @@ private const val FEED_SIZE = 30
 
 /** Changements de liste seulement : les messages libres des membres ne sont pas demandés. */
 private const val ACTIVITY = "{... on ListActivity{id createdAt status progress likeCount isLiked replyCount isLocked user{id name avatar{medium}}media{id isAdult title{userPreferred}coverImage{medium}}}}"
-internal const val GLOBAL_FEED = "query(\$before:Int){Page(perPage:$FEED_SIZE){pageInfo{hasNextPage}activities(type:ANIME_LIST,sort:ID_DESC,createdAt_lesser:\$before)$ACTIVITY}}"
+
+/** Comme sur le site : seulement les activités commentées. Les toutes dernières ont quelques secondes, personne n'y a réagi. */
+internal const val GLOBAL_FEED = "query(\$before:Int){Page(perPage:$FEED_SIZE){pageInfo{hasNextPage}activities(type:ANIME_LIST,hasRepliesOrTypeText:true,sort:ID_DESC,createdAt_lesser:\$before)$ACTIVITY}}"
 
 /** Les membres suivis, et la personne elle-même. */
 internal const val OWN_FEED = "query(\$me:Int,\$before:Int){Page(perPage:$FEED_SIZE){pageInfo{hasNextPage}activities(type:ANIME_LIST,sort:ID_DESC,isFollowing:true,createdAt_lesser:\$before)$ACTIVITY}" +
