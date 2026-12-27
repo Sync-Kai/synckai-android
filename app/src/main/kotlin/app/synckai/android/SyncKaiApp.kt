@@ -1,5 +1,6 @@
 package app.synckai.android
 
+import app.synckai.android.service.MalFeedSource
 import app.synckai.android.data.restoredFrom
 import app.synckai.android.data.Backup
 import app.synckai.android.data.backupOf
@@ -154,10 +155,12 @@ class AppContainer(context: Context) {
         if (plain == text || found == null || page > 1) found else found.copy(items = (found.items + find(text)?.items.orEmpty()).distinctBy { it.id })
     }
     val feed = FeedReader(scope, source = AniListFeedSource(account, listApi))
+    val malFeed = FeedReader(scope, source = MalFeedSource(malList))
 
     init {
         // Autre compte : son fil n'est plus à montrer. Pas depuis l'écran, qui l'effacerait à chaque rotation
         scope.launch { account.account.filterNotNull().map { it.since }.distinctUntilChanged().drop(1).collect { feed.clear() } }
+        scope.launch { malAccount.account.filterNotNull().map { it.since }.distinctUntilChanged().drop(1).collect { malFeed.clear() } }
     }
 
     val person = PersonReader(scope, listApi)

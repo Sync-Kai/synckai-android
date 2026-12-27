@@ -1,5 +1,7 @@
 package app.synckai.android.data
 
+import app.synckai.android.core.list.FeedItem
+import app.synckai.android.core.list.FeedAction
 import app.synckai.android.core.list.Listed
 import app.synckai.android.core.model.Platform
 import app.synckai.android.core.list.Series
@@ -69,6 +71,17 @@ class MalListTest {
         assertEquals("inconnue d'AniList", listed, listed.with(null))
         assertNull("réponse inattendue", parseMalWatching(json("""{"error":"x"}""")))
         assertEquals("liste vide", emptyList<Series>(), parseMalWatching(json("""{"data":[]}""")))
+    }
+
+    @Test fun readsTheLatestChanges() {
+        fun entry(id: Int, status: String, progress: Int, day: Int, more: String = "") =
+            """{"node":{"id":$id,"title":"T$id"},"list_status":{"status":"$status","num_episodes_watched":$progress,"updated_at":"2026-12-${day}T07:00:00+00:00"$more}}"""
+        val rows = listOf(entry(1, "completed", 12, 20), entry(2, "watching", 5, 27), entry(3, "completed", 3, 26, ",\"is_rewatching\":true"), entry(4, "plan_to_watch", 0, 25), entry(5, "new", 1, 24), entry(6, "watching", 0, 23), entry(7, "watching", 1, 22).replace("updated_at", "autre"))
+        val items = parseMalLatest(json("""{"data":[${rows.joinToString(",")}]}"""))!!
+        assertEquals("le plus récent d'abord ; ni statut inconnu, ni sans date", listOf(2, 3, 4, 6, 1), items.map { it.id })
+        assertEquals(listOf(FeedAction.WATCHED to "5", FeedAction.REWATCHED_EPISODE to "3", FeedAction.PLANNED to null, FeedAction.WATCHED to null, FeedAction.COMPLETED to "12"), items.map { it.action to it.episodes })
+        assertEquals(FeedItem(2, 1798354800000, null, FeedAction.WATCHED, "5", -2, "T2", null, mine = true), items.first())
+        assertNull("réponse inattendue", parseMalLatest(json("""{"error":"x"}""")))
     }
 
     @Test fun readsTheWholeList() {

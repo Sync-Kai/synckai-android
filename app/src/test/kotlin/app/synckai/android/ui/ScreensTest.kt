@@ -1064,6 +1064,20 @@ class ScreensTest {
         assertEquals(listOf(1, 101) to ActivityTab.GLOBAL, opened to tab)
     }
 
+    /** MyAnimeList seul : ses propres changements, sans membre, « J'aime » ni commentaires. */
+    @Test fun malFeed() {
+        val opened = mutableListOf<Int>()
+        fun item(id: Int, action: FeedAction, episodes: String?) = FeedItem(id, now - id * 3_600_000L, null, action, episodes, -id, "Anime $id", null, mine = true)
+        var tab by mutableStateOf(ActivityTab.GLOBAL)
+        show("mal-feed") { FeedScreen(FeedState(items = listOf(item(1, FeedAction.WATCHED, "5"), item(2, FeedAction.COMPLETED, "12"))), now, FeedActions(onAnime = opened::add), "Le dernier changement") { ActivityTabs(tab, mal = true) { tab = it } } }
+        listOf("Le dernier changement", "A regardé l'épisode 5", "A terminé", "MyAnimeList").forEach { compose.onNodeWithText(it, useUnmergedTree = true).assertExists() }
+        listOf("Abonnements", "Global", "Toi").forEach { compose.onNodeWithText(it, useUnmergedTree = true).assertDoesNotExist() }
+        compose.onAllNodesWithContentDescription("J'aime", useUnmergedTree = true).assertCountEquals(0)
+        compose.onNodeWithText("Anime 1", useUnmergedTree = true).performClick()
+        compose.onNodeWithText("SyncKai").performClick()
+        assertEquals(listOf(-1) to ActivityTab.SYNCKAI, opened to tab)
+    }
+
     /** Un appui long montre qui aime sans rien aimer ; sans « J'aime », il ne fait rien. */
     @Test fun likers() {
         val done = mutableListOf<String>()

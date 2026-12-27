@@ -680,4 +680,5 @@
     <string name="feed_likers">いいねした人</string>
     <string name="feed_likers_show">いいねした人を見る</string>
     <string name="feed_likers_none">まだ誰もいません。</string>
+    <string name="feed_mal_hint">MyAnimeListのリストにある各作品の最新の変更です。</string>
 </resources>

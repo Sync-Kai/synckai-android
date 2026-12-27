@@ -71,6 +71,8 @@ Characters, voices, staff, studios and AniList members open the same way (`ui/Pe
 
 « Activité » also shows AniList's feed: the members the person follows, or everyone (`service/FeedReader.kt`). It is read when the tab is opened, by pages, and forgotten on sign-out. A line can be liked and commented (`ui/TalkScreen.kt`): both are public on AniList under the person's name, so nothing is sent without a press. A comment is shown as plain text, its spoilers hidden.
 
+With MyAnimeList alone, the tab shows the latest change of the 50 series the person changed last (`MalList.latest`), read from their own list: MyAnimeList's API has no feed, no friends, and keeps one state per series. AniList's public API gives the entry to open.
+
 ### Profile
 
 « Profil » shows the AniList profile and its statistics, with the extension's Stats blocks (`core/profile/`): what SyncKai added to the list per day or per month (from the phone's history of 200 episodes), the time left to catch up, then the statistics of the account. It is read at most once an hour, kept in memory only and forgotten on sign-out; nothing of it goes to the log.

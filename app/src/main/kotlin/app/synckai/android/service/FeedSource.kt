@@ -1,5 +1,6 @@
 package app.synckai.android.service
 
+import app.synckai.android.data.MalList
 import app.synckai.android.data.parseLikers
 import app.synckai.android.core.list.LikerPage
 import app.synckai.android.core.list.FeedPage
@@ -19,18 +20,23 @@ import app.synckai.android.data.parseReplyDeleted
 import app.synckai.android.data.parseViewer
 import kotlinx.serialization.json.JsonObject
 
-/** Fil et commentaires d'AniList. `null` ou `false` : échec. */
+/** Fil et commentaires. `null` ou `false` : échec, ou un service qui n'en a pas. */
 interface FeedSource {
     suspend fun read(global: Boolean, before: Long?): FeedPage?
 
     /** Ajoute ou retire le « J'aime » ; rend l'état qu'AniList a gardé. */
-    suspend fun like(id: Int, reply: Boolean): Like?
-    suspend fun likers(id: Int, reply: Boolean, page: Int): LikerPage?
-    suspend fun replies(activity: Int, page: Int): ReplyPage?
+    suspend fun like(id: Int, reply: Boolean): Like? = null
+    suspend fun likers(id: Int, reply: Boolean, page: Int): LikerPage? = null
+    suspend fun replies(activity: Int, page: Int): ReplyPage? = null
 
     /** Publie sous le nom de la personne. */
-    suspend fun reply(activity: Int, text: String): Reply?
-    suspend fun delete(reply: Int): Boolean
+    suspend fun reply(activity: Int, text: String): Reply? = null
+    suspend fun delete(reply: Int): Boolean = false
+}
+
+/** MyAnimeList n'a ni membres suivis ni fil global : seulement les changements de la personne, en une page. */
+class MalFeedSource(private val list: MalList) : FeedSource {
+    override suspend fun read(global: Boolean, before: Long?): FeedPage? = list.session?.let { list.latest(it) }?.let { FeedPage(it, null) }
 }
 
 class AniListFeedSource(private val account: AniListAccount, private val api: AniListList) : FeedSource {

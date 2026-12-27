@@ -749,4 +749,5 @@
     <string name="feed_likers">Polubili</string>
     <string name="feed_likers_show">Zobacz, kto polubił</string>
     <string name="feed_likers_none">Na razie nikt.</string>
+    <string name="feed_mal_hint">Ostatnia zmiana każdej serii na twojej liście MyAnimeList.</string>
 </resources>

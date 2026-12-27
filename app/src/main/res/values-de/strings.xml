@@ -703,4 +703,5 @@
     <string name="feed_likers">Gefällt</string>
     <string name="feed_likers_show">Anzeigen, wem das gefällt</string>
     <string name="feed_likers_none">Noch niemand.</string>
+    <string name="feed_mal_hint">Die letzte Änderung jeder Serie in deiner MyAnimeList-Liste.</string>
 </resources>

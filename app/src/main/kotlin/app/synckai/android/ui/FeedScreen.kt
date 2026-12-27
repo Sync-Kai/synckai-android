@@ -56,22 +56,25 @@ private const val MINUTE_MS = 60_000L
 
 class FeedActions(val onRefresh: () -> Unit = {}, val onMore: () -> Unit = {}, val onAnime: (Int) -> Unit = {}, val onMember: (Int) -> Unit = {}, val onLike: (FeedItem) -> Unit = {}, val onTalk: (FeedItem) -> Unit = {}, val onLikers: (FeedItem) -> Unit = {})
 
-/** Les synchros de SyncKai, puis les deux fils d'AniList. */
+/** Les synchros de SyncKai, puis les deux fils d'AniList. Avec MyAnimeList seul, les deux derniers montrent son fil. */
 enum class ActivityTab { SYNCKAI, FOLLOWING, GLOBAL }
 
 @Composable
-fun ActivityTabs(shown: ActivityTab, onSelect: (ActivityTab) -> Unit) =
-    Segmented(listOf(stringResource(R.string.app_name), stringResource(R.string.feed_following), stringResource(R.string.feed_global)), shown.ordinal) { onSelect(ActivityTab.entries[it]) }
+fun ActivityTabs(shown: ActivityTab, mal: Boolean = false, onSelect: (ActivityTab) -> Unit) {
+    val feeds = if (mal) listOf(Tracker.MAL.label) else listOf(stringResource(R.string.feed_following), stringResource(R.string.feed_global))
+    Segmented(listOf(stringResource(R.string.app_name)) + feeds, shown.ordinal.coerceAtMost(feeds.size)) { onSelect(ActivityTab.entries[it]) }
+}
 
-/** Fil d'activité d'AniList. `tabs` : le choix du fil, sous le titre. */
+/** Fil d'activité. `tabs` : le choix du fil, sous le titre ; `hint` : ce que montre ce fil. */
 @Composable
-fun FeedScreen(state: FeedState, now: Long, actions: FeedActions, tabs: @Composable () -> Unit) = LazyColumn(
+fun FeedScreen(state: FeedState, now: Long, actions: FeedActions, hint: String? = null, tabs: @Composable () -> Unit) = LazyColumn(
     modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
     contentPadding = PaddingValues(horizontal = sideMargin(), vertical = 16.dp),
     verticalArrangement = Arrangement.spacedBy(8.dp),
 ) {
     item { ScreenTitle(stringResource(R.string.nav_activity)) }
     item { tabs() }
+    if (hint != null) item { Hint(hint) }
     val items = state.items
     if (items == null && !state.failed) item { Hint(stringResource(R.string.feed_loading)) }
     if (state.failed && items == null) item { StateCard(stringResource(R.string.entry_search_failed), actions.onRefresh) }
@@ -91,11 +94,13 @@ internal fun FeedRow(item: FeedItem, now: Long, actions: FeedActions, onTalk: ((
 ) {
     Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
         val muted = MaterialTheme.colorScheme.onSurfaceVariant
-        Row(Modifier.fillMaxWidth().heightIn(min = 40.dp).clip(MaterialTheme.shapes.small).clickable(role = Role.Button) { actions.onMember(item.member.id) }, Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+        val ago = agoText(now - item.at, LocalConfiguration.current.locales[0])
+        val member = item.member
+        if (member != null) Row(Modifier.fillMaxWidth().heightIn(min = 40.dp).clip(MaterialTheme.shapes.small).clickable(role = Role.Button) { actions.onMember(member.id) }, Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
             // Décoratif : le nom est écrit à côté
-            AsyncImage(item.member.picture, null, Modifier.size(28.dp).clip(CircleShape).background(MaterialTheme.colorScheme.outlineVariant), contentScale = ContentScale.Crop)
-            Text(if (item.mine) stringResource(R.string.feed_you) else item.member.name, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            Text(agoText(now - item.at, LocalConfiguration.current.locales[0]), style = MaterialTheme.typography.labelSmall, color = muted)
+            AsyncImage(member.picture, null, Modifier.size(28.dp).clip(CircleShape).background(MaterialTheme.colorScheme.outlineVariant), contentScale = ContentScale.Crop)
+            Text(if (item.mine) stringResource(R.string.feed_you) else member.name, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            Text(ago, style = MaterialTheme.typography.labelSmall, color = muted)
         }
         Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable(role = Role.Button) { actions.onAnime(item.anime) }.padding(vertical = 4.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             SmallCover(item.cover)
@@ -103,8 +108,9 @@ internal fun FeedRow(item: FeedItem, now: Long, actions: FeedActions, onTalk: ((
                 Text(actionText(item), style = MaterialTheme.typography.bodySmall, color = muted)
                 Text(item.title, style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
+            if (member == null) Text(ago, style = MaterialTheme.typography.labelSmall, color = muted)
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (member != null) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             LikeButton(item.like, { actions.onLikers(item) }) { actions.onLike(item) }
             if (onTalk != null) CountButton(R.drawable.ic_comment, item.replies, stringResource(R.string.feed_comments), muted, Modifier.clickable(role = Role.Button, onClick = onTalk))
         }

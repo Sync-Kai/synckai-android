@@ -705,4 +705,5 @@
     <string name="feed_likers">Liked by</string>
     <string name="feed_likers_show">See who liked this</string>
     <string name="feed_likers_none">No likes yet.</string>
+    <string name="feed_mal_hint">The latest change to each series in your MyAnimeList list.</string>
 </resources>

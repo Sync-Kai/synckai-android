@@ -363,18 +363,20 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                             }
                         }
                     }
-                    Section.ACTIVITY -> if (tab != ActivityTab.SYNCKAI && session.connected) {
-                        val global = tab == ActivityTab.GLOBAL
+                    Section.ACTIVITY -> if (tab != ActivityTab.SYNCKAI && (session.connected || malSession.connected)) {
+                        val malOnly = !session.connected
+                        val reader = if (malOnly) container.malFeed else container.feed
+                        val global = tab == ActivityTab.GLOBAL && !malOnly
                         val now by minuteClock()
-                        val feed by container.feed.state.collectAsStateWithLifecycle()
-                        LifecycleResumeEffect(tab, session.since) {
-                            container.feed.open(global)
+                        val feed by reader.state.collectAsStateWithLifecycle()
+                        LifecycleResumeEffect(reader, tab, session.since, malSession.since) {
+                            reader.open(global)
                             onPauseOrDispose {}
                         }
                         val actions = FeedActions(
-                            { container.feed.open(global, force = true) },
-                            container.feed::more,
-                            { openFromList(aniListPage(it)) },
+                            { reader.open(global, force = true) },
+                            reader::more,
+                            { if (it > 0) openFromList(aniListPage(it)) else context.openPage(malPage(-it)) },
                             { openFromList(personPage(PersonKind.MEMBER, it)) },
                             { container.feed.like(it) },
                             container.feed::openTalk,
@@ -386,7 +388,7 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                         feeds.SaveableStateProvider(if (talk == null) "feed-$global" else "talk-${talk.item.id}") {
                             if (talk == null) {
                                 val shown = feed.takeIf { it.global == global } ?: FeedState(global)
-                                KaiRefresh(shown.loading, shown.failed, actions.onRefresh) { FeedScreen(shown, now, actions) { ActivityTabs(tab) { tab = it } } }
+                                KaiRefresh(shown.loading, shown.failed, actions.onRefresh) { FeedScreen(shown, now, actions, if (malOnly) stringResource(R.string.feed_mal_hint) else null) { ActivityTabs(tab, malOnly) { tab = it } } }
                             } else {
                                 BackHandler { container.feed.closeTalk() }
                                 val talks = TalkActions(container.feed::closeTalk, container.feed::draft, container.feed::send, { container.feed.like(it) }, { container.feed.openLikers(it) }, container.feed::delete, container.feed::moreReplies, context::openPage)
@@ -438,7 +440,7 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                             ),
                             series,
                             main,
-                            if (session.connected) ({ ActivityTabs(ActivityTab.SYNCKAI) { tab = it } }) else null,
+                            if (session.connected || malSession.connected) ({ ActivityTabs(ActivityTab.SYNCKAI, !session.connected) { tab = it } }) else null,
                         )
                     }
                     Section.AGENDA -> Agenda(container, series, settings, listSession, session, if (listSession === malSession) Tracker.MAL else Tracker.ANILIST, { if (it == Tracker.MAL) signInMal() else signIn() }, openFromList)

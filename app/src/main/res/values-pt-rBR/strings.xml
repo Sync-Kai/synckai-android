@@ -726,4 +726,5 @@
     <string name="feed_likers">Curtido por</string>
     <string name="feed_likers_show">Ver quem curtiu</string>
     <string name="feed_likers_none">Ninguém por enquanto.</string>
+    <string name="feed_mal_hint">A última mudança de cada série da sua lista do MyAnimeList.</string>
 </resources>

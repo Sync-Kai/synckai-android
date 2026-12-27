@@ -1,5 +1,7 @@
 package app.synckai.android.data
 
+import app.synckai.android.core.list.FeedItem
+import app.synckai.android.core.list.FeedAction
 import app.synckai.android.core.list.fits
 import app.synckai.android.core.list.ListSide
 import app.synckai.android.core.list.ListDiff
@@ -36,6 +38,8 @@ private const val MAL_COMMENTS = "?fields=my_list_status%7Bcomments%7D"
 private const val MAL_WATCHING = "/users/@me/animelist?status=watching&sort=list_updated_at&limit=1000&nsfw=true&fields=list_status,num_episodes,main_picture,status"
 /** Liste complète, page par page. */
 private const val MAL_ALL = "/users/@me/animelist?limit=1000&nsfw=true&fields=list_status%7Bstatus,score,num_episodes_watched,is_rewatching,num_times_rewatched%7D,num_episodes,main_picture"
+/** Derniers changements, tous statuts. Autant qu'une page d'AniList, pour ne lui faire qu'une demande. */
+private const val MAL_LATEST = "/users/@me/animelist?sort=list_updated_at&limit=50&nsfw=true&fields=list_status,main_picture"
 private const val CATALOG_PAGE = 50
 /** La série n'a pas de fiche sur MyAnimeList. */
 private const val NO_ID = 0
@@ -108,6 +112,15 @@ class MalList(private val account: MalAccount, private val api: MalApi, private 
             parseByMal(reply.data)?.forEach { series -> series.malId?.let { known.putIfAbsent(it, series) } } ?: return null
         }
         return listed.map { it.with(known[it.malId]) }.onEach { series -> series.malId?.let { if (series.id > 0) ids[series.id] = it } }
+    }
+
+    /** Dernier changement de chaque série, du plus récent au plus ancien : MyAnimeList ne garde pas les précédents. `null` en cas d'échec. */
+    suspend fun latest(session: Account): List<FeedItem>? {
+        val items = call(session, "GET", MAL_LATEST)?.ok?.let(::parseMalLatest) ?: return null
+        if (items.isEmpty()) return items
+        // Sans AniList, les fiches s'ouvrent sur MyAnimeList
+        val known = (catalog.byMal(items.map(FeedItem::id)) as? ApiReply.Data)?.let { parseByMal(it.data) }.orEmpty().associateBy(Series::malId)
+        return items.map { item -> known[item.id]?.let { item.copy(anime = it.id) } ?: item }
     }
 
     /** Liste complète. `null` en cas d'échec : une liste incomplète ferait croire à des séries absentes. */
@@ -202,6 +215,9 @@ internal fun parseMalProfile(data: JsonObject): Profile? = try {
 /** Séries en cours de MyAnimeList, sans rien d'AniList : `id` est leur numéro en négatif. */
 internal fun parseMalWatching(data: JsonObject): List<Series>? = data.read("data", ListSerializer(MalListed.serializer()))?.map { it.toSeries() }
 
+/** `id` : le numéro MyAnimeList ; `anime` : le même en négatif, sans rien d'AniList. */
+internal fun parseMalLatest(data: JsonObject): List<FeedItem>? = data.read("data", ListSerializer(MalListed.serializer()))?.mapNotNull { it.toFeed() }?.sortedByDescending { it.at }
+
 /** `null` si une entrée est illisible : dans le doute, rien n'est comparé. */
 internal fun parseMalListed(data: JsonObject): List<Listed>? = data.read("data", ListSerializer(MalListed.serializer()))?.map {
     Listed(it.node.id, it.node.title, it.node.cover, it.entry.toEntry() ?: return null, episodes = it.node.episodes.takeIf { count -> count > 0 })
@@ -247,6 +263,19 @@ private data class MalListed(val node: MalNode, @SerialName("list_status") val e
         score = entry.score.toDouble().takeIf { it > 0 },
         malId = node.id,
     )
+
+    /** `null` sans date, ou avec un statut inconnu. */
+    fun toFeed(): FeedItem? {
+        val action = when (entry.toEntry()?.status ?: return null) {
+            ListStatus.CURRENT -> FeedAction.WATCHED
+            ListStatus.REPEATING -> FeedAction.REWATCHED_EPISODE
+            ListStatus.COMPLETED -> FeedAction.COMPLETED
+            ListStatus.PLANNING -> FeedAction.PLANNED
+            ListStatus.PAUSED -> FeedAction.PAUSED
+            ListStatus.DROPPED -> FeedAction.DROPPED
+        }
+        return FeedItem(node.id, entry.updatedAt?.let(::parseMalDate) ?: return null, null, action, entry.progress.takeIf { it > 0 }?.toString(), -node.id, node.title, node.cover, mine = true)
+    }
 }
 
 private fun parseMalDate(text: String): Long? = try {

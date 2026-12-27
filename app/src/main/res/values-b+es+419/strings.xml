@@ -726,4 +726,5 @@
     <string name="feed_likers">Les gusta a</string>
     <string name="feed_likers_show">Ver a quién le gusta</string>
     <string name="feed_likers_none">Nadie por ahora.</string>
+    <string name="feed_mal_hint">El último cambio de cada serie de tu lista de MyAnimeList.</string>
 </resources>
