@@ -30,7 +30,7 @@ private const val SAME_DURATION = 0.3
  */
 fun judgeAnime(show: WatchedShow, found: List<CatalogEntry>): AnimeVerdict {
     if (alwaysAnime(show.platform)) return AnimeVerdict.ANIME
-    val sameTitle = found.filter { entry -> entry.titles.any { sameTitle(it, show.series) } }
+    val sameTitle = found.filter { entry -> entry.titles.any { sameTitle(it, show.series) || sameTitle(it.replace(VERSION, ""), show.series) } }
     if (sameTitle.isEmpty()) return AnimeVerdict.UNKNOWN
     val possible = sameTitle.filterNot { contradicts(show, it) }
     return when {
@@ -45,6 +45,9 @@ fun alwaysAnime(platform: Platform): Boolean = platform == Platform.CRUNCHYROLL
 
 /** Une réponse vaut pour une série d'une plateforme, quelle que soit la façon dont son titre est écrit. */
 fun animeKey(platform: Platform, series: String): String = "${platform.name}:${titleKey(series)}"
+
+/** Ce qu'AniList ajoute au nom de la série et que la plateforme n'écrit pas : « Ranma1/2 (2024) », « Tokyo Revengers Season 2 ». */
+private val VERSION = Regex("""\s*\(\d{4}\)$|\s+Season \d+(?: Part \d+)?$""")
 
 /** « & » se lit « et », « and »… : Netflix écrit « Gloutons & Dragons », AniList « Gloutons et Dragons ». */
 private val AND = listOf("et", "and", "y", "und", "e")

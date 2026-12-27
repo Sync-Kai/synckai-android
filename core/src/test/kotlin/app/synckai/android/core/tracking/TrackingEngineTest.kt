@@ -143,4 +143,13 @@ class TrackingEngineTest {
         assertNull(engine.onScreen(Platform.PRIME, home, 2_000).nowPlaying)
         assertNotNull(engine.onScreen(Platform.PRIME, controls("Barre de progression du lecteur. À 21 minutes. Il reste 2 minutes"), 3_000).nowPlaying)
     }
+
+    @Test fun openedNearTheEndButNeverPlayed() {
+        val engine = TrackingEngine()
+        val paused = Playback("ISHURA", "S1:E1 T", false, positionMs = 1_080_000, durationMs = 1_200_000)
+        engine.onPlayback(Platform.DISNEY, paused, 0)
+        assertNull(engine.onTimer(Platform.DISNEY, 15_000).finished)
+        engine.onPlayback(Platform.DISNEY, paused.copy(playing = true, positionAt = 20_000), 20_000)
+        assertNotNull(engine.onTimer(Platform.DISNEY, 31_000).finished)
+    }
 }

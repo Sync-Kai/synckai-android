@@ -89,4 +89,12 @@ class SeriesTest {
         assertEquals(listOf(5.0, 0.5, 1.0, 1.0, 1.0), written(0.5))
         assertEquals(listOf(8.5, 8.5, 8.0, 8.0, 6.5), ScoreFormat.entries.zip(listOf(85.0, 8.5, 8.0, 4.0, 2.0)) { format, raw -> format.decode(raw) })
     }
+
+    /** L'écran montrait 5, la liste est déjà à 6 : un second « + » ajouterait un épisode jamais vu. */
+    @Test fun anOutdatedScreenWritesNothing() {
+        val series = Series(1, "Frieren", progress = 5, status = ListStatus.CURRENT)
+        assertEquals(false, series.isOutdated(ListEntry(ListStatus.CURRENT, 5)))
+        assertEquals(true, series.isOutdated(ListEntry(ListStatus.CURRENT, 6)))
+        assertEquals(true, series.isOutdated(ListEntry(ListStatus.COMPLETED, 5)))
+    }
 }

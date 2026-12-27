@@ -55,7 +55,7 @@
     <string name="list_already_there">Already in your AniList list</string>
     <string name="list_waiting">Waiting to be sent to AniList</string>
     <string name="list_question">Add this episode to your list?</string>
-    <string name="list_finale_question">This is the last episode, and your list is far behind. Complete the series?</string>
+    <string name="list_finale_question">This episode is far from your progress, or past the end of the entry. Add it anyway?</string>
     <string name="list_add">Add</string>
 
     <string name="entry_found">AniList: %1$s, episode %2$d</string>
@@ -106,7 +106,7 @@
     <string name="series_paused">%1$s is on hold.</string>
     <string name="series_dropped">%1$s is dropped.</string>
     <string name="series_rated">%1$s is rated.</string>
-    <string name="series_unchanged">%1$s was already up to date.</string>
+    <string name="series_unchanged">%1$s: your list had changed and is now up to date. Nothing was modified.</string>
     <string name="series_not_saved">%1$s could not be changed. Try again.</string>
     <string name="series_score">Score</string>
     <string name="series_not_rated">Not rated</string>

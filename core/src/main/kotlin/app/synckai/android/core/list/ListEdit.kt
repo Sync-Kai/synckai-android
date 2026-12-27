@@ -11,6 +11,9 @@ sealed interface ListEdit {
     data class Status(val status: ListStatus) : ListEdit
 }
 
+/** L'écran montre autre chose que la liste relue : l'appui portait sur une valeur dépassée, rien ne doit être écrit. */
+fun Series.isOutdated(entry: ListEntry): Boolean = progress != entry.progress || status != entry.status
+
 /**
  * Ce qu'il faut écrire, décidé sur l'entrée relue juste avant ; `null` : rien à changer. Mêmes règles que l'extension
  * (`controls.ts`, `sync/rules.ts`) : −1 peut faire reculer, +1 ne dépasse jamais le dernier épisode.

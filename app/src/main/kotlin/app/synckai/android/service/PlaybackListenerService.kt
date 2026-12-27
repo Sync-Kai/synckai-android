@@ -37,7 +37,11 @@ class PlaybackListenerService : NotificationListenerService() {
         }
     }
 
-    override fun onListenerDisconnected() = stop()
+    override fun onListenerDisconnected() {
+        stop()
+        // Android peut couper le lien sans retirer l'autorisation
+        if (Permissions.read(this).playback) requestRebind(ComponentName(this, PlaybackListenerService::class.java))
+    }
 
     override fun onDestroy() {
         stop()
@@ -69,7 +73,7 @@ class PlaybackListenerService : NotificationListenerService() {
     private fun report(platform: Platform) {
         // Netflix et Prime Video gardent des sessions vides à côté de la vraie
         val playback = callbacks.keys.filter { it.packageName == platform.packageName }.mapNotNull(::read)
-            .let { all -> all.firstOrNull { it.title != null } ?: all.firstOrNull { it.playing } ?: all.firstOrNull() }
+            .let { all -> all.firstOrNull { it.playing && it.title != null } ?: all.firstOrNull { it.title != null } ?: all.firstOrNull { it.playing } ?: all.firstOrNull() }
         if (playback != null) {
             active.add(platform)
             container.tracking.onPlayback(platform, playback)
@@ -86,7 +90,7 @@ class PlaybackListenerService : NotificationListenerService() {
             subtitle = metadata?.getText(MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE)?.toString(),
             playing = state.state == PlaybackState.STATE_PLAYING,
             nextTitle = nextInQueue(controller, metadata?.getString(MediaMetadata.METADATA_KEY_MEDIA_ID)),
-            positionMs = state.position.takeIf { it >= 0 },
+            positionMs = state.position.takeIf { it >= 0 && state.lastPositionUpdateTime > 0 },
             positionAt = state.lastPositionUpdateTime,
             speed = state.playbackSpeed.takeIf { it > 0 } ?: 1f,
             durationMs = metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION)?.takeIf { it > 0 },

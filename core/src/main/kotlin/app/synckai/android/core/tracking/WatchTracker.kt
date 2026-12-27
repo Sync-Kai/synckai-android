@@ -19,6 +19,7 @@ class WatchTracker {
     private var episode: Episode? = null
     private var since = 0L
     private var reported: Verdict? = null
+    private var played = false
 
     /** `finished` : l'épisode vient d'être terminé. `nextCheckMs` : délai avant qu'il puisse l'être, si la lecture continue. */
     data class Result(val finished: Boolean, val nextCheckMs: Long? = null)
@@ -29,9 +30,14 @@ class WatchTracker {
         if (!current.isSameViewing(episode)) {
             since = now
             reported = null
+            played = false
         }
         // Le numéro ou la saison peuvent arriver après le titre : la lecture reste la même
         episode = current
+        // Ouvert près de la fin mais jamais lancé : rien n'a été vu
+        if (!played && !playback.playing) return Result(false)
+        if (!played) since = now
+        played = true
         val left = untilThreshold(playback, remainingMs, readDurationMs, thresholdPercent, now) ?: return Result(false)
         val wait = maxOf(left, since + SETTLE_MS - now)
         if (wait <= 0) return Result(report(verdict))

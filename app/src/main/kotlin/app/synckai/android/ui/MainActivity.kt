@@ -122,7 +122,7 @@ private fun AppContent(container: AppContainer) {
         permissions = Permissions.read(context)
     }
 
-    val signIn = { context.startActivity(Intent(Intent.ACTION_VIEW, container.account.signInPage())) }
+    val signIn = { context.openPage(container.account.signInPage().toString()) }
 
     if (!settings.welcomed) {
         WelcomeScreen(permissions) {

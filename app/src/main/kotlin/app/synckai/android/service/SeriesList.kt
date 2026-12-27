@@ -5,6 +5,7 @@ import app.synckai.android.core.list.ListEdit
 import app.synckai.android.core.list.ScoreFormat
 import app.synckai.android.core.list.Series
 import app.synckai.android.core.list.decide
+import app.synckai.android.core.list.isOutdated
 import app.synckai.android.core.list.encode
 import app.synckai.android.core.sync.ListEntry
 import app.synckai.android.core.sync.ListStatus
@@ -109,7 +110,7 @@ class SeriesList(
     }
 
     fun edit(series: Series, edit: ListEdit) = change(series) { token, media, entry ->
-        edit.decide(entry, media.episodes)?.let { list.save(token, series.id, it) }
+        if (series.isOutdated(entry)) null else edit.decide(entry, media.episodes)?.let { list.save(token, series.id, it) }
     }
 
     /** `score` : sur 10. */

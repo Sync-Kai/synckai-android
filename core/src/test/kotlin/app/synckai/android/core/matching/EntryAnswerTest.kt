@@ -69,4 +69,11 @@ class EntryAnswerTest {
         assertEquals(1 to 1, answers.progress(Platform.NETFLIX, 1, 1))
         assertEquals(1 to 2, answers.progress(Platform.NETFLIX, 1, 2))
     }
+
+    /** Crunchyroll ne donne pas la saison : une réponse trouvée pour l'épisode 1180 ne dit rien de l'épisode 1. */
+    @Test fun aSureAnswerWithoutSeasonIsForOneEpisode() {
+        val answers = emptyMap<String, EntryAnswer>().with(EntryAnswer(Platform.CRUNCHYROLL, "Série", null, 1180, choice(21, null, 1180), emptyList()))
+        assertEquals(21 to 1180, answers.progress(Platform.CRUNCHYROLL, null, 1180))
+        assertNull(answers.of(Platform.CRUNCHYROLL, "Série", Episode(null, 1, null)))
+    }
 }

@@ -60,4 +60,10 @@ class AnimeJudgeTest {
         assertEquals(ANIME, judge("Gloutons et Dragons", 1, 25.0, dungeon.copy(titles = listOf("Gloutons & Dragons"))))
         assertEquals(UNKNOWN, judge("Gloutons Dragons", 1, 25.0, dungeon))
     }
+
+    /** AniList ajoute l'année ou la saison, la plateforme non. */
+    @Test fun aVersionOfTheSeriesIsTheSeries() {
+        val ranma = CatalogEntry(listOf("Ranma1/2 (2024)"), "TV", 12, 24, true, listOf("https://www.netflix.com/title/81301833"))
+        assertEquals(ANIME, judge("Ranma1/2", 1, 24.0, ranma))
+    }
 }

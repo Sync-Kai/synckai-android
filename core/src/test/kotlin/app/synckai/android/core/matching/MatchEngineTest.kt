@@ -124,4 +124,10 @@ class MatchEngineTest {
         assertEquals(listOf(178533, 185731, 209872, 210, 149939), choices.map { it.id }.take(5))
         assertEquals(listOf(2024, 2025, 2026, 1989, 1989), choices.map { it.year }.take(5))
     }
+
+    /** « 86 » E12 : le premier épisode de la partie 2, pas son douzième. */
+    @Test fun aSecondPartContinuesTheNumbers() {
+        val parts = find(Platform.CRUNCHYROLL, "86 EIGHTY-SIX", null, 12).choices.map { it.id to it.progress }
+        assertTrue("$parts", 131586 to 1 in parts)
+    }
 }

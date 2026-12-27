@@ -54,6 +54,7 @@ class NowPlayingNotifier(private val context: Context) {
         val verdict = now.verdict
         val hint = when (verdict.reason) {
             Reason.EPISODE_NEVER_SHOWN, Reason.EPISODE_ENDED -> context.getString(R.string.hint_prime_show_controls)
+            Reason.NO_SERIES -> context.getString(R.string.hint_open_series_page)
             else -> ""
         }
         val state = context.getString(

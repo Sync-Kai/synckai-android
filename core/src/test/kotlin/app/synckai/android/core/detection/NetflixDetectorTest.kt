@@ -1,5 +1,6 @@
 package app.synckai.android.core.detection
 
+import org.junit.Assert.assertTrue
 import app.synckai.android.core.model.Episode
 import app.synckai.android.core.model.Playback
 import app.synckai.android.core.model.Reason
@@ -170,5 +171,18 @@ class NetflixDetectorTest {
         assertEquals(1, sure(d.onPlayback(Playback("L’Alchimiste Fullmetal", null, true), 0)).episode.number)
         assertEquals("Fullmetal Alchemist: Brotherhood", sure(d.onPlayback(Playback("Le jour du début", "E2 - Le jour du début", true), 1_000)).series)
         assertTrue(d.onPlayback(Playback("Autre", "E9 - Autre", true), 2_000) is Verdict.Unknown)
+    }
+
+    /** Le numéro suivant ne prouve la série que juste après la fin de l'épisode précédent. */
+    @Test fun netflixNextNumberOfAnotherSeries() {
+        fun after(position: Long, now: Long): Verdict {
+            val d = NetflixDetector()
+            d.onScreen(netflixPage("Fool Night", "1. Un"), 0)
+            assertTrue(d.onPlayback(Playback("Un", "S1 : E1 - Un", false, positionMs = position, durationMs = 1_400_000), 0) is Verdict.Sure)
+            return d.onPlayback(Playback("Autre", "S1 : E2 - Autre", true), now)
+        }
+        assertTrue(after(1_300_000, 5_000) is Verdict.Sure)
+        assertTrue("arrêté au milieu", after(600_000, 5_000) is Verdict.Proposed)
+        assertTrue("le lendemain", after(1_300_000, 86_400_000) is Verdict.Proposed)
     }
 }

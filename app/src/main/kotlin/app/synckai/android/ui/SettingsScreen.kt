@@ -15,6 +15,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -118,7 +119,11 @@ private fun SwitchRow(label: String, checked: Boolean, logo: @Composable () -> U
 ) {
     logo()
     Text(label, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-    Switch(checked = checked, onCheckedChange = null)
+    Switch(
+        checked = checked,
+        onCheckedChange = null,
+        colors = SwitchDefaults.colors(checkedTrackColor = MaterialTheme.colorScheme.secondary, checkedThumbColor = MaterialTheme.colorScheme.onSecondary),
+    )
 }
 
 @Composable

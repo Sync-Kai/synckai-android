@@ -22,6 +22,8 @@ private const val FINALE_JUMP_LIMIT = 12
 /** Mêmes règles que l'extension (`sync/rules.ts`) : jamais de recul, une série terminée n'est jamais touchée. */
 fun decideListUpdate(entry: ListEntry?, progress: Int, episodes: Int?, confirmed: Boolean): ListUpdate {
     if (entry != null && (entry.status == ListStatus.COMPLETED || progress <= entry.progress)) return ListUpdate.AlreadyThere
+    // Un épisode de plus que la fiche n'en compte : sans doute la saison suivante
+    if (episodes != null && progress > episodes && !confirmed) return ListUpdate.Ask
     val isLast = episodes != null && progress >= episodes
     if (isLast && !confirmed && progress - (entry?.progress ?: 0) > FINALE_JUMP_LIMIT) return ListUpdate.Ask
     return entry.progressTo(progress, episodes)

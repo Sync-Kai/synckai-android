@@ -66,4 +66,13 @@ class CrunchyrollDetectorTest {
         d.onScreen(crunchyScreen("Berserk of Gluttony", "E3 - Roxy's Inspection"), 0)
         assertEquals(3, sure(d.onPlayback(Playback("Roxy’s Inspection", null, true), 0)).episode.number)
     }
+
+    /** « Prologue » existe dans bien des séries : l'écran d'hier ne prouve rien aujourd'hui. */
+    @Test fun crunchyrollSameTitleInAnotherSeries() {
+        val d = CrunchyrollDetector()
+        d.onScreen(crunchyScreen("Série A", "E1 - Prologue"), 0)
+        assertTrue(d.onPlayback(Playback("Prologue", null, true), 0) is Verdict.Sure)
+        d.onPlayback(Playback("Autre titre", null, true), 1_000)
+        assertTrue(d.onPlayback(Playback("Prologue", null, true), 86_400_000) is Verdict.Unknown)
+    }
 }

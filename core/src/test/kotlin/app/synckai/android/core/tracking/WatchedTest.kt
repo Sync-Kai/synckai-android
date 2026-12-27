@@ -33,4 +33,9 @@ class WatchedTest {
         assertEquals(Confidence.SURE, listOf(proposed).confirm(Platform.CRUNCHYROLL, proof, 2_000).single().confidence)
         assertEquals("jamais terminé", emptyList<Watched>(), emptyList<Watched>().confirm(Platform.CRUNCHYROLL, proof, 2_000))
     }
+
+    @Test fun confirmedAfterwardsKeepsTheDuration() {
+        val proof = Verdict.Sure("Black Clover", partners, Reason.CHECKED_CHAIN)
+        assertEquals(24.0, listOf(proposed.copy(minutes = 24.0)).confirm(Platform.CRUNCHYROLL, proof, 2_000).single().minutes!!, 0.0)
+    }
 }

@@ -30,4 +30,8 @@ class ListUpdateTest {
         assertEquals(ListUpdate.Write(24, ListStatus.COMPLETED), decide(null, 24, episodes = 24, confirmed = true))
         assertEquals(ListUpdate.Write(12, ListStatus.COMPLETED), decide(null, 12))
     }
+
+    @Test fun anEpisodeBeyondTheEntryIsAsked() {
+        assertEquals(ListUpdate.Ask, decide(ListEntry(ListStatus.CURRENT, 12), 13))
+    }
 }

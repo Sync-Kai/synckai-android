@@ -53,6 +53,8 @@ class CrunchyrollDetector : PlatformDetector {
     private fun followQueue(playback: Playback) {
         val title = playback.title ?: return
         if (title != current) {
+            // L'écran lu pour l'épisode précédent ne prouve rien sur un autre du même titre (« Prologue »)
+            if (sameText(shown?.episode?.title, current) && !sameText(title, current)) shown = null
             if (last != null && sameText(title, queued)) {
                 chain.add(title)
             } else {

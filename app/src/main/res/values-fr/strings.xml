@@ -54,7 +54,7 @@
     <string name="list_already_there">Déjà dans ta liste AniList</string>
     <string name="list_waiting">En attente d\'envoi vers AniList</string>
     <string name="list_question">Ajouter cet épisode à ta liste ?</string>
-    <string name="list_finale_question">C\'est le dernier épisode, et ta liste en est loin. Terminer la série ?</string>
+    <string name="list_finale_question">Cet épisode est loin de ta progression, ou dépasse la fin de la fiche. L\'ajouter quand même ?</string>
     <string name="list_add">Ajouter</string>
 
     <string name="entry_found">AniList : %1$s, épisode %2$d</string>
@@ -106,7 +106,7 @@
     <string name="series_paused">%1$s est en pause.</string>
     <string name="series_dropped">%1$s est abandonnée.</string>
     <string name="series_rated">%1$s est notée.</string>
-    <string name="series_unchanged">%1$s était déjà à jour.</string>
+    <string name="series_unchanged">%1$s : ta liste avait changé, l\'affichage est à jour. Rien n\'a été modifié.</string>
     <string name="series_not_saved">%1$s n\'a pas pu être modifiée. Réessaie.</string>
     <string name="series_score">Note</string>
     <string name="series_not_rated">Pas encore notée</string>

@@ -183,28 +183,46 @@ const ofSeries = (candidate: MediaCandidate, series: string): boolean => isLinke
  * Fiches proposées : celle retenue, puis celles que la plateforme diffuse d'après AniList, puis les autres ; dans chaque
  * groupe, les saisons de la série dans l'ordre de diffusion d'abord. Seules celles où l'épisode existe.
  */
-function toResult(result: ResolveResult, { candidates, media }: CollectedCandidates, { platform, animeTitle: series, displayedEpisodeNumber: number }: EpisodeInfo): Result {
+function toResult(result: ResolveResult, { candidates, media }: CollectedCandidates, { platform, animeTitle: series, seasonNumber, displayedEpisodeNumber: number, signals }: EpisodeInfo): Result {
   const target = result.ok ? result.target : null;
   const start = (m: AniListMedia): number => (m.startDate?.year ?? 9999) * 100 + (m.startDate?.month ?? 0);
   const own = new Set(candidates.filter((c) => ofSeries(c, series)).map((c) => c.id));
   const rank = (m: AniListMedia): number => (m.id === target?.mediaId ? 0 : own.has(m.id) ? (SERIES_FORMATS.has(m.format ?? '') ? 1 : 2) : 3);
   const { seriesIdInLink } = policyOf(platform);
   const elsewhere = (m: AniListMedia): number => (m.id === target?.mediaId || m.externalLinkUrls.some((url) => seriesIdInLink(url) !== null) ? 0 : 1);
-  const seasons = media.filter((m) => own.has(m.id) && SERIES_FORMATS.has(m.format ?? '')).sort((a, b) => start(a) - start(b));
+  // Sans les mini-épisodes, que la plateforme ne compte pas dans la série
+  const longest = signals?.episodeMinutes ?? Math.max(0, ...media.filter((m) => own.has(m.id) && m.format === 'TV').map((m) => m.duration ?? 0));
+  const seasons = media.filter((m) => own.has(m.id) && SERIES_FORMATS.has(m.format ?? '') && (m.duration ?? longest) * 2 >= longest).sort((a, b) => start(a) - start(b));
+  const groups = groupSeasons(seasons);
+  /** Numéro dans une fiche quand la plateforme compte depuis la première de `parts` */
+  const countedIn = (parts: readonly AniListMedia[], id: number): number | null => {
+    const at = parts.findIndex((m) => m.id === id);
+    const rest = (number ?? 0) - parts.slice(0, Math.max(0, at)).reduce((sum, m) => sum + (m.episodes ?? number ?? 0), 0);
+    return at >= 0 && rest >= 1 && rest <= (parts[at]?.episodes ?? rest) ? rest : null;
+  };
+  // Saison en plusieurs fiches (« Part 2 ») : la plateforme continue souvent les numéros de la première
+  const inSeason = (id: number): number | null => countedIn(groups.find((parts) => parts.some((m) => m.id === id)) ?? [], id);
+  // La règle est sortie de la saison donnée par la plateforme : les fiches de cette saison d'abord
+  const asked = target?.reason === 'match.beyondSeason' || target?.reason === 'match.absoluteSplit' ? (groups[(seasonNumber ?? 0) - 1] ?? []) : [];
+  const outside = (m: AniListMedia): number => (asked.includes(m) && inSeason(m.id) !== null ? 0 : 1);
   // Numéro compté dans la saison, sinon depuis le début de la série
   const progressIn = ({ id, episodes }: AniListMedia): number | null => {
     if (id === target?.mediaId) return target.progress;
     if (number === null || !Number.isInteger(number)) return null;
     if (episodes === null || number <= episodes) return number;
-    const before = seasons.slice(0, Math.max(0, seasons.findIndex((m) => m.id === id)));
-    const rest = number - before.reduce((sum, m) => sum + (m.episodes ?? number), 0);
-    return rest >= 1 && rest <= episodes ? rest : null;
+    return seasonNumber === null ? (countedIn(seasons, id) ?? inSeason(id)) : (inSeason(id) ?? countedIn(seasons, id));
+  };
+  /** Suite d'une saison : son numéro à elle et celui compté depuis la première partie sont tous deux possibles */
+  const numbersIn = (m: AniListMedia): number[] => {
+    const progress = progressIn(m);
+    const counted = m.id === target?.mediaId ? null : inSeason(m.id);
+    return [...new Set([counted, progress].filter((value) => value !== null))];
   };
   const choices = media
-    .filter((m) => m.format !== 'MUSIC' && progressIn(m) !== null)
-    .sort((a, b) => elsewhere(a) - elsewhere(b) || rank(a) - rank(b) || start(a) - start(b))
-    .slice(0, MAX_CHOICES)
-    .map((m) => ({ id: m.id, title: m.displayTitle, format: m.format, episodes: m.episodes, year: m.year, progress: progressIn(m) }));
+    .filter((m) => m.format !== 'MUSIC')
+    .sort((a, b) => outside(a) - outside(b) || elsewhere(a) - elsewhere(b) || rank(a) - rank(b) || start(a) - start(b))
+    .flatMap((m) => numbersIn(m).map((progress) => ({ id: m.id, title: m.displayTitle, format: m.format, episodes: m.episodes, year: m.year, progress })))
+    .slice(0, MAX_CHOICES);
   if (target) return { status: target.confidence, mediaId: target.mediaId, progress: target.progress, reason: target.reason, choices };
   return { status: !result.ok && result.ignored ? 'ignored' : 'not-found', mediaId: null, progress: null, reason: result.ok ? '' : result.reason, choices };
 }

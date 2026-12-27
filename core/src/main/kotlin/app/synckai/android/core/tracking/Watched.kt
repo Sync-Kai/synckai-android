@@ -56,7 +56,7 @@ fun List<Watched>.record(new: Watched): List<Watched> {
     val at = indexOfFirst { it.isSameAs(new) }
     if (at < 0) return (listOf(new) + this).take(MAX_ENTRIES)
     if (this[at].confidence >= new.confidence) return this
-    return toMutableList().also { it[at] = new.copy(at = this[at].at, sync = this[at].sync, confirmed = this[at].confirmed) }
+    return toMutableList().also { it[at] = new.copy(at = this[at].at, sync = this[at].sync, confirmed = this[at].confirmed, minutes = new.minutes ?: this[at].minutes) }
 }
 
 /** Passe à « reconnu » un épisode déjà terminé, prouvé après coup. Ne l'ajoute pas s'il n'a pas été vu jusqu'au bout. */

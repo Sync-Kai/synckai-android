@@ -45,6 +45,12 @@ class ListSyncer(
     private val onSaved: () -> Unit,
 ) {
     fun start() {
+        // Une demande d'ajout ne vaut que pour le compte ouvert à ce moment-là
+        scope.launch {
+            account.account.collect { session ->
+                if (session?.since == 0L) history.updateData { all -> all.map { if (it.confirmed && it.sync?.result != SyncResult.SAVED) it.copy(confirmed = false) else it } }
+            }
+        }
         scope.launch {
             // Interrompu par un changement, un envoi déjà parti sera relu comme « déjà dans la liste »
             combine(history.data, entries, anime, account.account) { _, _, _, _ -> }.collectLatest {

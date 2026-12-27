@@ -12,6 +12,10 @@ import app.synckai.android.core.text.sameText
 /** Une vignette touchée ne vaut que pour la lecture qui démarre juste après. */
 internal const val TAP_WINDOW_MS = 30_000L
 
+/** Un épisode suit le précédent s'il était presque fini, et vu peu de temps avant. */
+private const val CHAIN_WINDOW_MS = 3 * 3_600_000L
+private const val CHAIN_PERCENT = 80
+
 /**
  * Netflix : la session donne saison, numéro et titre, jamais la série. Elle vient de la page de la série, de la vignette
  * touchée, ou de l'épisode précédent quand le numéro se suit.
@@ -20,6 +24,8 @@ class NetflixDetector : PlatformDetector {
     private var page: SeriesPage? = null
     private var tap: Tap? = null
     private var last: Verdict.Sure? = null
+    private var lastPlayback: Playback? = null
+    private var lastAt = 0L
     private var announced: Episode? = null
 
     /** `announced` : épisode encore annoncé au moment de l'appui, car la session tarde à passer au suivant. */
@@ -49,7 +55,12 @@ class NetflixDetector : PlatformDetector {
     }
 
     override fun onPlayback(playback: Playback, now: Long): Verdict =
-        decide(playback, now).also { if (it is Verdict.Sure) last = it }
+        decide(playback, now).also {
+            if (it !is Verdict.Sure) return@also
+            last = it
+            lastPlayback = playback
+            lastAt = now
+        }
 
     private fun decide(playback: Playback, now: Long): Verdict {
         val episode = parseEpisodeLabel(playback.subtitle) ?: Episode(null, null, playback.title)
@@ -66,7 +77,9 @@ class NetflixDetector : PlatformDetector {
         }
         last?.let { last ->
             if (sameEpisode(last.episode, episode)) return last
-            if (follows(last.episode, episode)) return Verdict.Sure(last.series, episode, Reason.NEXT_NUMBER)
+            if (follows(last.episode, episode)) {
+                return if (hasJustEnded(now)) Verdict.Sure(last.series, episode, Reason.NEXT_NUMBER) else Verdict.Proposed(last.series, episode, Reason.NEXT_NUMBER)
+            }
         }
         return Verdict.Unknown(episode, Reason.NO_SERIES)
     }
@@ -85,6 +98,15 @@ class NetflixDetector : PlatformDetector {
     private fun isOnPage(title: String): Boolean = page?.episodes.orEmpty().any { sameText(it.title, title) }
 
     private fun SeriesPage.with(more: List<Episode>) = copy(episodes = (episodes + more).distinct())
+
+    /** Seul un enchaînement prouve la série : une autre peut aussi avoir l'épisode qui suit. */
+    private fun hasJustEnded(now: Long): Boolean {
+        if (now - lastAt !in 0..CHAIN_WINDOW_MS) return false
+        val before = lastPlayback ?: return false
+        val duration = before.durationMs ?: return true
+        val position = before.positionAt(now) ?: return true
+        return position >= duration * CHAIN_PERCENT / 100
+    }
 
     private fun follows(previous: Episode, next: Episode): Boolean =
         previous.number != null && next.season == previous.season && next.number == previous.number + 1
