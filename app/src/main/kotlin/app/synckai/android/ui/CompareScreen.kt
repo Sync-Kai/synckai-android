@@ -112,7 +112,7 @@ fun CompareLists(state: CompareState, connected: Boolean, actions: CompareAction
         Text(stringResource(if (filter == null) texts.first else texts.second))
     }
     if (items.isEmpty()) Panel { Hint(stringResource(R.string.compare_filter_empty)) } else Panel {
-        items.take(limit).forEach { diff -> DiffRow(diff, source, state.busy) { if (diff.doubt(source) == null) actions.onAlign(listOf(diff), source) else confirming = listOf(diff) } }
+        items.take(limit).forEach { diff -> DiffRow(diff, source, state.busy) { confirming = listOf(diff) } }
         if (items.size > limit) PlainButton(onClick = { limit += SHOWN }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.compare_more, items.size - limit)) }
     }
     confirming?.let { asked ->
@@ -224,7 +224,7 @@ private fun differences(diff: ListDiff): List<String> {
 
 private fun scoreOrDash(score: Double) = if (score == 0.0) "–" else numberText(score)
 
-/** Ce qui va changer sur l'autre service, avant tout alignement en lot. */
+/** Ce qui va changer sur l'autre service, avant toute écriture. */
 @Composable
 private fun Confirm(items: List<ListDiff>, source: ListSide, onCancel: () -> Unit, onConfirm: () -> Unit) = AlertDialog(
     onDismissRequest = onCancel,

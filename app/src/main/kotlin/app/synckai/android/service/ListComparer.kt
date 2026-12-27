@@ -46,7 +46,7 @@ data class CompareState(val comparison: Comparison? = null, val reading: Boolean
 }
 
 /** « Écarts AniList ↔ MAL » : en mémoire seulement, rien n'est écrit sans que la personne le demande. */
-class ListComparer(private val scope: CoroutineScope, accounts: Flow<List<Account?>>, private val lists: ListsToCompare, private val pause: suspend (ListSide) -> Unit = { source -> delay(if (source == ListSide.MAL) ANILIST_GAP_MS else MAL_GAP_MS) }) {
+class ListComparer(private val scope: CoroutineScope, accounts: Flow<List<Account?>>, private val lists: ListsToCompare, private val onAligned: (Aligned, ListSide) -> Unit = { _, _ -> }, private val pause: suspend (ListSide) -> Unit = { source -> delay(if (source == ListSide.MAL) ANILIST_GAP_MS else MAL_GAP_MS) }) {
     private val shown = MutableStateFlow(CompareState())
     val state: StateFlow<CompareState> = shown.asStateFlow()
     private var job: Job? = null
@@ -107,6 +107,7 @@ class ListComparer(private val scope: CoroutineScope, accounts: Flow<List<Accoun
                 if (index < wanted.lastIndex) pause(source)
             }
             shown.update { it.copy(aligning = null, aligned = result) }
+            onAligned(result, source)
         }
     }
 

@@ -57,6 +57,8 @@ class CompareTest {
         val twins = compareLists(listOf(listed(1, ListEntry(PLANNING), "SEKIRO: NO DEFEAT")), listOf(listed(2, ListEntry(PLANNING), "Sekiro: No Defeat"), listed(3, ListEntry(PLANNING))), ScoreFormat.POINT_10).items
         assertEquals(setOf(1, 2), twins.filter { it.twin }.map { it.malId }.toSet())
         assertEquals(CopyDoubt.TWIN, twins.first { it.malId == 1 }.doubt(ListSide.ANILIST))
+        val paired = compareLists(listOf(listed(1, ListEntry(PLANNING), "SEKIRO: NO DEFEAT")), listOf(listed(1, ListEntry(PLANNING), "SEKIRO: NO DEFEAT"), listed(2, ListEntry(PLANNING), "Sekiro: No Defeat")), ScoreFormat.POINT_10).items.single()
+        assertEquals("déjà appariée avec une autre", CopyDoubt.TWIN, paired.doubt(ListSide.MAL))
         assertNull("la note seule ne fait rien reculer", diff(ListEntry(COMPLETED, 12, score = 5.0), ListEntry(COMPLETED, 12, score = 9.0))!!.doubt(ListSide.ANILIST))
     }
 

@@ -15,7 +15,7 @@ enum class Difference { ONLY_ANILIST, ONLY_MAL, PROGRESS, STATUS, SCORE }
 /** Pourquoi une copie ne se fait qu'une par une : elle ferait reculer la liste, les épisodes sont découpés autrement, ou la série est sans doute déjà là sous un autre numéro. */
 enum class CopyDoubt { SETBACK, SPLIT, TWIN }
 
-/** Série différente sur les deux services ; `null` : absente. Notes sur 10, 0 sans note. `twin` : une série absente de l'autre côté a le même titre. */
+/** Série différente sur les deux services ; `null` : absente. Notes sur 10, 0 sans note. `twin` : l'autre liste a déjà une série du même titre, sous un autre numéro. */
 data class ListDiff(val malId: Int, val title: String, val cover: String?, val aniList: ListEntry?, val mal: ListEntry?, val differences: Set<Difference>, val mediaId: Int? = null, val aniListEpisodes: Int? = null, val malEpisodes: Int? = null, val twin: Boolean = false)
 
 /** `compared` : séries examinées ; `skipped` : fiches AniList sans numéro MyAnimeList, ou deux fiches pour le même. */
@@ -31,6 +31,8 @@ data class ListCopy(val update: ListUpdate.Write?, val score: Double?)
 fun compareLists(aniList: List<Listed>, mal: List<Listed>, format: ScoreFormat): Comparison {
     val onAniList = aniList.filter { it.malId != null }.distinctBy { it.malId }.associateBy { it.malId!! }
     val onMal = mal.filter { it.malId != null }.associateBy { it.malId!! }
+    val aniListTitles = aniList.titleKeys()
+    val malTitles = mal.titleKeys()
     val items = (onAniList.keys + onMal.keys).mapNotNull { id ->
         val left = onAniList[id]
         val right = onMal[id]
@@ -45,18 +47,15 @@ fun compareLists(aniList: List<Listed>, mal: List<Listed>, format: ScoreFormat):
         }
         if (differences.isEmpty()) return@mapNotNull null
         val shown = left ?: right!!
-        ListDiff(id, shown.title, shown.cover ?: right?.cover, left?.entry?.let { it.copy(score = format.on10(it.score)) }, right?.entry, differences, left?.mediaId, left?.episodes, right?.episodes)
-    }.withTwins()
+        val twin = titleKey(shown.title) in (if (right == null) malTitles else if (left == null) aniListTitles else emptySet())
+        ListDiff(id, shown.title, shown.cover ?: right?.cover, left?.entry?.let { it.copy(score = format.on10(it.score)) }, right?.entry, differences, left?.mediaId, left?.episodes, right?.episodes, twin)
+    }
     return Comparison(items.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER, ListDiff::title)), onAniList.size + (onMal.keys - onAniList.keys).size, aniList.size - onAniList.size)
 }
 
 private fun titleKey(title: String) = title.lowercase().filter(Char::isLetterOrDigit)
 
-private fun List<ListDiff>.withTwins(): List<ListDiff> {
-    fun titles(difference: Difference) = filter { difference in it.differences }.map { titleKey(it.title) }.toSet()
-    val twins = titles(Difference.ONLY_ANILIST) intersect titles(Difference.ONLY_MAL)
-    return map { if (Difference.ONLY_ANILIST in it.differences || Difference.ONLY_MAL in it.differences) it.copy(twin = titleKey(it.title) in twins) else it }
-}
+private fun List<Listed>.titleKeys() = map { titleKey(it.title) }.toSet()
 
 /**
  * MyAnimeList n'a que des notes entières, arrondies en dessous : 8,5 et 8 ne sont pas un écart. Les formats grossiers
