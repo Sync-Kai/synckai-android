@@ -12,17 +12,17 @@ private const val FEED_SIZE = 30
 
 /** Changements de liste seulement : les messages libres des membres ne sont pas demandés. */
 private const val ACTIVITY = "{... on ListActivity{id createdAt status progress user{id name avatar{medium}}media{id isAdult title{userPreferred}coverImage{medium}}}}"
-internal const val GLOBAL_FEED = "query(\$before:Int){Page(perPage:$FEED_SIZE){activities(type:ANIME_LIST,sort:ID_DESC,createdAt_lesser:\$before)$ACTIVITY}}"
+internal const val GLOBAL_FEED = "query(\$before:Int){Page(perPage:$FEED_SIZE){pageInfo{hasNextPage}activities(type:ANIME_LIST,sort:ID_DESC,createdAt_lesser:\$before)$ACTIVITY}}"
 
 /** Les membres suivis, et la personne elle-même. */
-internal const val OWN_FEED = "query(\$me:Int,\$before:Int){Page(perPage:$FEED_SIZE){activities(type:ANIME_LIST,sort:ID_DESC,isFollowing:true,createdAt_lesser:\$before)$ACTIVITY}" +
-    "mine:Page(perPage:$FEED_SIZE){activities(type:ANIME_LIST,sort:ID_DESC,userId:\$me,createdAt_lesser:\$before)$ACTIVITY}}"
+internal const val OWN_FEED = "query(\$me:Int,\$before:Int){Page(perPage:$FEED_SIZE){pageInfo{hasNextPage}activities(type:ANIME_LIST,sort:ID_DESC,isFollowing:true,createdAt_lesser:\$before)$ACTIVITY}" +
+    "mine:Page(perPage:$FEED_SIZE){pageInfo{hasNextPage}activities(type:ANIME_LIST,sort:ID_DESC,userId:\$me,createdAt_lesser:\$before)$ACTIVITY}}"
 
 /** `null` si la réponse n'a pas la forme attendue. `me` : numéro de la personne. */
 internal fun parseFeed(data: JsonObject, me: Int?): List<FeedPart>? {
     val page = data.read("Page", RawFeed.serializer()) ?: return null
     return listOfNotNull(page, data.read("mine", RawFeed.serializer())).map { part ->
-        FeedPart(part.activities.mapNotNull { it.toItem(me) }, part.activities.mapNotNull { it.createdAt }.minOrNull()?.times(1000), part.activities.size >= FEED_SIZE)
+        FeedPart(part.activities.mapNotNull { it.toItem(me) }, part.activities.mapNotNull { it.createdAt }.minOrNull()?.times(1000), part.pageInfo.hasNextPage)
     }
 }
 
@@ -36,7 +36,9 @@ private val ACTIONS = mapOf(
     "rewatched" to FeedAction.REWATCHED,
 )
 
-@Serializable private data class RawFeed(val activities: List<RawActivity>)
+/** Une page peut être incomplète (activités retirées par AniList) : seul `hasNextPage` dit s'il y a une suite. */
+@Serializable private data class RawFeed(val activities: List<RawActivity>, val pageInfo: RawNext = RawNext())
+@Serializable private data class RawNext(val hasNextPage: Boolean = false)
 @Serializable private data class RawMember(val id: Int, val name: String, val avatar: RoleImage? = null)
 
 @Serializable

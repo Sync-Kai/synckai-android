@@ -47,13 +47,14 @@ class FeedReaderTest {
     }
 
     @Test fun parsed() {
-        val data = apiJson.parseToJsonElement("""{"Page":{"activities":[{},
+        val data = apiJson.parseToJsonElement("""{"Page":{"pageInfo":{"hasNextPage":true},"activities":[{},
             {"id":1,"createdAt":50,"status":"watched episode","progress":"5 - 7","user":{"id":4,"name":"Ami","avatar":{"medium":"https://x/a.png"}},"media":{"id":2,"title":{"userPreferred":"T"},"coverImage":{"medium":"https://x/2.jpg"}}},
             {"id":2,"createdAt":40,"status":"completed","progress":null,"user":{"id":4,"name":"Ami"},"media":{"id":3,"isAdult":true}}]},
             "mine":{"activities":[{"id":3,"createdAt":60,"status":"plans to watch","user":{"id":5,"name":"Moi"},"media":{"id":2,"title":{"userPreferred":"T"}}}]}}""").jsonObject
         val (friends, mine) = parseFeed(data, 5)!!
         assertEquals(listOf(FeedItem(1, 50_000, PersonLink(PersonKind.MEMBER, 4, "Ami", "https://x/a.png"), FeedAction.WATCHED, "5 - 7", 2, "T", "https://x/2.jpg")), friends.items)
-        assertEquals(40_000L to false, friends.oldest to friends.full)
+        assertEquals("page incomplète, mais une suite existe", 40_000L to true, friends.oldest to friends.full)
+        assertFalse(mine.full)
         assertTrue(mine.items.single().mine)
     }
 }

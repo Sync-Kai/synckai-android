@@ -6,7 +6,7 @@ enum class FeedAction { WATCHED, COMPLETED, PLANNED, DROPPED, PAUSED, REWATCHED_
 /** Une ligne du fil d'AniList. `at` : en millisecondes ; `episodes` : « 5 », ou « 5 - 7 » ; `mine` : la personne elle-même. */
 data class FeedItem(val id: Int, val at: Long, val member: PersonLink, val action: FeedAction, val episodes: String?, val anime: Int, val title: String, val cover: String?, val mine: Boolean = false)
 
-/** Réponse d'une requête. `oldest` : sa plus ancienne activité, même non montrée ; `full` : il y en a sans doute d'autres. */
+/** Réponse d'une requête. `oldest` : sa plus ancienne activité, même non montrée ; `full` : il y en a d'autres. */
 data class FeedPart(val items: List<FeedItem>, val oldest: Long?, val full: Boolean)
 
 /** `before` : demander la suite à partir de cette date, `null` à la fin du fil. */
