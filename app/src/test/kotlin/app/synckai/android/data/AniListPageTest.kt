@@ -61,7 +61,7 @@ class AniListPageTest {
             "tags":[{"name":"Travel","rank":80,"isMediaSpoiler":false,"isGeneralSpoiler":false},{"name":"Elf","rank":96},{"name":"Death","rank":99,"isMediaSpoiler":true}],
             "stats":{"scoreDistribution":[{"score":90,"amount":3},{"score":100,"amount":5}]},
             "characters":{"edges":[{"role":"MAIN","node":{"name":{"full":"Frieren"},"image":{"medium":"https://x/f.png"}},"voiceActors":[{"name":{"full":"Atsumi Tanezaki"}}]},{"role":"SUPPORTING","node":{"name":{"full":"Himmel"},"image":null},"voiceActors":[]}]},
-            "staff":{"edges":[{"role":"Director","node":{"name":{"full":"Keiichirou Saitou"}}}]},
+            "staff":{"edges":[{"role":"Director ","node":{"name":{"full":"Keiichirou Saitou"}}}]},
             "relations":{"edges":[{"relationType":"SOURCE","node":{"id":9,"type":"MANGA","title":{"userPreferred":"Manga"}}},{"relationType":"SEQUEL","node":{"id":2,"type":"ANIME","title":{"userPreferred":"Season 2"},"coverImage":{"large":"https://x/2.jpg"}}},{"relationType":"CHARACTER","node":{"id":3,"type":"ANIME"}}]}}""",
         )!!.details
         assertEquals("葬送のフリーレン" to listOf("Frieren at the Funeral"), details.native to details.otherTitles)

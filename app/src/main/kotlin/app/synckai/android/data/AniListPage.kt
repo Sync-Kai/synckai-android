@@ -113,7 +113,7 @@ private data class PageMedia(
         rankings = bestRankings(),
         tags = tags.filter { it.isMediaSpoiler != true && it.isGeneralSpoiler != true && it.rank != null }.sortedByDescending { it.rank }.map { AnimeTag(it.name, it.rank ?: 0) },
         characters = characters.edges.mapNotNull { edge -> edge.node.name.full?.let { AnimeCharacter(it, edge.node.image?.medium.image(), edge.role == "MAIN", edge.voiceActors?.firstNotNullOfOrNull { voice -> voice.name.full }) } },
-        staff = staff.edges.mapNotNull { edge -> edge.node.name.full?.let { StaffMember(it, edge.role.orEmpty()) } },
+        staff = staff.edges.mapNotNull { edge -> edge.node.name.full?.let { StaffMember(it, edge.role.orEmpty().trim()) } },
         // AniList compte de 10 en 10, sur 100 ; une note que personne n'a donnée manque. Sans moyenne, il y a trop peu de votes
         scores = stats?.scoreDistribution.orEmpty().associate { it.score / 10 to it.amount }.let { given -> if (averageScore == null || given.values.sum() == 0) emptyMap() else (1..10).associateWith { given[it] ?: 0 } },
         trailer = trailer?.takeIf { it.site == "youtube" }?.id?.takeIf { YOUTUBE_ID.matches(it) }?.let { "https://www.youtube.com/watch?v=$it" },
