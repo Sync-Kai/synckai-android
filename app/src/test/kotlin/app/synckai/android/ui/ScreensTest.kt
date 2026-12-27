@@ -263,22 +263,45 @@ class ScreensTest {
     }
 
     @Test fun settings() {
-        var settings = Settings(ignored = setOf(Platform.DISNEY))
-        val hidden = AnimeAnswer(Platform.PRIME, "The Boys", anime = false, byUser = true)
-        var shown: AnimeAnswer? = null
-        show("settings") { SettingsScreen(settings, granted, listOf(hidden), connected, SettingsActions(onChange = { settings = it(settings) }, onShowAgain = { shown = it })) }
+        var settings by mutableStateOf(Settings(ignored = setOf(Platform.DISNEY)))
+        show("settings") {
+            Column {
+                Box(Modifier.weight(1f)) { SettingsScreen(settings, granted, emptyList(), connected, SettingsActions(onChange = { settings = it(settings) })) }
+                SectionBar(Section.SETTINGS) {}
+            }
+        }
+        listOf("Comptes", "AniList connecté", "Afficher l'épisode en cours", "3 sur 4 actives", "Tout est autorisé").forEach { compose.onNodeWithText(it, useUnmergedTree = true).assertIsDisplayed() }
+        compose.onNodeWithText("Plateformes", useUnmergedTree = true).performClick()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/settings-platforms.png")
         compose.onNodeWithText("Disney+").assertIsOff().performClick()
         assertTrue(settings.ignored.isEmpty())
         compose.onNodeWithText("Netflix").performClick()
         assertEquals(setOf(Platform.NETFLIX), settings.ignored)
-        compose.onNodeWithContentDescription("Réactiver The Boys").performScrollTo().performClick()
-        assertEquals(hidden, shown)
+        compose.onNodeWithContentDescription("Retour à Réglages").performClick()
+        compose.onNodeWithText("Comptes", useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    @Test fun excludedSeries() {
+        val excluded = AnimeAnswer(Platform.PRIME, "The Boys", anime = false, byUser = true)
+        var reactivated: AnimeAnswer? = null
+        show("settings-permission") { SettingsScreen(Settings(), Permissions(playback = true, screen = false), listOf(excluded), Account(), SettingsActions(onShowAgain = { reactivated = it })) }
+        compose.onNodeWithText("Aucun compte connecté", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText("Il manque une autorisation", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText("Synchronisation", useUnmergedTree = true).performClick()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/settings-sync.png")
+        compose.onNodeWithText("Séries exclues", useUnmergedTree = true).performClick()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/settings-excluded.png")
+        compose.onNodeWithContentDescription("Réactiver The Boys").performClick()
+        assertEquals(excluded, reactivated)
+        compose.onNodeWithContentDescription("Retour à Synchronisation").performClick()
+        compose.onNodeWithText("PAR SÉRIE").assertIsDisplayed()
     }
 
     @Test fun clearingTheHistoryAsksFirst() {
         var cleared = 0
         show("settings-clear") { SettingsScreen(Settings(), granted, emptyList(), Account(), SettingsActions(onClearHistory = { cleared++ })) }
-        compose.onNodeWithText("Effacer les épisodes terminés").performScrollTo().performClick()
+        compose.onNodeWithText("Mes données", useUnmergedTree = true).performScrollTo().performClick()
+        compose.onNodeWithText("Effacer les épisodes terminés").performClick()
         compose.onNodeWithText("Annuler").performClick()
         assertEquals(0, cleared)
         compose.onNodeWithText("Effacer les épisodes terminés").performClick()
@@ -472,7 +495,7 @@ class ScreensTest {
     }
 
     /** Écran plus haut que le téléphone : l'image montre tous les blocs. */
-    @Test @Config(qualifiers = "fr-w411dp-h1700dp-xhdpi") fun profile() {
+    @Test @Config(qualifiers = "fr-w411dp-h1900dp-xhdpi") fun profile() {
         val stats = ProfileStats(
             258, 940, 54.0, ScoreFormat.POINT_10, 76.2,
             statuses = mapOf(ListStatus.CURRENT to 12, ListStatus.COMPLETED to 215, ListStatus.PAUSED to 23, ListStatus.DROPPED to 8, ListStatus.PLANNING to 67),
@@ -481,12 +504,13 @@ class ScreensTest {
             formats = listOf(Tally("TV", 190), Tally("MOVIE", 30)),
             decades = mapOf(1990 to 1, 2010 to 90, 2020 to 167),
         )
+        val history = listOf(24, 24, 20, 3).map { day -> seen("Frieren", day, sync = ListSync(1, SyncResult.SAVED)).copy(at = at(day, 20), minutes = 24.0) }
         val opened = mutableListOf<String>()
         var signedOut = 0
         val actions = ProfileActions(onOpen = opened::add, onSignOut = { signedOut++ })
         show("profile") {
             Column {
-                Box(Modifier.weight(1f)) { ProfileScreen(listOf(ServiceProfile("AniList", connected, ProfileState(Profile("Exemple", null, "https://anilist.co/user/Exemple", stats)), actions))) }
+                Box(Modifier.weight(1f)) { ProfileScreen(listOf(ServiceProfile("AniList", connected, ProfileState(Profile("Exemple", null, "https://anilist.co/user/Exemple", stats)), actions)), history, listOf(600, 180), sunday, zone) }
                 SectionBar(Section.PROFILE) {}
             }
         }
@@ -494,6 +518,10 @@ class ScreensTest {
         compose.onNodeWithContentDescription("8, 24 animes").assertIsDisplayed()
         compose.onNodeWithContentDescription("1990, 1 anime").assertIsDisplayed()
         compose.onNodeWithText("STUDIOS").assertDoesNotExist()
+        listOf("ACTIVITÉ DE SYNCKAI", "4 épisodes", "depuis le 3 déc.", "≈ 13 h à rattraper · 2 séries", "Depuis le début · AniList").forEach { compose.onNodeWithText(it).assertIsDisplayed() }
+        compose.onNodeWithContentDescription("24 décembre, 2 épisodes").assertIsDisplayed()
+        compose.onNodeWithText("7 j").performClick()
+        compose.onNodeWithText("2 épisodes").assertIsDisplayed()
         compose.onNodeWithText("Voir mon profil").performClick()
         assertEquals(listOf("https://anilist.co/user/Exemple"), opened)
         compose.onNodeWithText("Se déconnecter").performClick()
@@ -504,8 +532,9 @@ class ScreensTest {
         var state by mutableStateOf(ProfileState(loading = true))
         var account by mutableStateOf(connected)
         var retried = 0
-        show("profile-loading") { ProfileScreen(listOf(ServiceProfile("AniList", account, state, ProfileActions(onRetry = { retried++ })))) }
+        show("profile-loading") { ProfileScreen(listOf(ServiceProfile("AniList", account, state, ProfileActions(onRetry = { retried++ }))), emptyList(), emptyList(), sunday, zone) }
         compose.onNodeWithText("Chargement de ton profil…").assertIsDisplayed()
+        compose.onNodeWithText("Aucun épisode synchronisé sur cette période").assertIsDisplayed()
         state = ProfileState(failed = true)
         compose.onNodeWithText("Réessayer").performClick()
         assertEquals(1, retried)

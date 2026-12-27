@@ -387,7 +387,7 @@ private fun TimeLeft(minutes: Int) {
 }
 
 @Composable
-private fun timeText(minutes: Int): String = when (val time = roundedTime(minutes)) {
+fun timeText(minutes: Int): String = when (val time = roundedTime(minutes)) {
     is RoundedTime.Minutes -> stringResource(R.string.time_minutes, time.value)
     is RoundedTime.Hours -> stringResource(R.string.time_hours, NumberFormat.getInstance().format(time.value))
 }

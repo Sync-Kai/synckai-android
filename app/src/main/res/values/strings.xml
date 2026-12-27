@@ -254,10 +254,9 @@
     </plurals>
 
     <string name="settings_title">Settings</string>
-    <string name="settings_platforms">Tracked apps</string>
+    <string name="settings_platforms">Platforms</string>
     <string name="settings_threshold">End of an episode</string>
     <string name="settings_threshold_text">An episode is finished at %1$d%% of its length.</string>
-    <string name="settings_notification">Notification</string>
     <string name="settings_notification_switch">Show the current episode</string>
     <string name="settings_notification_text">A silent notification shows the recognized episode during playback.</string>
     <string name="notification_channel">Current episode</string>
@@ -278,4 +277,33 @@
     <string name="settings_affiliation">SyncKai is not affiliated with any of these platforms.</string>
     <string name="action_clear">Clear</string>
     <string name="action_cancel">Cancel</string>
+
+    <string name="settings_accounts">Accounts</string>
+    <string name="settings_sync">Sync</string>
+    <string name="settings_data">My data</string>
+    <string name="settings_help">Help &amp; about</string>
+    <string name="settings_about">About</string>
+    <string name="settings_back">Back to %1$s</string>
+    <string name="settings_per_series">Per series</string>
+    <string name="settings_excluded_row">Never synced, can be re-enabled here</string>
+    <string name="settings_never_synced">Never synced</string>
+    <string name="settings_excluded_empty">No excluded series.</string>
+    <string name="settings_connected">AniList connected</string>
+    <string name="settings_expired">AniList: session expired</string>
+    <string name="settings_no_account">No account connected</string>
+    <string name="settings_sync_summary">Episode counted as watched at %1$d%%</string>
+    <string name="settings_permissions_all">Everything is allowed</string>
+    <string name="settings_permissions_missing">A permission is missing</string>
+    <string name="stats_activity">SyncKai activity</string>
+    <string name="stats_week">7 d</string>
+    <string name="stats_month">30 d</string>
+    <string name="stats_year">12 months</string>
+    <string name="stats_all">All</string>
+    <string name="stats_since">since %1$s</string>
+    <string name="stats_empty">No episode synced in this period</string>
+    <string name="stats_all_time">All time</string>
+    <plurals name="settings_platforms_summary">
+        <item quantity="one">%1$d of %2$d active</item>
+        <item quantity="other">%1$d of %2$d active</item>
+    </plurals>
 </resources>

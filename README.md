@@ -17,7 +17,7 @@ A verdict is **sure**, **to confirm** or **unknown**. SyncKai never guesses: wit
 
 ## Anime or not
 
-A series is an anime when the platform says so (Crunchyroll, the « Anime » genre of a Prime Video page), or when one AniList entry has the same title, a link to that platform and a compatible duration. The title alone proves nothing: « One Piece » is also a live-action series. If every entry with that title is contradicted by the duration or the episode number, the series is hidden (Settings › Séries exclues brings it back). Otherwise the app asks once.
+A series is an anime when the platform says so (Crunchyroll, the « Anime » genre of a Prime Video page), or when one AniList entry has the same title, a link to that platform and a compatible duration. The title alone proves nothing: « One Piece » is also a live-action series. If every entry with that title is contradicted by the duration or the episode number, the series is hidden (Réglages › Synchronisation › Séries exclues brings it back). Otherwise the app asks once.
 
 ### Which AniList entry
 
@@ -43,7 +43,7 @@ The Internet access serves AniList only. For the searches, titles, and the ids o
 
 ### Profile
 
-« Profil » shows the AniList profile and its statistics, with the extension's blocks (`core/profile/`). It is read at most once an hour, kept in memory only and forgotten on sign-out; nothing of it goes to the log.
+« Profil » shows the AniList profile and its statistics, with the extension's Stats blocks (`core/profile/`): what SyncKai added to the list per day or per month (from the phone's history of 200 episodes), the time left to catch up, then the statistics of the account. It is read at most once an hour, kept in memory only and forgotten on sign-out; nothing of it goes to the log.
 
 ## Modules
 

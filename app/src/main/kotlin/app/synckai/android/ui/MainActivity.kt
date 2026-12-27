@@ -44,6 +44,7 @@ import app.synckai.android.R
 import app.synckai.android.container
 import app.synckai.android.core.anime.AnimeVerdict
 import app.synckai.android.core.list.byDay
+import app.synckai.android.core.list.remainingMinutes
 import app.synckai.android.core.list.weekOf
 import app.synckai.android.core.model.Platform
 import app.synckai.android.core.sync.activity
@@ -217,8 +218,10 @@ private fun AppContent(container: AppContainer) {
                 }
                 Section.AGENDA -> Agenda(container, series, settings, session, signIn)
                 Section.PROFILE -> {
+                    val now by minuteClock()
                     LifecycleResumeEffect(session) {
                         container.profile.refresh()
+                        container.series.refresh()
                         onPauseOrDispose {}
                     }
                     ProfileScreen(
@@ -230,6 +233,10 @@ private fun AppContent(container: AppContainer) {
                                 ProfileActions(onSignIn = signIn, onSignOut = container.account::signOut, onRetry = container.profile::refresh, onOpen = context::openPage),
                             ),
                         ),
+                        history = finished,
+                        remaining = series.series.orEmpty().map { it.remainingMinutes(now) },
+                        today = LocalDate.now(),
+                        zone = ZoneId.systemDefault(),
                     )
                 }
                 Section.SETTINGS -> SettingsScreen(

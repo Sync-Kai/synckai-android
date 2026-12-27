@@ -258,10 +258,9 @@
     </plurals>
 
     <string name="settings_title">Réglages</string>
-    <string name="settings_platforms">Applications suivies</string>
+    <string name="settings_platforms">Plateformes</string>
     <string name="settings_threshold">Fin d\'un épisode</string>
     <string name="settings_threshold_text">Un épisode est terminé à %1$d\u00a0%% de sa durée.</string>
-    <string name="settings_notification">Notification</string>
     <string name="settings_notification_switch">Afficher l\'épisode en cours</string>
     <string name="settings_notification_text">Une notification silencieuse montre l\'épisode reconnu pendant la lecture.</string>
     <string name="notification_channel">Épisode en cours</string>
@@ -282,4 +281,34 @@
     <string name="settings_affiliation">SyncKai n\'est affilié à aucune de ces plateformes.</string>
     <string name="action_clear">Effacer</string>
     <string name="action_cancel">Annuler</string>
+
+    <string name="settings_accounts">Comptes</string>
+    <string name="settings_sync">Synchronisation</string>
+    <string name="settings_data">Mes données</string>
+    <string name="settings_help">Aide &amp; à propos</string>
+    <string name="settings_about">À propos</string>
+    <string name="settings_back">Retour à %1$s</string>
+    <string name="settings_per_series">Par série</string>
+    <string name="settings_excluded_row">Jamais synchronisées, réactivables ici</string>
+    <string name="settings_never_synced">Jamais synchronisées</string>
+    <string name="settings_excluded_empty">Aucune série exclue.</string>
+    <string name="settings_connected">AniList connecté</string>
+    <string name="settings_expired">AniList : session expirée</string>
+    <string name="settings_no_account">Aucun compte connecté</string>
+    <string name="settings_sync_summary">Épisode compté comme vu à %1$d\u00a0%%</string>
+    <string name="settings_permissions_all">Tout est autorisé</string>
+    <string name="settings_permissions_missing">Il manque une autorisation</string>
+    <string name="stats_activity">Activité de SyncKai</string>
+    <string name="stats_week">7 j</string>
+    <string name="stats_month">30 j</string>
+    <string name="stats_year">12 mois</string>
+    <string name="stats_all">Tout</string>
+    <string name="stats_since">depuis le %1$s</string>
+    <string name="stats_empty">Aucun épisode synchronisé sur cette période</string>
+    <string name="stats_all_time">Depuis le début</string>
+    <plurals name="settings_platforms_summary">
+        <item quantity="one">%1$d sur %2$d active</item>
+        <item quantity="many">%1$d sur %2$d actives</item>
+        <item quantity="other">%1$d sur %2$d actives</item>
+    </plurals>
 </resources>

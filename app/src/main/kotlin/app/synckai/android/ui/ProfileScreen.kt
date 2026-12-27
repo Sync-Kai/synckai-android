@@ -2,6 +2,7 @@ package app.synckai.android.ui
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,14 +14,21 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -31,21 +39,28 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.synckai.android.R
 import app.synckai.android.core.list.ScoreFormat
+import app.synckai.android.core.profile.HistoryPeriod
 import app.synckai.android.core.profile.ProfileStats
 import app.synckai.android.core.profile.meanIn
+import app.synckai.android.core.profile.syncHistory
 import app.synckai.android.core.sync.ListStatus
+import app.synckai.android.core.tracking.Watched
 import app.synckai.android.data.Account
 import app.synckai.android.data.Profile
 import app.synckai.android.service.ProfileState
 import app.synckai.android.ui.theme.Palette
 import coil3.compose.AsyncImage
+import kotlin.math.roundToInt
 import java.text.NumberFormat
+import java.time.LocalDate
+import java.time.ZoneId
 
 class ProfileActions(
     val onSignIn: () -> Unit = {},
@@ -57,17 +72,35 @@ class ProfileActions(
 /** Profil de la personne sur un service de suivi. */
 class ServiceProfile(val service: String, val account: Account, val state: ProfileState, val actions: ProfileActions)
 
+/** Écran « Stats » de l'extension, avec le compte au-dessus. `remaining` : minutes à rattraper de chaque série en cours. */
 @Composable
-fun ProfileScreen(profiles: List<ServiceProfile>) = Column(
+fun ProfileScreen(profiles: List<ServiceProfile>, history: List<Watched>, remaining: List<Int>, today: LocalDate, zone: ZoneId) = Column(
     modifier = Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp),
     verticalArrangement = Arrangement.spacedBy(12.dp),
 ) {
     ScreenTitle(stringResource(R.string.nav_profile))
-    profiles.forEach { ServiceSection(it) }
+    profiles.forEach { AccountCard(it) }
+    if (profiles.any { it.account.connected }) {
+        HistoryBlock(history, today, zone)
+        val left = remaining.filter { it > 0 }
+        if (left.isNotEmpty()) Block(R.string.nav_watching) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                SmallIcon(R.drawable.ic_list, null, 16.dp, MaterialTheme.colorScheme.secondary)
+                Text(pluralStringResource(R.plurals.series_time_left, left.size, timeText(left.sum()), left.size), style = MaterialTheme.typography.labelLarge)
+            }
+        }
+    }
+    profiles.forEach { shown ->
+        shown.state.profile?.takeIf { shown.account.connected }?.let {
+            AllTimeDivider(shown.service)
+            Tiles(it.stats)
+            Blocks(it.stats)
+        }
+    }
 }
 
 @Composable
-private fun ServiceSection(shown: ServiceProfile) {
+private fun AccountCard(shown: ServiceProfile) {
     val actions = shown.actions
     if (!shown.account.connected) {
         AccountPanel(shown.account, actions.onSignIn)
@@ -75,24 +108,57 @@ private fun ServiceSection(shown: ServiceProfile) {
     }
     val profile = shown.state.profile
     Panel {
-        if (profile != null) {
-            Identity(shown.service, profile)
-            Tiles(profile.stats)
-        } else if (!shown.state.failed) {
-            Hint(stringResource(R.string.profile_loading))
-        }
+        if (profile != null) Identity(shown.service, profile) else if (!shown.state.failed) Hint(stringResource(R.string.profile_loading))
         if (shown.state.failed) {
             Hint(stringResource(R.string.entry_search_failed))
             SecondaryButton(onClick = actions.onRetry, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.action_retry)) }
         }
-        if (profile != null) {
-            SecondaryButton(onClick = { actions.onOpen(profile.page) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.profile_open)) }
-        }
-        PlainButton(onClick = actions.onSignOut, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.account_sign_out), color = MaterialTheme.colorScheme.error)
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+            if (profile != null) SecondaryButton(onClick = { actions.onOpen(profile.page) }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.profile_open)) }
+            PlainButton(onClick = actions.onSignOut, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.account_sign_out), color = MaterialTheme.colorScheme.error) }
         }
     }
-    if (profile != null) Blocks(profile.stats)
+}
+
+/** « Activité de SyncKai » : ce que l'application a ajouté à la liste. */
+@Composable
+private fun HistoryBlock(history: List<Watched>, today: LocalDate, zone: ZoneId) = Block(R.string.stats_activity) {
+    // 30 jours à chaque ouverture, comme l'extension
+    var period by remember { mutableStateOf(HistoryPeriod.MONTH) }
+    val shown = remember(history, period, today, zone) { history.syncHistory(period, today, zone) }
+    Segmented(listOf(R.string.stats_week, R.string.stats_month, R.string.stats_year, R.string.stats_all).map { stringResource(it) }, period.ordinal) { period = HistoryPeriod.entries[it] }
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+        Text(pluralStringResource(R.plurals.entry_episodes, shown.episodes, shown.episodes), style = MaterialTheme.typography.headlineSmall)
+        if (shown.minutes >= 1) Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+            SmallIcon(R.drawable.ic_clock, null, 14.dp, MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.series_about, timeText(shown.minutes.roundToInt())), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        shown.since?.let {
+            Text(stringResource(R.string.stats_since, it.format(formatter("d MMM"))), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
+        }
+    }
+    if (shown.episodes == 0) {
+        Column(
+            Modifier.fillMaxWidth().border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.small).padding(12.dp),
+            Arrangement.spacedBy(4.dp),
+            Alignment.CenterHorizontally,
+        ) {
+            SmallIcon(R.drawable.ic_chart, null, 16.dp, MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.stats_empty), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+        }
+    } else {
+        val label = formatter(if (period == HistoryPeriod.WEEK) "EEE" else if (shown.byDay) "d MMM" else if (shown.bars.size > MAX_LABELS) "MMM yy" else "MMM")
+        val spoken = formatter(if (shown.byDay) "d MMMM" else "LLLL yyyy")
+        BarColumns(shown.bars.map { bar -> BarColumn(bar.start.format(label), bar.episodes, bar.start.format(spoken) + ", " + pluralStringResource(R.plurals.entry_episodes, bar.episodes, bar.episodes)) }, Caps.PEAK)
+    }
+}
+
+/** « ── Depuis le début · AniList ── ». */
+@Composable
+private fun AllTimeDivider(service: String) = Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    HorizontalDivider(Modifier.weight(1f), color = MaterialTheme.colorScheme.outlineVariant)
+    Text(stringResource(R.string.stats_all_time) + " · $service", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.semantics { heading() })
+    HorizontalDivider(Modifier.weight(1f), color = MaterialTheme.colorScheme.outlineVariant)
 }
 
 @Composable
@@ -133,8 +199,10 @@ private fun Blocks(stats: ProfileStats) {
         BarRows(stats.statuses.map { (status, count) -> Bar(stringResource(status.label), count, status.color) })
     }
     if (stats.mean != null || stats.scores.isNotEmpty()) Block(R.string.profile_scores) {
-        stats.mean?.let { MeanScore(it, stats.format) }
-        if (stats.scores.isNotEmpty()) BarColumns(stats.scores)
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Bottom) {
+            stats.mean?.let { MeanScore(it, stats.format) }
+            if (stats.scores.isNotEmpty()) Box(Modifier.weight(1f)) { BarColumns(stats.scores.columns(), Caps.NONE) }
+        }
     }
     if (stats.genres.isNotEmpty()) Block(R.string.profile_genres) {
         BarRows(stats.genres.map { genre -> Bar(genreText(genre.name), genre.count, mean = genre.mean?.let { numberText(meanIn(stats.format, it).value) }) })
@@ -143,7 +211,7 @@ private fun Blocks(stats: ProfileStats) {
         BarRows(stats.formats.map { Bar(formatText(it.name), it.count) })
     }
     if (stats.studios.isNotEmpty()) Block(R.string.profile_studios) { BarRows(stats.studios.map { Bar(it.name, it.count) }) }
-    if (stats.decades.isNotEmpty()) Block(R.string.profile_decades) { BarColumns(stats.decades) }
+    if (stats.decades.isNotEmpty()) Block(R.string.profile_decades) { BarColumns(stats.decades.columns(), Caps.ALL) }
 }
 
 @Composable
@@ -187,22 +255,48 @@ private fun BarRows(bars: List<Bar>) {
     }
 }
 
-/** Une colonne par note ou par décennie. TalkBack lit « 8, 118 animes » et saute les colonnes vides. */
+/** Nombre écrit au-dessus : toutes les colonnes, la plus haute, ou aucune. */
+private enum class Caps { NONE, PEAK, ALL }
+
+/** `spoken` : ce que TalkBack lit. */
+private class BarColumn(val label: String, val count: Int, val spoken: String)
+
+/** Au-delà, seules les deux extrémités ont leur libellé. */
+private const val MAX_LABELS = 12
+
 @Composable
-private fun BarColumns(counts: Map<Int, Int>) = Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp), Alignment.Bottom) {
-    val max = counts.values.max().coerceAtLeast(1)
-    counts.forEach { (value, count) ->
-        val spoken = pluralStringResource(R.plurals.profile_anime_count, count, value.toString(), count)
-        Column(
-            Modifier.weight(1f).clearAndSetSemantics { if (count > 0) contentDescription = spoken },
-            Arrangement.spacedBy(2.dp),
-            Alignment.CenterHorizontally,
-        ) {
-            val color = if (count > 0) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.outlineVariant
-            if (count > 0) Text(numberText(count), style = MaterialTheme.typography.labelSmall, maxLines = 1)
-            Box(Modifier.fillMaxWidth().height(if (count > 0) (64.dp * (count.toFloat() / max)).coerceAtLeast(4.dp) else 2.dp).background(color, RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp)))
-            Text(value.toString(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+private fun Map<Int, Int>.columns(): List<BarColumn> = map { (value, count) -> BarColumn(value.toString(), count, pluralStringResource(R.plurals.profile_anime_count, count, value.toString(), count)) }
+
+/** Note, décennie, jour ou mois. TalkBack saute les colonnes vides. */
+@Composable
+private fun BarColumns(bars: List<BarColumn>, caps: Caps) = Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(2.dp)) {
+    val max = bars.maxOf { it.count }.coerceAtLeast(1)
+    val peak = bars.indexOfFirst { it.count == max }
+    val style = MaterialTheme.typography.labelSmall
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(2.dp), Alignment.Bottom) {
+        bars.forEachIndexed { index, bar ->
+            Column(
+                Modifier.weight(1f).clearAndSetSemantics { if (bar.count > 0) contentDescription = bar.spoken },
+                Arrangement.spacedBy(2.dp),
+                Alignment.CenterHorizontally,
+            ) {
+                val color = if (bar.count > 0) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.outlineVariant
+                // Le nombre peut dépasser d'une colonne étroite
+                if (bar.count > 0 && (caps == Caps.ALL || (caps == Caps.PEAK && index == peak))) {
+                    Text(numberText(bar.count), style = style, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, softWrap = false, modifier = Modifier.wrapContentWidth(unbounded = true))
+                }
+                Box(
+                    Modifier.widthIn(max = 28.dp).fillMaxWidth().height(if (bar.count > 0) (40.dp * (bar.count.toFloat() / max)).coerceAtLeast(3.dp) else 2.dp)
+                        .background(color, RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp)),
+                )
+            }
         }
+    }
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    Row(Modifier.fillMaxWidth().clearAndSetSemantics {}, if (bars.size > MAX_LABELS) Arrangement.SpaceBetween else Arrangement.spacedBy(2.dp)) {
+        val muted = MaterialTheme.colorScheme.onSurfaceVariant
+        if (bars.size > MAX_LABELS) listOf(bars.first(), bars.last()).forEach { Text(it.label, style = style, color = muted) }
+        else bars.forEach { Text(it.label, style = style, color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.weight(1f)) }
     }
 }
 
