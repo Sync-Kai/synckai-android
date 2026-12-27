@@ -1,6 +1,7 @@
 package app.synckai.android.ui
 
 import androidx.compose.ui.draw.alpha
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -185,8 +186,8 @@ fun CompactField(
     isError: Boolean = false,
     keyboard: KeyboardType = KeyboardType.Text,
     action: ImeAction = ImeAction.Done,
-    onDone: (() -> Unit)? = null,
     @DrawableRes icon: Int? = null,
+    onDone: (() -> Unit)? = null,
 ) = BasicTextField(
     value,
     onChange,

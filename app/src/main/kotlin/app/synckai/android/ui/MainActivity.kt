@@ -129,7 +129,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun AppContent(container: AppContainer, requested: Section?, onOpened: () -> Unit) {
     val context = LocalContext.current
-    val activity = LocalActivity.current
+    val host = LocalActivity.current
     val settings = container.settings.collectAsStateWithLifecycle().value ?: return
     val nowPlaying by container.tracking.nowPlaying.collectAsStateWithLifecycle()
     val announced by container.announced.state.collectAsStateWithLifecycle()
@@ -422,7 +422,7 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                         onLanguage = {
                             context.language = it
                             // Android 13 et plus recrée l'activité lui-même
-                            if (Build.VERSION.SDK_INT < 33) activity?.recreate()
+                            if (Build.VERSION.SDK_INT < 33) host?.recreate()
                         },
                     ),
                     dismissed.size,
