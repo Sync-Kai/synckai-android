@@ -3,7 +3,6 @@ package app.synckai.android
 import android.app.Application
 import android.content.Context
 import app.synckai.android.core.anime.animeKey
-import app.synckai.android.core.list.merged
 import app.synckai.android.core.matching.EntryAnswer
 import app.synckai.android.core.matching.titlesOf
 import app.synckai.android.core.tracking.Remembered
@@ -14,16 +13,13 @@ import app.synckai.android.data.AniListApi
 import app.synckai.android.data.AniListCatalog
 import app.synckai.android.data.AniListList
 import app.synckai.android.data.AnimeAnswer
-import app.synckai.android.data.ApiReply
 import app.synckai.android.data.Journal
 import app.synckai.android.data.jsonStore
 import app.synckai.android.data.MalAccount
 import app.synckai.android.data.MalApi
 import app.synckai.android.data.MalList
 import app.synckai.android.data.OnDeviceTranslator
-import app.synckai.android.data.parseFeed
 import app.synckai.android.data.parseFound
-import app.synckai.android.data.parseViewer
 import app.synckai.android.data.Settings
 import app.synckai.android.data.without
 import app.synckai.android.data.withoutAccents
@@ -33,6 +29,7 @@ import app.synckai.android.service.aniListProfile
 import app.synckai.android.service.AniListService
 import app.synckai.android.service.AnimePageReader
 import app.synckai.android.service.AnimeRecognizer
+import app.synckai.android.service.AniListFeedSource
 import app.synckai.android.service.AnimeSearch
 import app.synckai.android.service.AnnouncedCache
 import app.synckai.android.service.AnnouncedReader
@@ -148,14 +145,7 @@ class AppContainer(context: Context) {
         val found = find(plain)
         if (plain == text || found == null || page > 1) found else found.copy(items = (found.items + find(text)?.items.orEmpty()).distinctBy { it.id })
     }
-    val feed = FeedReader(scope) { global, before ->
-        if (global) return@FeedReader (listApi.globalFeed(before) as? ApiReply.Data)?.data?.let { parseFeed(it, null) }?.merged()
-        val session = account.account.value?.takeIf { it.connected } ?: return@FeedReader null
-        val token = account.open(session) ?: return@FeedReader null
-        suspend fun ApiReply.data() = also { if (it == ApiReply.InvalidToken) account.reject(session) }.let { (it as? ApiReply.Data)?.data }
-        val me = listApi.viewer(token).data()?.let(::parseViewer)?.id ?: return@FeedReader null
-        listApi.ownFeed(token, me, before).data()?.let { parseFeed(it, me) }?.merged()
-    }
+    val feed = FeedReader(scope, source = AniListFeedSource(account, listApi))
 
     init {
         // Autre compte : son fil n'est plus à montrer. Pas depuis l'écran, qui l'effacerait à chaque rotation

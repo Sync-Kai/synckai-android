@@ -69,7 +69,7 @@ Characters, voices, staff, studios and AniList members open the same way (`ui/Pe
 
 ### Feed
 
-« Activité » also shows AniList's feed: the members the person follows, or everyone (`service/FeedReader.kt`). It is read when the tab is opened, by pages, and forgotten on sign-out.
+« Activité » also shows AniList's feed: the members the person follows, or everyone (`service/FeedReader.kt`). It is read when the tab is opened, by pages, and forgotten on sign-out. A line can be liked and commented (`ui/TalkScreen.kt`): both are public on AniList under the person's name, so nothing is sent without a press. A comment is shown as plain text, its spoilers hidden.
 
 ### Profile
 

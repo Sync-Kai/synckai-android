@@ -1,7 +1,8 @@
 package app.synckai.android.service
 
 import app.synckai.android.core.list.FeedItem
-import app.synckai.android.core.list.FeedPage
+import app.synckai.android.core.list.Like
+import app.synckai.android.core.list.Reply
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -13,20 +14,27 @@ import kotlinx.coroutines.launch
 private const val FRESH_MS = 2 * 60_000L
 
 /** `items` : `null` pendant la première lecture. `before` : la suite commence là, `null` à la fin. */
-data class FeedState(val global: Boolean = false, val items: List<FeedItem>? = null, val before: Long? = null, val loading: Boolean = false, val failed: Boolean = false)
+data class FeedState(val global: Boolean = false, val items: List<FeedItem>? = null, val before: Long? = null, val loading: Boolean = false, val failed: Boolean = false, val talk: Talk? = null)
 
-/** Fil d'activité d'AniList, jamais gardé sur le téléphone. `read` : `null` en cas d'échec. */
-class FeedReader(private val scope: CoroutineScope, private val clock: () -> Long = System::currentTimeMillis, private val read: suspend (global: Boolean, before: Long?) -> FeedPage?) {
+/** Commentaires ouverts. `replies` : `null` pendant la première lecture ; `next` : page suivante, `null` à la fin ; `draft` : gardé si l'envoi échoue. */
+data class Talk(val item: FeedItem, val replies: List<Reply>? = null, val next: Int? = null, val loading: Boolean = false, val failed: Boolean = false, val draft: String = "", val sending: Boolean = false, val notSent: Boolean = false)
+
+/** Fil d'activité d'AniList et ses commentaires, jamais gardés sur le téléphone. */
+class FeedReader(private val scope: CoroutineScope, private val clock: () -> Long = System::currentTimeMillis, private val source: FeedSource) {
     private val shown = MutableStateFlow(FeedState())
     private var readAt = 0L
     private var reading: Job? = null
+    private var talking: Job? = null
+
+    /** « J'aime » en route : un second appui l'annulerait chez AniList. */
+    private val liking = mutableSetOf<Pair<Int, Boolean>>()
     val state = shown.asStateFlow()
 
     fun open(global: Boolean, force: Boolean = false) {
         val now = shown.value
         val same = now.global == global
         if (same && !force && (now.loading || (now.items != null && clock() - readAt < FRESH_MS))) return
-        load(FeedState(global, now.items.takeIf { same }, now.before.takeIf { same }, loading = true), null)
+        load(FeedState(global, now.items.takeIf { same }, now.before.takeIf { same }, loading = true, talk = now.talk), null)
     }
 
     fun more() {
@@ -38,14 +46,95 @@ class FeedReader(private val scope: CoroutineScope, private val clock: () -> Lon
     /** Compte changé : son fil n'est plus à montrer. */
     fun clear() {
         reading?.cancel()
+        talking?.cancel()
         shown.value = FeedState()
+    }
+
+    fun like(item: FeedItem) = like(item.id, false, item.like) { like -> onItem(item.id) { it.copy(like = like) } }
+
+    fun like(reply: Reply) = like(reply.id, true, reply.like) { like -> onTalk { talk -> talk.copy(replies = talk.replies?.map { if (it.id == reply.id) it.copy(like = like) else it }) } }
+
+    /** Se voit tout de suite, puis suit ce qu'AniList a gardé ; un échec le défait. */
+    private fun like(id: Int, reply: Boolean, before: Like, show: (Like) -> Unit) {
+        if (!liking.add(id to reply)) return
+        show(before.toggled())
+        scope.launch {
+            show(source.like(id, reply) ?: before)
+            liking -= id to reply
+        }
+    }
+
+    fun openTalk(item: FeedItem) {
+        shown.update { it.copy(talk = Talk(item)) }
+        readReplies(1)
+    }
+
+    fun closeTalk() {
+        talking?.cancel()
+        shown.update { it.copy(talk = null) }
+    }
+
+    fun moreReplies() {
+        val talk = shown.value.talk ?: return
+        if (!talk.loading) readReplies(talk.next ?: 1)
+    }
+
+    private fun readReplies(page: Int) {
+        val item = shown.value.talk?.item ?: return
+        talking?.cancel()
+        onTalk { it.copy(loading = true, failed = false) }
+        talking = scope.launch {
+            val found = source.replies(item.id, page)
+            onTalk(item.id) {
+                if (found == null) it.copy(loading = false, failed = true)
+                else it.copy(replies = ((if (page == 1) emptyList() else it.replies.orEmpty()) + found.items).distinctBy(Reply::id), next = (page + 1).takeIf { found.more }, loading = false)
+            }
+        }
+    }
+
+    fun draft(text: String) = onTalk { it.copy(draft = text, notSent = false) }
+
+    fun send() {
+        val talk = shown.value.talk ?: return
+        val text = talk.draft.trim()
+        if (text.isEmpty() || talk.sending) return
+        onTalk { it.copy(sending = true, notSent = false) }
+        scope.launch {
+            val sent = source.reply(talk.item.id, text)
+            if (sent != null) onItem(talk.item.id) { it.copy(replies = it.replies + 1) }
+            onTalk(talk.item.id) {
+                if (sent == null) it.copy(sending = false, notSent = true)
+                else it.copy(sending = false, draft = "", replies = (it.replies.orEmpty() + sent).distinctBy(Reply::id))
+            }
+            // Une réponse perdue en route peut avoir été publiée : la liste le dira
+            if (sent == null && shown.value.talk?.item?.id == talk.item.id) readReplies(1)
+        }
+    }
+
+    fun delete(reply: Reply) {
+        val item = shown.value.talk?.item ?: return
+        scope.launch {
+            if (!source.delete(reply.id)) return@launch onTalk(item.id) { it.copy(failed = true) }
+            onItem(item.id) { it.copy(replies = (it.replies - 1).coerceAtLeast(0)) }
+            onTalk(item.id) { talk -> talk.copy(replies = talk.replies?.filterNot { it.id == reply.id }) }
+        }
+    }
+
+    /** Dans le fil et dans les commentaires ouverts. */
+    private fun onItem(id: Int, change: (FeedItem) -> FeedItem) = shown.update { now ->
+        now.copy(items = now.items?.map { if (it.id == id) change(it) else it }, talk = now.talk?.let { if (it.item.id == id) it.copy(item = change(it.item)) else it })
+    }
+
+    /** `item` : seulement si ce sont encore les commentaires de cette activité. */
+    private fun onTalk(item: Int? = null, change: (Talk) -> Talk) = shown.update { now ->
+        now.copy(talk = now.talk?.let { if (item == null || it.item.id == item) change(it) else it })
     }
 
     private fun load(start: FeedState, before: Long?) {
         reading?.cancel()
         shown.value = start
         reading = scope.launch {
-            val page = read(start.global, before)
+            val page = source.read(start.global, before)
             if (page != null && before == null) readAt = clock()
             shown.update {
                 when {

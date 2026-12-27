@@ -1,0 +1,32 @@
+package app.synckai.android.core.list
+
+/** « J'aime » d'une activité ou d'un commentaire. */
+data class Like(val count: Int = 0, val mine: Boolean = false) {
+    fun toggled() = Like((count + if (mine) -1 else 1).coerceAtLeast(0), !mine)
+}
+
+/** Commentaire d'une activité. `text` : tel qu'écrit, avec la mise en forme d'AniList. */
+data class Reply(val id: Int, val at: Long, val member: PersonLink, val text: String, val like: Like = Like(), val mine: Boolean = false)
+
+/** Commentaires d'une activité, du plus ancien au plus récent. `more` : il y en a d'autres. */
+data class ReplyPage(val items: List<Reply>, val more: Boolean = false)
+
+private val SPOILER = Regex("~!(.*?)!~", RegexOption.DOT_MATCHES_ALL)
+private val IMAGE = Regex("""!?\[[^\[\]]*]\(\s*https?://[^\s)]+\.(?:png|jpe?g|gif|webp)\s*\)|img\d*%?\([^)]*\)|<img\b[^>]*>""", RegexOption.IGNORE_CASE)
+private val VIDEO = Regex("""(?:youtube|webm)\([^)]*\)""", RegexOption.IGNORE_CASE)
+private val LINK = Regex("""\[([^\[\]]*)]\([^)]*\)""")
+private val BREAK = Regex("<br\\s*/?>", RegexOption.IGNORE_CASE)
+private val TAG = Regex("</?[a-zA-Z][^>]*>")
+private val MARKS = Regex("""~~~|~~|\*\*|__|^#{1,5}\s+""", RegexOption.MULTILINE)
+private val BLANKS = Regex("\n{3,}")
+
+fun hasSpoiler(text: String): Boolean = SPOILER.containsMatchIn(text)
+
+/** Commentaire en texte simple. Un spoiler reste caché tant que `spoilers` est faux ; une image ou une vidéo laisse un repère. */
+fun readableReply(text: String, spoilers: Boolean = false): String = text
+    .replace(SPOILER) { if (spoilers) it.groupValues[1] else "█████" }
+    .replace(IMAGE, "🖼").replace(VIDEO, "🎬")
+    .replace(LINK) { it.groupValues[1] }
+    .replace(BREAK, "\n").replace(TAG, "").replace(MARKS, "")
+    .replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&#039;", "'").replace("&nbsp;", " ").replace("&amp;", "&")
+    .replace(BLANKS, "\n\n").trim()

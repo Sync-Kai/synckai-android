@@ -532,4 +532,17 @@
     <string name="page_comment">あなたのコメント</string>
     <string name="page_comment_add">コメントを追加</string>
     <string name="page_comment_edit">編集</string>
+    <string name="feed_like">いいね</string>
+    <string name="feed_comments">コメント</string>
+    <string name="talk_loading">コメントを読み込み中…</string>
+    <string name="talk_empty">まだコメントはありません。</string>
+    <string name="talk_write">コメントを書く</string>
+    <string name="talk_public">あなたの名前でAniListに公開され、誰でも見られます。</string>
+    <string name="talk_send">公開</string>
+    <string name="talk_not_sent">AniListから確認が返ってきませんでした。再試行する前に、コメントがすでに投稿されていないか確認してください。</string>
+    <string name="talk_locked">コメントは締め切られています。</string>
+    <string name="talk_delete">このコメントを削除しますか?</string>
+    <string name="talk_delete_button">削除</string>
+    <string name="talk_spoiler">ネタバレを表示</string>
+    <string name="talk_open">AniListで開く</string>
 </resources>

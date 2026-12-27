@@ -233,6 +233,7 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
         if (requested != null) {
             forYou = false
             tab = ActivityTab.SYNCKAI
+            container.feed.closeTalk()
             pages = emptyList()
             section = requested
             onOpened()
@@ -255,6 +256,7 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
     val toCheck = if (mainSession.connected) activity.reviews.size + series.toRate.size else 0
     val select = { chosen: Section ->
         section = chosen
+        container.feed.closeTalk()
         forYou = false
         pages = emptyList()
     }
@@ -352,11 +354,24 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                             container.feed.open(global)
                             onPauseOrDispose {}
                         }
-                        FeedScreen(
-                            feed.takeIf { it.global == global } ?: FeedState(global),
-                            now,
-                            FeedActions({ container.feed.open(global, force = true) }, container.feed::more, { openFromList(aniListPage(it)) }, { openFromList(personPage(PersonKind.MEMBER, it)) }),
-                        ) { ActivityTabs(tab) { tab = it } }
+                        val actions = FeedActions(
+                            { container.feed.open(global, force = true) },
+                            container.feed::more,
+                            { openFromList(aniListPage(it)) },
+                            { openFromList(personPage(PersonKind.MEMBER, it)) },
+                            { container.feed.like(it) },
+                            container.feed::openTalk,
+                        )
+                        val talk = feed.talk
+                        val feeds = rememberSaveableStateHolder()
+                        // L'état du fil garde sa place pendant la lecture des commentaires
+                        feeds.SaveableStateProvider(if (talk == null) "feed-$global" else "talk-${talk.item.id}") {
+                            if (talk == null) FeedScreen(feed.takeIf { it.global == global } ?: FeedState(global), now, actions) { ActivityTabs(tab) { tab = it } } else {
+                                BackHandler { container.feed.closeTalk() }
+                                val talks = TalkActions(container.feed::closeTalk, container.feed::draft, container.feed::send, { container.feed.like(it) }, container.feed::delete, container.feed::moreReplies, context::openPage)
+                                TalkScreen(talk, now, stringResource(R.string.nav_activity), actions, talks)
+                            }
+                        }
                     } else {
                         LifecycleResumeEffect(session) {
                             container.announced.refresh()

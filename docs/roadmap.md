@@ -23,7 +23,8 @@
    16. Pages for characters, voices, staff, studios and AniList members (`feature/people`).
    17. Activity feed: followed members and self, then global (`feature/feed`).
    18. Search in the menu with AniList's filters, settings in the header, own comment on the anime page (`feature/menu-search`).
-   19. Comparison of the lists, backup.
+   19. Likes, comments and replies in the activity feed (`feature/feed-talk`).
+   20. Comparison of the lists, backup.
 
    Not portable as they are: side panel, keyboard shortcuts, « On this page », history imports (they live in the browser).
 5. **Release**: privacy policy, accessibility declaration, Google Play.

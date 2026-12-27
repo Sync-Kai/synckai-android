@@ -3,8 +3,8 @@ package app.synckai.android.core.list
 /** Ce qu'un membre a fait d'un anime de sa liste. */
 enum class FeedAction { WATCHED, COMPLETED, PLANNED, DROPPED, PAUSED, REWATCHED_EPISODE, REWATCHED }
 
-/** Une ligne du fil d'AniList. `at` : en millisecondes ; `episodes` : « 5 », ou « 5 - 7 » ; `mine` : la personne elle-même. */
-data class FeedItem(val id: Int, val at: Long, val member: PersonLink, val action: FeedAction, val episodes: String?, val anime: Int, val title: String, val cover: String?, val mine: Boolean = false)
+/** Une ligne du fil d'AniList. `at` : en millisecondes ; `episodes` : « 5 », ou « 5 - 7 » ; `mine` : la personne elle-même ; `locked` : commentaires fermés. */
+data class FeedItem(val id: Int, val at: Long, val member: PersonLink, val action: FeedAction, val episodes: String?, val anime: Int, val title: String, val cover: String?, val mine: Boolean = false, val like: Like = Like(), val replies: Int = 0, val locked: Boolean = false)
 
 /** Réponse d'une requête. `oldest` : sa plus ancienne activité, même non montrée ; `full` : il y en a d'autres. */
 data class FeedPart(val items: List<FeedItem>, val oldest: Long?, val full: Boolean)

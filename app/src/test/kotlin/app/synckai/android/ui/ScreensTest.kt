@@ -24,6 +24,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertLeftPositionInRootIsEqualTo
 import androidx.compose.ui.test.assertWidthIsEqualTo
@@ -31,6 +32,7 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -56,6 +58,8 @@ import app.synckai.android.core.list.Person
 import app.synckai.android.core.list.PersonKind
 import app.synckai.android.core.list.PersonLink
 import app.synckai.android.core.list.PersonRole
+import app.synckai.android.core.list.Like
+import app.synckai.android.core.list.Reply
 import app.synckai.android.core.list.Ranking
 import app.synckai.android.core.list.RelatedAnime
 import app.synckai.android.core.list.Relation
@@ -112,6 +116,7 @@ import app.synckai.android.service.AnimePageState
 import app.synckai.android.service.SearchState
 import app.synckai.android.service.AnnouncedState
 import app.synckai.android.service.FeedState
+import app.synckai.android.service.Talk
 import app.synckai.android.service.OrderState
 import app.synckai.android.service.Permissions
 import app.synckai.android.service.PersonState
@@ -886,6 +891,34 @@ class ScreensTest {
         compose.onNodeWithText("Membre 1", useUnmergedTree = true).performClick()
         compose.onNodeWithText("Global").performClick()
         assertEquals(listOf(1, 101) to ActivityTab.GLOBAL, opened to tab)
+    }
+
+    @Test @Config(qualifiers = "fr-w411dp-h1400dp-xhdpi") fun activityComments() {
+        val done = mutableListOf<String>()
+        val item = FeedItem(1, now - 60_000, PersonLink(PersonKind.MEMBER, 4, "Membre 1"), FeedAction.WATCHED, "5", 1, "Sousou no Frieren", null, like = Like(3, true), replies = 2)
+        val replies = listOf(
+            Reply(1, now - 50_000, PersonLink(PersonKind.MEMBER, 5, "Membre 2"), "Superbe épisode, ~!elle pleure!~ à la fin.", Like(1)),
+            Reply(2, now - 40_000, PersonLink(PersonKind.MEMBER, 6, "Moi"), "D'accord !", mine = true),
+        )
+        var talk by mutableStateOf(Talk(item, replies, next = 2))
+        show("activity-talk") {
+            TalkScreen(talk, now, "Activité", FeedActions(onLike = { done += "aimer" }), TalkActions(onBack = { done += "retour" }, onDraft = { talk = talk.copy(draft = it) }, onSend = { done += "publier" }, onLike = { done += "aimer ${it.id}" }, onDelete = { done += "supprimer ${it.id}" }))
+        }
+        compose.onNodeWithText("Publier").assertIsNotEnabled()
+        compose.onNodeWithText("Écrire un commentaire").performTextInput("Bravo")
+        compose.onNodeWithText("Publier").performClick()
+        compose.onNodeWithText("Superbe épisode, █████ à la fin.").assertExists()
+        compose.onNodeWithText("Montrer le spoiler").performClick()
+        compose.onNodeWithText("Superbe épisode, elle pleure à la fin.").assertExists()
+        compose.onAllNodesWithContentDescription("J'aime")[0].assertIsOn().performClick()
+        compose.onAllNodesWithContentDescription("J'aime")[1].assertIsOff().performClick()
+        compose.onNodeWithContentDescription("Supprimer").performClick()
+        compose.onNodeWithText("Supprimer ce commentaire ?").assertIsDisplayed()
+        compose.onNodeWithText("Supprimer").performClick()
+        assertEquals(listOf("publier", "aimer", "aimer 1", "supprimer 2"), done)
+        talk = Talk(item.copy(locked = true), emptyList())
+        compose.onNodeWithText("Les commentaires sont fermés.").assertIsDisplayed()
+        compose.onNodeWithText("Publier").assertDoesNotExist()
     }
 
     @Test fun searchAnime() {

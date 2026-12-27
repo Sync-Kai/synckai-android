@@ -1,0 +1,141 @@
+package app.synckai.android.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import app.synckai.android.core.list.hasSpoiler
+import app.synckai.android.core.list.readableReply
+import app.synckai.android.core.list.Reply
+import app.synckai.android.R
+import app.synckai.android.service.Talk
+import coil3.compose.AsyncImage
+
+class TalkActions(
+    val onBack: () -> Unit = {},
+    val onDraft: (String) -> Unit = {},
+    val onSend: () -> Unit = {},
+    val onLike: (Reply) -> Unit = {},
+    val onDelete: (Reply) -> Unit = {},
+    val onMore: () -> Unit = {},
+    val onOpen: (String) -> Unit = {},
+)
+
+/** Commentaires d'une activité du fil. AniList n'annonce pas la longueur permise : il refuse, et le texte reste. */
+@Composable
+fun TalkScreen(talk: Talk, now: Long, parent: String, feed: FeedActions, actions: TalkActions) {
+    var deleting by rememberSaveable { mutableStateOf<Int?>(null) }
+    LazyColumn(
+        modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
+        contentPadding = PaddingValues(horizontal = sideMargin(), vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        item { BackLine(parent, stringResource(R.string.feed_comments), actions.onBack) }
+        item { FeedRow(talk.item, now, feed, onTalk = null) }
+        item { if (talk.item.locked) Hint(stringResource(R.string.talk_locked)) else Writing(talk, actions) }
+        val replies = talk.replies
+        if (replies?.isEmpty() == true && !talk.item.locked) item { Hint(stringResource(R.string.talk_empty)) }
+        items(replies.orEmpty(), key = { it.id }) { reply -> ReplyRow(reply, now, feed.onMember, { actions.onLike(reply) }) { deleting = reply.id } }
+        when {
+            talk.failed -> item { StateCard(stringResource(R.string.entry_search_failed), actions.onMore) }
+            talk.loading -> item { Hint(stringResource(R.string.talk_loading)) }
+            talk.next != null -> item { SecondaryButton(onClick = actions.onMore, Modifier.fillMaxWidth()) { Text(stringResource(R.string.feed_more)) } }
+        }
+        // Signaler un commentaire se fait sur AniList
+        item { PlainButton(onClick = { actions.onOpen("https://anilist.co/activity/${talk.item.id}") }) { Text(stringResource(R.string.talk_open)) } }
+    }
+    talk.replies?.find { it.id == deleting }?.let { reply ->
+        AlertDialog(
+            onDismissRequest = { deleting = null },
+            title = { Text(stringResource(R.string.talk_delete), style = MaterialTheme.typography.titleLarge) },
+            text = { Text(readableReply(reply.text), style = MaterialTheme.typography.bodyMedium, maxLines = 4, overflow = TextOverflow.Ellipsis) },
+            confirmButton = {
+                PrimaryButton(onClick = {
+                    deleting = null
+                    actions.onDelete(reply)
+                }) { Text(stringResource(R.string.talk_delete_button)) }
+            },
+            dismissButton = { PlainButton(onClick = { deleting = null }) { Text(stringResource(R.string.action_cancel)) } },
+        )
+    }
+}
+
+@Composable
+private fun Writing(talk: Talk, actions: TalkActions) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    OutlinedTextField(
+        talk.draft,
+        onValueChange = actions.onDraft,
+        modifier = Modifier.fillMaxWidth(),
+        enabled = !talk.sending,
+        label = { Text(stringResource(R.string.talk_write)) },
+        maxLines = 6,
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = MaterialTheme.colorScheme.secondary,
+            focusedLabelColor = MaterialTheme.colorScheme.secondary,
+            cursorColor = MaterialTheme.colorScheme.secondary,
+        ),
+    )
+    if (talk.notSent) Text(stringResource(R.string.talk_not_sent), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+        Text(stringResource(R.string.talk_public), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+        PrimaryButton(onClick = actions.onSend, enabled = talk.draft.isNotBlank() && !talk.sending) { Text(stringResource(R.string.talk_send)) }
+    }
+}
+
+@Composable
+private fun ReplyRow(reply: Reply, now: Long, onMember: (Int) -> Unit, onLike: () -> Unit, onDelete: () -> Unit) = Surface(
+    Modifier.fillMaxWidth(),
+    shape = MaterialTheme.shapes.medium,
+    color = MaterialTheme.colorScheme.surface,
+    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+) {
+    Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 40.dp).clip(MaterialTheme.shapes.small).clickable(role = Role.Button) { onMember(reply.member.id) }, Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+            // Décoratif : le nom est écrit à côté
+            AsyncImage(reply.member.picture, null, Modifier.size(28.dp).clip(CircleShape).background(MaterialTheme.colorScheme.outlineVariant), contentScale = ContentScale.Crop)
+            Text(if (reply.mine) stringResource(R.string.feed_you) else reply.member.name, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            Text(agoText(now - reply.at, LocalConfiguration.current.locales[0]), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        var spoilers by rememberSaveable(reply.id) { mutableStateOf(false) }
+        Text(readableReply(reply.text, spoilers), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 4.dp))
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+            LikeButton(reply.like, onLike)
+            if (!spoilers && hasSpoiler(reply.text)) PlainButton(onClick = { spoilers = true }) { Text(stringResource(R.string.talk_spoiler)) }
+            if (reply.mine) RowButton(R.drawable.ic_trash, stringResource(R.string.talk_delete_button), true, 48.dp, onDelete)
+        }
+    }
+}

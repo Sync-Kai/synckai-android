@@ -70,13 +70,30 @@ class AniListList(private val api: AniListApi) {
     /** Fiche complète ; `token` ajoute l'entrée de la personne. */
     suspend fun page(token: String?, mediaId: Int): ApiReply = api.query(ANIME_PAGE, token) { put("id", mediaId) }
 
-    /** Tout AniList, lu sans le compte. `before` : en ms. */
-    suspend fun globalFeed(before: Long?): ApiReply = api.query(GLOBAL_FEED) { before?.let { put("before", it / 1000) } }
+    /** Tout AniList. `before` : en ms ; `token` : pour les « J'aime » de la personne. */
+    suspend fun globalFeed(token: String?, before: Long?): ApiReply = api.query(GLOBAL_FEED, token) { before?.let { put("before", it / 1000) } }
 
     suspend fun ownFeed(token: String, userId: Int, before: Long?): ApiReply = api.query(OWN_FEED, token) {
         put("me", userId)
         before?.let { put("before", it / 1000) }
     }
+
+    suspend fun like(token: String, id: Int, reply: Boolean): ApiReply = api.query(LIKE, token) {
+        put("id", id)
+        put("type", if (reply) "ACTIVITY_REPLY" else "ACTIVITY")
+    }
+
+    suspend fun replies(token: String?, activity: Int, page: Int): ApiReply = api.query(REPLIES, token) {
+        put("id", activity)
+        put("page", page)
+    }
+
+    suspend fun sendReply(token: String, activity: Int, text: String): ApiReply = api.query(SEND_REPLY, token) {
+        put("id", activity)
+        put("text", text)
+    }
+
+    suspend fun deleteReply(token: String, id: Int): ApiReply = api.query(DELETE_REPLY, token) { put("id", id) }
 
     /** Fiche publique, lue sans le compte. */
     suspend fun person(kind: PersonKind, id: Int): ApiReply = api.query(personQuery(kind)) { put("id", id) }

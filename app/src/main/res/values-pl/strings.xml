@@ -568,4 +568,17 @@
     <string name="page_comment">Twój komentarz</string>
     <string name="page_comment_add">Dodaj komentarz</string>
     <string name="page_comment_edit">Edytuj</string>
+    <string name="feed_like">Lubię to</string>
+    <string name="feed_comments">Komentarze</string>
+    <string name="talk_loading">Wczytywanie komentarzy…</string>
+    <string name="talk_empty">Nie ma jeszcze komentarzy.</string>
+    <string name="talk_write">Napisz komentarz</string>
+    <string name="talk_public">Publikowany pod Twoją nazwą na AniList, widoczny dla wszystkich.</string>
+    <string name="talk_send">Opublikuj</string>
+    <string name="talk_not_sent">AniList nie potwierdził. Zanim spróbujesz ponownie, sprawdź, czy Twojego komentarza już tam nie ma.</string>
+    <string name="talk_locked">Komentarze są zamknięte.</string>
+    <string name="talk_delete">Usunąć ten komentarz?</string>
+    <string name="talk_delete_button">Usuń</string>
+    <string name="talk_spoiler">Pokaż spoiler</string>
+    <string name="talk_open">Otwórz na AniList</string>
 </resources>

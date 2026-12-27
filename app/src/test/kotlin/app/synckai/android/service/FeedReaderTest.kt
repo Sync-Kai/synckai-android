@@ -3,10 +3,17 @@ package app.synckai.android.service
 import app.synckai.android.core.list.FeedAction
 import app.synckai.android.core.list.FeedItem
 import app.synckai.android.core.list.FeedPage
+import app.synckai.android.core.list.Like
 import app.synckai.android.core.list.PersonKind
 import app.synckai.android.core.list.PersonLink
+import app.synckai.android.core.list.Reply
+import app.synckai.android.core.list.ReplyPage
 import app.synckai.android.data.apiJson
 import app.synckai.android.data.parseFeed
+import app.synckai.android.data.parseLike
+import app.synckai.android.data.parseReplies
+import app.synckai.android.data.parseReply
+import app.synckai.android.data.parseReplyDeleted
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.serialization.json.jsonObject
@@ -17,7 +24,18 @@ class FeedReaderTest {
     private var now = 1_000_000L
     private val asked = mutableListOf<Pair<Boolean, Long?>>()
     private var answer: FeedPage? = null
-    private val reader = FeedReader(CoroutineScope(Dispatchers.Unconfined), { now }) { global, before -> asked += global to before; answer }
+    private var like: Like? = null
+    private var replies: ReplyPage? = ReplyPage(emptyList())
+    private var sent: Reply? = null
+    private val source = object : FeedSource {
+        override suspend fun read(global: Boolean, before: Long?): FeedPage? = answer.also { asked += global to before }
+        override suspend fun like(id: Int, reply: Boolean): Like? = like
+        override suspend fun replies(activity: Int, page: Int): ReplyPage? = replies
+        override suspend fun reply(activity: Int, text: String): Reply? = sent
+        override suspend fun delete(reply: Int): Boolean = true
+    }
+    private val reader = FeedReader(CoroutineScope(Dispatchers.Unconfined), { now }, source)
+    private val someone = PersonLink(PersonKind.MEMBER, 2, "B")
     private fun item(id: Int) = FeedItem(id, id * 1000L, PersonLink(PersonKind.MEMBER, 1, "A"), FeedAction.WATCHED, "1", 1, "T", null)
 
     @Test fun readsOnlyWhenAsked() {
@@ -46,13 +64,59 @@ class FeedReaderTest {
         assertEquals(FeedState(), reader.state.value)
     }
 
+    @Test fun likes() {
+        answer = FeedPage(listOf(item(9)), null)
+        reader.open(false)
+        reader.like(reader.state.value.items!!.single())
+        assertEquals("refusé : comme avant", Like(), reader.state.value.items!!.single().like)
+        like = Like(4, true)
+        reader.like(reader.state.value.items!!.single())
+        assertEquals("ce qu'AniList a gardé", Like(4, true), reader.state.value.items!!.single().like)
+    }
+
+    @Test fun talk() {
+        val first = Reply(1, 1_000, someone, "un")
+        answer = FeedPage(listOf(item(9).copy(replies = 1)), null)
+        replies = ReplyPage(listOf(first), more = true)
+        reader.open(false)
+        reader.openTalk(reader.state.value.items!!.single())
+        assertEquals(listOf(first) to 2, reader.state.value.talk?.replies to reader.state.value.talk?.next)
+        reader.draft(" bravo ")
+        reader.send()
+        assertTrue("le texte reste", reader.state.value.talk!!.run { notSent && draft == " bravo " && !sending })
+        sent = Reply(2, 2_000, someone, "bravo", mine = true)
+        reader.send()
+        val talk = reader.state.value.talk!!
+        assertEquals(listOf(first, sent), talk.replies)
+        assertEquals("" to 2, talk.draft to reader.state.value.items!!.single().replies)
+        like = Like(1, true)
+        reader.like(first)
+        assertTrue(reader.state.value.talk!!.replies!!.first().like.mine)
+        reader.delete(sent!!)
+        assertEquals(1 to 1, reader.state.value.talk?.replies?.size to reader.state.value.talk?.item?.replies)
+        reader.open(true)
+        assertNotNull("relire le fil ne ferme pas les commentaires", reader.state.value.talk)
+        reader.closeTalk()
+        assertNull(reader.state.value.talk)
+    }
+
+    @Test fun parsedReplies() {
+        fun json(text: String) = apiJson.parseToJsonElement(text).jsonObject
+        val page = parseReplies(json("""{"Page":{"pageInfo":{"hasNextPage":true},"activityReplies":[{"id":1,"createdAt":5,"text":"ok","likeCount":2,"isLiked":true,"user":{"id":2,"name":"B"}},{"id":2,"createdAt":6,"text":"seul","user":null}]}}"""), 2)
+        assertEquals(ReplyPage(listOf(Reply(1, 5_000, someone, "ok", Like(2, true), mine = true)), more = true), page)
+        assertEquals(Like(3, true), parseLike(json("""{"ToggleLikeV2":{"likeCount":3,"isLiked":true}}""")))
+        assertNull(parseLike(json("""{"ToggleLikeV2":{}}""")))
+        assertEquals("ok", parseReply(json("""{"SaveActivityReply":{"id":1,"createdAt":5,"text":"ok","user":{"id":2,"name":"B"}}}"""), null)?.text)
+        assertTrue(parseReplyDeleted(json("""{"DeleteActivityReply":{"deleted":true}}""")))
+    }
+
     @Test fun parsed() {
         val data = apiJson.parseToJsonElement("""{"Page":{"pageInfo":{"hasNextPage":true},"activities":[{},
-            {"id":1,"createdAt":50,"status":"watched episode","progress":"5 - 7","user":{"id":4,"name":"Ami","avatar":{"medium":"https://x/a.png"}},"media":{"id":2,"title":{"userPreferred":"T"},"coverImage":{"medium":"https://x/2.jpg"}}},
+            {"id":1,"createdAt":50,"status":"watched episode","progress":"5 - 7","likeCount":3,"isLiked":true,"replyCount":2,"user":{"id":4,"name":"Ami","avatar":{"medium":"https://x/a.png"}},"media":{"id":2,"title":{"userPreferred":"T"},"coverImage":{"medium":"https://x/2.jpg"}}},
             {"id":2,"createdAt":40,"status":"completed","progress":null,"user":{"id":4,"name":"Ami"},"media":{"id":3,"isAdult":true}}]},
             "mine":{"activities":[{"id":3,"createdAt":60,"status":"plans to watch","user":{"id":5,"name":"Moi"},"media":{"id":2,"title":{"userPreferred":"T"}}}]}}""").jsonObject
         val (friends, mine) = parseFeed(data, 5)!!
-        assertEquals(listOf(FeedItem(1, 50_000, PersonLink(PersonKind.MEMBER, 4, "Ami", "https://x/a.png"), FeedAction.WATCHED, "5 - 7", 2, "T", "https://x/2.jpg")), friends.items)
+        assertEquals(listOf(FeedItem(1, 50_000, PersonLink(PersonKind.MEMBER, 4, "Ami", "https://x/a.png"), FeedAction.WATCHED, "5 - 7", 2, "T", "https://x/2.jpg", like = Like(3, true), replies = 2)), friends.items)
         assertEquals("page incomplète, mais une suite existe", 40_000L to true, friends.oldest to friends.full)
         assertFalse(mine.full)
         assertTrue(mine.items.single().mine)

@@ -5,6 +5,7 @@ import android.icu.text.RelativeDateTimeFormatter
 import android.icu.text.RelativeDateTimeFormatter.Direction
 import android.icu.text.RelativeDateTimeFormatter.RelativeUnit
 import android.icu.util.ULocale
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -19,9 +20,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -29,15 +32,19 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.synckai.android.core.list.FeedAction
 import app.synckai.android.core.list.FeedItem
+import app.synckai.android.core.list.Like
 import app.synckai.android.R
 import app.synckai.android.service.FeedState
 import coil3.compose.AsyncImage
@@ -45,7 +52,7 @@ import java.util.Locale
 
 private const val MINUTE_MS = 60_000L
 
-class FeedActions(val onRefresh: () -> Unit = {}, val onMore: () -> Unit = {}, val onAnime: (Int) -> Unit = {}, val onMember: (Int) -> Unit = {})
+class FeedActions(val onRefresh: () -> Unit = {}, val onMore: () -> Unit = {}, val onAnime: (Int) -> Unit = {}, val onMember: (Int) -> Unit = {}, val onLike: (FeedItem) -> Unit = {}, val onTalk: (FeedItem) -> Unit = {})
 
 /** Les synchros de SyncKai, puis les deux fils d'AniList. */
 enum class ActivityTab { SYNCKAI, FOLLOWING, GLOBAL }
@@ -54,7 +61,7 @@ enum class ActivityTab { SYNCKAI, FOLLOWING, GLOBAL }
 fun ActivityTabs(shown: ActivityTab, onSelect: (ActivityTab) -> Unit) =
     Segmented(listOf(stringResource(R.string.app_name), stringResource(R.string.feed_following), stringResource(R.string.feed_global)), shown.ordinal) { onSelect(ActivityTab.entries[it]) }
 
-/** Fil d'activité d'AniList, en lecture seule. `tabs` : le choix du fil, sous le titre. */
+/** Fil d'activité d'AniList. `tabs` : le choix du fil, sous le titre. */
 @Composable
 fun FeedScreen(state: FeedState, now: Long, actions: FeedActions, tabs: @Composable () -> Unit) = LazyColumn(
     modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
@@ -72,8 +79,9 @@ fun FeedScreen(state: FeedState, now: Long, actions: FeedActions, tabs: @Composa
     if (state.before != null) item { SecondaryButton(onClick = actions.onMore, Modifier.fillMaxWidth(), enabled = !state.loading) { Text(stringResource(if (state.loading) R.string.feed_loading else R.string.feed_more)) } }
 }
 
+/** `onTalk` : `null` dans la page des commentaires. */
 @Composable
-private fun FeedRow(item: FeedItem, now: Long, actions: FeedActions) = Surface(
+internal fun FeedRow(item: FeedItem, now: Long, actions: FeedActions, onTalk: (() -> Unit)? = { actions.onTalk(item) }) = Surface(
     Modifier.fillMaxWidth(),
     shape = MaterialTheme.shapes.medium,
     color = if (isOpen(item.anime)) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surface,
@@ -94,7 +102,31 @@ private fun FeedRow(item: FeedItem, now: Long, actions: FeedActions) = Surface(
                 Text(item.title, style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            LikeButton(item.like) { actions.onLike(item) }
+            if (onTalk != null) CountButton(R.drawable.ic_comment, item.replies, stringResource(R.string.feed_comments), muted, Modifier.clickable(role = Role.Button, onClick = onTalk))
+        }
     }
+}
+
+@Composable
+internal fun LikeButton(like: Like, onLike: () -> Unit) = CountButton(
+    if (like.mine) R.drawable.ic_heart_full else R.drawable.ic_heart,
+    like.count,
+    stringResource(R.string.feed_like),
+    if (like.mine) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+    Modifier.toggleable(like.mine, role = Role.Switch) { onLike() },
+)
+
+/** Icône et compte, sans « 0 ». `press` : ce que fait l'appui. */
+@Composable
+private fun CountButton(@DrawableRes icon: Int, count: Int, label: String, color: Color, press: Modifier) = Row(
+    Modifier.clip(CircleShape).then(press).heightIn(min = 48.dp).widthIn(min = 48.dp).padding(horizontal = 8.dp).semantics { contentDescription = label },
+    Arrangement.spacedBy(8.dp),
+    Alignment.CenterVertically,
+) {
+    SmallIcon(icon, null, 20.dp, color)
+    if (count > 0) Text("$count", style = MaterialTheme.typography.labelMedium, color = color)
 }
 
 @Composable
