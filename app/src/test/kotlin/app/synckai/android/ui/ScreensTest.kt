@@ -589,11 +589,11 @@ class ScreensTest {
         show("schedule") { Agenda(releases.byDay(week, listOf(frieren, slime, bare), mapOf(2 to 75), zone), actions = ScheduleActions(onOpen = opened::add, onDelay = { id, delay -> delays += id to delay })) }
         listOf("Lundi 21", "Mardi 22", "Samedi 26", "Dimanche 27", "Aujourd'hui").forEach { compose.onNodeWithText(it, useUnmergedTree = true).assertIsDisplayed() }
         compose.onAllNodesWithText("Aucun épisode", useUnmergedTree = true).assertCountEquals(4)
-        compose.onNodeWithText("Vu · 10:00 Crunchyroll · Japon 09:00").assertIsDisplayed()
-        compose.onNodeWithText("10:00 Crunchyroll · Japon 09:00").assertIsDisplayed()
-        compose.onNodeWithText("dim. 00:45 Netflix · Japon 23:30").assertIsDisplayed()
+        compose.onNodeWithText("Vu · 10:00 Crunchyroll ·\u00a0Japon\u00a009:00").assertIsDisplayed()
+        compose.onNodeWithText("10:00 Crunchyroll ·\u00a0Japon\u00a009:00").assertIsDisplayed()
+        compose.onNodeWithText("dim. 00:45 Netflix ·\u00a0Japon\u00a023:30").assertIsDisplayed()
         // Aucune plateforme connue : l'heure japonaise seule
-        compose.onNodeWithText("Japon 17:00").assertIsDisplayed()
+        compose.onNodeWithText("Japon\u00a017:00").assertIsDisplayed()
         assertFalse("le numéro est coupé", isCut(" · Ép. 9"))
         compose.onNodeWithContentDescription("Ouvrir Tensei Shitara Slime Datta Ken 4th Season sur Netflix").performClick()
         compose.onNodeWithContentDescription("Actions : Tensei Shitara Slime Datta Ken 4th Season").performClick()

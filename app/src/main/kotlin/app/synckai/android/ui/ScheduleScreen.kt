@@ -164,7 +164,7 @@ private fun DayHeading(day: ScheduleDay, today: LocalDate) = Row(
     Alignment.CenterVertically,
 ) {
     Text(
-        day.date.format(dateFormatter("EEEEd")).replaceFirstChar { it.titlecase() },
+        day.date.format(dayFormatter()).replaceFirstChar { it.titlecase() },
         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold),
         color = if (day.date < today) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
     )
@@ -220,6 +220,14 @@ private fun EpisodeMenu(item: ScheduledEpisode, followed: Set<Platform>, actions
     }
 }
 
+/** « Lundi 21 », « Monday 21 » (Android écrirait « 21 Monday »), « 21日(月) ». */
+@Composable
+private fun dayFormatter() = when (LocalConfiguration.current.locales[0].language) {
+    "en" -> formatter("EEEE d")
+    "ja" -> dateFormatter("EEEd")
+    else -> dateFormatter("EEEEd")
+}
+
 @Composable
 private fun clock() = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(LocalConfiguration.current.locales[0])
 
@@ -228,14 +236,14 @@ private fun clock() = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withL
 private fun releaseTime(estimate: LocalDateTime, japan: LocalDateTime): String =
     (if (estimate.toLocalDate() == japan.toLocalDate()) "" else estimate.format(formatter("EEE")) + " ") + estimate.format(clock())
 
-/** « ● Vu · 18:00 Crunchyroll · Japon 17:00 » : l'heure japonaise, la moins utile, se tronque en premier. */
+/** « ● Vu · 18:00 Crunchyroll · Japon 17:00 » : l'heure japonaise, la moins utile, passe d'un bloc à la ligne. */
 @Composable
-private fun TimeLine(item: ScheduledEpisode) = Row(Modifier, Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+private fun TimeLine(item: ScheduledEpisode) = Row(Modifier, Arrangement.spacedBy(4.dp)) {
     val seen = stringResource(R.string.schedule_seen)
-    val japan = stringResource(R.string.schedule_japan, item.japan.format(clock()))
+    val japan = stringResource(R.string.schedule_japan, item.japan.format(clock())).replace(' ', '\u00a0')
     val time = item.estimate?.let { releaseTime(it, item.japan) }
     val strong = SpanStyle(color = if (item.delay == null) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.secondary, fontWeight = FontWeight.ExtraBold)
-    if (item.seen) Box(Modifier.size(6.dp).background(Palette.Mint, CircleShape))
+    if (item.seen) Box(Modifier.padding(top = 5.dp).size(6.dp).background(Palette.Mint, CircleShape))
     Text(
         buildAnnotatedString {
             if (item.seen) {
@@ -245,7 +253,7 @@ private fun TimeLine(item: ScheduledEpisode) = Row(Modifier, Arrangement.spacedB
             withStyle(strong) { append(time ?: japan) }
             if (time != null) {
                 item.series.links.firstOrNull()?.let { append(" " + it.platform.label) }
-                append(" · $japan")
+                append(" ·\u00a0$japan")
             }
         },
         style = MaterialTheme.typography.bodySmall,
