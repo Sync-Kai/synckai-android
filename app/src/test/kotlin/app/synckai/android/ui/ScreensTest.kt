@@ -1091,6 +1091,7 @@ class ScreensTest {
         compose.onNodeWithContentDescription("Actualiser").assertExists()
         picture("loading")
         loading = false
+        compose.waitForIdle()
         compose.mainClock.advanceTimeBy(400)
         picture("done")
         compose.mainClock.advanceTimeBy(2_000)
@@ -1103,6 +1104,7 @@ class ScreensTest {
         assertEquals(2, asked)
         failed = true
         loading = false
+        compose.waitForIdle()
         compose.mainClock.advanceTimeBy(400)
         picture("failed")
     }

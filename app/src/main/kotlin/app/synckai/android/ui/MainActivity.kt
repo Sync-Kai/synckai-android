@@ -107,6 +107,8 @@ class MainActivity : ComponentActivity() {
         val direct = intent.hasExtra(SECTION) || intent.data != null
         if (savedInstanceState == null) open(intent)
         val animated = savedInstanceState == null && !direct && hasAnimations()
+        // Sans le fondu de sortie d'Android : notre logo est déjà dessiné dessous, à la même place
+        if (animated && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) splashScreen.setOnExitAnimationListener { it.remove() }
         setContent {
             SyncKaiTheme {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
