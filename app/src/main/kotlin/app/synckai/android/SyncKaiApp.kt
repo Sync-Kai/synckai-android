@@ -14,18 +14,22 @@ import app.synckai.android.data.AniListCatalog
 import app.synckai.android.data.AniListList
 import app.synckai.android.data.AnimeAnswer
 import app.synckai.android.data.Journal
+import app.synckai.android.data.jsonStore
 import app.synckai.android.data.MalAccount
 import app.synckai.android.data.MalApi
 import app.synckai.android.data.MalList
 import app.synckai.android.data.OnDeviceTranslator
+import app.synckai.android.data.parseFound
 import app.synckai.android.data.Settings
-import app.synckai.android.data.jsonStore
 import app.synckai.android.data.without
+import app.synckai.android.data.withoutAccents
 import app.synckai.android.service.AlertCache
 import app.synckai.android.service.AlertJob
+import app.synckai.android.service.aniListProfile
 import app.synckai.android.service.AniListService
 import app.synckai.android.service.AnimePageReader
 import app.synckai.android.service.AnimeRecognizer
+import app.synckai.android.service.AnimeSearch
 import app.synckai.android.service.AnnouncedCache
 import app.synckai.android.service.AnnouncedReader
 import app.synckai.android.service.EntryFinder
@@ -34,10 +38,11 @@ import app.synckai.android.service.FranchiseReader
 import app.synckai.android.service.ListSyncer
 import app.synckai.android.service.MalService
 import app.synckai.android.service.NowPlayingNotifier
+import app.synckai.android.service.ProfileReader
+import app.synckai.android.service.readPublic
 import app.synckai.android.service.RecoCache
 import app.synckai.android.service.RecoReader
 import app.synckai.android.service.ReleaseSchedule
-import app.synckai.android.service.ProfileReader
 import app.synckai.android.service.SeriesCache
 import app.synckai.android.service.SeriesList
 import app.synckai.android.service.SimilarReader
@@ -45,14 +50,13 @@ import app.synckai.android.service.SyncNotifier
 import app.synckai.android.service.SynopsisTranslator
 import app.synckai.android.service.ToRate
 import app.synckai.android.service.TrackingCoordinator
-import app.synckai.android.service.aniListProfile
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
@@ -127,6 +131,13 @@ class AppContainer(context: Context) {
     val announced = AnnouncedReader(scope, jsonStore(context, "announced.json", AnnouncedCache.serializer(), AnnouncedCache()), account, listApi, malList, journal) { syncNotifier.sequels(it) }
     val alerts = EpisodeAlerts(jsonStore(context, "alerts.json", AlertCache.serializer(), AlertCache()), session, series, schedule, journal) { syncNotifier.episodes(it) }
     val page = AnimePageReader(scope, account, listApi, journal)
+    val search = AnimeSearch(scope) { text ->
+        suspend fun find(words: String) = account.readPublic { listApi.find(it, words) }?.let(::parseFound)
+        val found = find(text)
+        // AniList ignore les synonymes accentués
+        val plain = text.withoutAccents()
+        if (found?.isEmpty() == true && plain != text) find(plain) else found
+    }
     val translator = SynopsisTranslator(scope, OnDeviceTranslator, journal)
     val similar = SimilarReader(scope, account, listApi, journal)
     val reco = RecoReader(scope, jsonStore(context, "reco.json", RecoCache.serializer(), RecoCache()), account, listApi, journal, announced::plan)

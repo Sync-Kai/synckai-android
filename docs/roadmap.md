@@ -19,7 +19,10 @@
    12. Synopsis translated on the phone (`feature/translate-synopsis`, ML Kit). Before Google Play: official « Google Translate » badge next to the translation, ML Kit diagnostics in the data safety form and the privacy policy.
    13. Tablets (`feature/tablet`): menu on the left and centred content from 840 dp wide; anime page to the right of the list from 1200 dp (`feature/two-panes`).
    14. More of AniList on the anime page (`feature/dense-page`): figures, rankings, characters, related anime, tags without spoilers, scores, staff. Tightened in `feature/compact-page`, then `feature/page-return` and `feature/page-height`.
-   15. Comparison of the lists, backup.
+   15. Search for an anime from « Watching » (`feature/search`).
+   16. Pages for characters, voices, staff, studios and AniList members (`feature/people`).
+   17. Activity feed: followed members and self, then global (`feature/feed`).
+   18. Comparison of the lists, backup.
 
    Not portable as they are: side panel, keyboard shortcuts, « On this page », history imports (they live in the browser).
 5. **Release**: privacy policy, accessibility declaration, Google Play.

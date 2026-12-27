@@ -118,6 +118,7 @@ class SeriesActions(
     val onOrder: (Series) -> Unit = {},
     val onSimilar: (Series) -> Unit = {},
     val onForYou: () -> Unit = {},
+    val onSearch: () -> Unit = {},
     val onRefresh: () -> Unit = {},
     /** Adresse d'une plateforme ou d'un site. */
     val onOpen: (String) -> Unit = {},
@@ -150,6 +151,7 @@ fun SeriesScreen(state: SeriesState, account: Account, sort: SeriesSort, now: Lo
     ) {
         item {
             ScreenTitle(stringResource(R.string.nav_watching)) {
+                RowButton(R.drawable.ic_search, stringResource(R.string.search_anime), true, 48.dp, actions.onSearch)
                 if (account.connected && links.aniList) PlainButton(onClick = actions.onForYou) {
                     SmallIcon(R.drawable.ic_sparkles, null, 16.dp, MaterialTheme.colorScheme.secondary)
                     Text(stringResource(R.string.reco_title), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 8.dp))

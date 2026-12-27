@@ -95,10 +95,12 @@ import app.synckai.android.core.tracking.Confidence
 import app.synckai.android.core.tracking.NowPlaying
 import app.synckai.android.core.tracking.Watched
 import app.synckai.android.data.Account
+import app.synckai.android.data.FoundAnime
 import app.synckai.android.data.AnimeAnswer
 import app.synckai.android.data.Profile
 import app.synckai.android.data.Settings
 import app.synckai.android.service.AnimePageState
+import app.synckai.android.service.SearchState
 import app.synckai.android.service.AnnouncedState
 import app.synckai.android.service.OrderState
 import app.synckai.android.service.Permissions
@@ -825,6 +827,21 @@ class ScreensTest {
         state = state.copy(added = null, dismissed = true)
         compose.onNodeWithText("Annuler").performScrollTo().performClick()
         assertEquals("undo", done.last())
+    }
+
+    @Test fun searchAnime() {
+        val opened = mutableListOf<String>()
+        val typed = mutableListOf<String>()
+        val found = listOf(
+            FoundAnime(1, "Hotaru no Yomeiri", "Firefly Wedding", null, "TV", 2026, 12, 78, ListStatus.CURRENT),
+            FoundAnime(2, "Ansatsu Kizoku ga Tensei suru to Isekai Kizoku ni naru, un titre bien trop long pour une ligne", null, null, "MOVIE", 2021, 1, null, null),
+        )
+        show("search") { SearchScreen(SearchState("hotaru", found), SearchActions(onType = typed::add, onOpen = opened::add)) }
+        listOf("Firefly Wedding", "TV · 2026 · 12 épisodes · ★ 7,8", "Film · 2021").forEach { compose.onNodeWithText(it, useUnmergedTree = true).assertIsDisplayed() }
+        compose.onNodeWithText("Hotaru no Yomeiri", useUnmergedTree = true).performClick()
+        assertEquals(listOf("https://anilist.co/anime/1"), opened)
+        compose.onNodeWithContentDescription("Chercher un anime").performTextReplacement("frieren")
+        assertEquals(listOf("frieren"), typed)
     }
 
     @Test fun similarSeries() {

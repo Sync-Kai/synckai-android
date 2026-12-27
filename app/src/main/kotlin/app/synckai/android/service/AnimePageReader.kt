@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonObject
 
 private const val MAX_RECENT = 10
 
@@ -56,12 +57,13 @@ class AnimePageReader(private val scope: CoroutineScope, private val account: An
         }
     }
 
-    private suspend fun read(id: Int): AnimePage? {
-        val session = account.account.value?.takeIf { it.connected }
-        val reply = list.page(session?.let { account.open(it) }, id)
-        if (session != null && reply == ApiReply.InvalidToken) account.reject(session)
-        // Session refusée : la fiche reste publique
-        val data = if (reply == ApiReply.InvalidToken) list.page(null, id) else reply
-        return (data as? ApiReply.Data)?.data?.let(::parseAnimePage)
-    }
+    private suspend fun read(id: Int): AnimePage? = account.readPublic { list.page(it, id) }?.let(::parseAnimePage)
+}
+
+/** Lecture publique, que la session complète par la liste de la personne. Refusée, la lecture reste publique. */
+suspend fun AniListAccount.readPublic(query: suspend (String?) -> ApiReply): JsonObject? {
+    val session = account.value?.takeIf { it.connected }
+    val reply = query(session?.let { open(it) })
+    if (session != null && reply == ApiReply.InvalidToken) reject(session)
+    return ((if (reply == ApiReply.InvalidToken) query(null) else reply) as? ApiReply.Data)?.data
 }

@@ -219,9 +219,11 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
     )
     var section by rememberSaveable { mutableStateOf(Section.WATCHING) }
     var forYou by rememberSaveable { mutableStateOf(false) }
+    var searching by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(requested) {
         if (requested != null) {
             forYou = false
+            searching = false
             pages = emptyList()
             section = requested
             onOpened()
@@ -244,6 +246,7 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
     val select = { chosen: Section ->
         section = chosen
         forYou = false
+        searching = false
         pages = emptyList()
     }
     // Une seule place pour le contenu : tourner la tablette ne fait pas perdre la page ouverte
@@ -260,7 +263,11 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                 }
                 val opened = pages.lastOrNull()
                 ListAndPage(opened, list = { screens.SaveableStateProvider("section") { when (section) {
-                    Section.WATCHING -> if (forYou && session.connected) {
+                    Section.WATCHING -> if (searching) {
+                        BackHandler { searching = false }
+                        val search by container.search.state.collectAsStateWithLifecycle()
+                        SearchScreen(search, SearchActions({ searching = false }, container.search::type, container.search::now, openFromList))
+                    } else if (forYou && session.connected) {
                         BackHandler { forYou = false }
                         LifecycleResumeEffect(session) {
                             container.reco.open()
@@ -300,6 +307,7 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                                 onDetails = { if (it.id > 0) openFromList(aniListPage(it.id)) else it.malId?.let { id -> context.openPage(malPage(id)) } },
                                 onSimilar = { container.similar.open(it.id, it.title, dismissed) },
                                 onForYou = { forYou = true },
+                                onSearch = { searching = true },
                                 onRefresh = { container.series.refresh(force = true) },
                                 onOpen = context::openPage,
                                 onSignIn = if (main == Tracker.MAL) signInMal else signIn,

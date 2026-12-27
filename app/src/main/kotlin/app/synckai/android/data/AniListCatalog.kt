@@ -57,7 +57,7 @@ class AniListCatalog(private val api: AniListApi) {
     }
 }
 
-private fun String.withoutAccents(): String = Normalizer.normalize(this, Normalizer.Form.NFD).replace(ACCENTS, "")
+internal fun String.withoutAccents(): String = Normalizer.normalize(this, Normalizer.Form.NFD).replace(ACCENTS, "")
 
 /** Fiches d'une réponse d'AniList, `null` si elle n'a pas la forme attendue. */
 internal fun parsePage(data: JsonObject): JsonArray? = try {
