@@ -1,5 +1,6 @@
 package app.synckai.android.service
 
+import kotlinx.coroutines.ensureActive
 import app.synckai.android.data.CopyResult
 import app.synckai.android.core.list.Comparison
 import app.synckai.android.core.list.ListDiff
@@ -84,6 +85,8 @@ class ListComparer(private val scope: CoroutineScope, accounts: Flow<List<Accoun
             var result = Aligned(0, 0, 0, stopped = false)
             var inARow = 0
             for ((index, diff) in wanted.withIndex()) {
+                // Le compte a pu changer pendant l'écriture précédente
+                ensureActive()
                 if (stopping || inARow == MAX_FAILURES) {
                     result = result.copy(stopped = true)
                     break

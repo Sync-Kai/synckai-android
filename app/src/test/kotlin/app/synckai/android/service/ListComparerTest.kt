@@ -10,7 +10,6 @@ import app.synckai.android.data.CopyResult
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -28,10 +27,7 @@ class ListComparerTest {
     }
 
     private var between = {}
-    private val comparer = ListComparer(CoroutineScope(Dispatchers.Unconfined), accounts, service) {
-        between()
-        yield()
-    }
+    private val comparer = ListComparer(CoroutineScope(Dispatchers.Unconfined), accounts, service) { between() }
 
     private fun compared(vararg items: ListDiff) = Comparison(items.toList(), 10, 0)
 
