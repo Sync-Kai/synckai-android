@@ -69,6 +69,12 @@ class ScheduleTest {
         assertEquals("sans plateforme connue aussi", LocalDateTime.of(2026, 12, 27, 17, 0), unknown.estimate)
     }
 
+    @Test fun theDelayOfThePlatformUnlessTheSeriesHasItsOwn() {
+        fun known(delays: Map<Int, Int>) = days(Release(1, 1, 6, at(26, 17)), delays = delays, platforms = mapOf(Platform.CRUNCHYROLL to 90))[5].episodes.single()
+        assertEquals(Triple(LocalDateTime.of(2026, 12, 26, 18, 30), null, 90), known(emptyMap()).let { Triple(it.estimate, it.delay, it.usual) })
+        assertEquals(LocalDateTime.of(2026, 12, 26, 17, 5), known(mapOf(1 to 5)).estimate)
+    }
+
     @Test fun seenEvenBeforeTheRelease() {
         val (seen, next) = days(Release(1, 1, 5, at(26, 17)), Release(2, 1, 6, at(26, 18)))[5].episodes
         assertTrue(seen.seen)
