@@ -243,7 +243,7 @@ private fun SeriesCard(series: List<Series>, row: @Composable (Series) -> Unit) 
     Column(Modifier.padding(start = 12.dp, end = 4.dp)) {
         series.forEachIndexed { index, item ->
             key(item.id) {
-                if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                if (index > 0) HorizontalDivider(Modifier.padding(end = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
                 row(item)
             }
         }
