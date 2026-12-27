@@ -19,8 +19,8 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
-/** Client AniList de l'application (public). Son adresse de retour est `synckai://anilist`. Vide : pas encore créé. */
-const val ANILIST_CLIENT_ID = ""
+/** Client AniList de l'application (public, sans secret). Son adresse de retour est `synckai://anilist`. */
+const val ANILIST_CLIENT_ID = "61750"
 private const val AUTHORIZE = "https://anilist.co/api/v2/oauth/authorize"
 private const val KEY_ALIAS = "anilist-token"
 private const val KEYSTORE = "AndroidKeyStore"
