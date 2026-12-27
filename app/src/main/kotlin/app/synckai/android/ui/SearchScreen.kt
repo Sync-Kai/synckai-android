@@ -68,7 +68,11 @@ fun SearchScreen(state: SearchState, year: Int, actions: SearchActions) {
         val results = state.results
         when {
             state.failed && results == null -> item { StateCard(stringResource(R.string.entry_search_failed), actions.onSearch) }
-            !results.isNullOrEmpty() -> item { RowCard(results, FoundAnime::id) { FoundRow(it) { actions.onOpen(aniListPage(it.id)) } } }
+            !results.isNullOrEmpty() -> item { RowCard(results, FoundAnime::id) { FoundRow(it) {
+                // Sinon le clavier reste par-dessus la fiche, ou le menu
+                focus.clearFocus()
+                actions.onOpen(aniListPage(it.id))
+            } } }
             state.searching -> item { Hint(stringResource(R.string.entry_searching)) }
             results != null -> item { Hint(stringResource(R.string.search_none)) }
             else -> item { Hint(stringResource(R.string.search_hint)) }

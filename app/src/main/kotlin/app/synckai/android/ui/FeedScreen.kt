@@ -150,7 +150,7 @@ private fun actionText(item: FeedItem): String {
     val episodes = item.episodes?.replace(" - ", "–")
     return when (item.action) {
         FeedAction.WATCHED -> if (episodes == null) stringResource(R.string.nav_watching) else stringResource(if ('–' in episodes) R.string.feed_watched_many else R.string.feed_watched, episodes)
-        FeedAction.REWATCHED_EPISODE -> if (episodes == null) stringResource(R.string.feed_rewatched) else stringResource(R.string.feed_rewatched_episode, episodes)
+        FeedAction.REWATCHED_EPISODE -> if (episodes == null) stringResource(R.string.feed_rewatched) else stringResource(if ('–' in episodes) R.string.feed_rewatched_many else R.string.feed_rewatched_episode, episodes)
         FeedAction.COMPLETED -> stringResource(R.string.feed_completed)
         FeedAction.PLANNED -> stringResource(R.string.feed_planned)
         FeedAction.DROPPED -> stringResource(R.string.feed_dropped)

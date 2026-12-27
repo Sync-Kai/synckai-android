@@ -1,5 +1,9 @@
 package app.synckai.android.ui
 
+import app.synckai.android.R
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.assertIsFocused
 import app.synckai.android.service.Likers
 import androidx.compose.ui.test.longClick
 import androidx.compose.foundation.layout.size
@@ -1067,10 +1071,10 @@ class ScreensTest {
     /** MyAnimeList seul : ses propres changements, sans membre, « J'aime » ni commentaires. */
     @Test fun malFeed() {
         val opened = mutableListOf<Int>()
-        fun item(id: Int, action: FeedAction, episodes: String?) = FeedItem(id, now - id * 3_600_000L, null, action, episodes, -id, "Anime $id", null, mine = true)
+        fun item(id: Int, action: FeedAction, episodes: String?, title: String = "Anime $id") = FeedItem(id, now - id * 3_600_000L, null, action, episodes, -id, title, null, mine = true)
         var tab by mutableStateOf(ActivityTab.GLOBAL)
-        show("mal-feed") { FeedScreen(FeedState(items = listOf(item(1, FeedAction.WATCHED, "5"), item(2, FeedAction.COMPLETED, "12"))), now, FeedActions(onAnime = opened::add), "Le dernier changement") { ActivityTabs(tab, mal = true) { tab = it } } }
-        listOf("Le dernier changement", "A regardé l'épisode 5", "A terminé", "MyAnimeList").forEach { compose.onNodeWithText(it, useUnmergedTree = true).assertExists() }
+        show("mal-feed") { FeedScreen(FeedState(items = listOf(item(1, FeedAction.WATCHED, "5"), item(2, FeedAction.COMPLETED, "12", "Ansatsu Kizoku ga Tensei suru to Isekai Kizoku ni naru, un titre bien trop long pour une ligne"), item(3, FeedAction.REWATCHED_EPISODE, "1 - 5"))), now, FeedActions(onAnime = opened::add), stringResource(R.string.feed_mal_hint)) { ActivityTabs(tab, mal = true) { tab = it } } }
+        listOf("Le dernier changement de chaque série de ta liste MyAnimeList.", "A regardé l'épisode 5", "A revu les épisodes 1–5", "A terminé", "MyAnimeList").forEach { compose.onNodeWithText(it, useUnmergedTree = true).assertExists() }
         listOf("Abonnements", "Global", "Toi").forEach { compose.onNodeWithText(it, useUnmergedTree = true).assertDoesNotExist() }
         compose.onAllNodesWithContentDescription("J'aime", useUnmergedTree = true).assertCountEquals(0)
         compose.onNodeWithText("Anime 1", useUnmergedTree = true).performClick()
@@ -1185,7 +1189,10 @@ class ScreensTest {
         var state by mutableStateOf(SearchState("hotaru", results = found))
         show("search") { SearchScreen(state, 2026, SearchActions(onType = typed::add, onFilter = { state = state.copy(filters = it) }, onOpen = opened::add)) }
         listOf("Firefly Wedding", "TV · 2026 · 12 épisodes · ★ 7,8", "Film · 2021").forEach { compose.onNodeWithText(it, useUnmergedTree = true).assertIsDisplayed() }
+        val field = compose.onNodeWithContentDescription("Chercher un anime")
+        field.performClick().assertIsFocused()
         compose.onNodeWithText("Hotaru no Yomeiri", useUnmergedTree = true).performClick()
+        field.assertIsNotFocused()
         assertEquals(listOf("https://anilist.co/anime/1"), opened)
         compose.onNodeWithContentDescription("Chercher un anime").performTextReplacement("frieren")
         assertEquals(listOf("frieren"), typed)

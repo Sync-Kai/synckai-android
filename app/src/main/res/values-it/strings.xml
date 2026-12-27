@@ -727,4 +727,5 @@
     <string name="feed_likers_show">Vedi a chi piace</string>
     <string name="feed_likers_none">Ancora nessuno.</string>
     <string name="feed_mal_hint">L\'ultima modifica di ogni serie della tua lista MyAnimeList.</string>
+    <string name="feed_rewatched_many">Ha rivisto gli episodi %1$s</string>
 </resources>
