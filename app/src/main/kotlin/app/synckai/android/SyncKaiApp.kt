@@ -38,6 +38,7 @@ import app.synckai.android.service.FranchiseReader
 import app.synckai.android.service.ListSyncer
 import app.synckai.android.service.MalService
 import app.synckai.android.service.NowPlayingNotifier
+import app.synckai.android.service.PersonReader
 import app.synckai.android.service.ProfileReader
 import app.synckai.android.service.readPublic
 import app.synckai.android.service.RecoCache
@@ -138,6 +139,7 @@ class AppContainer(context: Context) {
         val plain = text.withoutAccents()
         if (found?.isEmpty() == true && plain != text) find(plain) else found
     }
+    val person = PersonReader(scope, listApi)
     val translator = SynopsisTranslator(scope, OnDeviceTranslator, journal)
     val similar = SimilarReader(scope, account, listApi, journal)
     val reco = RecoReader(scope, jsonStore(context, "reco.json", RecoCache.serializer(), RecoCache()), account, listApi, journal, announced::plan)

@@ -1,18 +1,19 @@
 package app.synckai.android.ui
 
-import androidx.compose.foundation.BorderStroke
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.relocation.BringIntoViewRequester
@@ -25,36 +26,37 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import app.synckai.android.R
 import app.synckai.android.core.list.AiringStatus
 import app.synckai.android.core.list.AnimePage
 import app.synckai.android.core.list.Badge
 import app.synckai.android.core.list.ListEdit
+import app.synckai.android.core.list.PersonKind
 import app.synckai.android.core.list.Series
 import app.synckai.android.data.malPage
+import app.synckai.android.R
 import app.synckai.android.service.AnimePageState
 import app.synckai.android.service.SeriesNotice
 import app.synckai.android.service.SynopsisTranslation
@@ -79,6 +81,8 @@ class AnimeActions(
     val onKeepOriginal: () -> Unit = {},
     /** Un autre anime, dans SyncKai. */
     val onAnime: (Int) -> Unit = {},
+    /** Une autre fiche : personnage, équipe, studio. */
+    val onPerson: (PersonKind, Int) -> Unit = { _, _ -> },
 )
 
 /** Fiche d'un anime, d'après la carte « En lecture » de l'extension. `series` : son entrée dans « Mes séries », `parent` : l'écran d'où l'on vient, `null` quand la fiche est à côté de lui. */
@@ -88,24 +92,30 @@ fun AnimeScreen(state: AnimePageState, series: Series?, busy: Boolean, notice: S
         Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal = sideMargin(), vertical = 16.dp),
         Arrangement.spacedBy(16.dp),
     ) {
-        if (parent != null) BackLine(parent, stringResource(R.string.page_title), actions.onBack)
-        else Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.page_title), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f).semantics { heading() })
-            RowButton(R.drawable.ic_close, stringResource(R.string.page_close), true, 40.dp, actions.onBack)
-        }
+        PageTop(parent, R.string.page_title, actions.onBack)
         val page = state.page
         when {
             page != null -> {
                 Heading(page, now)
                 YourList(state, page, series, busy, notice, links, actions)
                 Watch(page, actions.onOpen)
-                page.synopsis?.let { Synopsis(it, translation, actions) }
-                Details(page.details, actions.onAnime)
+                page.synopsis?.let { Synopsis(R.string.page_synopsis, it, translation, actions.onTranslate, actions.onKeepOriginal) }
+                Details(page.details, actions)
                 More(page, links, actions)
             }
             state.failed -> StateCard(stringResource(R.string.page_failed), actions.onRetry)
             else -> Panel { Hint(stringResource(R.string.page_loading)) }
         }
+    }
+}
+
+/** Retour vers `parent`, ou « Fermer » quand la fiche est à côté de la liste. */
+@Composable
+fun PageTop(parent: String?, @StringRes title: Int, onBack: () -> Unit) {
+    if (parent != null) BackLine(parent, stringResource(title), onBack)
+    else Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(title), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f).semantics { heading() })
+        RowButton(R.drawable.ic_close, stringResource(R.string.page_close), true, 40.dp, onBack)
     }
 }
 
@@ -177,14 +187,14 @@ private fun YourList(state: AnimePageState, page: AnimePage, series: Series?, bu
 }
 
 @Composable
-private fun Synopsis(original: String, translation: SynopsisTranslation?, actions: AnimeActions) = Panel {
+fun Synopsis(@StringRes title: Int, original: String, translation: SynopsisTranslation?, onTranslate: (String, Boolean) -> Unit, onKeepOriginal: () -> Unit) = Panel {
     var showOriginal by rememberSaveable { mutableStateOf(false) }
     val translated = translation?.text
     val text = translated?.takeUnless { showOriginal } ?: original
     var open by rememberSaveable { mutableStateOf(false) }
     // Court, il n'a pas de bouton
     var long by remember { mutableStateOf(false) }
-    PanelTitle(R.string.page_synopsis)
+    PanelTitle(title)
     Text(text, style = MaterialTheme.typography.bodyMedium, maxLines = if (open) Int.MAX_VALUE else FOLDED_LINES, overflow = TextOverflow.Ellipsis, onTextLayout = { long = if (open) it.lineCount > FOLDED_LINES else it.hasVisualOverflow })
     // Le texte des boutons s'aligne sur celui du synopsis
     FlowRow(Modifier.offset(x = (-12).dp)) {
@@ -193,10 +203,10 @@ private fun Synopsis(original: String, translation: SynopsisTranslation?, action
             // AniList écrit ses synopsis en anglais
             LocalConfiguration.current.locales[0].language == "en" -> {}
             translated != null -> PlainButton(onClick = { showOriginal = !showOriginal }) { Text(stringResource(if (showOriginal) R.string.page_translated else R.string.page_original)) }
-            translation == null -> PlainButton(onClick = { actions.onTranslate(original, false) }) { Text(stringResource(R.string.page_translate)) }
+            translation == null -> PlainButton(onClick = { onTranslate(original, false) }) { Text(stringResource(R.string.page_translate)) }
         }
     }
-    if (translation != null && translated == null) TranslationStatus(translation.step, { actions.onTranslate(original, it) }, actions.onKeepOriginal)
+    if (translation != null && translated == null) TranslationStatus(translation.step, { onTranslate(original, it) }, onKeepOriginal)
     Text(stringResource(if (text === original) R.string.page_source else R.string.page_source_translated), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 

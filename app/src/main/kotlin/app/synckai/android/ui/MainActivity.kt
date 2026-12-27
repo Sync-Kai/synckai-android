@@ -1,82 +1,85 @@
 package app.synckai.android.ui
 
-import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.Manifest
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.ComponentActivity
-import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.SystemBarStyle
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
+import androidx.compose.runtime.State
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.core.net.toUri
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.synckai.android.AppContainer
-import app.synckai.android.R
 import app.synckai.android.container
 import app.synckai.android.core.anime.AnimeVerdict
 import app.synckai.android.core.list.byDay
+import app.synckai.android.core.list.PersonKind
 import app.synckai.android.core.list.remainingMinutes
 import app.synckai.android.core.list.weekOf
 import app.synckai.android.core.model.Platform
 import app.synckai.android.core.sync.activity
-import app.synckai.android.core.tracking.Watched
 import app.synckai.android.core.tracking.seriesOrNull
+import app.synckai.android.core.tracking.Watched
 import app.synckai.android.data.Account
-import app.synckai.android.data.verdictOf
-import app.synckai.android.data.malPage
 import app.synckai.android.data.inLanguage
 import app.synckai.android.data.language
+import app.synckai.android.data.malPage
 import app.synckai.android.data.phoneLanguage
+import app.synckai.android.data.Settings as AppSettings
+import app.synckai.android.data.verdictOf
+import app.synckai.android.R
 import app.synckai.android.service.AnimePageState
 import app.synckai.android.service.Permissions
+import app.synckai.android.service.PersonState
 import app.synckai.android.service.SeriesState
 import app.synckai.android.ui.theme.SyncKaiTheme
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneId
 import java.time.temporal.WeekFields
-import app.synckai.android.data.Settings as AppSettings
+import java.time.ZoneId
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
-private val ANILIST_ENTRY = Regex("""^https://anilist\.co/anime/(\d+)""")
+/** Pages d'AniList que SyncKai sait montrer. */
+private val ANILIST_PAGE = Regex("""^https://anilist\.co/((?:anime|character|staff|studio|user)/\d+)(?:/|$)""")
 private const val MAX_SHARED = 100_000
 private const val REFRESH_MS = 5_000L
 
@@ -196,16 +199,16 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
     // Le compte dont « Mes séries » montre la liste
     val listSession = if (malFirst) malSession else mainSession
     // Fiches ouvertes l'une depuis l'autre : « retour » les referme une à une
-    var pages by rememberSaveable { mutableStateOf(emptyList<Int>()) }
+    var pages by rememberSaveable { mutableStateOf(emptyList<String>()) }
     // La liste et chaque fiche gardent leur place pendant qu'une autre fiche est ouverte
     val screens = rememberSaveableStateHolder()
-    fun open(page: String, before: List<Int>) {
-        val id = ANILIST_ENTRY.find(page)?.groupValues?.get(1)?.toIntOrNull()
-        if (id == null) context.openPage(page) else {
+    fun open(address: String, before: List<String>) {
+        val page = ANILIST_PAGE.find(address)?.groupValues?.get(1)
+        if (page == null) context.openPage(address) else {
             container.similar.close()
             container.franchise.close()
-            if (id != pages.lastOrNull()) {
-                pages = before + id
+            if (page != pages.lastOrNull()) {
+                pages = before + page
                 screens.removeState(pageKey(pages))
             }
         }
@@ -262,7 +265,8 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                     container.announced.refresh()
                 }
                 val opened = pages.lastOrNull()
-                ListAndPage(opened, list = { screens.SaveableStateProvider("section") { when (section) {
+                val openedAnime = opened?.animeId()
+                ListAndPage(opened != null, openedAnime, list = { screens.SaveableStateProvider("section") { when (section) {
                     Section.WATCHING -> if (searching) {
                         BackHandler { searching = false }
                         val search by container.search.state.collectAsStateWithLifecycle()
@@ -435,29 +439,55 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                     if (opened == null) return@ListAndPage
                     BackHandler { pages = pages.dropLast(1) }
                     val now by minuteClock()
-                    val state by container.page.state.collectAsStateWithLifecycle()
+                    // Ouverte depuis une autre fiche : « retour » y revient
+                    val previous = pages.getOrNull(pages.lastIndex - 1)?.let { page -> (page.animeId()?.let { container.page.recent(it)?.title } ?: container.person.recent(page)?.name) ?: stringResource(R.string.page_title) }
+                    val parent = previous ?: if (beside) null else stringResource(section.label)
+                    val openPerson = { kind: PersonKind, id: Int -> openEntry(personPage(kind, id)) }
                     val translation by container.translator.state.collectAsStateWithLifecycle()
                     val language = LocalConfiguration.current.locales[0].language
-                    val entry = series.series?.find { it.id == opened }
+                    val translated = translation?.takeIf { it.page == opened && it.language == language }
+                    if (openedAnime == null) {
+                        val (path, number) = opened.split('/')
+                        val kind = PersonKind.entries.first { it.path == path }
+                        val load = { container.person.open(kind, number.toInt(), opened) }
+                        LaunchedEffect(opened) { load() }
+                        val person by container.person.state.collectAsStateWithLifecycle()
+                        screens.SaveableStateProvider(pageKey(pages)) { PersonScreen(
+                            person?.takeIf { it.page == opened } ?: PersonState(opened, container.person.recent(opened)),
+                            kind,
+                            parent,
+                            PersonActions(
+                                onBack = { pages = pages.dropLast(1) },
+                                onRetry = load,
+                                onOpen = context::openPage,
+                                onAnime = { openEntry(aniListPage(it)) },
+                                onPerson = openPerson,
+                                onTranslate = { text, accepted -> container.translator.translate(opened, text, language, accepted) },
+                                onKeepOriginal = container.translator::close,
+                            ),
+                            translated,
+                        ) }
+                        return@ListAndPage
+                    }
+                    val state by container.page.state.collectAsStateWithLifecycle()
+                    val entry = series.series?.find { it.id == openedAnime }
                     // Relue aussi quand la série entre dans « Mes séries » ou en sort
-                    LifecycleResumeEffect(opened, session.since, entry != null) {
-                        container.page.open(opened)
+                    LifecycleResumeEffect(openedAnime, session.since, entry != null) {
+                        container.page.open(openedAnime)
                         container.series.refresh()
                         onPauseOrDispose {}
                     }
-                    // Ouverte depuis une autre fiche : « retour » y revient
-                    val previous = pages.getOrNull(pages.lastIndex - 1)?.let { container.page.recent(it)?.title ?: stringResource(R.string.page_title) }
                     screens.SaveableStateProvider(pageKey(pages)) { AnimeScreen(
-                        state?.takeIf { it.id == opened } ?: AnimePageState(opened, container.page.recent(opened)),
+                        state?.takeIf { it.id == openedAnime } ?: AnimePageState(openedAnime, container.page.recent(openedAnime)),
                         entry,
-                        opened in series.busy,
+                        openedAnime in series.busy,
                         series.notice?.takeIf { it.title == entry?.title },
                         now,
-                        previous ?: if (beside) null else stringResource(section.label),
+                        parent,
                         links,
                         AnimeActions(
                             onBack = { pages = pages.dropLast(1) },
-                            onRetry = { container.page.open(opened) },
+                            onRetry = { container.page.open(openedAnime) },
                             onAdd = { container.page.add(container.announced::plan) },
                             onEdit = container.series::edit,
                             onOrder = { showOrder(it.id, it.title) },
@@ -466,8 +496,9 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                             onTranslate = { text, accepted -> container.translator.translate(opened, text, language, accepted) },
                             onKeepOriginal = container.translator::close,
                             onAnime = { openEntry(aniListPage(it)) },
+                            onPerson = openPerson,
                         ),
-                        translation?.takeIf { it.id == opened && it.language == language },
+                        translated,
                     ) }
                 }
                 similar?.let { open ->
@@ -480,8 +511,13 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
     }
 }
 
+private fun personPage(kind: PersonKind, id: Int) = "https://anilist.co/${kind.path}/$id"
+
+/** `null` : la fiche d'autre chose qu'un anime. */
+private fun String.animeId(): Int? = takeIf { it.startsWith("anime/") }?.substringAfter('/')?.toIntOrNull()
+
 /** Le même anime peut être ouvert deux fois à la suite d'un autre. */
-private fun pageKey(pages: List<Int>) = "page-${pages.size}-${pages.lastOrNull()}"
+private fun pageKey(pages: List<String>) = "page-${pages.size}-${pages.lastOrNull()}"
 
 @Composable
 private fun minuteClock(): State<Long> = produceState(System.currentTimeMillis()) {

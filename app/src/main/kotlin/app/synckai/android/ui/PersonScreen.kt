@@ -1,0 +1,167 @@
+package app.synckai.android.ui
+
+import android.text.format.DateFormat
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import app.synckai.android.R
+import app.synckai.android.core.list.Birthday
+import app.synckai.android.core.list.Person
+import app.synckai.android.core.list.PersonKind
+import app.synckai.android.core.list.PersonLink
+import app.synckai.android.core.list.PersonRole
+import app.synckai.android.service.PersonState
+import app.synckai.android.service.SynopsisTranslation
+import coil3.compose.AsyncImage
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+
+private const val FEW_ROLES = 8
+private const val LEAP_YEAR = 2024
+
+class PersonActions(
+    val onBack: () -> Unit = {},
+    val onRetry: () -> Unit = {},
+    val onOpen: (String) -> Unit = {},
+    val onAnime: (Int) -> Unit = {},
+    val onPerson: (PersonKind, Int) -> Unit = { _, _ -> },
+    val onTranslate: (String, Boolean) -> Unit = { _, _ -> },
+    val onKeepOriginal: () -> Unit = {},
+)
+
+/** Fiche d'un personnage, d'un membre d'une équipe, d'un studio ou d'un membre d'AniList. `parent` : comme pour la fiche d'un anime. */
+@Composable
+fun PersonScreen(state: PersonState, kind: PersonKind, parent: String?, actions: PersonActions, translation: SynopsisTranslation? = null) = key(state.page) {
+    Column(
+        Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal = sideMargin(), vertical = 16.dp),
+        Arrangement.spacedBy(16.dp),
+    ) {
+        PageTop(parent, kind.title, actions.onBack)
+        val person = state.person
+        when {
+            person != null -> Content(person, actions, translation)
+            state.failed -> StateCard(stringResource(R.string.page_failed), actions.onRetry)
+            else -> Panel { Hint(stringResource(R.string.page_loading)) }
+        }
+    }
+}
+
+@Composable
+private fun Content(person: Person, actions: PersonActions, translation: SynopsisTranslation?) {
+    Identity(person)
+    person.about?.let { Synopsis(R.string.person_about, it, translation, actions.onTranslate, actions.onKeepOriginal) }
+    if (person.roles.isNotEmpty()) Folded(if (person.kind == PersonKind.STAFF) R.string.person_voices else R.string.person_appears, person.roles, FEW_ROLES) { Roles(it, actions) }
+    if (person.works.isNotEmpty()) Folded(if (person.kind == PersonKind.MEMBER) R.string.person_favourite_anime else R.string.person_works, person.works, FEW_ROLES) { Roles(it, actions) }
+    if (person.characters.isNotEmpty()) Strip(R.string.person_favourite_characters) { person.characters.forEach { Favourite(it) { actions.onPerson(it.kind, it.id) } } }
+    person.stats?.let {
+        Tiles(it)
+        Blocks(it)
+    }
+    val label = stringResource(R.string.series_open_title_on, person.name, Tracker.ANILIST.label)
+    SecondaryButton(onClick = { actions.onOpen(person.page) }, Modifier.fillMaxWidth().semantics { contentDescription = label }) {
+        TrackerLogo(Tracker.ANILIST, 18.dp)
+        Text(Tracker.ANILIST.label, Modifier.weight(1f).padding(start = 12.dp))
+        SmallIcon(R.drawable.ic_external, null, 14.dp, MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun Identity(person: Person) = Panel {
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        // Décorative : le nom est écrit à côté
+        if (person.kind != PersonKind.STUDIO) Portrait(person.picture, if (person.kind == PersonKind.MEMBER) Modifier.size(88.dp) else Modifier.size(100.dp, 142.dp))
+        Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) {
+            Text(person.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+            person.native?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            if (person.otherNames.isNotEmpty()) Text(person.otherNames.joinToString(", "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            person.favourites?.let { Info(R.string.page_favourites, numberText(it)) }
+            person.birthday?.let { Info(R.string.person_birthday, birthdayText(it)) }
+            person.age?.let { Info(R.string.person_age, it) }
+            if (person.jobs.isNotEmpty()) Info(R.string.person_jobs, person.jobs.joinToString(", "))
+        }
+    }
+}
+
+/** « 5 mars », ou « 5 mars 1990 ». */
+@Composable
+private fun birthdayText(birthday: Birthday): String {
+    val locale = LocalConfiguration.current.locales[0]
+    val pattern = DateFormat.getBestDateTimePattern(locale, if (birthday.year == null) "dMMMM" else "dMMMyyyy")
+    // Une date impossible ne ferme pas l'écran ; sans année, le 29 février existe
+    return LocalDate.of(birthday.year ?: LEAP_YEAR, birthday.month, 1).plusDays(birthday.day - 1L).format(DateTimeFormatter.ofPattern(pattern, locale))
+}
+
+@Composable
+private fun Roles(roles: List<PersonRole>, actions: PersonActions) = Column {
+    roles.forEachIndexed { index, role ->
+        if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        Row(Modifier.fillMaxWidth().heightIn(min = 60.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+            Row(Modifier.weight(1f).clip(MaterialTheme.shapes.small).clickable(role = Role.Button) { actions.onAnime(role.anime) }.padding(vertical = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                SmallCover(role.cover)
+                Column(Modifier.weight(1f)) {
+                    Text(role.title, style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    val part = role.main?.let { stringResource(if (it) R.string.page_role_main else R.string.page_role_supporting) } ?: role.job?.let { jobsText(it) }
+                    Text(listOfNotNull(role.year?.toString(), part).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            role.link?.let { LinkedPerson(it) { actions.onPerson(it.kind, it.id) } }
+        }
+    }
+}
+
+@Composable
+private fun jobsText(jobs: String): String = jobs.split(", ").map { roleText(it) }.joinToString(", ")
+
+/** La voix d'un personnage, ou le personnage doublé. */
+@Composable
+private fun LinkedPerson(link: PersonLink, onClick: () -> Unit) = Row(
+    Modifier.width(132.dp).heightIn(min = 48.dp).clip(MaterialTheme.shapes.small).clickable(role = Role.Button, onClick = onClick).padding(start = 8.dp),
+    Arrangement.spacedBy(8.dp, Alignment.End),
+    Alignment.CenterVertically,
+) {
+    Text(link.name, style = MaterialTheme.typography.labelMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+    AsyncImage(link.picture, null, Modifier.size(36.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant), contentScale = ContentScale.Crop, alignment = Alignment.TopCenter)
+}
+
+@Composable
+private fun Favourite(link: PersonLink, onClick: () -> Unit) = Column(Modifier.width(88.dp).clip(MaterialTheme.shapes.small).clickable(role = Role.Button, onClick = onClick)) {
+    Portrait(link.picture, PORTRAIT)
+    Text(link.name, style = MaterialTheme.typography.labelMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+}
+
+private val PersonKind.title
+    get() = when (this) {
+        PersonKind.CHARACTER -> R.string.person_character
+        PersonKind.STAFF -> R.string.person_staff
+        PersonKind.STUDIO -> R.string.person_studio
+        PersonKind.MEMBER -> R.string.person_member
+    }

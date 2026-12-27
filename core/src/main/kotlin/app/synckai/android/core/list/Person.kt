@@ -1,0 +1,40 @@
+package app.synckai.android.core.list
+
+import app.synckai.android.core.profile.ProfileStats
+
+/** Ce qui a une fiche sur AniList, à part les animes. `path` : son adresse, aussi le nom de sa page dans SyncKai. */
+enum class PersonKind(val path: String) { CHARACTER("character"), STAFF("staff"), STUDIO("studio"), MEMBER("user") }
+
+/** Renvoi vers une autre fiche. */
+data class PersonLink(val kind: PersonKind, val id: Int, val name: String, val picture: String? = null)
+
+/** Anime où figure la personne. `main` : rôle du personnage ; `job` : en anglais, comme AniList l'écrit ; `link` : la voix d'un personnage, ou le personnage doublé. */
+data class PersonRole(val anime: Int, val title: String, val cover: String? = null, val year: Int? = null, val main: Boolean? = null, val job: String? = null, val link: PersonLink? = null)
+
+/** Personnage, membre d'une équipe, studio ou membre d'AniList. Une liste vide n'est pas affichée. */
+data class Person(
+    val kind: PersonKind,
+    val id: Int,
+    val name: String,
+    /** Sa page sur AniList. */
+    val page: String,
+    val native: String? = null,
+    val otherNames: List<String> = emptyList(),
+    val picture: String? = null,
+    val favourites: Int? = null,
+    val birthday: Birthday? = null,
+    val age: String? = null,
+    /** En anglais, comme AniList les écrit. */
+    val jobs: List<String> = emptyList(),
+    /** Sans les révélations. */
+    val about: String? = null,
+    /** Personnage : ses animes ; doubleur : ses personnages. */
+    val roles: List<PersonRole> = emptyList(),
+    /** Studio et équipe : ce qu'ils ont fait ; membre : ses animes favoris. */
+    val works: List<PersonRole> = emptyList(),
+    /** Personnages favoris d'un membre. */
+    val characters: List<PersonLink> = emptyList(),
+    val stats: ProfileStats? = null,
+)
+
+data class Birthday(val month: Int, val day: Int, val year: Int? = null)

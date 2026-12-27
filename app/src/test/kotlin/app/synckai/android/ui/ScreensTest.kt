@@ -50,7 +50,12 @@ import app.synckai.android.core.list.AnimePage
 import app.synckai.android.core.list.AnimeCharacter
 import app.synckai.android.core.list.AnimeDetails
 import app.synckai.android.core.list.AnimeTag
+import app.synckai.android.core.list.Birthday
 import app.synckai.android.core.list.PartialDate
+import app.synckai.android.core.list.Person
+import app.synckai.android.core.list.PersonKind
+import app.synckai.android.core.list.PersonLink
+import app.synckai.android.core.list.PersonRole
 import app.synckai.android.core.list.Ranking
 import app.synckai.android.core.list.RelatedAnime
 import app.synckai.android.core.list.Relation
@@ -104,6 +109,7 @@ import app.synckai.android.service.SearchState
 import app.synckai.android.service.AnnouncedState
 import app.synckai.android.service.OrderState
 import app.synckai.android.service.Permissions
+import app.synckai.android.service.PersonState
 import app.synckai.android.service.ProfileState
 import app.synckai.android.service.RecoState
 import app.synckai.android.service.SeriesState
@@ -829,6 +835,40 @@ class ScreensTest {
         assertEquals("undo", done.last())
     }
 
+    private val person = Person(
+        PersonKind.CHARACTER, 7, "Frieren", "https://anilist.co/character/7", "フリーレン", listOf("Frieren the Slayer"), null, 23_116, Birthday(2, 29), "1000+",
+        about = "An elven mage of the party of heroes.",
+        roles = List(10) { PersonRole(it + 1, "Sousou no Frieren, partie ${it + 1}", null, 2023, main = it == 0, link = PersonLink(PersonKind.STAFF, 3, "Atsumi Tanezaki")) },
+    )
+
+    @Test @Config(qualifiers = "fr-w411dp-h1600dp-xhdpi") fun characterPage() {
+        val opened = mutableListOf<Any>()
+        show("person-character") { PersonScreen(PersonState("character/7", person), PersonKind.CHARACTER, "Sousou no Frieren", PersonActions(onAnime = opened::add, onPerson = { kind, id -> opened += kind to id })) }
+        listOf("フリーレン", "29 février", "1000+", "2023 · Principal", "À propos").forEach { compose.onNodeWithText(it, useUnmergedTree = true).assertExists() }
+        compose.onNodeWithText("Sousou no Frieren, partie 9").assertDoesNotExist()
+        compose.onNodeWithText("Voir tout").performClick()
+        compose.onNodeWithText("Sousou no Frieren, partie 9").performScrollTo().performClick()
+        compose.onAllNodesWithText("Atsumi Tanezaki")[0].performScrollTo().performClick()
+        assertEquals(listOf<Any>(9, PersonKind.STAFF to 3), opened)
+    }
+
+    @Test @Config(qualifiers = "fr-w411dp-h1600dp-xhdpi") fun staffAndStudioPages() {
+        val works = listOf(PersonRole(1, "Sousou no Frieren", null, 2023, job = "Director, Storyboard (ep 1)"))
+        val staff = Person(PersonKind.STAFF, 3, "Keiichirou Saitou", "https://anilist.co/staff/3", birthday = Birthday(3, 5, 1993), jobs = listOf("Director"), roles = listOf(PersonRole(1, "Bocchi", null, 2022, main = false, link = PersonLink(PersonKind.CHARACTER, 9, "Kita"))), works = works)
+        var shown by mutableStateOf(staff)
+        show("person-staff") { PersonScreen(PersonState("p/${shown.id}", shown), shown.kind, null, PersonActions()) }
+        listOf("Voix de", "A travaillé sur", "2023 · Réalisation, Storyboard (ep 1)", "5 mars 1993").forEach { compose.onNodeWithText(it, useUnmergedTree = true).assertExists() }
+        shown = Person(PersonKind.STUDIO, 11, "MADHOUSE", "https://anilist.co/studio/11", favourites = 5, works = works)
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/person-studio.png")
+        compose.onNodeWithText("MADHOUSE").assertIsDisplayed()
+    }
+
+    @Test @Config(qualifiers = "fr-w411dp-h2200dp-xhdpi") fun memberPage() {
+        val member = Person(PersonKind.MEMBER, 5, "Membre", "https://anilist.co/user/Membre", works = listOf(PersonRole(1, "Sousou no Frieren", null, 2023)), characters = listOf(PersonLink(PersonKind.CHARACTER, 7, "Frieren")), stats = ProfileStats(animes = 258, episodes = 3120, days = 54.0))
+        show("person-member") { PersonScreen(PersonState("user/5", member), PersonKind.MEMBER, null, PersonActions()) }
+        listOf("Animes favoris", "Personnages favoris", "Membre AniList").forEach { compose.onNodeWithText(it).assertExists() }
+    }
+
     @Test fun searchAnime() {
         val opened = mutableListOf<String>()
         val typed = mutableListOf<String>()
@@ -920,6 +960,7 @@ class ScreensTest {
             Row {
                 SectionRail(Section.WATCHING) {}
                 ListAndPage(
+                    opened != null,
                     opened,
                     list = { SeriesScreen(SeriesState(listOf(frieren, frieren.copy(id = 2, title = "Dungeon Meshi"))), connected, SeriesSort.NEXT_EPISODE, now, SeriesActions(onDetails = { opened = it.id })) },
                 ) { AnimeScreen(AnimePageState(1, frierenPage), frieren, false, null, now, if (it) null else "En cours", EntryLinks(), AnimeActions(onBack = { opened = null })) }
@@ -1030,7 +1071,7 @@ class ScreensTest {
     @Test @Config(qualifiers = "fr-w411dp-h1100dp-xhdpi") fun translatingTheSynopsis() {
         var translation by mutableStateOf<SynopsisTranslation?>(null)
         val asked = mutableListOf<Boolean>()
-        fun at(step: TranslationStep, text: String? = null) { translation = SynopsisTranslation(1, "fr", step, text) }
+        fun at(step: TranslationStep, text: String? = null) { translation = SynopsisTranslation("anime/1", "fr", step, text) }
         val actions = AnimeActions(onTranslate = { _, accepted -> asked += accepted }, onKeepOriginal = { translation = null })
         show("anime-to-translate") { AnimeScreen(AnimePageState(1, frierenPage), null, false, null, now, "Agenda", EntryLinks(), actions, translation) }
         compose.onNodeWithText("Traduire avec Google").performScrollTo().performClick()

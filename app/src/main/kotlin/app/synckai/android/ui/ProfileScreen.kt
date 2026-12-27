@@ -137,7 +137,7 @@ private fun AllTimeDivider(service: Tracker) = Row(verticalAlignment = Alignment
 }
 
 @Composable
-private fun Tiles(stats: ProfileStats) = Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
+internal fun Tiles(stats: ProfileStats) = Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
     val tiles = listOf<Pair<Number, Int>>(stats.animes to R.string.profile_animes, stats.episodes to R.string.profile_episodes, stats.days to R.string.profile_days)
     tiles.forEach { (value, label) ->
         Tile(numberText(value), stringResource(label), Modifier.weight(1f))
@@ -155,7 +155,7 @@ fun Tile(value: String, label: String, modifier: Modifier) = Column(
 
 /** Les blocs de l'extension, dans son ordre. Un bloc vide n'est pas affiché. */
 @Composable
-private fun Blocks(stats: ProfileStats) {
+internal fun Blocks(stats: ProfileStats) {
     if (stats.statuses.isNotEmpty()) Block(R.string.profile_statuses) {
         BarRows(stats.statuses.map { (status, count) -> Bar(stringResource(status.label), count, status.color) })
     }

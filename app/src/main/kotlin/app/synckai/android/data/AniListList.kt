@@ -4,6 +4,7 @@ import androidx.core.net.toUri
 import app.synckai.android.core.list.AiringStatus
 import app.synckai.android.core.list.AnimeSeason
 import app.synckai.android.core.list.NextEpisode
+import app.synckai.android.core.list.PersonKind
 import app.synckai.android.core.list.PlatformLink
 import app.synckai.android.core.list.Release
 import app.synckai.android.core.list.ScoreFormat
@@ -13,14 +14,14 @@ import app.synckai.android.core.sync.ListEntry
 import app.synckai.android.core.sync.ListStatus
 import app.synckai.android.core.sync.ListUpdate
 import kotlinx.coroutines.sync.Mutex
-import kotlinx.serialization.KSerializer
-import kotlinx.serialization.SerialName
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.add
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.SerialName
 
 private const val ENTRY = "query(\$id:Int!){Media(id:\$id,type:ANIME){episodes mediaListEntry{status progress repeat score}}}"
 private const val SAVE = "mutation(\$id:Int!,\$progress:Int!,\$status:MediaListStatus!,\$repeat:Int){" +
@@ -67,6 +68,9 @@ class AniListList(private val api: AniListApi) {
 
     /** Fiche complète ; `token` ajoute l'entrée de la personne. */
     suspend fun page(token: String?, mediaId: Int): ApiReply = api.query(ANIME_PAGE, token) { put("id", mediaId) }
+
+    /** Fiche publique, lue sans le compte. */
+    suspend fun person(kind: PersonKind, id: Int): ApiReply = api.query(personQuery(kind)) { put("id", id) }
 
     suspend fun find(token: String?, text: String): ApiReply = api.query(FIND_ANIME, token) { put("search", text) }
 

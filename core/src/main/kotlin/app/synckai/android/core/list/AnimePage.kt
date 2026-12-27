@@ -51,6 +51,7 @@ data class AnimeDetails(
     val scores: Map<Int, Int> = emptyMap(),
     val trailer: String? = null,
     val related: List<RelatedAnime> = emptyList(),
+    val studios: List<PersonLink> = emptyList(),
 )
 
 /** `month` et `day` manquent tant que la date n'est pas arrêtée. */
@@ -62,10 +63,10 @@ data class Ranking(val rank: Int, val popular: Boolean, val season: AnimeSeason?
 data class AnimeTag(val name: String, val percent: Int)
 
 /** `voice` : doublage japonais. */
-data class AnimeCharacter(val name: String, val image: String?, val main: Boolean, val voice: String?)
+data class AnimeCharacter(val name: String, val image: String?, val main: Boolean, val voice: String?, val id: Int? = null)
 
 /** `role` : en anglais, comme AniList l'écrit. */
-data class StaffMember(val name: String, val role: String)
+data class StaffMember(val name: String, val role: String, val id: Int? = null)
 
 /** Dans l'ordre d'affichage. */
 enum class Relation { PREQUEL, SEQUEL, PARENT, SIDE_STORY, SPIN_OFF, ALTERNATIVE, SUMMARY }
@@ -84,6 +85,7 @@ fun plainSynopsis(raw: String?): String? {
     val text = raw.orEmpty()
         .replace(Regex("\r\n?"), "\n")
         .replace(Regex("~![\\s\\S]*?!~"), "")
+        .replace(Regex("\\[([^\\]]+)]\\([^)]*\\)"), "$1")
         .replace(Regex("(?i)<br\\s*/?>"), "\n")
         .replace(Regex("(?i)</p\\s*>"), "\n\n")
         .replace(Regex("<[^>]*>"), "")

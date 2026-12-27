@@ -481,4 +481,17 @@
     <string name="staff_music">音楽</string>
     <string name="page_since">%1$sから</string>
     <string name="search_anime">アニメを検索</string>
+    <string name="person_character">キャラクター</string>
+    <string name="person_staff">スタッフ</string>
+    <string name="person_studio">スタジオ</string>
+    <string name="person_member">AniListユーザー</string>
+    <string name="person_about">紹介</string>
+    <string name="person_appears">出演作品</string>
+    <string name="person_voices">担当キャラクター</string>
+    <string name="person_works">参加作品</string>
+    <string name="person_birthday">誕生日</string>
+    <string name="person_age">年齢</string>
+    <string name="person_jobs">職業</string>
+    <string name="person_favourite_anime">お気に入りのアニメ</string>
+    <string name="person_favourite_characters">お気に入りのキャラクター</string>
 </resources>

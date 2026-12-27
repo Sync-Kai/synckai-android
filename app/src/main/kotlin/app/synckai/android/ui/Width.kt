@@ -50,19 +50,19 @@ private val LocalPaneWidth = compositionLocalOf<Dp?> { null }
 /** Fiche ouverte à côté de la liste. */
 private val LocalOpenAnime = compositionLocalOf<Int?> { null }
 
-/** La liste, et à sa droite la fiche ouverte. Trop étroit pour les deux : la fiche prend la place de la liste. */
+/** La liste, et à sa droite la fiche ouverte. `anime` : celui de la fiche, pour marquer sa ligne. Trop étroit pour les deux : la fiche prend la place de la liste. */
 @Composable
-fun ListAndPage(opened: Int?, list: @Composable () -> Unit, page: @Composable (beside: Boolean) -> Unit) {
+fun ListAndPage(open: Boolean, anime: Int?, list: @Composable () -> Unit, page: @Composable (beside: Boolean) -> Unit) {
     val window = LocalWindowInfo.current.containerDpSize.width
-    val beside = opened != null && window >= TWO_PANES
+    val beside = open && window >= TWO_PANES
     val listWidth = (window - MENU_WIDTH) * LIST_SHARE
     Row {
         // Une seule place pour chacune : tourner la tablette ne perd rien
-        if (opened == null || beside) Box(if (beside) Modifier.width(listWidth).consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.End)) else Modifier.weight(1f)) {
-            CompositionLocalProvider(LocalPaneWidth provides listWidth.takeIf { beside }, LocalOpenAnime provides opened, content = list)
+        if (!open || beside) Box(if (beside) Modifier.width(listWidth).consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.End)) else Modifier.weight(1f)) {
+            CompositionLocalProvider(LocalPaneWidth provides listWidth.takeIf { beside }, LocalOpenAnime provides anime, content = list)
         }
         if (beside) VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        if (opened != null) Box(if (beside) Modifier.weight(1f).consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Start)) else Modifier.weight(1f)) {
+        if (open) Box(if (beside) Modifier.weight(1f).consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Start)) else Modifier.weight(1f)) {
             CompositionLocalProvider(LocalPaneWidth provides (window - MENU_WIDTH - listWidth).takeIf { beside }) { page(beside) }
         }
     }

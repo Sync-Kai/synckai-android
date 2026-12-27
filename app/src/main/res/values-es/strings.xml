@@ -505,4 +505,17 @@
     <string name="staff_music">Música</string>
     <string name="page_since">Desde el %1$s</string>
     <string name="search_anime">Buscar un anime</string>
+    <string name="person_character">Personaje</string>
+    <string name="person_staff">Miembro del equipo</string>
+    <string name="person_studio">Estudio</string>
+    <string name="person_member">Miembro de AniList</string>
+    <string name="person_about">Acerca de</string>
+    <string name="person_appears">Aparece en</string>
+    <string name="person_voices">Voz de</string>
+    <string name="person_works">Ha trabajado en</string>
+    <string name="person_birthday">Cumpleaños</string>
+    <string name="person_age">Edad</string>
+    <string name="person_jobs">Profesiones</string>
+    <string name="person_favourite_anime">Animes favoritos</string>
+    <string name="person_favourite_characters">Personajes favoritos</string>
 </resources>

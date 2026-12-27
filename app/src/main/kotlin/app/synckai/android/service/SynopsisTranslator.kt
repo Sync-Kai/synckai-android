@@ -17,21 +17,21 @@ private const val TRANSLATE_MS = 30_000L
 
 enum class TranslationStep { ASKING, DOWNLOADING, TRANSLATING, FAILED, DONE }
 
-/** Traduction du synopsis de la fiche `id` vers `language`. `text` : une fois faite. */
-data class SynopsisTranslation(val id: Int, val language: String, val step: TranslationStep, val text: String? = null)
+/** Traduction du texte de la fiche `page` (`anime/12`) vers `language`. `text` : une fois faite. */
+data class SynopsisTranslation(val page: String, val language: String, val step: TranslationStep, val text: String? = null)
 
 /** Traduit à la demande. Les traductions faites sont gardées jusqu'à la fermeture de l'application. */
 class SynopsisTranslator(private val scope: CoroutineScope, private val engine: SynopsisEngine, private val journal: Journal) {
     private val shown = MutableStateFlow<SynopsisTranslation?>(null)
-    private val done = mutableMapOf<Pair<Int, String>, String>()
+    private val done = mutableMapOf<Pair<String, String>, String>()
     private var working: Job? = null
     val state = shown.asStateFlow()
 
     /** `accepted` : la personne a accepté de télécharger la langue. */
-    fun translate(id: Int, text: String, language: String, accepted: Boolean = false) {
+    fun translate(page: String, text: String, language: String, accepted: Boolean = false) {
         working?.cancel()
-        fun show(step: TranslationStep, result: String? = null) { shown.value = SynopsisTranslation(id, language, step, result) }
-        done[id to language]?.let { return show(TranslationStep.DONE, it) }
+        fun show(step: TranslationStep, result: String? = null) { shown.value = SynopsisTranslation(page, language, step, result) }
+        done[page to language]?.let { return show(TranslationStep.DONE, it) }
         show(if (accepted) TranslationStep.DOWNLOADING else TranslationStep.TRANSLATING)
         working = scope.launch {
             try {
@@ -39,7 +39,7 @@ class SynopsisTranslator(private val scope: CoroutineScope, private val engine: 
                 else if (!engine.ready(language)) return@launch show(TranslationStep.ASKING)
                 show(TranslationStep.TRANSLATING)
                 val result = withTimeout(TRANSLATE_MS) { engine.translate(text, language) }
-                done[id to language] = result
+                done[page to language] = result
                 show(TranslationStep.DONE, result)
             } catch (e: Exception) {
                 if (e is CancellationException && e !is TimeoutCancellationException) throw e

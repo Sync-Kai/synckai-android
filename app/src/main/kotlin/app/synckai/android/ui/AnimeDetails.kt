@@ -6,6 +6,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -31,6 +32,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -44,6 +46,8 @@ import app.synckai.android.core.list.AnimeCharacter
 import app.synckai.android.core.list.AnimeDetails
 import app.synckai.android.core.list.AnimePage
 import app.synckai.android.core.list.AnimeTag
+import app.synckai.android.core.list.PersonKind
+import app.synckai.android.core.list.PersonLink
 import app.synckai.android.core.list.Ranking
 import app.synckai.android.core.list.RelatedAnime
 import app.synckai.android.core.list.Relation
@@ -55,7 +59,7 @@ import coil3.compose.AsyncImage
 private const val FEW_TAGS = 8
 private const val FEW_RELATED = 3
 private const val FEW_STAFF = 5
-private val PORTRAIT = Modifier.padding(bottom = 8.dp).size(88.dp, 124.dp)
+internal val PORTRAIT = Modifier.padding(bottom = 8.dp).size(88.dp, 124.dp)
 
 /** Note, popularité et favoris sur une ligne, puis les classements. */
 @Composable
@@ -90,17 +94,18 @@ fun Watch(page: AnimePage, onOpen: (String) -> Unit) {
 
 /** Les blocs sous le synopsis. Un bloc sans donnée n'est pas affiché. */
 @Composable
-fun Details(details: AnimeDetails, onAnime: (Int) -> Unit) {
+fun Details(details: AnimeDetails, actions: AnimeActions) {
     if (details.tags.isNotEmpty()) Tags(details.tags)
-    if (details.characters.isNotEmpty()) Strip(R.string.page_characters) { details.characters.forEach { Character(it) } }
+    if (details.characters.isNotEmpty()) Strip(R.string.page_characters) { details.characters.forEach { Character(it, actions.onPerson) } }
     // Deux ou trois affiches laisseraient la rangée presque vide
-    if (details.related.size in 1..FEW_RELATED) Titled(R.string.page_related) { details.related.forEach { RelatedRow(it) { onAnime(it.id) } } }
-    else if (details.related.isNotEmpty()) Strip(R.string.page_related) { details.related.forEach { Related(it) { onAnime(it.id) } } }
-    if (details.staff.isNotEmpty()) Staff(details.staff)
+    if (details.related.size in 1..FEW_RELATED) Titled(R.string.page_related) { details.related.forEach { RelatedRow(it) { actions.onAnime(it.id) } } }
+    else if (details.related.isNotEmpty()) Strip(R.string.page_related) { details.related.forEach { Related(it) { actions.onAnime(it.id) } } }
+    if (details.staff.isNotEmpty()) Staff(details.staff, actions.onPerson)
     if (details.scores.isNotEmpty()) Titled(R.string.profile_scores) {
         BarColumns(details.scores.map { (score, count) -> BarColumn(score.toString(), count, "${stringResource(R.string.series_score_value, score.toString())} · ${numberText(count)}") }, Caps.PEAK)
     }
-    if (details.native != null || details.otherTitles.isNotEmpty()) Titled(R.string.page_info) {
+    if (details.native != null || details.otherTitles.isNotEmpty() || details.studios.isNotEmpty()) Titled(R.string.page_info) {
+        details.studios.forEach { LinkRow(R.string.person_studio, it) { actions.onPerson(it.kind, it.id) } }
         details.native?.let { Info(R.string.page_native, it) }
         if (details.otherTitles.isNotEmpty()) Info(R.string.page_other_titles, details.otherTitles.joinToString("\n"))
     }
@@ -112,14 +117,14 @@ fun PanelTitle(@StringRes title: Int, modifier: Modifier = Modifier) =
 
 /** Le titre est dans la carte : la fiche a beaucoup de blocs. */
 @Composable
-private fun Titled(@StringRes title: Int, content: @Composable ColumnScope.() -> Unit) = Panel {
+fun Titled(@StringRes title: Int, content: @Composable ColumnScope.() -> Unit) = Panel {
     PanelTitle(title)
     content()
 }
 
 /** Liste repliée : « Voir tout » est à côté du titre, pour ne pas prendre une ligne. */
 @Composable
-private fun <T> Folded(@StringRes title: Int, items: List<T>, few: Int, content: @Composable (List<T>) -> Unit) {
+fun <T> Folded(@StringRes title: Int, items: List<T>, few: Int, content: @Composable (List<T>) -> Unit) {
     if (items.size <= few) return Titled(title) { content(items) }
     var all by rememberSaveable { mutableStateOf(false) }
     Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
@@ -135,7 +140,7 @@ private fun <T> Folded(@StringRes title: Int, items: List<T>, few: Int, content:
 
 /** Rangée qui défile sur le côté, jusqu'aux bords de la carte. */
 @Composable
-private fun Strip(@StringRes title: Int, content: @Composable () -> Unit) = Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+fun Strip(@StringRes title: Int, content: @Composable () -> Unit) = Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
     Column(Modifier.padding(vertical = 12.dp), Arrangement.spacedBy(8.dp)) {
         PanelTitle(title, Modifier.padding(horizontal = 12.dp))
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp), Arrangement.spacedBy(12.dp)) { content() }
@@ -143,7 +148,7 @@ private fun Strip(@StringRes title: Int, content: @Composable () -> Unit) = Surf
 }
 
 @Composable
-private fun Character(character: AnimeCharacter) = Column(Modifier.width(88.dp).semantics(mergeDescendants = true) {}) {
+private fun Character(character: AnimeCharacter, onPerson: (PersonKind, Int) -> Unit) = Column(Modifier.width(88.dp).clip(MaterialTheme.shapes.small).opens(character.id) { onPerson(PersonKind.CHARACTER, it) }) {
     Portrait(character.image, PORTRAIT)
     val small = MaterialTheme.typography.labelSmall
     Text(stringResource(if (character.main) R.string.page_role_main else R.string.page_role_supporting), style = small, color = if (character.main) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant)
@@ -169,7 +174,7 @@ private fun RelatedRow(anime: RelatedAnime, onClick: () -> Unit) = Row(Modifier.
 
 /** Décoratif : le nom est écrit à côté. */
 @Composable
-private fun Portrait(url: String?, modifier: Modifier) = AsyncImage(url, null, modifier.clip(RoundedCornerShape(6.dp)).background(MaterialTheme.colorScheme.surfaceVariant), contentScale = ContentScale.Crop)
+fun Portrait(url: String?, modifier: Modifier) = AsyncImage(url, null, modifier.clip(RoundedCornerShape(6.dp)).background(MaterialTheme.colorScheme.surfaceVariant), contentScale = ContentScale.Crop)
 
 /** Écrits en anglais par AniList. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -182,19 +187,30 @@ private fun Tags(tags: List<AnimeTag>) = Folded(R.string.page_tags, tags, FEW_TA
 
 /** Les rôles principaux d'abord. */
 @Composable
-private fun Staff(staff: List<StaffMember>) {
+private fun Staff(staff: List<StaffMember>, onPerson: (PersonKind, Int) -> Unit) {
     val sorted = remember(staff) { staff.sortedBy { member -> ROLES.keys.indexOf(member.role.substringBefore(" (")).let { if (it < 0) ROLES.size else it } } }
-    Folded(R.string.page_staff, sorted, FEW_STAFF) { shown -> Column { shown.forEach { Member(it) } } }
+    Folded(R.string.page_staff, sorted, FEW_STAFF) { shown -> Column { shown.forEach { Member(it, onPerson) } } }
 }
 
 @Composable
-private fun Member(member: StaffMember) = Row(Modifier.fillMaxWidth().heightIn(min = 24.dp).semantics(mergeDescendants = true) {}, Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+private fun Member(member: StaffMember, onPerson: (PersonKind, Int) -> Unit) = Row(Modifier.fillMaxWidth().opens(member.id) { onPerson(PersonKind.STAFF, it) }.heightIn(min = 36.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
     Text(member.name, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
     Text(roleText(member.role), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
 }
 
+/** Ligne ou carte qui ouvre une fiche, quand AniList dit laquelle. Lue d'un bloc par TalkBack. */
+private fun Modifier.opens(id: Int?, onOpen: (Int) -> Unit) =
+    if (id == null) semantics(mergeDescendants = true) {} else clickable(role = Role.Button) { onOpen(id) }
+
 @Composable
-private fun Info(@StringRes label: Int, value: String) = Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, Arrangement.spacedBy(12.dp)) {
+private fun LinkRow(@StringRes label: Int, link: PersonLink, onClick: () -> Unit) = Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).heightIn(min = 36.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+    Text(stringResource(label), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+    Text(link.name, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.End, modifier = Modifier.weight(2f))
+    Box(Modifier.rotate(-90f)) { SmallIcon(R.drawable.ic_chevron_down, null, 14.dp, MaterialTheme.colorScheme.onSurfaceVariant) }
+}
+
+@Composable
+fun Info(@StringRes label: Int, value: String) = Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, Arrangement.spacedBy(12.dp)) {
     Text(stringResource(label), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
     Text(value, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.End, modifier = Modifier.weight(2f))
 }
@@ -225,7 +241,7 @@ fun sourceText(source: String?): String? = when (source) {
 
 /** Les rôles courants. Les autres restent en anglais, comme AniList les écrit, avec leur précision : « (OP) ». */
 @Composable
-private fun roleText(role: String): String {
+fun roleText(role: String): String {
     val name = role.substringBefore(" (")
     return stringResource(ROLES[name] ?: return role) + role.removePrefix(name)
 }

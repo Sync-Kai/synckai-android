@@ -35,26 +35,26 @@ class SynopsisTranslatorTest {
     private val step get() = translator.state.value?.step
 
     @Test fun nothingIsDownloadedWithoutAsking() {
-        translator.translate(1, "Story", "fr")
+        translator.translate("1", "Story", "fr")
         assertEquals(TranslationStep.ASKING, step)
         translator.close()
         assertNull(translator.state.value)
         assertEquals(emptyList<String>(), calls)
-        translator.translate(1, "Story", "fr", accepted = true)
-        assertEquals(SynopsisTranslation(1, "fr", TranslationStep.DONE, "fr : Story"), translator.state.value)
+        translator.translate("1", "Story", "fr", accepted = true)
+        assertEquals(SynopsisTranslation("1", "fr", TranslationStep.DONE, "fr : Story"), translator.state.value)
         // La langue est là : plus de question, et une fiche déjà traduite ne l'est pas deux fois
-        translator.translate(2, "Other", "fr")
-        translator.translate(1, "Story", "fr")
+        translator.translate("2", "Other", "fr")
+        translator.translate("1", "Story", "fr")
         assertEquals("fr : Story", translator.state.value?.text)
         assertEquals(listOf("télécharger", "traduire", "traduire"), calls)
     }
 
     @Test fun offline() {
         offline = true
-        translator.translate(1, "Story", "fr", accepted = true)
+        translator.translate("1", "Story", "fr", accepted = true)
         assertEquals(TranslationStep.FAILED, step)
         // Réessayer redemande l'accord : la langue n'est toujours pas là
-        translator.translate(1, "Story", "fr")
+        translator.translate("1", "Story", "fr")
         assertEquals(TranslationStep.ASKING, step)
     }
 }
