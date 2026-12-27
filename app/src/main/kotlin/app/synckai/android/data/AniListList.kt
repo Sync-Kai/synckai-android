@@ -246,8 +246,8 @@ internal fun <T> JsonObject.read(key: String, serializer: KSerializer<T>): T? = 
     null
 }
 
-@Serializable internal data class OwnMedia(@SerialName("mediaListEntry") val entry: OwnEntry? = null)
-@Serializable internal data class OwnEntry(val id: Int, val notes: String? = null)
+@Serializable internal data class OwnMedia(@SerialName("mediaListEntry") val entry: OwnNotes? = null)
+@Serializable internal data class OwnNotes(val id: Int, val notes: String? = null)
 @Serializable private data class Removed(val deleted: Boolean = false)
 /** Une série par fiche, même rangée dans plusieurs listes. Notes au format du profil. */
 internal fun parseCompared(data: JsonObject): List<Listed>? =
