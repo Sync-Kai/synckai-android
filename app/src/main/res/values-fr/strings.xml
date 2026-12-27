@@ -36,7 +36,7 @@
     <string name="anime_yes">Oui</string>
     <string name="anime_no">Non</string>
 
-    <string name="account_offer">Connecte ton compte AniList pour voir tes séries ici et y ajouter tes épisodes terminés. Ceux d\'avant la connexion ne partent pas tout seuls.</string>
+    <string name="account_offer">Connecte ton compte %1$s pour voir tes séries ici et y ajouter tes épisodes terminés. Ceux d\'avant la connexion ne partent pas tout seuls.</string>
     <string name="account_expired">%1$s ne reconnaît plus ta connexion. Reconnecte-toi : les épisodes en attente partiront ensuite.</string>
     <string name="account_sign_in">Connecter %1$s</string>
     <string name="account_sign_out">Déconnecter</string>
@@ -65,8 +65,8 @@
     <string name="series_title">Mes séries</string>
     <string name="series_refresh">Actualiser</string>
     <string name="series_loading">Chargement de tes séries…</string>
-    <string name="series_empty">Rien en cours sur AniList pour l\'instant.</string>
-    <string name="series_failed">AniList ne répond pas. La liste n\'est peut-être pas à jour.</string>
+    <string name="series_empty">Rien en cours pour l\'instant.</string>
+    <string name="series_failed">Ta liste n\'a pas pu être lue. Elle n\'est peut-être pas à jour.</string>
     <string name="series_sort_next">Prochaine sortie</string>
     <string name="series_sort_recent">Dernière mise à jour</string>
     <string name="series_sort_title">Titre (A → Z)</string>
@@ -86,9 +86,9 @@
     <string name="series_pause">Mettre en pause</string>
     <string name="series_drop">Abandonner</string>
     <string name="series_complete">Marquer comme terminée</string>
-    <string name="series_pause_question">Mettre cette série en pause sur AniList ?</string>
-    <string name="series_drop_question">Marquer cette série comme abandonnée sur AniList ?</string>
-    <string name="series_complete_question">Marquer cette série et tous ses épisodes comme vus sur AniList ?</string>
+    <string name="series_pause_question">Mettre cette série en pause ?</string>
+    <string name="series_drop_question">Marquer cette série comme abandonnée ?</string>
+    <string name="series_complete_question">Marquer cette série et tous ses épisodes comme vus ?</string>
     <string name="series_completed">%1$s est terminée.</string>
     <string name="series_paused">%1$s est en pause.</string>
     <string name="series_dropped">%1$s est abandonnée.</string>
@@ -316,7 +316,7 @@
     <string name="activity_to_rate">À noter</string>
     <string name="series_reactivate">Réactiver la synchro</string>
     <string name="settings_sync_notification">Prévenir des synchros</string>
-    <string name="settings_sync_notification_text">Une notification silencieuse dit quand un épisode est ajouté à AniList ou attend ta réponse.</string>
+    <string name="settings_sync_notification_text">Une notification silencieuse dit quand un épisode est ajouté à ta liste ou attend ta réponse.</string>
     <string name="order_title">Ordre de visionnage</string>
     <plurals name="order_watched">
         <item quantity="one">%1$d / %2$d vu</item>
@@ -419,7 +419,7 @@
     <string name="notes_menu">Commentaire…</string>
     <string name="notes_title">Commentaire</string>
     <string name="notes_loading">Lecture du commentaire…</string>
-    <string name="notes_failed">AniList ne répond pas. Réessaie dans un instant.</string>
+    <string name="notes_failed">Le commentaire n\'a pas pu être lu. Réessaie dans un instant.</string>
     <string name="notes_saved">%1$s : commentaire enregistré.</string>
     <string name="series_open_entry">Ouvrir la fiche</string>
     <string name="series_search">Chercher sur…</string>

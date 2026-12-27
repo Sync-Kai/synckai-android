@@ -52,6 +52,10 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 
+/** Date dans l'ordre de la langue : « décembre 2026 », mais « 2026年12月 ». */
+@Composable
+fun dateFormatter(skeleton: String): DateTimeFormatter = LocalConfiguration.current.locales[0].let { DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(it, skeleton), it) }
+
 @Composable
 fun formatter(pattern: String): DateTimeFormatter = DateTimeFormatter.ofPattern(pattern, LocalConfiguration.current.locales[0])
 
@@ -124,7 +128,7 @@ private fun Calendar(week: List<LocalDate>, today: LocalDate, onSelect: (LocalDa
     val locale = LocalConfiguration.current.locales[0]
     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
         Arrow(R.string.schedule_previous_month, 90f) { month = month.minusMonths(1) }
-        Text(month.atDay(1).format(formatter("LLLL yyyy")), style = MaterialTheme.typography.labelLarge, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        Text(month.atDay(1).format(dateFormatter("MMMMyyyy")), style = MaterialTheme.typography.labelLarge, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         Arrow(R.string.schedule_next_month, -90f) { month = month.plusMonths(1) }
     }
     Row(Modifier.fillMaxWidth().padding(top = 8.dp, start = 4.dp, end = 4.dp).clearAndSetSemantics {}) {

@@ -1,6 +1,12 @@
 package app.synckai.android.ui
 
 import androidx.compose.ui.test.isPopup
+import android.content.res.Configuration
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.key
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -106,6 +112,7 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
+import java.util.Locale
 
 /** Vérifie chaque écran et enregistre son image dans `build/outputs/roborazzi`. */
 @RunWith(RobolectricTestRunner::class)
@@ -821,5 +828,54 @@ class ScreensTest {
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/settings-data.png")
         compose.onNodeWithText("Réafficher 3 suggestions ignorées").performClick()
         assertEquals(1, restored)
+    }
+
+    /** Les mots des autres langues sont plus longs : seuls les titres d'animes ont le droit d'être coupés. */
+    @Test @Config(qualifiers = "en-w411dp-h1100dp-xhdpi") fun everyLanguageFits() {
+        val title = "Tensei Shitara Slime Datta Ken 4th Season"
+        val series = SeriesState(
+            listOf(frieren, frieren.copy(id = 2, title = title, progress = 1180, episodes = null, next = NextEpisode(1181, now + 98 * 86_400_000L), airing = AiringStatus.RELEASING, links = frieren.links.take(1))),
+            ScoreFormat.POINT_10,
+        )
+        val activity = Activity(
+            listOf(seen("Kill Blue", 2)),
+            listOf(Review(seen("Frieren", 5), Doubt.ENTRY, EntryAnswer(Platform.CRUNCHYROLL, "Frieren", null, 5, null, listOf(catalog)))),
+            listOf(seen("Ranma", 3, sync = ListSync(2, SyncResult.SAVED, 3, "Ranma 1/2")).copy(mal = ListSync(2, SyncResult.NOT_LISTED, 3))),
+        )
+        val stats = ProfileStats(258, 940, 54.0, ScoreFormat.POINT_10, 76.2, statuses = ListStatus.entries.associateWith { 12 }, formats = listOf(Tally("TV_SHORT", 190), Tally("MOVIE", 30)), genres = listOf(Tally("Sci-Fi", 120), Tally("Psychological", 9)))
+        val accounts = listOf(profileOf(connected, ProfileState(Profile("Exemple", null, "https://anilist.co/user/Exemple", stats))), profileOf(connected, service = Tracker.MAL))
+        val releases = listOf(Release(1, 1, 5, at(21, 9)), Release(3, 2, 9, at(26, 23, 30)))
+        @Composable fun Screen(section: Section) = when (section) {
+            Section.WATCHING -> SeriesScreen(series, connected, SeriesSort.NEXT_EPISODE, now, SeriesActions(), links = EntryLinks(mal = true))
+            Section.ACTIVITY -> ActivityScreen(activity, emptyMap(), AnnouncedState(), { false }, connected, ActivityActions(), SeriesState(toRate = listOf(ToRate(3588, "Soul Eater")), canRate = true))
+            Section.AGENDA -> ScheduleScreen(week, releases.byDay(week, series.series.orEmpty(), emptyMap(), zone), sunday, false, AnnouncedState(), Platform.entries.toSet(), connected, ScheduleActions())
+            Section.PROFILE -> ProfileScreen(accounts, emptyList(), listOf(600), sunday, zone)
+            Section.SETTINGS -> SettingsScreen(Settings(), granted, emptyList(), accounts, SettingsActions())
+        }
+        var language by mutableStateOf("en")
+        var shown by mutableStateOf(Section.WATCHING)
+        val base = ApplicationProvider.getApplicationContext<android.content.Context>()
+        compose.setContent {
+            val configuration = Configuration(base.resources.configuration).apply { setLocale(Locale.forLanguageTag(language)) }
+            CompositionLocalProvider(LocalConfiguration provides configuration, LocalContext provides base.createConfigurationContext(configuration)) {
+                SyncKaiTheme {
+                    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                        key(language, shown) { Column { Box(Modifier.weight(1f)) { Screen(shown) }; SectionBar(shown) {} } }
+                    }
+                }
+            }
+        }
+        val cut = mutableListOf<String>()
+        for (tag in listOf("en", "fr", "de", "es", "es-419", "it", "pt-BR", "ja", "pl")) for (screen in Section.entries) {
+            language = tag
+            shown = screen
+            compose.waitForIdle()
+            compose.onRoot().captureRoboImage("build/outputs/roborazzi/language-$tag-${screen.name.lowercase()}.png")
+            for (node in compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), useUnmergedTree = true).fetchSemanticsNodes()) {
+                val layout = mutableListOf<TextLayoutResult>().also { node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(it) }.singleOrNull() ?: continue
+                if (title !in layout.layoutInput.text.text && (0 until layout.lineCount).any(layout::isLineEllipsized)) cut += "$tag $screen : ${layout.layoutInput.text}"
+            }
+        }
+        assertEquals("textes coupés", "", cut.joinToString("\n"))
     }
 }

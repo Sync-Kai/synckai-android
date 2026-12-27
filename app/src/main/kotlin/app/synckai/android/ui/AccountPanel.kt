@@ -67,7 +67,7 @@ fun TrackerLogo(service: Tracker, size: Dp, modifier: Modifier = Modifier, activ
 @Composable
 fun AccountPanel(account: Account, onSignIn: () -> Unit, service: Tracker = Tracker.ANILIST) = Panel {
     Text(
-        if (account.expired) stringResource(R.string.account_expired, service.label) else stringResource(R.string.account_offer),
+        if (account.expired) stringResource(R.string.account_expired, service.label) else stringResource(R.string.account_offer, service.label),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )

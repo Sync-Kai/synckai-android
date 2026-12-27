@@ -15,7 +15,7 @@ android {
         targetSdk = 36
         // Google Play refuse deux fois le même numéro : celui du build sur GitHub monte tout seul
         versionCode = 1000 + (providers.environmentVariable("GITHUB_RUN_NUMBER").orNull?.toInt() ?: 0)
-        versionName = "0.16.0"
+        versionName = "0.17.0"
     }
 
     signingConfigs {
@@ -55,6 +55,9 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+
+    // Android 13 et plus : la langue de SyncKai se choisit dans les réglages du téléphone
+    androidResources { generateLocaleConfig = true }
 
     lint {
         warningsAsErrors = true

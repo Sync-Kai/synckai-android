@@ -108,7 +108,7 @@ private fun HistoryBlock(history: List<Watched>, today: LocalDate, zone: ZoneId)
             Text(stringResource(R.string.series_about, timeText(shown.minutes.roundToInt())), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         shown.since?.let {
-            Text(stringResource(R.string.stats_since, it.format(formatter("d MMM"))), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
+            Text(stringResource(R.string.stats_since, it.format(dateFormatter("dMMM"))), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
         }
     }
     if (shown.episodes == 0) {
