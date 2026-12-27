@@ -162,7 +162,7 @@ private fun DayHeading(day: ScheduleDay, today: LocalDate) = Row(
     Alignment.CenterVertically,
 ) {
     Text(
-        day.date.format(formatter("EEEE d")).replaceFirstChar { it.titlecase() },
+        day.date.format(dateFormatter("EEEEd")).replaceFirstChar { it.titlecase() },
         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold),
         color = if (day.date < today) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
     )
@@ -248,7 +248,8 @@ private fun TimeLine(item: ScheduledEpisode) = Row(Modifier, Arrangement.spacedB
         },
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        maxLines = 1,
+        // Plus long que la ligne dans la moitié des langues
+        maxLines = 2,
         overflow = TextOverflow.Ellipsis,
     )
 }

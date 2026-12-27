@@ -66,6 +66,8 @@ android {
     }
 
     testOptions.unitTests.isIncludeAndroidResources = true
+    // Le journal de GitHub dit pourquoi un test échoue, sans télécharger le rapport
+    testOptions.unitTests.all { it.testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL } }
 }
 
 dependencies {

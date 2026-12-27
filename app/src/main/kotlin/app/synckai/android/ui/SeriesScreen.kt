@@ -56,10 +56,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -189,14 +191,16 @@ fun SeriesScreen(state: SeriesState, account: Account, sort: SeriesSort, now: Lo
 private fun SeriesHeading(state: SeriesState, sort: SeriesSort, now: Long, actions: SeriesActions) = Column {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(stringResource(R.string.series_title), style = MaterialTheme.typography.titleMedium, maxLines = 1, modifier = Modifier.semantics { heading() })
-        // Décor, comme dans l'extension
+        // Décor, comme dans l'extension : entier ou rien, et inutile à côté d'un titre japonais
+        var fits by remember { mutableStateOf(true) }
         Text(
-            "マイシリーズ",
+            if (LocalConfiguration.current.locales[0].language == "ja") "" else "マイシリーズ",
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
             overflow = TextOverflow.Clip,
-            modifier = Modifier.weight(1f).padding(start = 8.dp).clearAndSetSemantics {},
+            onTextLayout = { fits = !it.hasVisualOverflow },
+            modifier = Modifier.weight(1f).padding(start = 8.dp).alpha(if (fits) 1f else 0f).clearAndSetSemantics {},
         )
         if ((state.series?.size ?: 0) > 1) SortMenu(sort, actions.onSort)
         RowButton(R.drawable.ic_retry, stringResource(R.string.series_refresh), !state.loading, onClick = actions.onRefresh)

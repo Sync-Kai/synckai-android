@@ -197,7 +197,7 @@
     <string name="review_number">Folge im Eintrag</string>
     <string name="review_number_min">Gib eine Zahl größer oder gleich 1 ein.</string>
     <string name="review_number_range" tools:ignore="PluralsCandidate">Zwischen 1 und %1$d für diesen Eintrag.</string>
-    <string name="review_exclude">Nicht mehr synchronisieren</string>
+    <string name="review_exclude">Nicht synchronisieren</string>
     <string name="review_ignore">Ignorieren</string>
     <string name="review_is_anime">Es ist ein Anime</string>
     <string name="review_not_anime">Kein Anime</string>
