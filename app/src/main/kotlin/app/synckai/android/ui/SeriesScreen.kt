@@ -410,7 +410,7 @@ private fun SeriesMenu(series: Series, busy: Boolean, actions: SeriesActions, on
     Menu(open, onDismiss = { open = false }) {
         MenuItem(stringResource(R.string.series_rate), onClick = close(onRate))
         listOf(ListStatus.PAUSED, ListStatus.COMPLETED).forEach { status -> MenuItem(stringResource(status.action), onClick = close { onStatus(status) }) }
-        MenuItem(stringResource(ListStatus.DROPPED.action), MaterialTheme.colorScheme.error, close { onStatus(ListStatus.DROPPED) })
+        MenuItem(stringResource(ListStatus.DROPPED.action), MaterialTheme.colorScheme.error, onClick = close { onStatus(ListStatus.DROPPED) })
         // La première plateforme a déjà son bouton
         series.links.drop(1).forEach { link -> MenuItem(stringResource(R.string.series_open_on, link.platform.label), onClick = close { actions.onOpen(link.url) }) }
         MenuItem(stringResource(R.string.series_open_on, "AniList"), onClick = close { actions.onOpen("https://anilist.co/anime/${series.id}") })

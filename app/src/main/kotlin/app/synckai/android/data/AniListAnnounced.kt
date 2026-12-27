@@ -22,26 +22,26 @@ internal fun parseWholeList(data: JsonObject): List<ListedAnime>? =
 internal fun parseSequels(data: JsonObject): List<Upcoming>? =
     data.read("Page", SequelPage.serializer())?.media?.flatMap { it.relations.edges }?.filter { it.relationType == "SEQUEL" && it.node.type == "ANIME" }?.mapNotNull { it.node.toUpcoming() }
 
-@Serializable private data class WholeList(val lists: List<Group> = emptyList())
-@Serializable private data class Group(val entries: List<Entry> = emptyList())
-@Serializable private data class Entry(val status: ListStatus, val media: Media)
-@Serializable private data class SequelPage(val media: List<Source>)
-@Serializable private data class Source(val relations: Relations = Relations())
-@Serializable private data class Relations(val edges: List<Edge> = emptyList())
-@Serializable private data class Edge(val relationType: String? = null, val node: Media)
-@Serializable private data class Title(val userPreferred: String? = null)
-@Serializable private data class Cover(val medium: String? = null)
-@Serializable private data class FuzzyDate(val year: Int? = null, val month: Int? = null, val day: Int? = null)
+@Serializable private data class WholeList(val lists: List<WholeGroup> = emptyList())
+@Serializable private data class WholeGroup(val entries: List<WholeEntry> = emptyList())
+@Serializable private data class WholeEntry(val status: ListStatus, val media: UpcomingMedia)
+@Serializable private data class SequelPage(val media: List<SequelSource>)
+@Serializable private data class SequelSource(val relations: SequelRelations = SequelRelations())
+@Serializable private data class SequelRelations(val edges: List<SequelEdge> = emptyList())
+@Serializable private data class SequelEdge(val relationType: String? = null, val node: UpcomingMedia)
+@Serializable private data class UpcomingTitle(val userPreferred: String? = null)
+@Serializable private data class UpcomingCover(val medium: String? = null)
+@Serializable private data class StartDate(val year: Int? = null, val month: Int? = null, val day: Int? = null)
 
 @Serializable
-private data class Media(
+private data class UpcomingMedia(
     val id: Int,
     val type: String? = null,
     val format: String? = null,
     val status: AiringStatus? = null,
-    val title: Title = Title(),
-    val coverImage: Cover = Cover(),
-    val startDate: FuzzyDate = FuzzyDate(),
+    val title: UpcomingTitle = UpcomingTitle(),
+    val coverImage: UpcomingCover = UpcomingCover(),
+    val startDate: StartDate = StartDate(),
     val season: AnimeSeason? = null,
     val seasonYear: Int? = null,
 ) {
