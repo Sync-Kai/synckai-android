@@ -68,7 +68,9 @@ private class Shelf(val service: ListService, val store: DataStore<SeriesCache>)
     val session: Account? get() = service.account.value?.takeIf { it.connected }
 
     /** Déconnexion : la liste de la personne ne reste pas sur le téléphone. */
-    suspend fun forgetOnSignOut() = service.account.collect { if (it != null && !it.connected && !it.expired) store.updateData { SeriesCache() } }
+    suspend fun forgetOnSignOut() {
+        service.account.collect { if (it != null && !it.connected && !it.expired) store.updateData { SeriesCache() } }
+    }
 
     suspend fun cache(session: Account): SeriesCache = store.data.first().of(service.key(session))
 
