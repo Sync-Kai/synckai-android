@@ -182,6 +182,7 @@ private fun DateRow(label: String, date: PartialDate?, today: LocalDate, onChang
                 }) { Text(stringResource(R.string.action_confirm)) }
             },
             dismissButton = { PlainButton(onClick = { picking = false }) { Text(stringResource(R.string.action_cancel)) } },
-        ) { DatePicker(state) }
+            // En paysage, le mois entier ne tient pas en hauteur
+        ) { DatePicker(state, Modifier.verticalScroll(rememberScrollState())) }
     }
 }
