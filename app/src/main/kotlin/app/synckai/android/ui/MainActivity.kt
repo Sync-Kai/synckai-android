@@ -329,7 +329,8 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                             onPauseOrDispose {}
                         }
                         KaiRefresh(lists.loading, lists.failed, { container.lists.refresh(force = true) }) {
-                            ListsScreen(lists, { openFromList(aniListPage(it)) }) { WatchingTabs(true) { myLists = it } }
+                            // La liste choisie, le texte cherché et la position restent en changeant de section
+                            screens.SaveableStateProvider("lists-${session.since}") { ListsScreen(lists, { openFromList(aniListPage(it)) }) { WatchingTabs(true) { myLists = it } } }
                         }
                     } else {
                         val now by minuteClock()
