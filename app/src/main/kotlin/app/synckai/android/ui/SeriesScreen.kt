@@ -329,7 +329,7 @@ private fun DormantHeader(count: Int, open: Boolean, onClick: () -> Unit) = Surf
     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
 ) {
     Row(Modifier.padding(12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-        Image(painterResource(R.drawable.kai), contentDescription = null, modifier = Modifier.size(36.dp))
+        Image(painterResource(R.drawable.kai_asleep), contentDescription = null, modifier = Modifier.size(36.dp))
         Column(Modifier.weight(1f)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.series_dormant), style = MaterialTheme.typography.titleMedium)

@@ -1,0 +1,12 @@
+<!-- Logo en blanc (mono-clair.svg), sans sa marge : la barre d'état est petite -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="104"
+    android:viewportHeight="104">
+    <group android:translateX="-12" android:translateY="-12">
+        <path android:pathData="M106,62V70A36,36 0,0 1,70 106H58A36,36 0,0 1,22 70V66A36,36 0,0 1,58 30H74" android:strokeColor="#FFFFFF" android:strokeWidth="12" android:strokeLineCap="round" android:strokeLineJoin="round" />
+        <path android:pathData="M75,18L93,30L75,42Z" android:fillColor="#FFFFFF" android:strokeColor="#FFFFFF" android:strokeWidth="5" android:strokeLineCap="round" android:strokeLineJoin="round" />
+        <path android:pathData="M50,62V78M78,62V78" android:strokeColor="#FFFFFF" android:strokeWidth="12" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    </group>
+</vector>
