@@ -1,5 +1,7 @@
 package app.synckai.android.data
 
+import app.synckai.android.core.list.AnimeList
+import app.synckai.android.core.list.ListAnime
 import app.synckai.android.core.list.MediaReview
 import app.synckai.android.core.list.AiringStatus
 import app.synckai.android.core.list.AnimeCharacter
@@ -32,7 +34,7 @@ class AniListPageTest {
             """{"id":154587,"idMal":52991,"title":{"userPreferred":"Sousou no Frieren","english":"Frieren: Beyond Journey’s End"},"coverImage":{"extraLarge":"https://x/c.jpg","color":"#d6bb1a"},
             "bannerImage":"http://x/b.jpg","format":"TV","season":"FALL","seasonYear":2023,"startDate":{"year":2023},"episodes":28,"duration":24,"averageScore":91,"genres":["Drama"],"status":"RELEASING",
             "description":"An elf.<br>~!Spoiler!~","nextAiringEpisode":{"episode":6,"airingAt":1798340000},"studios":{"nodes":[{"name":"MADHOUSE"}]},
-            "externalLinks":[{"url":"https://www.crunchyroll.com/series/x"},{"url":"https://twitter.com/x"}],"mediaListEntry":{"status":"CURRENT","progress":5,"repeat":0,"notes":" Très beau. ","score":8.5,"startedAt":{"year":2026,"month":12,"day":3},"completedAt":{"year":null}},"meanScore":89,
+            "externalLinks":[{"url":"https://www.crunchyroll.com/series/x"},{"url":"https://twitter.com/x"}],"mediaListEntry":{"status":"CURRENT","progress":5,"repeat":0,"notes":" Très beau. ","score":8.5,"startedAt":{"year":2026,"month":12,"day":3},"completedAt":{"year":null},"customLists":{"S (9.5-10)":true,"À revoir":false}},"meanScore":89,
             "producers":{"nodes":[{"id":17,"name":"Aniplex"}]},"stats":{"statusDistribution":[{"status":"PLANNING","amount":4},{"status":"CURRENT","amount":9}]},"reviews":{"nodes":[{"id":3,"summary":"Beau","score":90,"user":{"name":"A"}},{"id":4,"summary":null}]}}""",
         )!!
         assertEquals("Frieren: Beyond Journey’s End", page.english)
@@ -46,8 +48,20 @@ class AniListPageTest {
         assertEquals(listOf(Platform.CRUNCHYROLL), page.links.map { it.platform })
         assertEquals(ListEntry(ListStatus.CURRENT, 5) to "Très beau.", page.listed to page.comment)
         assertEquals(Triple(8.5, PartialDate(2026, 12, 3), null), Triple(page.myScore, page.startedOn, page.finishedOn))
+        assertEquals(mapOf("S (9.5-10)" to true, "À revoir" to false), page.customLists)
         assertEquals(listOf(ListStatus.CURRENT to 9, ListStatus.PLANNING to 4), page.details.statuses.toList())
         assertEquals(listOf(MediaReview(3, "A", "Beau", 90)) to "Aniplex", page.details.reviews to page.details.producers.single().name)
+    }
+
+    @Test fun readsMyLists() {
+        fun lists(collection: String) = parseOwnLists(apiJson.parseToJsonElement("""{"MediaListCollection":$collection}""").jsonObject)
+        val entry = """{"progress":12,"score":9.5,"media":{"id":1,"episodes":12,"title":{"userPreferred":"X"},"coverImage":{"medium":"https://x/m.jpg"}}}"""
+        val read = lists("""{"user":{"mediaListOptions":{"animeList":{"customLists":["S+","S"]}}},"lists":[{"name":"Completed","isCustomList":false,"status":"COMPLETED","entries":[$entry]},{"name":"S","isCustomList":true,"status":null,"entries":[$entry]}]}""")!!
+        assertEquals(listOf("S+" to 0, "S" to 1, null to 1), read.map { it.name to it.animes.size })
+        assertEquals(ListAnime(1, "X", "https://x/m.jpg", 12, 12, 9.5), read.last().animes.single())
+        assertEquals("aucune liste", emptyList<AnimeList>(), lists("""{"user":{"mediaListOptions":{"animeList":{"customLists":[]}}},"lists":[]}"""))
+        assertNull(lists("""{"lists":"x"}"""))
+        assertEquals("sans liste, AniList rend un tableau", emptyMap<String, Boolean>(), page("""{"id":3,"mediaListEntry":{"status":"CURRENT","customLists":[]}}""")?.customLists)
     }
 
     @Test fun almostEmptyPage() {

@@ -737,4 +737,9 @@
     <string name="entry_less">Uno menos: %1$s</string>
     <string name="entry_more">Uno más: %1$s</string>
     <string name="entry_saved">%1$s: cambios guardados.</string>
+    <string name="lists_title">Mis listas</string>
+    <string name="lists_custom">Listas personalizadas</string>
+    <string name="lists_loading">Cargando tus listas…</string>
+    <string name="lists_none">Tus listas todavía están vacías.</string>
+    <string name="lists_empty">No hay ningún anime en esta lista.</string>
 </resources>

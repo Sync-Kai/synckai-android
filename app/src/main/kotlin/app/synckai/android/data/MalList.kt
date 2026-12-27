@@ -96,6 +96,8 @@ class MalList(val account: MalAccount, private val api: MalApi, private val cata
     /** Ce que la personne a changé dans la fiche. Les dates sont relues : la documentation de l'API ne parle pas de leur écriture. */
     suspend fun edit(session: Account, mediaId: Int, update: ListUpdate.Write?, before: OwnEntry, after: OwnEntry): Boolean {
         val form = malEditForm(update, before, after)
+        // Les listes personnalisées n'existent que sur AniList
+        if (form.isEmpty()) return true
         if (!save(session, mediaId, form)) return false
         val dates = form.filterKeys { it in MAL_DATES }
         if (dates.isEmpty()) return true

@@ -216,6 +216,7 @@ private fun Mine(page: AnimePage) = Column(verticalArrangement = Arrangement.spa
     page.myScore?.let { Info(R.string.page_your_score, stringResource(R.string.series_score_value, numberText(it))) }
     page.startedOn?.let { Info(R.string.page_started, resources.dateText(it)) }
     page.finishedOn?.let { Info(R.string.page_finished, resources.dateText(it)) }
+    page.customLists.filterValues { it }.keys.takeIf { it.isNotEmpty() }?.let { Info(R.string.lists_title, it.joinToString(", ")) }
     page.listed?.repeat?.takeIf { it > 0 }?.let { Text(pluralStringResource(R.plurals.profile_rewatched, it, it), style = MaterialTheme.typography.bodySmall) }
 }
 

@@ -1,0 +1,90 @@
+package app.synckai.android.ui
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import app.synckai.android.R
+import app.synckai.android.core.list.AnimeList
+import app.synckai.android.core.list.ListAnime
+import app.synckai.android.service.ListsState
+
+/** « Mes séries » ou « Mes listes », sous le titre de « En cours ». */
+@Composable
+fun WatchingTabs(lists: Boolean, onSelect: (Boolean) -> Unit) = Segmented(listOf(stringResource(R.string.series_title), stringResource(R.string.lists_title)), if (lists) 1 else 0) { onSelect(it == 1) }
+
+/** Les listes AniList de la personne : les siennes d'abord, puis une par statut. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun ListsScreen(state: ListsState, onOpen: (Int) -> Unit, tabs: @Composable () -> Unit) {
+    var chosen by rememberSaveable { mutableStateOf<String?>(null) }
+    val lists = state.lists.orEmpty()
+    // Une liste a pu être supprimée ou vidée depuis
+    val open = lists.find { it.key == chosen } ?: lists.firstOrNull()
+    LazyColumn(
+        modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
+        contentPadding = PaddingValues(horizontal = sideMargin(), vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        item { ScreenTitle(stringResource(R.string.nav_watching)) }
+        item { tabs() }
+        if (state.failed) item { Hint(stringResource(R.string.series_failed)) }
+        if (state.lists == null && !state.failed) item { Hint(stringResource(R.string.lists_loading)) }
+        if (state.lists?.isEmpty() == true) item { Panel { Hint(stringResource(R.string.lists_none)) } }
+        val (custom, statuses) = lists.partition { it.name != null }
+        listOf(R.string.lists_custom to custom, R.string.profile_statuses to statuses).forEach { (title, group) ->
+            if (group.isNotEmpty()) item(title) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SectionTitle(stringResource(title), Modifier.padding(top = 8.dp))
+                    FlowRow(Modifier.selectableGroup(), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) {
+                        group.forEach { list -> ChoiceChip("${nameOf(list)} · ${numberText(list.animes.size)}", list == open) { chosen = list.key } }
+                    }
+                }
+            }
+        }
+        if (open != null) {
+            item("name") { Text(nameOf(open), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp)) }
+            if (open.animes.isEmpty()) item { Hint(stringResource(R.string.lists_empty)) }
+            items(open.animes, key = { it.id }) { anime -> ListedRow(anime) { onOpen(anime.id) } }
+        }
+    }
+}
+
+@Composable
+private fun nameOf(list: AnimeList): String = list.name ?: list.status?.let { stringResource(it.label) }.orEmpty()
+
+@Composable
+private fun ListedRow(anime: ListAnime, onClick: () -> Unit) = Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+    // Décorative : le titre est écrit à côté
+    SmallCover(anime.cover)
+    Column(Modifier.weight(1f)) {
+        Text(anime.title, style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        if (anime.progress > 0) Text(progressText(anime.progress, anime.episodes), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    if (anime.score > 0) Text(stringResource(R.string.series_score_value, numberText(anime.score)), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}

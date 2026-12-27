@@ -242,12 +242,14 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
     val home = Section.entries.find { it.name == settings.opening && it != Section.SETTINGS } ?: Section.WATCHING
     var section by rememberSaveable { mutableStateOf(home) }
     var forYou by rememberSaveable { mutableStateOf(false) }
+    var myLists by rememberSaveable { mutableStateOf(false) }
     // Où ramène le retour des réglages
     var beforeSettings by rememberSaveable { mutableStateOf(home) }
     var tab by rememberSaveable { mutableStateOf(ActivityTab.SYNCKAI) }
     LaunchedEffect(requested) {
         if (requested != null) {
             forYou = false
+            myLists = false
             tab = ActivityTab.SYNCKAI
             container.feed.closeTalk()
             pages = emptyList()
@@ -320,6 +322,15 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                                 onOpen = openFromList,
                             ),
                         )
+                    } else if (myLists && session.connected) {
+                        val lists by container.lists.state.collectAsStateWithLifecycle()
+                        LifecycleResumeEffect(session.since) {
+                            container.lists.refresh()
+                            onPauseOrDispose {}
+                        }
+                        KaiRefresh(lists.loading, lists.failed, { container.lists.refresh(force = true) }) {
+                            ListsScreen(lists, { openFromList(aniListPage(it)) }) { WatchingTabs(true) { myLists = it } }
+                        }
                     } else {
                         val now by minuteClock()
                         LifecycleResumeEffect(listSession.since) {
@@ -350,6 +361,7 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                                 links,
                                 settings.dormantDays,
                             ) {
+                                if (session.connected) item { WatchingTabs(false) { myLists = it } }
                                 if (!permissions.all) item { PermissionCards(permissions) }
                                 nowPlaying?.takeUnless { animes.verdictOf(it.platform, it.verdict.seriesOrNull()) == AnimeVerdict.NOT_ANIME }?.let { now ->
                                     item {
@@ -570,6 +582,9 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                         if (!busy && changed) {
                             container.page.open(openedAnime)
                             container.series.refresh()
+                            container.lists.expire()
+                            // Restée visible à côté, sur une tablette
+                            if (beside && myLists && section == Section.WATCHING) container.lists.refresh()
                         }
                         changed = busy
                     }
@@ -593,7 +608,7 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                             onAdd = { container.page.add(container.announced::plan) },
                             onEdit = container.series::edit,
                             onComment = { container.series.openNotes(it, session.connected) },
-                            onEditEntry = { page -> page.ownEntry()?.let { container.series.openForm(SeriesForm(entry ?: Series(page.id, page.title, page.cover), it, page.episodes, session.connected)) } },
+                            onEditEntry = { page -> page.ownEntry()?.let { container.series.openForm(SeriesForm(entry ?: Series(page.id, page.title, page.cover), it, page.episodes, session.connected, page.customLists.keys.toList())) } },
                             onOrder = { showOrder(it.id, it.title) },
                             onSimilar = { container.similar.open(it.id, it.title, dismissed) },
                             onOpen = context::openPage,

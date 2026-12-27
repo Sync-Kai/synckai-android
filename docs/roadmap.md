@@ -35,6 +35,7 @@
    28. Announced sequels with MyAnimeList alone (`feature/mal-announced`).
    29. The entry on the anime page with MyAnimeList alone (`feature/mal-page`).
    30. Whole entry edited from the anime page (`feature/edit-entry`).
+   31. AniList custom lists, browsed and ticked (`feature/custom-lists`).
 
    Not portable as they are: side panel, keyboard shortcuts, « On this page », history imports (they live in the browser).
 5. **Release**: privacy policy, accessibility declaration, Google Play.

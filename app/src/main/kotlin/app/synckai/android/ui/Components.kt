@@ -187,13 +187,13 @@ fun Segmented(options: List<String>, selected: Int, enabled: Boolean = true, onS
     }
 }
 
-/** Un choix parmi plusieurs lignes, sélection neutre. */
+/** Un choix parmi d'autres, sélection neutre. `role` : `Checkbox` quand plusieurs vont ensemble. */
 @Composable
-fun ChoiceChip(text: String, on: Boolean, onClick: () -> Unit) = Box(
+fun ChoiceChip(text: String, on: Boolean, role: Role = Role.RadioButton, onClick: () -> Unit) = Box(
     Modifier.heightIn(min = 36.dp).clip(CircleShape)
         .background(if (on) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent)
         .border(1.dp, if (on) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.outlineVariant, CircleShape)
-        .selectable(on, role = Role.RadioButton, onClick = onClick).padding(horizontal = 12.dp),
+        .selectable(on, role = role, onClick = onClick).padding(horizontal = 12.dp),
     Alignment.Center,
 ) { Text(text, style = MaterialTheme.typography.labelMedium, color = if (on) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant) }
 

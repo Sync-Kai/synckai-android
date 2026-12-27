@@ -1,5 +1,7 @@
 package app.synckai.android.ui
 
+import app.synckai.android.core.list.STATUS_ORDER
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.runtime.remember
 import androidx.compose.ui.focus.onFocusChanged
@@ -47,7 +49,6 @@ import app.synckai.android.core.list.OwnEntry
 import app.synckai.android.core.list.PartialDate
 import app.synckai.android.core.list.at
 import app.synckai.android.core.list.with
-import app.synckai.android.core.sync.ListStatus
 import app.synckai.android.service.SeriesForm
 import app.synckai.android.service.SeriesNotice
 import java.time.LocalDate
@@ -55,9 +56,6 @@ import kotlin.math.roundToInt
 
 private const val DAY_MS = 86_400_000L
 private const val MAX_NUMBER = 9_999
-
-/** Dans l'ordre où une série les traverse. */
-private val STATUSES = listOf(ListStatus.CURRENT, ListStatus.PLANNING, ListStatus.COMPLETED, ListStatus.PAUSED, ListStatus.DROPPED, ListStatus.REPEATING)
 
 class EntryFormActions(val onChange: (OwnEntry) -> Unit = {}, val onSave: () -> Unit = {}, val onRemove: () -> Unit = {}, val onClose: () -> Unit = {})
 
@@ -82,13 +80,22 @@ fun EntryForm(form: SeriesForm, notice: SeriesNotice?, today: LocalDate, actions
             Text(series.title, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         FlowRow(Modifier.selectableGroup(), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) {
-            STATUSES.forEach { status -> ChoiceChip(stringResource(status.label), status == entry.status) { actions.onChange(entry.with(status, before, episodes)) } }
+            STATUS_ORDER.forEach { status -> ChoiceChip(stringResource(status.label), status == entry.status) { actions.onChange(entry.with(status, before, episodes)) } }
         }
         NumberRow(stringResource(R.string.profile_episodes), entry.progress, episodes) { actions.onChange(entry.at(it, before, episodes)) }
         ScoreRow(entry.score, if (form.onAniList) 2 else 1) { actions.onChange(entry.copy(score = it)) }
         DateRow(stringResource(R.string.entry_start), entry.started, today) { actions.onChange(entry.copy(started = it)) }
         DateRow(stringResource(R.string.entry_end), entry.finished, today) { actions.onChange(entry.copy(finished = it)) }
         NumberRow(stringResource(R.string.entry_rewatches), entry.repeat, null) { actions.onChange(entry.copy(repeat = it)) }
+        if (form.lists.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.lists_custom), style = MaterialTheme.typography.bodyMedium)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                form.lists.forEach { name ->
+                    val on = name in entry.lists
+                    ChoiceChip(name, on, Role.Checkbox) { actions.onChange(entry.copy(lists = if (on) entry.lists - name else entry.lists + name)) }
+                }
+            }
+        }
         notice?.takeIf { it.result == SeriesNotice.Result.FAILED }?.let { Notice(it) }
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp, Alignment.End), Alignment.CenterVertically) {
             PlainButton(onClick = actions.onClose) { Text(stringResource(R.string.action_cancel)) }

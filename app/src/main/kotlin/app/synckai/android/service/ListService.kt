@@ -1,5 +1,9 @@
 package app.synckai.android.service
 
+import app.synckai.android.data.toCustomLists
+import app.synckai.android.data.parseOwnLists
+import app.synckai.android.core.list.listsFor
+import app.synckai.android.core.list.AnimeList
 import app.synckai.android.core.list.OwnEntry
 import app.synckai.android.core.list.fits
 import kotlinx.coroutines.sync.withLock
@@ -94,7 +98,9 @@ class AniListService(private val session: AniListAccount, private val list: AniL
     override suspend fun rate(session: Account, mediaId: Int, score: Double, format: ScoreFormat) = call(session) { list.saveScore(it, mediaId, format.encode(score)) }?.let(::parseSaved) != null
     override suspend fun edit(session: Account, mediaId: Int, update: ListUpdate.Write?, before: OwnEntry, after: OwnEntry, format: ScoreFormat): Boolean {
         val score = if (after.score == before.score) null else after.score?.let(format::encode) ?: 0.0
-        return call(session) { list.edit(it, mediaId, update, before, after, score) }?.let(::parseSaved) != null
+        // Relues : AniList remplace toute la sélection
+        val lists = if (after.lists == before.lists) null else after.listsFor(before, (own(session, mediaId)?.entry ?: return false).customLists.toCustomLists())
+        return call(session) { list.edit(it, mediaId, update, before, after, score, lists) }?.let(::parseSaved) != null
     }
 
     override suspend fun notes(session: Account, mediaId: Int) = own(session, mediaId)?.let { it.entry?.notes.orEmpty() }
@@ -107,6 +113,11 @@ class AniListService(private val session: AniListAccount, private val list: AniL
         if (entry != diff.aniList || !diff.fits(ListSide.MAL, media.episodes)) return CopyResult.CHANGED
         val saved = call(session) { list.copy(it, mediaId, copy, copy.score?.let(format::encode)) }?.let(::parseSaved)
         if (saved == null) CopyResult.FAILED else CopyResult.DONE
+    }
+
+    suspend fun lists(session: Account): List<AnimeList>? {
+        val viewer = viewer(session) ?: return null
+        return call(session) { list.lists(it, viewer.id) }?.let(::parseOwnLists)
     }
 
     suspend fun compared(session: Account, viewer: Viewer) = call(session) { list.compared(it, viewer.id) }?.let(::parseCompared)

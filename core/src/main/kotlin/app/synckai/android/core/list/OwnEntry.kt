@@ -4,11 +4,11 @@ import app.synckai.android.core.sync.ListEntry
 import app.synckai.android.core.sync.ListStatus
 import app.synckai.android.core.sync.ListUpdate
 
-/** Ce que la personne peut changer depuis la fiche. `score` : sur 10, `null` sans note. */
-data class OwnEntry(val status: ListStatus, val progress: Int = 0, val repeat: Int = 0, val score: Double? = null, val started: PartialDate? = null, val finished: PartialDate? = null)
+/** Ce que la personne peut changer depuis la fiche. `score` : sur 10, `null` sans note ; `lists` : listes personnalisées d'AniList. */
+data class OwnEntry(val status: ListStatus, val progress: Int = 0, val repeat: Int = 0, val score: Double? = null, val started: PartialDate? = null, val finished: PartialDate? = null, val lists: Set<String> = emptySet())
 
 /** `null` : l'anime n'est pas dans la liste. */
-fun AnimePage.ownEntry(): OwnEntry? = listed?.let { OwnEntry(it.status, it.progress, it.repeat, myScore, startedOn, finishedOn) }
+fun AnimePage.ownEntry(): OwnEntry? = listed?.let { OwnEntry(it.status, it.progress, it.repeat, myScore, startedOn, finishedOn, customLists.filterValues { on -> on }.keys) }
 
 /**
  * Statut choisi dans le formulaire, avec ce qu'il entraîne à l'écran : « Terminé » compte tous les épisodes, et un revisionnage

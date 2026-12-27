@@ -1,5 +1,6 @@
 package app.synckai.android
 
+import app.synckai.android.service.ListsReader
 import app.synckai.android.service.MalFeedSource
 import app.synckai.android.data.restoredFrom
 import app.synckai.android.data.Backup
@@ -141,6 +142,7 @@ class AppContainer(context: Context) {
         malService,
         journal,
     )
+    val lists = ListsReader(scope, account.account, aniListService::lists)
     val schedule = ReleaseSchedule(scope, listApi, journal)
     val syncNotifier = SyncNotifier(context, this)
     val nowPlayingNotifier = NowPlayingNotifier(context)

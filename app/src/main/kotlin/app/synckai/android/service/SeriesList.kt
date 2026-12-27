@@ -52,8 +52,8 @@ data class SeriesNotice(val title: String, val result: Result, val done: String 
 /** Commentaire ouvert dans l'éditeur. `text` : `null` pendant la lecture ; `draft` : ce que la personne avait écrit, si l'envoi a échoué ; `onAniList` : celui d'AniList, quel que soit le compte par défaut. */
 data class SeriesNotes(val series: Series, val text: String? = null, val failed: Boolean = false, val draft: String? = null, val onAniList: Boolean = false)
 
-/** Entrée ouverte dans le formulaire de sa fiche. `onAniList` : l'entrée montrée est celle d'AniList. */
-data class SeriesForm(val series: Series, val before: OwnEntry, val episodes: Int? = null, val onAniList: Boolean = false, val after: OwnEntry = before)
+/** Entrée ouverte dans le formulaire de sa fiche. `onAniList` : l'entrée montrée est celle d'AniList ; `lists` : toutes ses listes personnalisées. */
+data class SeriesForm(val series: Series, val before: OwnEntry, val episodes: Int? = null, val onAniList: Boolean = false, val lists: List<String> = emptyList(), val after: OwnEntry = before)
 
 /** `series` : `null` tant que rien n'a été lu avec ce compte. `busy` : séries dont un changement est en route. */
 data class SeriesState(

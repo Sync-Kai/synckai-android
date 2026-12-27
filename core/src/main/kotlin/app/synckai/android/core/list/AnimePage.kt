@@ -37,6 +37,8 @@ data class AnimePage(
     val details: AnimeDetails = AnimeDetails(),
     /** `false` : on ne sait pas s'il est dans la liste, ou elle n'a pas de place pour lui. */
     val canList: Boolean = true,
+    /** Listes personnalisées d'AniList, et si l'anime y est. */
+    val customLists: Map<String, Boolean> = emptyMap(),
 )
 
 /** Ce qu'AniList sait de plus d'un anime. Une liste vide n'est pas affichée. */

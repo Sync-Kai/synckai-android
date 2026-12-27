@@ -1,5 +1,6 @@
 package app.synckai.android.data
 
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.putJsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
 import app.synckai.android.core.list.PartialDate
@@ -35,11 +36,11 @@ private const val SAVE = "mutation(\$id:Int!,\$progress:Int!,\$status:MediaListS
     "SaveMediaListEntry(mediaId:\$id,progress:\$progress,status:\$status,repeat:\$repeat){status progress repeat}}"
 private const val COPY = "mutation(\$id:Int!,\$progress:Int,\$status:MediaListStatus,\$repeat:Int,\$score:Float){" +
     "SaveMediaListEntry(mediaId:\$id,progress:\$progress,status:\$status,repeat:\$repeat,score:\$score){status progress repeat}}"
-private const val EDIT = "mutation(\$id:Int!,\$progress:Int,\$status:MediaListStatus,\$repeat:Int,\$score:Float,\$started:FuzzyDateInput,\$finished:FuzzyDateInput){" +
-    "SaveMediaListEntry(mediaId:\$id,progress:\$progress,status:\$status,repeat:\$repeat,score:\$score,startedAt:\$started,completedAt:\$finished){status progress repeat}}"
+private const val EDIT = "mutation(\$id:Int!,\$progress:Int,\$status:MediaListStatus,\$repeat:Int,\$score:Float,\$started:FuzzyDateInput,\$finished:FuzzyDateInput,\$lists:[String]){" +
+    "SaveMediaListEntry(mediaId:\$id,progress:\$progress,status:\$status,repeat:\$repeat,score:\$score,startedAt:\$started,completedAt:\$finished,customLists:\$lists){status progress repeat}}"
 private const val MAL_ID = "query(\$id:Int!){Media(id:\$id,type:ANIME){idMal}}"
 private const val SCORE = "mutation(\$id:Int!,\$score:Float!){SaveMediaListEntry(mediaId:\$id,score:\$score){status progress repeat}}"
-private const val OWN_ENTRY = "query(\$id:Int!){Media(id:\$id,type:ANIME){mediaListEntry{id notes}}}"
+private const val OWN_ENTRY = "query(\$id:Int!){Media(id:\$id,type:ANIME){mediaListEntry{id notes customLists}}}"
 private const val NOTES = "mutation(\$id:Int!,\$notes:String){SaveMediaListEntry(mediaId:\$id,notes:\$notes){status progress repeat}}"
 private const val REMOVE = "mutation(\$id:Int!){DeleteMediaListEntry(id:\$id){deleted}}"
 private const val VIEWER = "{Viewer{id mediaListOptions{scoreFormat}}}"
@@ -79,6 +80,9 @@ class AniListList(private val api: AniListApi) {
 
     /** Liste complète, à comparer avec celle de MyAnimeList. */
     suspend fun compared(token: String, userId: Int): ApiReply = api.query(COMPARED, token) { put("user", userId) }
+
+    /** Toutes les listes, avec les personnalisées. */
+    suspend fun lists(token: String, userId: Int): ApiReply = api.query(OWN_LISTS, token) { put("user", userId) }
 
     suspend fun whole(token: String, userId: Int): ApiReply = api.query(WHOLE_LIST, token) { put("user", userId) }
 
@@ -186,8 +190,8 @@ class AniListList(private val api: AniListApi) {
         score?.let { put("score", it) }
     }
 
-    /** Seulement ce que la personne a changé ; `score` : au format du profil, 0 pour la retirer. */
-    suspend fun edit(token: String, mediaId: Int, update: ListUpdate.Write?, before: OwnEntry, after: OwnEntry, score: Double?): ApiReply = api.query(EDIT, token) {
+    /** Seulement ce que la personne a changé ; `score` : au format du profil, 0 pour la retirer ; `lists` : toutes celles où il sera, `null` sans changement. */
+    suspend fun edit(token: String, mediaId: Int, update: ListUpdate.Write?, before: OwnEntry, after: OwnEntry, score: Double?, lists: List<String>?): ApiReply = api.query(EDIT, token) {
         put("id", mediaId)
         update?.let {
             put("progress", it.progress)
@@ -197,6 +201,7 @@ class AniListList(private val api: AniListApi) {
         score?.let { put("score", it) }
         if (after.started != before.started) putDate("started", after.started)
         if (after.finished != before.finished) putDate("finished", after.finished)
+        lists?.let { names -> putJsonArray("lists") { names.forEach { add(it) } } }
     }
 
     suspend fun save(token: String, mediaId: Int, update: ListUpdate.Write): ApiReply = api.query(SAVE, token) {
@@ -247,7 +252,7 @@ internal fun <T> JsonObject.read(key: String, serializer: KSerializer<T>): T? = 
 }
 
 @Serializable internal data class OwnMedia(@SerialName("mediaListEntry") val entry: OwnNotes? = null)
-@Serializable internal data class OwnNotes(val id: Int, val notes: String? = null)
+@Serializable internal data class OwnNotes(val id: Int, val notes: String? = null, val customLists: JsonElement? = null)
 @Serializable private data class Removed(val deleted: Boolean = false)
 /** Une série par fiche, même rangée dans plusieurs listes. Notes au format du profil. */
 internal fun parseCompared(data: JsonObject): List<Listed>? =

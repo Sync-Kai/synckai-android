@@ -691,4 +691,9 @@
     <string name="entry_less">%1$sを1減らす</string>
     <string name="entry_more">%1$sを1増やす</string>
     <string name="entry_saved">%1$s：変更を保存しました。</string>
+    <string name="lists_title">マイリスト</string>
+    <string name="lists_custom">カスタムリスト</string>
+    <string name="lists_loading">リストを読み込み中…</string>
+    <string name="lists_none">リストはまだ空です。</string>
+    <string name="lists_empty">このリストにアニメはありません。</string>
 </resources>

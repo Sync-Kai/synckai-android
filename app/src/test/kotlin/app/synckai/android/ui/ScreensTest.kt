@@ -1,5 +1,8 @@
 package app.synckai.android.ui
 
+import app.synckai.android.service.ListsState
+import app.synckai.android.core.list.AnimeList
+import app.synckai.android.core.list.ListAnime
 import app.synckai.android.service.SeriesNotice
 import app.synckai.android.service.SeriesForm
 import app.synckai.android.core.list.OwnEntry
@@ -1478,7 +1481,7 @@ class ScreensTest {
 
     @Test @Config(qualifiers = "fr-w411dp-h1100dp-xhdpi") fun editingTheEntry() {
         val before = OwnEntry(ListStatus.CURRENT, 26, score = 8.5, started = PartialDate(2026, 12, 1))
-        var form by mutableStateOf(SeriesForm(frieren, before, 28, onAniList = true))
+        var form by mutableStateOf(SeriesForm(frieren, before, 28, onAniList = true, lists = listOf("S Masterpiece (9.5-10)", "A Great (8.5-9)", "Upcoming")))
         var notice by mutableStateOf<SeriesNotice?>(null)
         val done = mutableListOf<String>()
         val actions = EntryFormActions({ form = form.copy(after = it) }, { done += "enregistrer" }, { done += "retirer" }, { done += "fermer" })
@@ -1492,19 +1495,47 @@ class ScreensTest {
         assertEquals(before.copy(progress = 12), form.after)
         compose.onNodeWithContentDescription("Épisodes").performTextReplacement("99")
         assertEquals("au-delà du dernier", 12, form.after.progress)
-        compose.onNodeWithText("En pause").performClick()
-        compose.onNodeWithContentDescription("Effacer : Date de début").performClick()
-        compose.onNodeWithContentDescription("Date de fin, Choisir une date").performClick()
+        compose.onNodeWithText("Upcoming").performScrollTo().performClick()
+        compose.onNodeWithText("A Great (8.5-9)").performClick()
+        compose.onNodeWithText("Upcoming").performClick()
+        assertEquals(setOf("A Great (8.5-9)"), form.after.lists)
+        compose.onNodeWithText("A Great (8.5-9)").performClick()
+        compose.onNodeWithText("En pause").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Effacer : Date de début").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Date de fin, Choisir une date").performScrollTo().performClick()
         compose.onNodeWithText("Confirmer").performClick()
         assertEquals(before.copy(status = ListStatus.PAUSED, progress = 12, started = null, finished = PartialDate(2026, 12, 27)), form.after)
         notice = SeriesNotice("Frieren", SeriesNotice.Result.FAILED)
         compose.onNodeWithText("Frieren n'a pas pu être modifiée. Réessaie.").assertExists()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/entry-form-changed.png")
-        compose.onNodeWithText("Enregistrer").performClick()
-        compose.onNodeWithText("Annuler").performClick()
-        compose.onNodeWithText("Retirer de la liste").performClick()
+        compose.onNodeWithText("Enregistrer").performScrollTo().performClick()
+        compose.onNodeWithText("Annuler").performScrollTo().performClick()
+        compose.onNodeWithText("Retirer de la liste").performScrollTo().performClick()
         compose.onNodeWithText("Retirer").performClick()
         assertEquals(listOf("enregistrer", "fermer", "retirer"), done)
+    }
+
+    @Test @Config(qualifiers = "fr-w411dp-h1100dp-xhdpi") fun browsingMyLists() {
+        val animes = listOf(ListAnime(1, "Sousou no Frieren", null, 28, 28, 10.0), ListAnime(2, "Dungeon Meshi", null, 5, 24, 9.5))
+        val lists = listOf(AnimeList(name = "S Masterpiece (9.5-10)", animes = animes), AnimeList(name = "E Avoid (0-2.5)"), AnimeList(ListStatus.PLANNING, animes = listOf(ListAnime(3, "Fool Night"))))
+        var state by mutableStateOf(ListsState(loading = true))
+        val opened = mutableListOf<Int>()
+        var tab = true
+        show("lists-loading") { ListsScreen(state, opened::add) { WatchingTabs(true) { tab = it } } }
+        compose.onNodeWithText("Chargement de tes listes…").assertIsDisplayed()
+        state = ListsState(lists)
+        compose.onNodeWithText("9,5 / 10").assertIsDisplayed()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/lists.png")
+        compose.onNodeWithText("Dungeon Meshi").performClick()
+        compose.onNodeWithText("E Avoid (0-2.5) · 0").performClick()
+        compose.onNodeWithText("Aucun anime dans cette liste.").assertIsDisplayed()
+        compose.onNodeWithText("À regarder · 1").performClick()
+        compose.onNodeWithText("Fool Night").performClick()
+        assertEquals(listOf(2, 3), opened)
+        compose.onNodeWithText("Mes séries").performClick()
+        assertEquals(false, tab)
+        state = ListsState(emptyList())
+        compose.onNodeWithText("Tes listes sont encore vides.").assertIsDisplayed()
     }
 
     @Test fun openingAnAnimeFromMySeries() {
