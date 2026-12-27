@@ -160,7 +160,7 @@ private fun Home(settings: Settings, permissions: Permissions, account: Account,
             stringResource(Page.PERMISSIONS.title),
             stringResource(if (allowed) R.string.settings_permissions_all else R.string.settings_permissions_missing),
             if (allowed) R.drawable.ic_check else R.drawable.ic_triangle,
-            Palette.Butter,
+            if (allowed) Palette.Mint else Palette.Butter,
         ) { onOpen(Page.PERMISSIONS) }
     }
     SettingsCard {

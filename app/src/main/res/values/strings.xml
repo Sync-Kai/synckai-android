@@ -193,14 +193,14 @@
     <string name="review_episode">The episode is not certain.</string>
     <string name="review_jump">This episode is far from your progress, or past the end of the entry.</string>
     <string name="review_old">Watched before you connected your account.</string>
-    <string name="review_previous">Remember to fix “%1$s” on your list (episode %2$d was saved there).</string>
+    <string name="review_previous" tools:ignore="PluralsCandidate">Remember to fix “%1$s” on your list (episode %2$d was saved there).</string>
     <string name="review_no_candidates">No entry suggested: use the search.</string>
     <string name="review_results">Results (%1$d)</string>
     <string name="review_search">Other entry…</string>
     <string name="review_episodes" tools:ignore="PluralsCandidate">%1$d ep.</string>
     <string name="review_number">Episode on the entry</string>
     <string name="review_number_min">Enter a number greater than or equal to 1.</string>
-    <string name="review_number_range">Between 1 and %1$d for this entry.</string>
+    <string name="review_number_range" tools:ignore="PluralsCandidate">Between 1 and %1$d for this entry.</string>
     <string name="review_exclude">Stop syncing</string>
     <string name="review_ignore">Ignore</string>
     <string name="review_is_anime">It\'s an anime</string>
