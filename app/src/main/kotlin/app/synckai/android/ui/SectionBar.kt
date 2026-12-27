@@ -54,7 +54,7 @@ enum class Section(@get:StringRes val label: Int, @get:DrawableRes val icon: Int
 @Composable
 fun SectionBar(selected: Section, toCheck: Int = 0, onSelect: (Section) -> Unit) = Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-    Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 4.dp, vertical = 6.dp).selectableGroup()) {
+    Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 4.dp, vertical = 8.dp).selectableGroup()) {
         Section.entries.forEach { Item(it, it == selected, if (it == Section.ACTIVITY) toCheck else 0) { onSelect(it) } }
     }
 }

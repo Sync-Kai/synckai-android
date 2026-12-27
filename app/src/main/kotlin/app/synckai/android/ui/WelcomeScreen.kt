@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,7 +24,7 @@ import app.synckai.android.service.Permissions
 
 @Composable
 fun WelcomeScreen(permissions: Permissions, onContinue: () -> Unit) = Column(
-    modifier = Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp),
+    modifier = Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp),
     verticalArrangement = Arrangement.spacedBy(16.dp),
 ) {
     Image(painterResource(R.drawable.kai), contentDescription = null, modifier = Modifier.size(80.dp))
@@ -33,7 +32,7 @@ fun WelcomeScreen(permissions: Permissions, onContinue: () -> Unit) = Column(
     Text(stringResource(R.string.welcome_intro), style = MaterialTheme.typography.bodyLarge)
     PermissionCards(permissions)
     if (permissions.all) {
-        Button(onClick = onContinue, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.welcome_continue)) }
+        PrimaryButton(onClick = onContinue, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.welcome_continue)) }
     } else {
         PlainButton(onClick = onContinue, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.welcome_later)) }
     }

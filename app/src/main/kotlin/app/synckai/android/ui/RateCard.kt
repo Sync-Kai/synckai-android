@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -46,7 +45,7 @@ private const val HALVES = STARS * 2
 fun RateCard(series: ToRate, enabled: Boolean, onIgnore: () -> Unit, onRate: (Double) -> Unit) = ActivityCard(Palette.Butter.copy(alpha = 0.3f)) {
     var halves by rememberSaveable { mutableIntStateOf(0) }
     val value = if (halves == 0) stringResource(R.string.series_not_rated) else stringResource(R.string.series_score_value, NumberFormat.getInstance().format(halves / 2.0))
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         SmallCover(series.cover)
         Column(Modifier.weight(1f)) {
             Text(series.title, style = MaterialTheme.typography.labelLarge)
@@ -55,9 +54,9 @@ fun RateCard(series: ToRate, enabled: Boolean, onIgnore: () -> Unit, onRate: (Do
         Text(value, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     Stars(halves, stringResource(R.string.rate_label, series.title), value) { halves = it }
-    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp, Alignment.End), Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp, Alignment.End), Alignment.CenterVertically) {
         PlainButton(onClick = onIgnore) { Text(stringResource(R.string.review_ignore)) }
-        Button(enabled = enabled && halves > 0, onClick = { onRate(halves / 2.0) }) { Text(stringResource(R.string.series_score_save)) }
+        PrimaryButton(enabled = enabled && halves > 0, onClick = { onRate(halves / 2.0) }) { Text(stringResource(R.string.series_score_save)) }
     }
 }
 

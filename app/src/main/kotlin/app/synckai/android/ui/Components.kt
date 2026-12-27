@@ -36,7 +36,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.painterResource
@@ -52,6 +56,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.synckai.android.R
 import app.synckai.android.core.model.Platform
 import app.synckai.android.core.tracking.Confidence
@@ -76,8 +81,22 @@ fun BackLine(parent: String, title: String, onBack: () -> Unit) = Box(Modifier.f
         Icon(painterResource(R.drawable.ic_chevron_down), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp).rotate(90f))
         Text(parent, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
-    Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 100.dp).semantics { heading() })
+    Text(title, style = MaterialTheme.typography.headlineSmall.copy(fontSize = 16.sp, lineHeight = 22.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 100.dp).semantics { heading() })
 }
+
+/** L'action principale, une seule par écran, avec l'ombre « autocollant » de la charte. */
+@Composable
+fun PrimaryButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, content: @Composable RowScope.() -> Unit) = Button(
+    onClick = onClick,
+    modifier = if (enabled) modifier.drawBehind {
+        // Le bouton occupe 40 dp, centrés dans la zone que le doigt peut toucher
+        val height = if (size.height > 48.dp.toPx()) size.height else ButtonDefaults.MinHeight.toPx()
+        val shift = 2.dp.toPx()
+        drawRoundRect(Color.Black.copy(alpha = 0.45f), Offset(shift, (size.height - height) / 2 + shift), Size(size.width, height), CornerRadius(height / 2))
+    } else modifier,
+    enabled = enabled,
+    content = content,
+)
 
 /** Action secondaire : une seule action pleine (sakura) par écran, les autres sont bordées ou en texte. */
 @Composable
@@ -118,7 +137,7 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier, color: Color = Mat
     text = text.uppercase(),
     style = MaterialTheme.typography.titleSmall,
     color = color,
-    modifier = modifier.padding(top = 12.dp).semantics { heading() },
+    modifier = modifier.padding(top = 4.dp).semantics { heading() },
 )
 
 @Composable
@@ -127,7 +146,7 @@ fun Panel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> 
     shape = MaterialTheme.shapes.medium,
     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
 ) {
-    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
+    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
 }
 
 /** Choix segmenté : options de même largeur, sélection neutre. */
@@ -190,7 +209,7 @@ fun CompactField(
 /** Rien à montrer, ou un échec (`onRetry`). */
 @Composable
 fun StateCard(text: String, onRetry: (() -> Unit)? = null) = Panel {
-    Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp), Alignment.CenterHorizontally) {
+    Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
         if (onRetry == null) SmallIcon(R.drawable.ic_calendar, null, 20.dp, MaterialTheme.colorScheme.secondary) else SmallIcon(R.drawable.ic_alert, null, 20.dp, MaterialTheme.colorScheme.error)
         Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
         if (onRetry != null) SecondaryButton(onClick = onRetry) { Text(stringResource(R.string.action_retry)) }
@@ -221,7 +240,7 @@ fun ConfidenceBadge(confidence: Confidence) {
         Confidence.TO_CONFIRM -> R.string.confidence_to_confirm to Palette.Butter
         Confidence.UNKNOWN -> R.string.confidence_unknown to Palette.Butter
     }
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Box(Modifier.size(8.dp).background(color, CircleShape))
         Text(stringResource(label), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
@@ -232,11 +251,11 @@ fun PermissionCard(title: String, text: String, allowed: Boolean, onAllow: () ->
     Text(title, style = MaterialTheme.typography.titleMedium)
     Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     if (allowed) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Box(Modifier.size(8.dp).background(Palette.Mint, CircleShape))
             Text(stringResource(R.string.permission_allowed), style = MaterialTheme.typography.labelLarge)
         }
     } else {
-        Button(onClick = onAllow) { Text(stringResource(R.string.permission_allow)) }
+        PrimaryButton(onClick = onAllow) { Text(stringResource(R.string.permission_allow)) }
     }
 }

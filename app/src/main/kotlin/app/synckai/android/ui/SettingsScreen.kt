@@ -97,7 +97,7 @@ fun SettingsScreen(settings: Settings, permissions: Permissions, notAnime: List<
     key(page) {
         Column(
             modifier = Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(if (parent == null) 16.dp else 12.dp),
         ) {
             if (parent == null) ScreenTitle(stringResource(page.title)) else BackLine(stringResource(parent.title), stringResource(page.title)) { page = parent }
             when (page) {
@@ -211,14 +211,14 @@ private fun RowDivider() = HorizontalDivider(Modifier.padding(horizontal = 12.dp
 /** Ligne qui ouvre une page. `tone` : teinte de l'icône ; `dot` : la rappelle devant la description. */
 @Composable
 private fun SettingsRow(title: String, description: String, @DrawableRes icon: Int? = null, tone: Color = Palette.Lavender, dot: Boolean = false, summary: String? = null, onClick: () -> Unit) = Row(
-    Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 12.dp, vertical = 10.dp),
+    Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 12.dp, vertical = 12.dp),
     Arrangement.spacedBy(12.dp),
     Alignment.CenterVertically,
 ) {
     if (icon != null) Box(Modifier.size(32.dp).background(tone.copy(alpha = 0.16f), RoundedCornerShape(8.dp)), Alignment.Center) { SmallIcon(icon, null, 16.dp, tone) }
     Column(Modifier.weight(1f)) {
         Text(title, style = MaterialTheme.typography.labelLarge)
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             if (dot) Box(Modifier.size(6.dp).background(tone, CircleShape))
             Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }

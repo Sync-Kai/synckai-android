@@ -73,7 +73,7 @@ private fun weekText(week: List<LocalDate>): String {
 
 /** ‹ [dates] ›, et « Aujourd'hui » quand une autre semaine est affichée. Le bouton du milieu ouvre le calendrier du mois. */
 @Composable
-fun WeekPicker(week: List<LocalDate>, today: LocalDate, onSelect: (LocalDate) -> Unit) = Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+fun WeekPicker(week: List<LocalDate>, today: LocalDate, onSelect: (LocalDate) -> Unit) = Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
     var open by remember { mutableStateOf(false) }
     Arrow(R.string.schedule_previous, 90f) { onSelect(week.first().minusDays(7)) }
     Box(Modifier.weight(1f)) {

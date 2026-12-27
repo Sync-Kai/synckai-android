@@ -117,7 +117,7 @@ fun ActivityScreen(activity: Activity, entries: EntryAnswers, announced: Announc
             items(if (all) sequels else sequels.take(COLLAPSED), key = { "s${it.anime.id}" }) { AnnouncedRow(it, announced, actions.onOpen, actions.onAdd, actions.onHide) }
             val more = sequels.size - COLLAPSED
             if (!all && more > 0) item { PlainButton(onClick = { all = true }) {
-                Text(pluralStringResource(R.plurals.announced_more, more, more), Modifier.padding(end = 6.dp))
+                Text(pluralStringResource(R.plurals.announced_more, more, more), Modifier.padding(end = 8.dp))
                 SmallIcon(R.drawable.ic_chevron_down, null, 14.dp)
             } }
         }
@@ -151,7 +151,7 @@ fun ActivityCard(border: Color = MaterialTheme.colorScheme.outlineVariant, conte
     modifier = Modifier.fillMaxWidth(),
     shape = MaterialTheme.shapes.medium,
     border = BorderStroke(1.dp, border),
-) { Column(Modifier.padding(12.dp), Arrangement.spacedBy(10.dp), content = content) }
+) { Column(Modifier.padding(12.dp), Arrangement.spacedBy(12.dp), content = content) }
 
 @Composable
 private fun EmptyCard(text: String, done: Boolean) = ActivityCard {
@@ -164,7 +164,7 @@ private fun EmptyCard(text: String, done: Boolean) = ActivityCard {
 @Composable
 private fun WaitingCard(watched: Watched, actions: ActivityActions) = ActivityCard {
     val title = episodeLabel(watched)
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         SmallIcon(R.drawable.ic_clock, null, 18.dp, MaterialTheme.colorScheme.secondary)
         Column {
             Text(title, style = MaterialTheme.typography.labelLarge)
@@ -172,7 +172,7 @@ private fun WaitingCard(watched: Watched, actions: ActivityActions) = ActivityCa
             Text(stringResource(R.string.activity_waiting_text), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary)
         }
     }
-    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp, Alignment.End)) {
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp, Alignment.End)) {
         PlainButton(onClick = { actions.onAbandon(watched) }) { Text(stringResource(R.string.activity_abandon)) }
         SecondaryButton(onClick = actions.onRetry) { Text(stringResource(R.string.action_retry)) }
     }
@@ -188,7 +188,7 @@ private fun RecentRow(watched: Watched, entries: EntryAnswers, excluded: Boolean
     val sync = watched.sync ?: return@Surface
     val entry = entries.of(watched.platform, watched.series, watched.episode)?.entry?.takeIf { it.id == sync.mediaId }
     val title = episodeLabel(watched)
-    Row(Modifier.heightIn(min = 52.dp).padding(start = 12.dp, end = 4.dp, top = 6.dp, bottom = 6.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+    Row(Modifier.heightIn(min = 52.dp).padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
         SmallIcon(R.drawable.ic_check, null, 14.dp, Palette.Mint)
         Column(Modifier.weight(1f).clickable { actions.onOpen("https://anilist.co/anime/${sync.mediaId}") }, Arrangement.spacedBy(2.dp)) {
             Text(title, style = MaterialTheme.typography.labelLarge)
@@ -203,7 +203,7 @@ private fun RecentRow(watched: Watched, entries: EntryAnswers, excluded: Boolean
         } else {
             val label = stringResource(R.string.activity_correct_label, title)
             PlainButton(onClick = onCorrect, enabled = !correcting, modifier = Modifier.semantics { contentDescription = label }) {
-                if (correcting) Text(stringResource(R.string.activity_correcting), color = MaterialTheme.colorScheme.onSurfaceVariant) else Text(stringResource(R.string.activity_correct), color = MaterialTheme.colorScheme.primary)
+                if (correcting) Text(stringResource(R.string.activity_correcting), color = MaterialTheme.colorScheme.onSurfaceVariant) else Text(stringResource(R.string.activity_correct))
             }
             if (watched.series != null) RowButton(R.drawable.ic_ban, stringResource(R.string.activity_exclude_label, watched.series.orEmpty()), true) { actions.onExclude(watched) }
         }

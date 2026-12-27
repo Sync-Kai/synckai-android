@@ -28,7 +28,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -122,13 +121,13 @@ fun SeriesScreen(state: SeriesState, account: Account, sort: SeriesSort, now: Lo
     LazyColumn(
         modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
         contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         item {
             ScreenTitle(stringResource(R.string.nav_watching)) {
                 if (account.connected) PlainButton(onClick = actions.onForYou) {
                     SmallIcon(R.drawable.ic_sparkles, null, 16.dp, MaterialTheme.colorScheme.secondary)
-                    Text(stringResource(R.string.reco_title), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 6.dp))
+                    Text(stringResource(R.string.reco_title), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 8.dp))
                 }
             }
         }
@@ -174,7 +173,7 @@ private fun SeriesHeading(state: SeriesState, sort: SeriesSort, now: Long, actio
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
             overflow = TextOverflow.Clip,
-            modifier = Modifier.weight(1f).padding(start = 6.dp).clearAndSetSemantics {},
+            modifier = Modifier.weight(1f).padding(start = 8.dp).clearAndSetSemantics {},
         )
         if ((state.series?.size ?: 0) > 1) SortMenu(sort, actions.onSort)
         RowButton(R.drawable.ic_retry, stringResource(R.string.series_refresh), !state.loading, actions.onRefresh)
@@ -226,7 +225,7 @@ private fun SortMenu(sort: SeriesSort, onSort: (SeriesSort) -> Unit) = Box {
     var open by remember { mutableStateOf(false) }
     PlainButton(onClick = { open = true }) {
         SmallIcon(R.drawable.ic_clock, stringResource(R.string.series_sort), 14.dp)
-        Text(stringResource(sort.label), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 6.dp))
+        Text(stringResource(sort.label), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 8.dp))
         SmallIcon(R.drawable.ic_chevron_down, null, 14.dp)
     }
     Menu(open, onDismiss = { open = false }) {
@@ -307,7 +306,7 @@ private fun DormantHeader(count: Int, open: Boolean, onClick: () -> Unit) = Surf
 
 @Composable
 private fun SeriesRow(series: Series, now: Long, busy: Boolean, excluded: Boolean, actions: SeriesActions, onRate: () -> Unit, onStatus: (ListStatus) -> Unit) =
-    Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 80.dp).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Cover(series)
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
             Text(series.title, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -321,8 +320,9 @@ private fun SeriesRow(series: Series, now: Long, busy: Boolean, excluded: Boolea
                     maxLines = 1,
                     modifier = Modifier.padding(end = 4.dp),
                 )
-                RowButton(R.drawable.ic_minus, stringResource(R.string.series_minus, series.title), !busy && series.progress > 0) { actions.onEdit(series, ListEdit.Step(-1)) }
-                RowButton(R.drawable.ic_plus, stringResource(R.string.series_plus, series.title), !busy && (total == null || series.progress < total)) { actions.onEdit(series, ListEdit.Step(1)) }
+                RowButton(R.drawable.ic_minus, stringResource(R.string.series_minus, series.title), !busy && series.progress > 0, 24.dp) { actions.onEdit(series, ListEdit.Step(-1)) }
+                Spacer(Modifier.width(8.dp))
+                RowButton(R.drawable.ic_plus, stringResource(R.string.series_plus, series.title), !busy && (total == null || series.progress < total), 24.dp) { actions.onEdit(series, ListEdit.Step(1)) }
                 Spacer(Modifier.weight(1f))
                 series.remainingMinutes(now).takeIf { it > 0 }?.let { TimeLeft(it) }
             }
@@ -332,12 +332,12 @@ private fun SeriesRow(series: Series, now: Long, busy: Boolean, excluded: Boolea
     }
 
 @Composable
-private fun Cover(series: Series) = Column(Modifier.width(48.dp), Arrangement.spacedBy(3.dp)) {
+private fun Cover(series: Series) = Column(Modifier.width(42.dp), Arrangement.spacedBy(3.dp)) {
     // Décorative : le titre est écrit à côté
     AsyncImage(
         model = series.cover,
         contentDescription = null,
-        modifier = Modifier.size(48.dp, 65.dp).clip(RoundedCornerShape(6.dp)).background(MaterialTheme.colorScheme.surfaceVariant),
+        modifier = Modifier.size(42.dp, 57.dp).clip(RoundedCornerShape(6.dp)).background(MaterialTheme.colorScheme.surfaceVariant),
         contentScale = ContentScale.Crop,
     )
     val total = series.episodes ?: return@Column
@@ -358,7 +358,7 @@ private fun StatusLine(series: Series, now: Long) = Row(Modifier.heightIn(min = 
     }
     // « Date inconnue » et « Série terminée » n'ajoutent rien à la pastille
     if (airing == null || (badge != Badge.Unknown && badge != Badge.Finished)) {
-        Row(Modifier, Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+        Row(Modifier, Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
             Box(Modifier.size(6.dp).background(color, CircleShape))
             Text(badgeText(badge), style = MaterialTheme.typography.labelMedium, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
@@ -377,7 +377,7 @@ private fun AiringChip(airing: AiringStatus, modifier: Modifier) {
         AiringStatus.FINISHED -> return
     }
     Row(
-        modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape).padding(horizontal = 6.dp),
+        modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape).padding(horizontal = 8.dp),
         Arrangement.spacedBy(4.dp),
         Alignment.CenterVertically,
     ) {
@@ -388,8 +388,8 @@ private fun AiringChip(airing: AiringStatus, modifier: Modifier) {
 
 /** Petit à l'écran, mais Compose accepte le doigt sur 48 dp. */
 @Composable
-fun RowButton(@DrawableRes icon: Int, label: String, enabled: Boolean, onClick: () -> Unit) = Box(
-    Modifier.size(32.dp).clip(CircleShape).clickable(enabled, onClickLabel = null, role = Role.Button, onClick = onClick),
+fun RowButton(@DrawableRes icon: Int, label: String, enabled: Boolean, size: Dp = 32.dp, onClick: () -> Unit) = Box(
+    Modifier.size(size).clip(CircleShape).clickable(enabled, onClickLabel = null, role = Role.Button, onClick = onClick),
     Alignment.Center,
 ) { SmallIcon(icon, label, 16.dp, MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (enabled) 1f else 0.4f)) }
 
@@ -486,7 +486,7 @@ private fun ScoreDialog(series: Series, score: Double?, onClose: () -> Unit, onS
             }
         },
         confirmButton = {
-            Button(enabled = value > 0 && value != score, onClick = {
+            PrimaryButton(enabled = value > 0 && value != score, onClick = {
                 onClose()
                 onSave(value)
             }) { Text(stringResource(R.string.series_score_save)) }

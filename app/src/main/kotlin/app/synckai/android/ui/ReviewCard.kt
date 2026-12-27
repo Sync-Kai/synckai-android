@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -62,7 +61,7 @@ fun ReviewCard(watched: Watched, doubt: Doubt?, answer: EntryAnswer?, actions: A
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text("${episodeLabel(watched)} · ${watched.platform.label}", style = MaterialTheme.typography.labelLarge)
         if (doubt != null) {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SmallIcon(R.drawable.ic_triangle, null, 14.dp, Palette.Butter)
                 Text(stringResource(doubt.reason), style = MaterialTheme.typography.bodySmall, color = Palette.Butter)
             }
@@ -75,7 +74,7 @@ fun ReviewCard(watched: Watched, doubt: Doubt?, answer: EntryAnswer?, actions: A
         doubt == Doubt.SERIES || answer == null -> Buttons { PlainButton(onClick = onIgnore) { Text(stringResource(R.string.review_ignore)) } }
         doubt == Doubt.ANIME -> Buttons {
             PlainButton(onClick = { actions.onExclude(watched) }) { Text(stringResource(R.string.review_not_anime)) }
-            Button(onClick = { actions.onAnime(watched) }) { Text(stringResource(R.string.review_is_anime)) }
+            PrimaryButton(onClick = { actions.onAnime(watched) }) { Text(stringResource(R.string.review_is_anime)) }
         }
         else -> Entries(watched, answer, actions, onIgnore, onConfirm)
     }
@@ -111,7 +110,7 @@ private fun ColumnScope.Entries(watched: Watched, answer: EntryAnswer, actions: 
     val total = chosen?.episodes
     val progress = number.trim().toIntOrNull()?.takeIf { it >= 1 && it <= (total ?: Int.MAX_VALUE) }
     val label = stringResource(R.string.review_number)
-    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
         Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
         CompactField(number, { number = it }, Modifier.width(72.dp).semantics { contentDescription = label }, isError = progress == null, keyboard = KeyboardType.Number)
         if (total != null) Text("/ $total", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -126,7 +125,7 @@ private fun ColumnScope.Entries(watched: Watched, answer: EntryAnswer, actions: 
     Buttons {
         PlainButton(onClick = { actions.onExclude(watched) }) { Text(stringResource(R.string.review_exclude)) }
         PlainButton(onClick = onIgnore) { Text(stringResource(R.string.review_ignore)) }
-        Button(
+        PrimaryButton(
             enabled = chosen != null && progress != null,
             onClick = {
                 // Les fiches trouvées restent proposées pour l'épisode suivant
@@ -140,11 +139,11 @@ private fun ColumnScope.Entries(watched: Watched, answer: EntryAnswer, actions: 
 @Composable
 private fun Candidate(choice: EntryChoice, selected: Boolean, twice: Boolean, onSelect: () -> Unit) {
     val shape = RoundedCornerShape(10.dp)
-    val color = if (selected) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.outlineVariant
+    val color = if (selected) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.outlineVariant
     Row(
         Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(shape).background(if (selected) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent)
-            .border(2.dp, color, shape).selectable(selected, role = Role.RadioButton, onClick = onSelect).padding(horizontal = 8.dp, vertical = 4.dp),
-        Arrangement.spacedBy(10.dp),
+            .border(1.dp, color, shape).selectable(selected, role = Role.RadioButton, onClick = onSelect).padding(horizontal = 8.dp, vertical = 4.dp),
+        Arrangement.spacedBy(12.dp),
         Alignment.CenterVertically,
     ) {
         SmallCover(choice.cover)
@@ -158,7 +157,7 @@ private fun Candidate(choice: EntryChoice, selected: Boolean, twice: Boolean, on
             )
             Text(details.joinToString(" · ").ifEmpty { "—" }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Box(Modifier.size(18.dp).clip(CircleShape).background(if (selected) color else Color.Transparent).border(2.dp, color, CircleShape), Alignment.Center) {
+        Box(Modifier.size(18.dp).clip(CircleShape).background(if (selected) MaterialTheme.colorScheme.secondary else Color.Transparent).border(2.dp, if (selected) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.outline, CircleShape), Alignment.Center) {
             if (selected) SmallIcon(R.drawable.ic_check, null, 12.dp, MaterialTheme.colorScheme.onSecondary)
         }
     }

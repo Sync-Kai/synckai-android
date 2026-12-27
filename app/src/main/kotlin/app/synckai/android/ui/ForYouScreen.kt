@@ -1,5 +1,6 @@
 package app.synckai.android.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -21,8 +22,8 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -32,7 +33,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -79,7 +79,7 @@ private fun page(card: RecoCard) = "https://anilist.co/anime/${card.id}"
 @Composable
 fun ForYouScreen(state: RecoState, actions: ForYouActions) = Column(
     Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp),
-    Arrangement.spacedBy(12.dp),
+    Arrangement.spacedBy(16.dp),
 ) {
     BackLine(stringResource(R.string.nav_watching), stringResource(R.string.reco_title), actions.onBack)
     val item = state.current
@@ -106,16 +106,16 @@ private fun Filters(state: RecoState, onFilter: (RecoFilter) -> Unit) = Column(v
     Segmented(listOf(stringResource(R.string.reco_all), stringResource(R.string.reco_series), stringResource(R.string.reco_movies)), filter.format.ordinal) { onFilter(filter.copy(format = RecoFormat.entries[it])) }
     // Le genre choisi reste visible, même au-delà des premiers
     val genres = (state.genres.take(MAX_GENRES) + listOfNotNull(filter.genre)).distinct()
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         genres.forEach { genre ->
             val on = genre == filter.genre
             Box(
                 Modifier.heightIn(min = 32.dp).clip(CircleShape)
-                    .background(if (on) MaterialTheme.colorScheme.secondary.copy(alpha = 0.16f) else Color.Transparent)
-                    .border(1.dp, if (on) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.outlineVariant, CircleShape)
+                    .background(if (on) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent)
+                    .border(1.dp, if (on) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.outlineVariant, CircleShape)
                     .selectable(on, role = Role.Checkbox) { onFilter(filter.copy(genre = genre.takeUnless { on })) }.padding(horizontal = 12.dp),
                 Alignment.Center,
-            ) { Text(genreText(genre), style = MaterialTheme.typography.labelMedium, color = if (on) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant) }
+            ) { Text(genreText(genre), style = MaterialTheme.typography.labelMedium, color = if (on) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant) }
         }
     }
 }
@@ -134,35 +134,40 @@ private fun Suggestion(item: RecoItem, state: RecoState, actions: ForYouActions)
         null -> stringResource(R.string.reco_announce, card.title)
         else -> stringResource(if (reason.score == null) R.string.reco_announce_watched else R.string.reco_announce_rated, card.title, reason.title)
     }
-    ActivityCard {
-        Banner(card)
-        Row(Modifier.raised(24.dp), Arrangement.spacedBy(12.dp), Alignment.Bottom) {
-            // Décorative : le titre est écrit à côté
-            AsyncImage(card.cover, null, Modifier.size(84.dp, 118.dp).clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.surfaceVariant), contentScale = ContentScale.Crop)
-            Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) {
-                Text(
-                    card.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis,
-                    // Un nouveau tirage est annoncé avec sa raison
-                    modifier = Modifier.semantics {
-                        heading()
-                        liveRegion = LiveRegionMode.Polite
-                        contentDescription = spoken
-                    },
-                )
-                val episodes = card.episodes?.takeIf { it > 1 }?.let { pluralStringResource(R.plurals.entry_episodes, it, it) }
-                Text(listOfNotNull(card.format?.let { formatText(it) }, card.year?.toString(), episodes).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                card.score?.let { Text("★ ${stringResource(R.string.series_score_value, NumberFormat.getInstance().format(it / 10.0))}", style = MaterialTheme.typography.labelMedium, color = Palette.Butter) }
-            }
-        }
-        Column(Modifier, Arrangement.spacedBy(12.dp)) {
-            item.reason?.let { Reason(it, card.genres) }
-            if (card.links.isNotEmpty()) Where(card.links, actions.onOpen)
-            if (state.dismissed) Dismissed(card.title, actions.onUndo) else Choices(card, state, actions)
+    Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+        Column {
+            Banner(card)
+            Details(card, spoken, item.reason, state, actions)
         }
     }
+}
+
+@Composable
+private fun Details(card: RecoCard, spoken: String, reason: RecoReason?, state: RecoState, actions: ForYouActions) = Column(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp), Arrangement.spacedBy(12.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        // Décorative : le titre est écrit à côté
+        AsyncImage(card.cover, null, Modifier.raised(36.dp).size(84.dp, 118.dp).clip(RoundedCornerShape(6.dp)).background(MaterialTheme.colorScheme.surfaceVariant), contentScale = ContentScale.Crop)
+        Column(Modifier.weight(1f).padding(top = 8.dp), Arrangement.spacedBy(4.dp)) {
+            Text(
+                card.title,
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+                // Un nouveau tirage est annoncé avec sa raison
+                modifier = Modifier.semantics {
+                    heading()
+                    liveRegion = LiveRegionMode.Polite
+                    contentDescription = spoken
+                },
+            )
+            val episodes = card.episodes?.takeIf { it > 1 }?.let { pluralStringResource(R.plurals.entry_episodes, it, it) }
+            Text(listOfNotNull(card.format?.let { formatText(it) }, card.year?.toString(), episodes).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            card.score?.let { Text("★ ${stringResource(R.string.series_score_value, NumberFormat.getInstance().format(it / 10.0))}", style = MaterialTheme.typography.labelMedium, color = Palette.Butter) }
+        }
+    }
+    reason?.let { Reason(it, card.genres) }
+    if (card.links.isNotEmpty()) Where(card.links, actions.onOpen)
+    if (state.dismissed) Dismissed(card.title, actions.onUndo) else Choices(card, state, actions)
 }
 
 /** Remonte sur ce qui précède, sans laisser de vide en dessous. */
@@ -175,23 +180,23 @@ private fun Modifier.raised(by: Dp) = layout { measurable, constraints ->
 /** Bannière d'AniList, ou la couleur dominante de l'affiche. */
 @Composable
 private fun Banner(card: RecoCard) = Box(
-    Modifier.fillMaxWidth().height(72.dp).clip(RoundedCornerShape(8.dp)).background(card.color?.takeIf(HEX::matches)?.let { Color(it.toColorInt()) } ?: Palette.Raised),
+    Modifier.fillMaxWidth().height(72.dp).background(card.color?.takeIf(HEX::matches)?.let { Color(it.toColorInt()) } ?: Palette.Raised),
 ) {
     if (card.banner != null) AsyncImage(card.banner, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, MaterialTheme.colorScheme.surface), endY = with(LocalDensity.current) { 64.dp.toPx() })))
+    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, MaterialTheme.colorScheme.surface))))
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Reason(reason: RecoReason, genres: List<String>) = Column(
-    Modifier.fillMaxWidth().background(Palette.Lavender.copy(alpha = 0.12f), RoundedCornerShape(8.dp)).padding(10.dp),
-    Arrangement.spacedBy(6.dp),
+    Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(10.dp)).padding(12.dp),
+    Arrangement.spacedBy(8.dp),
 ) {
     Text(
         if (reason.score == null) stringResource(R.string.reco_because_watched, reason.title) else stringResource(R.string.reco_because_rated, reason.title, NumberFormat.getInstance().format(reason.score)),
         style = MaterialTheme.typography.bodySmall,
     )
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         reason.matched.forEach { label ->
             if (label !in genres) Pill(label) else Text(
                 genreText(label),
@@ -205,13 +210,13 @@ private fun Reason(reason: RecoReason, genres: List<String>) = Column(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Where(links: List<PlatformLink>, onOpen: (String) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+private fun Where(links: List<PlatformLink>, onOpen: (String) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
     Text(stringResource(R.string.reco_where), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         links.forEach { link ->
             Row(
                 Modifier.heightIn(min = 36.dp).clip(CircleShape).border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape).clickable(role = Role.Button) { onOpen(link.url) }.padding(horizontal = 12.dp),
-                Arrangement.spacedBy(6.dp),
+                Arrangement.spacedBy(8.dp),
                 Alignment.CenterVertically,
             ) {
                 PlatformLogo(link.platform, 18.dp)
@@ -225,15 +230,15 @@ private fun Where(links: List<PlatformLink>, onOpen: (String) -> Unit) = Column(
 private fun Choices(card: RecoCard, state: RecoState, actions: ForYouActions) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
         val added = state.added
-        if (added == null) Button(onClick = actions.onAdd, Modifier.weight(1f), enabled = !state.busy) { Text(stringResource(if (state.notAdded) R.string.action_retry else R.string.announced_add), maxLines = 1) }
-        else Row(Modifier.weight(1f).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }, Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+        if (added == null) PrimaryButton(onClick = actions.onAdd, Modifier.weight(1f), enabled = !state.busy) { Text(stringResource(if (state.notAdded) R.string.action_retry else R.string.announced_add), maxLines = 1) }
+        else Row(Modifier.weight(1f).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }, Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
             SmallIcon(R.drawable.ic_check, null, 16.dp, Palette.Mint)
             Text(stringResource(R.string.announced_listed, stringResource(added.label)), style = MaterialTheme.typography.labelMedium, color = Palette.Mint)
         }
         val another = stringResource(R.string.reco_another_label)
         SecondaryButton(onClick = actions.onAnother, Modifier.weight(1f).semantics { contentDescription = another }, enabled = !state.busy) {
             SmallIcon(R.drawable.ic_dice, null, 16.dp)
-            Text(stringResource(R.string.reco_another), maxLines = 1, modifier = Modifier.padding(start = 6.dp))
+            Text(stringResource(R.string.reco_another), maxLines = 1, modifier = Modifier.padding(start = 8.dp))
         }
     }
     if (state.notAdded) Text(stringResource(R.string.announced_not_added), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })

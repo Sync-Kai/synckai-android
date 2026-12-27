@@ -124,7 +124,7 @@ private fun Timeline(state: OrderState, franchise: Franchise, announced: Announc
 
 /** « 3 / 5 vus », une case par fiche principale, « Ensuite : … ». */
 @Composable
-private fun Summary(main: List<FranchiseEntry>, list: Map<Int, ListEntry>) = Column(Modifier.padding(top = 12.dp), Arrangement.spacedBy(6.dp)) {
+private fun Summary(main: List<FranchiseEntry>, list: Map<Int, ListEntry>) = Column(Modifier.padding(top = 12.dp), Arrangement.spacedBy(8.dp)) {
     val progress = main.progress(list)
     if (progress.total > 0) Text(
         pluralStringResource(R.plurals.order_watched, progress.watched, progress.watched, progress.total),
@@ -196,7 +196,7 @@ private fun Sequel(entry: FranchiseEntry, announced: AnnouncedState, actions: Or
         val date = LocalResources.current.releaseText(anime)
         Text(if (airing) date else stringResource(R.string.order_announced, date), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
-    if (unlisted != null) AddButton(unlisted, announced, Modifier.padding(top = 6.dp), actions.onAdd)
+    if (unlisted != null) AddButton(unlisted, announced, Modifier.padding(top = 8.dp), actions.onAdd)
     if (entry.id in announced.notAdded) Text(stringResource(R.string.announced_not_added), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error)
 }
 

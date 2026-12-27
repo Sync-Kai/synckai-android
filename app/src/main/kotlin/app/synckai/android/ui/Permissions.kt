@@ -9,7 +9,6 @@ import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -54,7 +53,7 @@ fun ScreenReadingConsent(onAccept: () -> Unit, onRefuse: () -> Unit) = AlertDial
     onDismissRequest = onRefuse,
     title = { Text(stringResource(R.string.consent_title), style = MaterialTheme.typography.titleLarge) },
     text = { Text(stringResource(R.string.consent_text), style = MaterialTheme.typography.bodyMedium) },
-    confirmButton = { Button(onClick = onAccept) { Text(stringResource(R.string.consent_accept)) } },
+    confirmButton = { PrimaryButton(onClick = onAccept) { Text(stringResource(R.string.consent_accept)) } },
     dismissButton = { PlainButton(onClick = onRefuse) { Text(stringResource(R.string.consent_refuse)) } },
 )
 

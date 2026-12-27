@@ -6,6 +6,7 @@
 - A detection bug starts with a failing test that reproduces the texts really observed on the phone, then the fix. Never put a profile name, account id or token in a test or a log.
 - The accessibility service only reads the packages declared in `screen_reader_service.xml`, never acts on the screen, never reads an input field.
 - Screens are stateless composables, colours come from the theme (extension's « Kotatsu » tokens), every text is in `strings.xml` (`values/` English, the default; `values-fr/` French).
+- Spacing, colours, radii and components follow the design charter (`docs/design/README.md` of the extension): 4 dp grid, 12 dp inside a card, 16 dp between sections, one filled sakura button (`PrimaryButton`), neutral selection.
 - Gitflow with a linear history (`main`, `develop`, `feature/*`): commit, merge, push, tag and release only on the owner's explicit go.
 - **No mention of Claude** in commits, tags, releases or PRs. Author and committer: `QuentinGeerts`.
 - Before a merge: green CI. Point out what was not tried on a real phone.

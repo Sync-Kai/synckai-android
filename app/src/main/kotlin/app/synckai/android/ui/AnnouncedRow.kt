@@ -44,7 +44,7 @@ fun AnnouncedRow(item: Announced, state: AnnouncedState, onOpen: (String) -> Uni
         verticalAlignment = Alignment.CenterVertically,
     ) {
         SmallCover(anime.cover)
-        Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
+        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
             Text(
                 anime.title,
                 style = MaterialTheme.typography.labelLarge,
@@ -52,7 +52,7 @@ fun AnnouncedRow(item: Announced, state: AnnouncedState, onOpen: (String) -> Uni
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.clickable { onOpen("https://anilist.co/anime/${anime.id}") },
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 val dated = anime.airing || anime.year != null || anime.seasonYear != null
                 Box(Modifier.size(6.dp).background(if (dated) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant, CircleShape))
                 Text("${LocalResources.current.releaseText(anime)} · ${formatText(anime.format)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

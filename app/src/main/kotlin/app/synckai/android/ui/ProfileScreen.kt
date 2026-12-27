@@ -171,7 +171,7 @@ private fun Identity(service: String, profile: Profile) = Row(horizontalArrangem
     }
     Column {
         Text(profile.name, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(8.dp).background(Palette.Mint, CircleShape))
             Text(stringResource(R.string.profile_connected, service), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -237,7 +237,7 @@ private fun BarRows(bars: List<Bar>) {
     val rated = bars.any { it.mean != null }
     bars.forEach { bar ->
         Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-            Row(Modifier.weight(0.38f), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+            Row(Modifier.weight(0.38f), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                 bar.color?.let { Box(Modifier.size(8.dp).background(it, CircleShape)) }
                 Text(bar.label, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }

@@ -22,7 +22,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -96,7 +95,7 @@ fun ScheduleScreen(
     // Jamais mémorisée : « Semaine » à chaque ouverture, comme l'extension
     var view by remember { mutableIntStateOf(0) }
     // Reste en place quand la semaine défile
-    Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 6.dp), Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp), Arrangement.spacedBy(8.dp)) {
         ScreenTitle(stringResource(R.string.nav_schedule))
         if (account.connected) {
             Segmented(listOf(stringResource(R.string.schedule_week), stringResource(R.string.schedule_announced)), view) { view = it }
@@ -137,9 +136,9 @@ private fun Week(week: List<LocalDate>, days: List<ScheduleDay>?, today: LocalDa
                 PlainButton(onClick = actions.onRetry) { Text(stringResource(R.string.action_retry)) }
             }
         }
-        LazyColumn(Modifier.fillMaxSize(), list, padding, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        LazyColumn(Modifier.fillMaxSize(), list, padding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             items(days, key = { it.date.toEpochDay() }) { day ->
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     DayHeading(day, today)
                     if (day.episodes.isNotEmpty()) RowCard(day.episodes, ScheduledEpisode::id) { item ->
                         EpisodeRow(item, followed, actions, editing == item.id) { editing = if (it) item.id else null }
@@ -170,10 +169,10 @@ private fun DayHeading(day: ScheduleDay, today: LocalDate) = Row(
 }
 
 @Composable
-private fun EpisodeRow(item: ScheduledEpisode, followed: Set<Platform>, actions: ScheduleActions, editing: Boolean, onEdit: (Boolean) -> Unit) = Column(Modifier.padding(vertical = 10.dp)) {
+private fun EpisodeRow(item: ScheduledEpisode, followed: Set<Platform>, actions: ScheduleActions, editing: Boolean, onEdit: (Boolean) -> Unit) = Column(Modifier.padding(vertical = 12.dp)) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         SmallCover(item.series.cover, Modifier.alpha(if (item.seen) 0.5f else 1f))
-        Column(Modifier.weight(1f).padding(start = 10.dp), Arrangement.spacedBy(2.dp)) {
+        Column(Modifier.weight(1f).padding(start = 12.dp), Arrangement.spacedBy(2.dp)) {
             val color = if (item.seen) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
             Row {
                 // Le numéro reste entier : c'est le titre qui se tronque
@@ -280,7 +279,7 @@ private fun DelayEditor(item: ScheduledEpisode, onClose: () -> Unit, onSave: (In
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp, Alignment.End), Alignment.CenterVertically) {
             if (item.delay != null) PlainButton(onClick = { save(null) }) { Text(stringResource(R.string.schedule_delay_reset)) }
             PlainButton(onClick = onClose) { Text(stringResource(R.string.action_cancel)) }
-            Button(onClick = { save(delay) }, enabled = delay != null) { Text(stringResource(R.string.schedule_delay_save)) }
+            PrimaryButton(onClick = { save(delay) }, enabled = delay != null) { Text(stringResource(R.string.schedule_delay_save)) }
         }
     }
 }
@@ -299,7 +298,7 @@ private fun AnnouncedList(state: AnnouncedState, actions: ScheduleActions) {
         }
         return
     }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = padding, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = padding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         items(items.byPeriod()) { (period, group) ->
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
