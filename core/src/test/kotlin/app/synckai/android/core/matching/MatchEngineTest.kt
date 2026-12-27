@@ -130,4 +130,12 @@ class MatchEngineTest {
         val parts = find(Platform.CRUNCHYROLL, "86 EIGHTY-SIX", null, 12).choices.map { it.id to it.progress }
         assertTrue("$parts", 131586 to 1 in parts)
     }
+
+    /** Vu sur l'émulateur le 2026-12-27 : la saison 1 était proposée pour « S2 E1 », seule fiche au titre français. */
+    @Test fun laterSeasonsUnderTheOriginalTitle() {
+        fun proposed(season: Int, number: Int) = find(Platform.ADN, "L'Attaque des Titans", season, number).let { Triple(it.status, it.mediaId, it.progress) }
+        assertEquals(Triple(MatchStatus.TO_CONFIRM, 20958, 1), proposed(2, 1))
+        assertEquals("suite de la saison 3", Triple(MatchStatus.TO_CONFIRM, 104578, 2), proposed(3, 14))
+        assertEquals("saison inconnue d'AniList", Triple(MatchStatus.TO_CONFIRM, null, null), proposed(5, 1))
+    }
 }

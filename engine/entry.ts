@@ -7,7 +7,7 @@ import { policyOf } from '@synckai/background/sync/matching/policies/registry';
 import { resolveTarget } from '@synckai/background/sync/matching/rules-engine';
 import { groupSeasons } from '@synckai/background/sync/matching/season-groups';
 import { seasonPool } from '@synckai/background/sync/matching/season-pool';
-import { hasSeriesTitle } from '@synckai/background/sync/matching/season-titles';
+import { hasSeriesTitle, titleSeasonOf } from '@synckai/background/sync/matching/season-titles';
 import { normalizeTitle } from '@synckai/shared/title';
 import type { EpisodeInfo, StreamingPlatform } from '@synckai/shared/episode.types';
 import { parseMedia, type RawMedia } from './media';
@@ -57,6 +57,8 @@ type Run = Generator<CatalogRequest, Result, readonly (readonly AniListMedia[])[
 let run: Run | null = null;
 let today: number | null = null;
 let series = '';
+/** Titres anglais et japonais de chaque fiche reçue, sans les synonymes */
+const originalTitles = new Map<number, string[]>();
 
 /** « & » se lit « et », « and »… : la plateforme et AniList n'écrivent pas toujours le même. L'extension s'en passe, elle a l'identifiant de la série. */
 const AND = ['et', 'and', 'y', 'und', 'e'];
@@ -108,11 +110,29 @@ function* resolvePhone(phone: PhoneEpisode): Run {
   }
   const { candidates } = collected;
   const result = gateByPlatformLink(episode, candidates, resolveTarget(episode, candidates));
+  const first = result.ok && result.target.confidence === 'low' && !candidates.some(isLinked) ? collected.media.find((m) => m.id === result.target.mediaId) : undefined;
+  if (first && phone.season !== null && phone.season > 1 && titleSeasonOf(first.titles, normalizeTitle(phone.series)) === 1) return yield* laterSeason(phone.season, first, episode, collected, known);
   const output = toResult(result, collected, episode);
   // Série connue mais saison indécise : à la personne de choisir, sans fiche proposée
   if (output.status === 'not-found' && candidates.some((c) => ofSeries(c, episode.animeTitle))) return { ...output, status: 'low' };
   const doubt = result.ok && result.target.confidence === 'high' ? phoneDoubt(phone, candidates, result.target) : null;
   return doubt === null ? output : { ...output, status: 'low', reason: doubt };
+}
+
+/**
+ * AniList ne traduit souvent que le titre de la première saison (« L'Attaque des Titans », puis « Attack on Titan Season 2 ») :
+ * la saison demandée est cherchée sous les titres d'origine de cette fiche. Toujours à confirmer ; introuvable, la
+ * première saison n'est pas proposée à sa place.
+ */
+function* laterSeason(season: number, first: AniListMedia, episode: EpisodeInfo, before: CollectedCandidates, known: Map<string, readonly (readonly AniListMedia[])[]>): Run {
+  for (const title of originalTitles.get(first.id) ?? []) {
+    const renamed = { ...episode, animeTitle: title };
+    const collected = yield* collect(renamed, known);
+    const result = resolveTarget(renamed, collected.candidates);
+    const chosen = result.ok ? collected.candidates.find((c) => c.id === result.target.mediaId) : undefined;
+    if (chosen && titleSeasonOf(chosen.titles, normalizeTitle(title)) === season) return { ...toResult(result, collected, renamed), status: 'low' };
+  }
+  return { ...toResult({ ok: false, reason: '' }, before, episode), status: 'low' };
 }
 
 function toEpisode({ platform, series, season, number, title, minutes, anime }: PhoneEpisode): EpisodeInfo {
@@ -240,6 +260,7 @@ export function start(episode: string): string {
   const phone = JSON.parse(episode) as PhoneEpisode;
   today = phone.day;
   series = phone.series;
+  originalTitles.clear();
   run = resolvePhone(phone);
   return advance([]);
 }
@@ -253,5 +274,9 @@ export function startFull(episode: string): string {
 
 /** Une liste de fiches par recherche, ou une seule pour des identifiants. */
 export function next(answer: string): string {
-  return advance((JSON.parse(answer) as Answer).map((list) => list.filter((raw) => today === null || !isFuture(raw, today)).map((raw) => withPlatformTitle(parseMedia(raw)))));
+  return advance((JSON.parse(answer) as Answer).map((list) => list.filter((raw) => today === null || !isFuture(raw, today))
+    .map((raw) => {
+      originalTitles.set(raw.id, [raw.title?.english, raw.title?.romaji].filter((title): title is string => !!title));
+      return withPlatformTitle(parseMedia(raw));
+    })));
 }
