@@ -142,7 +142,7 @@
 
     <string name="schedule_loading">Chargement de la semaine…</string>
     <string name="schedule_failed">AniList ne répond pas. L\'agenda n\'est peut-être pas à jour.</string>
-    <string name="schedule_empty">Aucun épisode cette semaine pour tes séries en cours.</string>
+    <string name="schedule_empty">Aucun épisode dans les 7 prochains jours pour tes séries en cours.</string>
     <string name="schedule_day_none">Aucun épisode</string>
     <string name="schedule_today">Aujourd\'hui</string>
     <string name="schedule_seen">Vu</string>

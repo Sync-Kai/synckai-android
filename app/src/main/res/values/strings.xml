@@ -141,7 +141,7 @@
 
     <string name="schedule_loading">Loading the week…</string>
     <string name="schedule_failed">AniList is not answering. The schedule may be out of date.</string>
-    <string name="schedule_empty">No episodes this week for your series in progress.</string>
+    <string name="schedule_empty">No episodes in the next 7 days for your series in progress.</string>
     <string name="schedule_day_none">No episode</string>
     <string name="schedule_today">Today</string>
     <string name="schedule_seen">Watched</string>

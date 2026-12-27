@@ -151,6 +151,7 @@ private fun ThresholdSlider(value: Int, onChange: (Int) -> Unit) {
         valueRange = 70f..95f,
         steps = 4,
         modifier = Modifier.semantics { contentDescription = label },
+        colors = sliderColors(),
     )
 }
 

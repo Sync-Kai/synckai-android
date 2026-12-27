@@ -37,7 +37,7 @@ The Internet access serves AniList only. For the searches, titles, and the ids o
 
 ### Schedule
 
-« Agenda » shows the releases of the week for the entries in progress, with the extension's rules (`core/list/Schedule.kt`): the day is the one of the Japanese broadcast in local time, and the time on the platform is an estimate, one hour later. The ids of these entries are sent to AniList's public calendar, without the account; the answer stays in memory.
+« Agenda » shows the releases of the next seven days, today included, for the entries in progress, with the extension's rules (`core/list/Schedule.kt`): the day is the one of the Japanese broadcast in local time, and the time on the platform is an estimate, one hour later. The ids of these entries are sent to AniList's public calendar, without the account; the answer stays in memory.
 
 ### Profile
 

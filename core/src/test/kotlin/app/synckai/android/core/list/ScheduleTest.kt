@@ -3,7 +3,6 @@ package app.synckai.android.core.list
 import app.synckai.android.core.model.Platform
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -11,17 +10,17 @@ import java.time.ZoneId
 class ScheduleTest {
     private val paris = ZoneId.of("Europe/Paris")
     private val monday = LocalDate.of(2026, 12, 21)
-    private val week = weekOf(LocalDate.of(2026, 12, 27), DayOfWeek.MONDAY)
+    private val week = weekFrom(monday)
     private val linked = Series(1, "Frieren", progress = 5, links = listOf(PlatformLink(Platform.CRUNCHYROLL, "https://www.crunchyroll.com/frieren")))
     private val bare = Series(2, "Sans lien", progress = 5)
 
     private fun at(day: Int, hour: Int, minute: Int = 0) = LocalDateTime.of(2026, 12, day, hour, minute).atZone(paris).toInstant().toEpochMilli()
     private fun days(vararg releases: Release, now: Long = at(27, 12), series: List<Series> = listOf(linked, bare)) = releases.toList().byDay(week, series, now, paris)
 
-    @Test fun theWeekStartsOnTheDayOfTheLanguage() {
-        assertEquals(List(7) { monday.plusDays(it.toLong()) }, week)
-        assertEquals(LocalDate.of(2026, 12, 27), weekOf(LocalDate.of(2026, 12, 27), DayOfWeek.SUNDAY).first())
-        assertEquals(week, weekOf(monday, DayOfWeek.MONDAY))
+    /** Vu un dimanche sur l'émulateur : la semaine du calendrier ne montrait plus rien à venir. */
+    @Test fun theWeekStartsToday() {
+        val sunday = LocalDate.of(2026, 12, 27)
+        assertEquals(sunday to LocalDate.of(2027, 1, 2), weekFrom(sunday).let { it.first() to it.last() })
     }
 
     @Test fun sevenDaysEvenEmptyAndNothingFromAnotherWeek() {
@@ -60,7 +59,7 @@ class ScheduleTest {
 
     @Test fun aWeekWithATimeChange() {
         // Dimanche 25 octobre 2026 : 25 heures à Paris
-        val days = weekOf(LocalDate.of(2026, 10, 25), DayOfWeek.MONDAY)
+        val days = weekFrom(LocalDate.of(2026, 10, 19))
         val late = LocalDateTime.of(2026, 10, 25, 23, 30).atZone(paris).toInstant().toEpochMilli()
         assertEquals(1, listOf(Release(1, 1, 6, late)).byDay(days, listOf(linked), late, paris).last().episodes.size)
     }

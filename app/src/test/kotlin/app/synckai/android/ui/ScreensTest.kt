@@ -35,7 +35,7 @@ import app.synckai.android.core.list.ScoreFormat
 import app.synckai.android.core.list.Series
 import app.synckai.android.core.list.SeriesSort
 import app.synckai.android.core.list.byDay
-import app.synckai.android.core.list.weekOf
+import app.synckai.android.core.list.weekFrom
 import app.synckai.android.core.matching.EntryAnswer
 import app.synckai.android.core.matching.EntryChoice
 import app.synckai.android.core.matching.with
@@ -71,7 +71,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -293,7 +292,7 @@ class ScreensTest {
         val bare = Series(3, "Isekai Nonbiri Nouka", progress = 3)
         // Deux épisodes de Frieren le même jour
         val releases = listOf(Release(1, 1, 5, at(26, 9)), Release(2, 1, 6, at(26, 9)), Release(3, 2, 9, at(26, 23, 30)), Release(4, 3, 4, at(26, 17)), Release(5, 2, 8, at(22, 17)))
-        val days = releases.byDay(weekOf(today, DayOfWeek.MONDAY), listOf(frieren, slime, bare), at(26, 12), zone)
+        val days = releases.byDay(weekFrom(LocalDate.of(2026, 12, 21)), listOf(frieren, slime, bare), at(26, 12), zone)
         val opened = mutableListOf<String>()
         show("schedule") {
             Column {
@@ -328,7 +327,7 @@ class ScreensTest {
     @Test fun scheduleSignedOut() {
         show("schedule-signed-out") { ScheduleScreen(emptyList(), LocalDate.of(2026, 12, 26), failed = false, Account(), onRetry = {}, onOpen = {}, onSignIn = {}) }
         compose.onNodeWithText("Connecter AniList").assertIsDisplayed()
-        compose.onNodeWithText("Aucun épisode cette semaine pour tes séries en cours.").assertDoesNotExist()
+        compose.onNodeWithText("Aucun épisode dans les 7 prochains jours pour tes séries en cours.").assertDoesNotExist()
     }
 
     /** Écran plus haut que le téléphone : l'image montre tous les blocs. */

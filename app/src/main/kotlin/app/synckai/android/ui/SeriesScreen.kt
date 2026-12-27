@@ -454,7 +454,7 @@ private fun ScoreDialog(series: Series, score: Double?, onClose: () -> Unit, onS
                     if (value == 0.0) stringResource(R.string.series_not_rated) else stringResource(R.string.series_score_value, NumberFormat.getInstance().format(value)),
                     style = MaterialTheme.typography.titleMedium,
                 )
-                Slider(halves, onValueChange = { halves = it }, valueRange = 0f..20f, steps = 19, modifier = Modifier.semantics { contentDescription = label })
+                Slider(halves, onValueChange = { halves = it }, valueRange = 0f..20f, steps = 19, colors = sliderColors(), modifier = Modifier.semantics { contentDescription = label })
             }
         },
         confirmButton = {

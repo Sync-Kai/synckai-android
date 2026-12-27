@@ -20,6 +20,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -64,6 +65,16 @@ fun PlainButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boo
     enabled = enabled,
     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
     content = content,
+)
+
+/** Les réglages actifs sont lavande : le sakura est réservé à l'action principale. */
+@Composable
+fun sliderColors() = SliderDefaults.colors(
+    thumbColor = MaterialTheme.colorScheme.secondary,
+    activeTrackColor = MaterialTheme.colorScheme.secondary,
+    activeTickColor = MaterialTheme.colorScheme.onSecondary,
+    inactiveTrackColor = MaterialTheme.colorScheme.outlineVariant,
+    inactiveTickColor = MaterialTheme.colorScheme.onSurfaceVariant,
 )
 
 @Composable

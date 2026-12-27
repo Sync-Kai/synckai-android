@@ -34,7 +34,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -43,7 +42,7 @@ import app.synckai.android.AppContainer
 import app.synckai.android.R
 import app.synckai.android.container
 import app.synckai.android.core.list.byDay
-import app.synckai.android.core.list.weekOf
+import app.synckai.android.core.list.weekFrom
 import app.synckai.android.data.Account
 import app.synckai.android.service.Permissions
 import app.synckai.android.service.SeriesState
@@ -53,7 +52,6 @@ import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import java.time.temporal.WeekFields
 
 private const val MAX_SHARED = 100_000
 private const val REFRESH_MS = 5_000L
@@ -232,7 +230,7 @@ private fun Agenda(container: AppContainer, series: SeriesState, session: Accoun
     val now by minuteClock()
     val zone = ZoneId.systemDefault()
     val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
-    val week = weekOf(today, WeekFields.of(LocalConfiguration.current.locales[0]).firstDayOfWeek)
+    val week = weekFrom(today)
     val start = { day: LocalDate -> day.atStartOfDay(zone).toInstant().toEpochMilli() }
     val ids = series.series?.mapTo(mutableSetOf()) { it.id }.orEmpty()
     val read = { container.schedule.refresh(ids, start(week.first()), start(week.last().plusDays(1))) }
