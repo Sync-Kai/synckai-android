@@ -88,7 +88,7 @@
     <string name="series_progress_of">Ep. %1$d / %2$d</string>
     <string name="series_plus">Mark the next episode as watched: %1$s</string>
     <string name="series_minus">Remove the last watched episode: %1$s</string>
-    <string name="badge_available">Ep. %1$d available</string>
+    <string name="badge_available" tools:ignore="PluralsCandidate">Ep. %1$d available</string>
     <string name="badge_upcoming">Ep. %1$d in %2$s</string>
     <string name="badge_soon">Next episode soon</string>
     <string name="badge_unknown">Date unknown</string>
