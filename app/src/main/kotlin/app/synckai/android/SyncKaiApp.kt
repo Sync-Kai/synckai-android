@@ -20,10 +20,12 @@ import app.synckai.android.service.AnimeRecognizer
 import app.synckai.android.service.AnnouncedCache
 import app.synckai.android.service.AnnouncedReader
 import app.synckai.android.service.EntryFinder
+import app.synckai.android.service.FranchiseReader
 import app.synckai.android.service.ListSyncer
 import app.synckai.android.service.NowPlayingNotifier
 import app.synckai.android.service.ReleaseSchedule
 import app.synckai.android.service.ProfileReader
+import app.synckai.android.service.SequelJob
 import app.synckai.android.service.SeriesCache
 import app.synckai.android.service.SeriesList
 import app.synckai.android.service.SyncNotifier
@@ -50,6 +52,7 @@ class SyncKaiApp : Application() {
         container.list.start()
         NowPlayingNotifier(this).start(container)
         container.syncNotifier.start()
+        SequelJob.schedule(this)
     }
 }
 
@@ -86,9 +89,10 @@ class AppContainer(context: Context) {
     private val listApi = AniListList(api)
     val series = SeriesList(scope, jsonStore(context, "series.json", SeriesCache.serializer(), SeriesCache()), account, listApi, journal)
     val schedule = ReleaseSchedule(scope, listApi, journal)
-    val announced = AnnouncedReader(scope, jsonStore(context, "announced.json", AnnouncedCache.serializer(), AnnouncedCache()), account, listApi, journal)
-    val profile = ProfileReader(scope, account, listApi, journal)
     val syncNotifier = SyncNotifier(context, this)
+    val announced = AnnouncedReader(scope, jsonStore(context, "announced.json", AnnouncedCache.serializer(), AnnouncedCache()), account, listApi, journal) { syncNotifier.sequels(it) }
+    val franchise = FranchiseReader(scope, account, listApi, journal)
+    val profile = ProfileReader(scope, account, listApi, journal)
     val list = ListSyncer(scope, historyStore, entries.answers, animes, settings, account, listApi, journal) { session, watched, entry, toRate ->
         series.expire()
         if (toRate) series.askScore(session, ToRate(entry.id, entry.title, entry.cover))

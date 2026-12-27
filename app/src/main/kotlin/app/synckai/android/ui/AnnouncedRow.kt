@@ -1,5 +1,6 @@
 package app.synckai.android.ui
 
+import android.content.res.Resources
 import android.text.format.DateFormat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -18,7 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -30,6 +31,7 @@ import app.synckai.android.core.list.AnimeSeason
 import app.synckai.android.core.list.Upcoming
 import app.synckai.android.service.AnnouncedState
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 
 /** Suite annoncée (« + À regarder », masquer), ou série à venir de la liste avec son statut. */
 @Composable
@@ -53,7 +55,7 @@ fun AnnouncedRow(item: Announced, state: AnnouncedState, onOpen: (String) -> Uni
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 val dated = anime.airing || anime.year != null || anime.seasonYear != null
                 Box(Modifier.size(6.dp).background(if (dated) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant, CircleShape))
-                Text("${dateText(anime)} · ${formatText(anime.format)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("${LocalResources.current.releaseText(anime)} · ${formatText(anime.format)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             item.status?.let {
                 Text(stringResource(R.string.announced_listed, stringResource(it.label)), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary)
@@ -61,38 +63,45 @@ fun AnnouncedRow(item: Announced, state: AnnouncedState, onOpen: (String) -> Uni
             if (failed) Text(stringResource(R.string.announced_not_added), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error)
         }
         if (item.status == null) {
-            val label = stringResource(R.string.announced_add_label, anime.title)
-            SecondaryButton(onClick = { onAdd(item) }, enabled = anime.id !in state.busy, modifier = Modifier.height(32.dp).semantics { contentDescription = label }) {
-                Text(stringResource(if (failed) R.string.action_retry else R.string.announced_add), style = MaterialTheme.typography.labelMedium)
-            }
+            AddButton(item, state, onAdd = onAdd)
             RowButton(R.drawable.ic_close, stringResource(R.string.announced_hide, anime.title), true) { onHide(item) }
         }
     }
 }
 
-/** Date de sortie à la précision connue. */
+/** « + À regarder », ou « Réessayer » après un échec. */
 @Composable
-private fun dateText(anime: Upcoming): String {
-    val locale = LocalConfiguration.current.locales[0]
-    val (year, month) = anime.year to anime.month
-    return when {
-        anime.airing -> stringResource(R.string.announced_airing)
-        year != null && month != null && month in 1..12 -> {
-            val pattern = DateFormat.getBestDateTimePattern(locale, if (anime.day == null) "MMMMyyyy" else "dMMMyyyy")
-            // Une date impossible ne ferme pas l'écran
-            LocalDate.of(year, month, 1).plusDays((anime.day ?: 1) - 1L).format(formatter(pattern))
-        }
-        anime.seasonYear != null -> periodText(anime.season, anime.seasonYear)
-        else -> periodText(null, year)
+fun AddButton(item: Announced, state: AnnouncedState, modifier: Modifier = Modifier, onAdd: (Announced) -> Unit) {
+    val label = stringResource(R.string.announced_add_label, item.anime.title)
+    SecondaryButton(onClick = { onAdd(item) }, enabled = item.anime.id !in state.busy, modifier = modifier.height(32.dp).semantics { contentDescription = label }) {
+        Text(stringResource(if (item.anime.id in state.notAdded) R.string.action_retry else R.string.announced_add), style = MaterialTheme.typography.labelMedium)
     }
 }
 
-/** « Hiver 2027 », « 2027 », « Date à venir ». */
+/** Date de sortie à la précision connue. */
+fun Resources.releaseText(anime: Upcoming): String {
+    val (year, month) = anime.year to anime.month
+    return when {
+        anime.airing -> getString(R.string.announced_airing)
+        year != null && month != null && month in 1..12 -> {
+            val locale = configuration.locales[0]
+            val pattern = DateFormat.getBestDateTimePattern(locale, if (anime.day == null) "MMMMyyyy" else "dMMMyyyy")
+            // Une date impossible ne ferme pas l'écran
+            LocalDate.of(year, month, 1).plusDays((anime.day ?: 1) - 1L).format(DateTimeFormatter.ofPattern(pattern, locale))
+        }
+        anime.seasonYear != null -> this.periodText(anime.season, anime.seasonYear)
+        else -> this.periodText(null, year)
+    }
+}
+
 @Composable
-fun periodText(season: AnimeSeason?, year: Int?): String = when {
-    year == null -> stringResource(R.string.announced_no_date)
+fun periodText(season: AnimeSeason?, year: Int?): String = LocalResources.current.periodText(season, year)
+
+/** « Hiver 2027 », « 2027 », « Date à venir ». */
+private fun Resources.periodText(season: AnimeSeason?, year: Int?): String = when {
+    year == null -> getString(R.string.announced_no_date)
     season == null -> year.toString()
-    else -> stringResource(
+    else -> getString(
         when (season) {
             AnimeSeason.WINTER -> R.string.season_winter
             AnimeSeason.SPRING -> R.string.season_spring

@@ -100,6 +100,7 @@ class SeriesActions(
     val onSort: (SeriesSort) -> Unit = {},
     /** `true` : ne plus synchroniser ; `false` : réactiver. */
     val onExclude: (Series, Boolean) -> Unit = { _, _ -> },
+    val onOrder: (Series) -> Unit = {},
     val onRefresh: () -> Unit = {},
     val onOpen: (String) -> Unit = {},
     val onSignIn: () -> Unit = {},
@@ -313,7 +314,7 @@ private fun SeriesRow(series: Series, now: Long, busy: Boolean, excluded: Boolea
                 series.remainingMinutes(now).takeIf { it > 0 }?.let { TimeLeft(it) }
             }
         }
-        series.links.firstOrNull()?.let { PlatformButton(series, it) { actions.onOpen(it.url) } }
+        series.links.firstOrNull()?.let { PlatformButton(series.title, it) { actions.onOpen(it.url) } }
         SeriesMenu(series, busy, excluded, actions, onRate, onStatus)
     }
 
@@ -395,8 +396,8 @@ fun timeText(minutes: Int): String = when (val time = roundedTime(minutes)) {
 }
 
 @Composable
-fun PlatformButton(series: Series, link: PlatformLink, onClick: () -> Unit) {
-    val label = stringResource(R.string.series_open_title_on, series.title, link.platform.label)
+fun PlatformButton(title: String, link: PlatformLink, onClick: () -> Unit) {
+    val label = stringResource(R.string.series_open_title_on, title, link.platform.label)
     Box(
         Modifier.padding(start = 8.dp).size(32.dp).clip(CircleShape).border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
             .clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = label },
@@ -410,6 +411,7 @@ private fun SeriesMenu(series: Series, busy: Boolean, excluded: Boolean, actions
     val close: (() -> Unit) -> () -> Unit = { action -> { open = false; action() } }
     RowButton(R.drawable.ic_more, stringResource(R.string.series_menu, series.title), !busy) { open = true }
     Menu(open, onDismiss = { open = false }) {
+        MenuItem(stringResource(R.string.order_title), onClick = close { actions.onOrder(series) })
         MenuItem(stringResource(R.string.series_rate), onClick = close(onRate))
         listOf(ListStatus.PAUSED, ListStatus.COMPLETED).forEach { status -> MenuItem(stringResource(status.action), onClick = close { onStatus(status) }) }
         MenuItem(stringResource(ListStatus.DROPPED.action), MaterialTheme.colorScheme.error, onClick = close { onStatus(ListStatus.DROPPED) })

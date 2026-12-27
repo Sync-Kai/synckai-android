@@ -58,6 +58,12 @@ class AniListList(private val api: AniListApi) {
     /** Relations publiques, lues sans le compte. */
     suspend fun sequels(ids: List<Int>): ApiReply = api.query(SEQUELS) { putJsonArray("ids") { ids.forEach { add(it) } } }
 
+    /** Fiches et leurs relations, publiques et lues sans le compte. */
+    suspend fun franchise(ids: List<Int>): ApiReply = api.query(FRANCHISE) { putJsonArray("ids") { ids.forEach { add(it) } } }
+
+    /** Entrées de la personne pour ces fiches. */
+    suspend fun entries(token: String, ids: List<Int>): ApiReply = api.query(LIST_ENTRIES, token) { putJsonArray("ids") { ids.forEach { add(it) } } }
+
     suspend fun saveScore(token: String, mediaId: Int, score: Double): ApiReply = api.query(SCORE, token) {
         put("id", mediaId)
         put("score", score)
@@ -138,9 +144,12 @@ private data class ListedEntry(val status: ListStatus, val progress: Int = 0, va
         airing = media.status,
         status = status,
         score = score.takeIf { it > 0 },
-        links = media.externalLinks.mapNotNull { it.url?.let(::platformLink) }.distinctBy { it.platform }.sortedBy { it.platform },
+        links = media.externalLinks.map { it.url }.toPlatformLinks(),
     )
 }
+
+/** Un lien par application suivie. */
+internal fun List<String?>.toPlatformLinks(): List<PlatformLink> = mapNotNull { it?.let(::platformLink) }.distinctBy { it.platform }.sortedBy { it.platform }
 
 /** Lien vers une application suivie, `null` pour toute autre adresse. */
 private fun platformLink(raw: String): PlatformLink? {

@@ -53,5 +53,10 @@
                 android:name="android.accessibilityservice"
                 android:resource="@xml/screen_reader_service" />
         </service>
+
+        <service
+            android:name=".service.SequelJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
     </application>
 </manifest>

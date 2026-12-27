@@ -36,6 +36,8 @@ import androidx.test.core.app.ApplicationProvider
 import app.synckai.android.core.list.AiringStatus
 import app.synckai.android.core.list.AnimeSeason
 import app.synckai.android.core.list.Announced
+import app.synckai.android.core.list.Franchise
+import app.synckai.android.core.list.FranchiseEntry
 import app.synckai.android.core.list.ListEdit
 import app.synckai.android.core.list.NextEpisode
 import app.synckai.android.core.list.PlatformLink
@@ -58,6 +60,7 @@ import app.synckai.android.core.profile.ProfileStats
 import app.synckai.android.core.profile.Tally
 import app.synckai.android.core.sync.Activity
 import app.synckai.android.core.sync.Doubt
+import app.synckai.android.core.sync.ListEntry
 import app.synckai.android.core.sync.ListStatus
 import app.synckai.android.core.sync.ListSync
 import app.synckai.android.core.sync.Review
@@ -70,6 +73,7 @@ import app.synckai.android.data.AnimeAnswer
 import app.synckai.android.data.Profile
 import app.synckai.android.data.Settings
 import app.synckai.android.service.AnnouncedState
+import app.synckai.android.service.OrderState
 import app.synckai.android.service.Permissions
 import app.synckai.android.service.ProfileState
 import app.synckai.android.service.SeriesState
@@ -265,6 +269,48 @@ class ScreensTest {
         listOf("EN LECTURE", "Sword Art Online", "Saison 3, épisode 3 · « Les massifs lointains »", "Frieren").forEach { compose.onNodeWithText(it).assertIsDisplayed() }
         compose.onNodeWithText("Non").performClick()
         assertEquals("Sword Art Online" to false, answered)
+    }
+
+    @Test fun watchOrder() {
+        fun entry(id: Int, title: String, year: Int, status: AiringStatus = AiringStatus.FINISHED, format: String = "TV") =
+            FranchiseEntry(id, title, format = format, status = status, year = year, month = 1, day = 10, season = AnimeSeason.WINTER, seasonYear = year, links = frieren.links.take(1))
+        val entries = listOf(
+            entry(1, "Sousou no Frieren", 2020), entry(2, "Sousou no Frieren Season 2", 2021), entry(3, "Sousou no Frieren Season 3", 2022), entry(4, "Sousou no Frieren Season 4", 2023),
+            entry(5, "Sousou no Frieren Season 5", 2024), entry(6, "Sousou no Frieren Season 6", 2027, AiringStatus.NOT_YET_RELEASED), entry(7, "Sousou no Frieren: Marumaru no Mahou", 2023, format = "ONA"),
+        )
+        val franchise = Franchise(4, entries.associateBy { it.id }, (1..6).toList(), listOf(7))
+        val list = (1..3).associateWith { ListEntry(ListStatus.COMPLETED) } + (4 to ListEntry(ListStatus.CURRENT, 5))
+        val sequel = Announced(Upcoming(6, "Sousou no Frieren Season 6", format = "TV"))
+        var announced by mutableStateOf(AnnouncedState(listOf(sequel)))
+        val opened = mutableListOf<String>()
+        show("watch-order") {
+            WatchOrder(OrderState(4, "Sousou no Frieren Season 4", franchise, list), announced, OrderActions(onOpen = { opened += it }, onAdd = { announced = AnnouncedState(listOf(it.copy(status = ListStatus.PLANNING))) }))
+        }
+        listOf("3 / 5 vus", "Ensuite : Season 5", "3 vus", "Ici", "Ép. 5", "Annoncée · 10 janv. 2027", "Ordre de sortie, pas l'ordre de l'histoire").forEach { compose.onNodeWithText(it).assertIsDisplayed() }
+        compose.onNodeWithText("Season 2").assertDoesNotExist()
+        compose.onNodeWithText("3 vus").performClick()
+        compose.onNodeWithText("Season 2").performClick()
+        assertEquals(listOf("https://anilist.co/anime/2"), opened)
+        compose.onNodeWithText("+ À regarder").performScrollTo().performClick()
+        compose.onNodeWithText("+ À regarder").assertDoesNotExist()
+        compose.onNodeWithText("À regarder").assertExists()
+        compose.onNodeWithText("Tout").performClick()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/watch-order-all.png")
+        compose.onNodeWithText("Marumaru no Mahou").assertExists()
+    }
+
+    @Test fun watchOrderWithNothingToShow() {
+        var state by mutableStateOf(OrderState(1, "Frieren", failed = true))
+        var retried = 0
+        show("watch-order-failed") { WatchOrder(state, AnnouncedState(), OrderActions(onRetry = { retried++ })) }
+        compose.onNodeWithText("Réessayer").performClick()
+        assertEquals(1, retried)
+        state = OrderState(1, "Frieren", Franchise(1, mapOf(1 to FranchiseEntry(1, "Frieren"))))
+        compose.onNodeWithText("Cette série n'a ni suite ni histoire liée.").assertIsDisplayed()
+        // Sans la liste de la personne, la frise reste lisible
+        state = OrderState(1, "Frieren", Franchise(1, mapOf(1 to FranchiseEntry(1, "Frieren"), 2 to FranchiseEntry(2, "Frieren Season 2")), listOf(1, 2)))
+        compose.onNodeWithText("Season 2").assertIsDisplayed()
+        compose.onNodeWithText("Ensuite", substring = true).assertDoesNotExist()
     }
 
     @Test fun settings() {

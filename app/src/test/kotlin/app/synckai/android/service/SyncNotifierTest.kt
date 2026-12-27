@@ -4,10 +4,13 @@ import android.app.NotificationManager
 import androidx.test.core.app.ApplicationProvider
 import app.synckai.android.SyncKaiApp
 import app.synckai.android.core.anime.AnimeVerdict
+import app.synckai.android.core.list.Announced
+import app.synckai.android.core.list.Upcoming
 import app.synckai.android.core.matching.EntryAnswer
 import app.synckai.android.core.matching.EntryChoice
 import app.synckai.android.core.model.Episode
 import app.synckai.android.core.model.Platform
+import app.synckai.android.core.sync.ListStatus
 import app.synckai.android.core.tracking.Confidence
 import app.synckai.android.core.tracking.Watched
 import app.synckai.android.data.verdictOf
@@ -44,6 +47,31 @@ class SyncNotifierTest {
         waitFor { container.settings.value?.syncNotification == false }
         container.syncNotifier.saved(watched, entry, toRate = false)
         assertEquals(emptyList<Any>(), shown())
+    }
+
+    @Test fun saysWhichSequelsAreNew() {
+        waitFor { container.settings.value != null }
+        val sequel = Upcoming(9, "Frieren 3", format = "TV", year = 2027, month = 10, sequelOf = "Frieren 2")
+        container.syncNotifier.sequels(listOf(sequel))
+        assertEquals(listOf("Suite annoncée : Frieren 3" to "octobre 2027 · suite de Frieren 2"), shown())
+        // Plusieurs suites : une seule notification
+        container.syncNotifier.sequels(listOf(sequel, sequel.copy(id = 10, title = "Dandadan 3")))
+        assertEquals(listOf("2 suites annoncées" to "Frieren 3, Dandadan 3"), shown())
+    }
+
+    @Test fun aSequelIsNewOnlyOnce() {
+        val (first, second) = listOf(1, 2).map { Announced(Upcoming(it, "Suite $it", format = "TV")) }
+        fun AnnouncedCache.new(session: Long, vararg items: Announced) = readAgain(session, 100, items.toList()).let { (cache, new) -> cache to new.map { it.id } }
+        // Première lecture : tout est déjà connu
+        val (seeded, none) = AnnouncedCache().new(7, first)
+        assertEquals(emptyList<Int>(), none)
+        val (read, new) = seeded.new(7, first, second, Announced(Upcoming(3, "À regarder", format = "TV"), ListStatus.PLANNING))
+        assertEquals(listOf(2), new)
+        // Disparue puis revenue, elle n'est plus annoncée ; une autre connexion repart de zéro
+        assertEquals(emptyList<Int>(), read.new(7).first.new(7, second).second)
+        assertEquals(emptyList<Int>(), seeded.new(8, first, second).second)
+        // Cache d'une version sans « seen »
+        assertEquals(listOf(2), AnnouncedCache(7, 50, listOf(first)).new(7, first, second).second)
     }
 
     /** Exclue par sa fiche, la série l'est sous son titre de plateforme ; réactivée, l'épisode vu entre-temps ne part pas. */

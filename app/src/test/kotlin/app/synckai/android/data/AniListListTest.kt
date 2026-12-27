@@ -59,7 +59,7 @@ class AniListListTest {
         // Seules les suites animées pas encore terminées comptent
         fun edge(type: String, node: String) = """{"relationType":"$type","node":$node}"""
         val edges = listOf(edge("SEQUEL", media(1, "NOT_YET_RELEASED")), edge("PREQUEL", media(3, "RELEASING")), edge("SEQUEL", media(4, "NOT_YET_RELEASED", "MANGA")), edge("SEQUEL", media(5, "FINISHED")))
-        assertEquals(listOf(upcoming), parseSequels(json("""{"Page":{"media":[{"relations":{"edges":[${edges.joinToString(",")}]}}]}}""")))
+        assertEquals(listOf(upcoming.copy(sequelOf = "Série 0")), parseSequels(json("""{"Page":{"media":[{"title":{"userPreferred":"Série 0"},"relations":{"edges":[${edges.joinToString(",")}]}}]}}""")))
         assertNull(parseSequels(json("""{"Page":null}""")))
     }
 

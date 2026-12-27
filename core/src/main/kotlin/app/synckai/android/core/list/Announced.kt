@@ -19,6 +19,8 @@ data class Upcoming(
     val day: Int? = null,
     val season: AnimeSeason? = null,
     val seasonYear: Int? = null,
+    /** Pour une suite : la série de la liste qui la précède. */
+    val sequelOf: String? = null,
 )
 
 /** Ligne d'« Annoncées ». `status` : dans la liste de la personne ; `null` : suite qui n'y est pas encore. */

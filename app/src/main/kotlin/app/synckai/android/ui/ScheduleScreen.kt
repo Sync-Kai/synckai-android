@@ -182,7 +182,7 @@ private fun EpisodeRow(item: ScheduledEpisode, followed: Set<Platform>, actions:
             }
             TimeLine(item)
         }
-        item.series.links.firstOrNull()?.let { PlatformButton(item.series, it) { actions.onOpen(it.url) } }
+        item.series.links.firstOrNull()?.let { PlatformButton(item.series.title, it) { actions.onOpen(it.url) } }
         EpisodeMenu(item, followed, actions) { onEdit(true) }
     }
     if (editing) DelayEditor(item, onClose = { onEdit(false) }) { actions.onDelay(item.series.id, it) }

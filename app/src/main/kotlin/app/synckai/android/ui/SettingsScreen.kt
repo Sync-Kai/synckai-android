@@ -71,6 +71,7 @@ class SettingsActions(
     val onChange: ((Settings) -> Settings) -> Unit = {},
     val onNotification: (Boolean) -> Unit = {},
     val onSyncNotification: (Boolean) -> Unit = {},
+    val onSequelNotification: (Boolean) -> Unit = {},
     val onShowAgain: (AnimeAnswer) -> Unit = {},
     /** Série exclue par sa fiche AniList. */
     val onReactivate: (Int) -> Unit = {},
@@ -154,6 +155,8 @@ private fun Home(settings: Settings, permissions: Permissions, account: Account,
         SwitchRow(stringResource(R.string.settings_notification_switch), settings.notification && permissions.notifications, stringResource(R.string.settings_notification_text), onChange = actions.onNotification)
         RowDivider()
         SwitchRow(stringResource(R.string.settings_sync_notification), settings.syncNotification && permissions.notifications, stringResource(R.string.settings_sync_notification_text), onChange = actions.onSyncNotification)
+        RowDivider()
+        SwitchRow(stringResource(R.string.settings_sequel_notification), settings.sequelNotification && permissions.notifications, stringResource(R.string.settings_sequel_notification_text), onChange = actions.onSequelNotification)
     }
     SettingsCard {
         SettingsRow(stringResource(Page.SYNC.title), stringResource(R.string.settings_sync_summary, settings.thresholdPercent), R.drawable.ic_sync, Palette.Lavender) { onOpen(Page.SYNC) }

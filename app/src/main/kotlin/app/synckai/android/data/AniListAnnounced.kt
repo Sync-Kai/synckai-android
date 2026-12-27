@@ -10,7 +10,7 @@ import kotlinx.serialization.json.JsonObject
 
 private const val RELEASE = "id type format status title{userPreferred}coverImage{medium}startDate{year month day}season seasonYear"
 internal const val WHOLE_LIST = "query(\$user:Int!){MediaListCollection(userId:\$user,type:ANIME){lists{entries{status media{$RELEASE}}}}}"
-internal const val SEQUELS = "query(\$ids:[Int]){Page(perPage:50){media(id_in:\$ids,type:ANIME){relations{edges{relationType node{$RELEASE}}}}}}"
+internal const val SEQUELS = "query(\$ids:[Int]){Page(perPage:50){media(id_in:\$ids,type:ANIME){title{userPreferred}relations{edges{relationType node{$RELEASE}}}}}}"
 
 /** Fiches demandées par page de suites. */
 const val SEQUELS_PER_PAGE = 50
@@ -20,13 +20,15 @@ internal fun parseWholeList(data: JsonObject): List<ListedAnime>? =
 
 /** Suites à venir ou en diffusion de ces fiches. */
 internal fun parseSequels(data: JsonObject): List<Upcoming>? =
-    data.read("Page", SequelPage.serializer())?.media?.flatMap { it.relations.edges }?.filter { it.relationType == "SEQUEL" && it.node.type == "ANIME" }?.mapNotNull { it.node.toUpcoming() }
+    data.read("Page", SequelPage.serializer())?.media?.flatMap { source ->
+        source.relations.edges.filter { it.relationType == "SEQUEL" && it.node.type == "ANIME" }.mapNotNull { it.node.toUpcoming()?.copy(sequelOf = source.title.userPreferred) }
+    }
 
 @Serializable private data class WholeList(val lists: List<WholeGroup> = emptyList())
 @Serializable private data class WholeGroup(val entries: List<WholeEntry> = emptyList())
 @Serializable private data class WholeEntry(val status: ListStatus, val media: UpcomingMedia)
 @Serializable private data class SequelPage(val media: List<SequelSource>)
-@Serializable private data class SequelSource(val relations: SequelRelations = SequelRelations())
+@Serializable private data class SequelSource(val title: UpcomingTitle = UpcomingTitle(), val relations: SequelRelations = SequelRelations())
 @Serializable private data class SequelRelations(val edges: List<SequelEdge> = emptyList())
 @Serializable private data class SequelEdge(val relationType: String? = null, val node: UpcomingMedia)
 @Serializable private data class UpcomingTitle(val userPreferred: String? = null)

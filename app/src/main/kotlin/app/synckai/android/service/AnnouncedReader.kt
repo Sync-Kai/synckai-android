@@ -19,6 +19,7 @@ import app.synckai.android.data.parseSequels
 import app.synckai.android.data.parseViewer
 import app.synckai.android.data.parseWholeList
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
@@ -33,9 +34,17 @@ import kotlinx.serialization.json.JsonObject
 /** Comme l'extension : la liste entière n'est relue qu'une fois par jour. */
 private const val FRESH_MS = 24 * 3_600_000L
 
-/** `hidden` : suites masquées par la personne. `session` : la connexion à laquelle tout cela appartient. */
+/** `hidden` : suites masquées par la personne. `seen` : suites déjà rencontrées, jamais annoncées deux fois. `session` : la connexion à laquelle tout cela appartient. */
 @Serializable
-data class AnnouncedCache(val session: Long = 0, val at: Long = 0, val items: List<Announced> = emptyList(), val hidden: Set<Int> = emptySet())
+data class AnnouncedCache(val session: Long = 0, val at: Long = 0, val items: List<Announced> = emptyList(), val hidden: Set<Int> = emptySet(), val seen: Set<Int> = emptySet()) {
+    /** Le cache après une lecture, et les suites nouvelles. À la première lecture d'une connexion, rien n'est nouveau. */
+    fun readAgain(session: Long, now: Long, items: List<Announced>): Pair<AnnouncedCache, List<Upcoming>> {
+        val known = seen + this.items.map { it.anime.id }
+        val sequels = items.filter { it.status == null }.map { it.anime }
+        val new = if (at == 0L || session != this.session) emptyList() else sequels.filter { it.id !in known }
+        return AnnouncedCache(session, now, items, hidden, known + sequels.map { it.id }) to new
+    }
+}
 
 /** `items` : `null` tant que rien n'a été lu. `busy` : ajouts en route ; `notAdded` : ajouts en échec. */
 data class AnnouncedState(val items: List<Announced>? = null, val failed: Boolean = false, val busy: Set<Int> = emptySet(), val notAdded: Set<Int> = emptySet()) {
@@ -49,6 +58,7 @@ class AnnouncedReader(
     private val account: AniListAccount,
     private val list: AniListList,
     private val journal: Journal,
+    private val onNew: (List<Upcoming>) -> Unit,
 ) {
     private val shown = MutableStateFlow(AnnouncedState())
     private var reading = false
@@ -62,19 +72,24 @@ class AnnouncedReader(
         scope.launch { account.account.collect { if (it != null && !it.connected && !it.expired) store.updateData { AnnouncedCache() } } }
     }
 
-    fun refresh() {
-        val session = account.account.value?.takeIf { it.connected } ?: return
-        if (reading) return
+    /** `null` : rien à lire. */
+    fun refresh(): Job? {
+        val session = account.account.value?.takeIf { it.connected } ?: return null
+        if (reading) return null
         reading = true
-        scope.launch {
+        return scope.launch {
             val cache = store.data.first()
             val fresh = cache.session == session.expiresAt && System.currentTimeMillis() - cache.at in 0 until FRESH_MS
             if (!fresh) {
                 shown.update { it.copy(failed = false) }
                 val items = read(session)
-                if (items != null && account.account.value == session) store.updateData { AnnouncedCache(session.expiresAt, System.currentTimeMillis(), items, it.hidden) }
+                var new = emptyList<Upcoming>()
+                if (items != null && account.account.value == session) store.updateData { old ->
+                    old.readAgain(session.expiresAt, System.currentTimeMillis(), items).also { new = it.second }.first
+                }
+                if (new.isNotEmpty()) onNew(new)
                 shown.update { it.copy(failed = items == null) }
-                journal.log("liste", "Annoncées : ${items?.size ?: "échec"}")
+                journal.log("liste", "Annoncées : ${items?.size ?: "échec"}, nouvelles : ${new.size}")
             }
             reading = false
         }

@@ -320,4 +320,36 @@
     <string name="series_reactivate">Réactiver la synchro</string>
     <string name="settings_sync_notification">Prévenir des synchros</string>
     <string name="settings_sync_notification_text">Une notification silencieuse dit quand un épisode est ajouté à AniList ou attend ta réponse.</string>
+    <string name="order_title">Ordre de visionnage</string>
+    <plurals name="order_watched">
+        <item quantity="one">%1$d / %2$d vu</item>
+        <item quantity="many">%1$d / %2$d vus</item>
+        <item quantity="other">%1$d / %2$d vus</item>
+    </plurals>
+    <plurals name="order_watched_run">
+        <item quantity="one">%1$d vu</item>
+        <item quantity="many">%1$d vus</item>
+        <item quantity="other">%1$d vus</item>
+    </plurals>
+    <string name="order_next">Ensuite : %1$s</string>
+    <string name="order_all_watched">Tout vu</string>
+    <string name="order_here">Ici</string>
+    <string name="order_main">Série principale</string>
+    <string name="order_all">Tout</string>
+    <string name="order_note">Ordre de sortie, pas l\'ordre de l\'histoire</string>
+    <string name="order_too_long">Franchise trop longue : seules les %1$d premières entrées sont affichées</string>
+    <string name="order_failed">L\'ordre de visionnage n\'a pas pu être chargé</string>
+    <string name="order_loading">Chargement de l\'ordre de visionnage…</string>
+    <string name="order_alone">Cette série n\'a ni suite ni histoire liée.</string>
+    <string name="order_announced">Annoncée · %1$s</string>
+    <string name="sequel_channel">Suites annoncées</string>
+    <string name="sequel_new_title">Suite annoncée : %1$s</string>
+    <string name="sequel_new_text">%1$s · suite de %2$s</string>
+    <plurals name="sequel_new">
+        <item quantity="one">%1$d suite annoncée</item>
+        <item quantity="many">%1$d suites annoncées</item>
+        <item quantity="other">%1$d suites annoncées</item>
+    </plurals>
+    <string name="settings_sequel_notification">Prévenir des suites annoncées</string>
+    <string name="settings_sequel_notification_text">Une notification silencieuse quand une série que tu regardes ou as terminée reçoit une suite. Ta liste AniList est relue une fois par jour.</string>
 </resources>

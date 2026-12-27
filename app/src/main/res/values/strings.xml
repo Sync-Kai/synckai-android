@@ -315,4 +315,33 @@
     <string name="series_reactivate">Turn sync back on</string>
     <string name="settings_sync_notification">Tell me about syncs</string>
     <string name="settings_sync_notification_text">A silent notification says when an episode is added to AniList or needs your answer.</string>
+    <string name="order_title">Watch order</string>
+    <plurals name="order_watched">
+        <item quantity="one">%1$d / %2$d watched</item>
+        <item quantity="other">%1$d / %2$d watched</item>
+    </plurals>
+    <plurals name="order_watched_run">
+        <item quantity="one">%1$d watched</item>
+        <item quantity="other">%1$d watched</item>
+    </plurals>
+    <string name="order_next">Next: %1$s</string>
+    <string name="order_all_watched">All watched</string>
+    <string name="order_here">Here</string>
+    <string name="order_main">Main series</string>
+    <string name="order_all">All</string>
+    <string name="order_note">Release order, not story order</string>
+    <string name="order_too_long" tools:ignore="PluralsCandidate">Long franchise: only the first %1$d entries are shown</string>
+    <string name="order_failed">The watch order could not be loaded</string>
+    <string name="order_loading">Loading the watch order…</string>
+    <string name="order_alone">This series has no sequel or related story.</string>
+    <string name="order_announced">Announced · %1$s</string>
+    <string name="sequel_channel">Announced sequels</string>
+    <string name="sequel_new_title">Sequel announced: %1$s</string>
+    <string name="sequel_new_text">%1$s · sequel to %2$s</string>
+    <plurals name="sequel_new">
+        <item quantity="one">%1$d sequel announced</item>
+        <item quantity="other">%1$d sequels announced</item>
+    </plurals>
+    <string name="settings_sequel_notification">Tell me about announced sequels</string>
+    <string name="settings_sequel_notification_text">A silent notification when a series you are watching or have finished gets a sequel. Your AniList list is read once a day.</string>
 </resources>

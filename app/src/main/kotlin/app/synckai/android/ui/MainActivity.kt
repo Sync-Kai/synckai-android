@@ -121,6 +121,7 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
     val entries by container.entries.answers.collectAsStateWithLifecycle()
     val account by container.account.account.collectAsStateWithLifecycle()
     val series by container.series.state.collectAsStateWithLifecycle()
+    val order by container.franchise.state.collectAsStateWithLifecycle()
     val profile by container.profile.state.collectAsStateWithLifecycle()
 
     // Les autorisations se donnent dans les réglages d'Android : relues à chaque retour
@@ -187,6 +188,11 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                             onRate = container.series::rate,
                             onExclude = { it, excluded -> if (excluded) container.exclude(it.id, it.title) else container.reactivate(it.id) },
                             onSort = { sort -> container.scope.launch { container.settingsStore.updateData { it.copy(seriesSort = sort) } } },
+                            onOrder = {
+                                container.franchise.open(it.id, it.title)
+                                // Les suites absentes de la liste, pour « + À regarder »
+                                container.announced.refresh()
+                            },
                             onRefresh = { container.series.refresh(force = true) },
                             onOpen = context::openPage,
                             onSignIn = signIn,
@@ -205,6 +211,7 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                             }
                         }
                     }
+                    order?.let { WatchOrderSheet(it, announced, OrderActions({ container.franchise.open(it.id, it.title) }, context::openPage, container.announced::add), container.franchise::close) }
                 }
                 Section.ACTIVITY -> {
                     LifecycleResumeEffect(session) {
@@ -282,6 +289,10 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                         },
                         onSyncNotification = { on ->
                             container.scope.launch { container.settingsStore.updateData { it.copy(syncNotification = on) } }
+                            if (on && !permissions.notifications) context.startActivity(notificationSettings(context))
+                        },
+                        onSequelNotification = { on ->
+                            container.scope.launch { container.settingsStore.updateData { it.copy(sequelNotification = on) } }
                             if (on && !permissions.notifications) context.startActivity(notificationSettings(context))
                         },
                         onShowAgain = container::reactivate,

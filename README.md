@@ -37,11 +37,15 @@ The Internet access serves AniList only. For the searches, titles, and the ids o
 
 « Mes séries » shows the entries in progress on AniList, with the extension's rules (`core/list/`): next episode, sorting, −/+, status and score in the format of the profile. An entry is read again just before each change. The last list is kept on the phone until the sign-out; the covers come from AniList's image server.
 
+### Watch order
+
+« Ordre de visionnage », in the menu of a series, shows its franchise in release order (`core/list/Franchise.kt`, the extension's rules): the chain of sequels, then the side stories with « Tout ». The relations are read from AniList's public API without the account and kept in memory for a day; the state of each entry comes from the person's list, read again at each opening.
+
 ### Schedule
 
 « Agenda » shows the extension's calendar week for the entries in progress, with its rules (`core/list/Schedule.kt`): the day is the one of the Japanese broadcast in local time, and the time on the platform is an estimate, one hour later unless the person sets another delay for the series. The ids of these entries are sent to AniList's public calendar, without the account; the answer stays in memory.
 
-« Annoncées » lists the upcoming entries of the AniList list and the announced sequels missing from it (`core/list/Announced.kt`). The whole list is read at most once a day; the result is kept on the phone until the sign-out. « + À regarder » adds a sequel, and never changes an entry already in the list.
+« Annoncées » lists the upcoming entries of the AniList list and the announced sequels missing from it (`core/list/Announced.kt`). The whole list is read at most once a day; the result is kept on the phone until the sign-out. « + À regarder » adds a sequel, and never changes an entry already in the list. A job (`SequelJob`) reads the list again once a day while the app is closed, and a silent notification says when a sequel is new. Settings turns both the job and the notification off.
 
 ### Profile
 
