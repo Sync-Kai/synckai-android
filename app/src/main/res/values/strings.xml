@@ -125,7 +125,7 @@
     <string name="series_time_left_spoken">About %1$s left</string>
     <string name="time_minutes">%1$d min</string>
     <string name="time_hours">%1$s h</string>
-    <string name="series_dormant">Dormant series · %1$d</string>
+    <string name="series_dormant">Dormant series</string>
     <string name="series_dormant_text">Nothing watched for over 30 days</string>
     <string name="series_dormant_show">Show</string>
     <string name="series_dormant_hide">Hide</string>

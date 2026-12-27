@@ -7,6 +7,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
@@ -17,8 +18,10 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.test.core.app.ApplicationProvider
 import app.synckai.android.core.list.AiringStatus
 import app.synckai.android.core.list.ListEdit
@@ -49,6 +52,7 @@ import app.synckai.android.service.SeriesState
 import app.synckai.android.ui.theme.SyncKaiTheme
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -67,6 +71,12 @@ class ScreensTest {
 
     private val connected = Account(token = "x", expiresAt = Long.MAX_VALUE, since = 1_798_250_000_000)
     private val granted = Permissions(playback = true, screen = true)
+
+    private fun isCut(text: String): Boolean {
+        val layouts = mutableListOf<TextLayoutResult>()
+        compose.onNodeWithText(text, useUnmergedTree = true).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        return layouts.single().isLineEllipsized(0)
+    }
 
     private fun show(name: String, content: @Composable () -> Unit) {
         compose.setContent { SyncKaiTheme { Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background, content = content) } }
@@ -214,7 +224,7 @@ class ScreensTest {
     )
 
     @Test fun mySeries() {
-        val upcoming = Series(2, "Tensei Shitara Slime Datta Ken 4th Season", progress = 1180, updatedAt = now, next = NextEpisode(1181, now + 7_200_000), airing = AiringStatus.RELEASING)
+        val upcoming = Series(2, "Tensei Shitara Slime Datta Ken 4th Season", progress = 1180, updatedAt = now, next = NextEpisode(1181, now + 98 * 86_400_000L), airing = AiringStatus.RELEASING, links = frieren.links.take(1))
         val dormant = Series(3, "Isekai Nonbiri Nouka", progress = 3, episodes = 12, minutes = 24, updatedAt = now - 40 * 86_400_000L, airing = AiringStatus.FINISHED, links = frieren.links.drop(1))
         val state = SeriesState(listOf(upcoming, frieren, dormant), ScoreFormat.POINT_100, busy = setOf(2))
         val edits = mutableListOf<Pair<Int, ListEdit>>()
@@ -226,7 +236,8 @@ class ScreensTest {
             }
         }
         compose.onNodeWithText("Ép. 6 disponible").assertIsDisplayed()
-        compose.onNodeWithText("Ép. 1181 dans 2 h").assertIsDisplayed()
+        // Vu sur l'émulateur : la date était coupée par « En diffusion » et le logo
+        listOf("Ép. 1181 dans 98 j", "En diffusion").forEach { assertFalse("$it est coupé", isCut(it)) }
         compose.onNodeWithText("Ép. 5 / 28").assertIsDisplayed()
         compose.onNodeWithText("≈ 13 h à rattraper · 2 séries").assertIsDisplayed()
         compose.onNodeWithContentDescription("Marquer l'épisode suivant comme vu : Tensei Shitara Slime Datta Ken 4th Season").performClick()
@@ -236,7 +247,7 @@ class ScreensTest {
         assertEquals(listOf(frieren.links.first().url), opened)
         // Rien vu depuis 40 jours : repliée à part
         compose.onNodeWithText("Isekai Nonbiri Nouka").assertDoesNotExist()
-        compose.onNodeWithText("Séries en sommeil · 1").performClick()
+        compose.onNodeWithText("Séries en sommeil").performClick()
         compose.onNodeWithText("Isekai Nonbiri Nouka").assertExists()
         // Un changement de statut attend la confirmation
         compose.onNodeWithContentDescription("Actions : Frieren").performClick()

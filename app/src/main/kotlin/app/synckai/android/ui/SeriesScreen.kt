@@ -32,7 +32,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -159,7 +158,7 @@ private fun SeriesHeading(state: SeriesState, sort: SeriesSort, now: Long, actio
             modifier = Modifier.weight(1f).padding(start = 6.dp).clearAndSetSemantics {},
         )
         if ((state.series?.size ?: 0) > 1) SortMenu(sort, actions.onSort)
-        IconButton(onClick = actions.onRefresh, enabled = !state.loading) { SmallIcon(R.drawable.ic_retry, stringResource(R.string.series_refresh), 16.dp) }
+        RowButton(R.drawable.ic_retry, stringResource(R.string.series_refresh), !state.loading, actions.onRefresh)
     }
     val left = state.series.orEmpty().map { it.remainingMinutes(now) }.filter { it > 0 }
     if (left.isNotEmpty()) {
@@ -241,7 +240,7 @@ private fun SeriesCard(series: List<Series>, row: @Composable (Series) -> Unit) 
     shape = MaterialTheme.shapes.medium,
     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
 ) {
-    Column(Modifier.padding(horizontal = 12.dp)) {
+    Column(Modifier.padding(start = 12.dp, end = 4.dp)) {
         series.forEachIndexed { index, item ->
             key(item.id) {
                 if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -260,7 +259,15 @@ private fun DormantHeader(count: Int, open: Boolean, onClick: () -> Unit) = Surf
     Row(Modifier.padding(12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
         Image(painterResource(R.drawable.kai), contentDescription = null, modifier = Modifier.size(36.dp))
         Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.series_dormant, count), style = MaterialTheme.typography.titleMedium)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.series_dormant), style = MaterialTheme.typography.titleMedium)
+                Text(
+                    count.toString(),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.background(MaterialTheme.colorScheme.surfaceVariant, CircleShape).padding(horizontal = 7.dp, vertical = 1.dp),
+                )
+            }
             Text(stringResource(R.string.series_dormant_text), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Icon(
@@ -277,7 +284,7 @@ private fun SeriesRow(series: Series, now: Long, busy: Boolean, actions: SeriesA
     Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Cover(series)
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
-            Text(series.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(series.title, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
             StatusLine(series, now)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val total = series.episodes
@@ -288,8 +295,8 @@ private fun SeriesRow(series: Series, now: Long, busy: Boolean, actions: SeriesA
                     maxLines = 1,
                     modifier = Modifier.padding(end = 4.dp),
                 )
-                Step(R.drawable.ic_minus, stringResource(R.string.series_minus, series.title), !busy && series.progress > 0) { actions.onEdit(series, ListEdit.Step(-1)) }
-                Step(R.drawable.ic_plus, stringResource(R.string.series_plus, series.title), !busy && (total == null || series.progress < total)) { actions.onEdit(series, ListEdit.Step(1)) }
+                RowButton(R.drawable.ic_minus, stringResource(R.string.series_minus, series.title), !busy && series.progress > 0) { actions.onEdit(series, ListEdit.Step(-1)) }
+                RowButton(R.drawable.ic_plus, stringResource(R.string.series_plus, series.title), !busy && (total == null || series.progress < total)) { actions.onEdit(series, ListEdit.Step(1)) }
                 Spacer(Modifier.weight(1f))
                 series.remainingMinutes(now).takeIf { it > 0 }?.let { TimeLeft(it) }
             }
@@ -325,16 +332,17 @@ private fun StatusLine(series: Series, now: Long) = Row(Modifier.heightIn(min = 
     }
     // « Date inconnue » et « Série terminée » n'ajoutent rien à la pastille
     if (airing == null || (badge != Badge.Unknown && badge != Badge.Finished)) {
-        Row(Modifier.weight(1f, fill = false), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+        Row(Modifier, Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
             Box(Modifier.size(6.dp).background(color, CircleShape))
             Text(badgeText(badge), style = MaterialTheme.typography.labelMedium, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
-    if (airing != null) AiringChip(airing)
+    // La date passe avant : c'est la pastille qui se tronque
+    if (airing != null) AiringChip(airing, Modifier.weight(1f, fill = false))
 }
 
 @Composable
-private fun AiringChip(airing: AiringStatus) {
+private fun AiringChip(airing: AiringStatus, modifier: Modifier) {
     val (icon, text, color) = when (airing) {
         AiringStatus.RELEASING -> Triple(R.drawable.ic_play, R.string.airing_releasing, Palette.Mint)
         AiringStatus.NOT_YET_RELEASED -> Triple(R.drawable.ic_calendar, R.string.airing_upcoming, Palette.Muted)
@@ -343,19 +351,19 @@ private fun AiringChip(airing: AiringStatus) {
         AiringStatus.FINISHED -> return
     }
     Row(
-        Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape).padding(horizontal = 6.dp),
+        modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape).padding(horizontal = 6.dp),
         Arrangement.spacedBy(4.dp),
         Alignment.CenterVertically,
     ) {
         SmallIcon(icon, null, 10.dp, color)
-        Text(stringResource(text), style = MaterialTheme.typography.labelSmall, color = color, maxLines = 1)
+        Text(stringResource(text), style = MaterialTheme.typography.labelSmall, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
 /** Petit à l'écran, mais Compose accepte le doigt sur 48 dp. */
 @Composable
-private fun Step(@DrawableRes icon: Int, label: String, enabled: Boolean, onClick: () -> Unit) = Box(
-    Modifier.size(34.dp, 32.dp).clip(CircleShape).clickable(enabled, onClickLabel = null, role = Role.Button, onClick = onClick),
+private fun RowButton(@DrawableRes icon: Int, label: String, enabled: Boolean, onClick: () -> Unit) = Box(
+    Modifier.size(32.dp).clip(CircleShape).clickable(enabled, onClickLabel = null, role = Role.Button, onClick = onClick),
     Alignment.Center,
 ) { SmallIcon(icon, label, 16.dp, MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (enabled) 1f else 0.4f)) }
 
@@ -378,19 +386,17 @@ private fun timeText(minutes: Int): String = when (val time = roundedTime(minute
 private fun PlatformButton(series: Series, link: PlatformLink, onClick: () -> Unit) {
     val label = stringResource(R.string.series_open_title_on, series.title, link.platform.label)
     Box(
-        Modifier.padding(start = 8.dp).size(36.dp).clip(CircleShape).border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
+        Modifier.padding(start = 8.dp).size(32.dp).clip(CircleShape).border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
             .clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = label },
         Alignment.Center,
-    ) { PlatformLogo(link.platform, 20.dp) }
+    ) { PlatformLogo(link.platform, 18.dp) }
 }
 
 @Composable
 private fun SeriesMenu(series: Series, busy: Boolean, actions: SeriesActions, onRate: () -> Unit, onStatus: (ListStatus) -> Unit) = Box {
     var open by remember { mutableStateOf(false) }
     val close: (() -> Unit) -> () -> Unit = { action -> { open = false; action() } }
-    IconButton(onClick = { open = true }, enabled = !busy) {
-        SmallIcon(R.drawable.ic_more, stringResource(R.string.series_menu, series.title), 18.dp, MaterialTheme.colorScheme.onSurfaceVariant)
-    }
+    RowButton(R.drawable.ic_more, stringResource(R.string.series_menu, series.title), !busy) { open = true }
     Menu(open, onDismiss = { open = false }) {
         MenuItem(stringResource(R.string.series_rate), onClick = close(onRate))
         listOf(ListStatus.PAUSED, ListStatus.COMPLETED).forEach { status -> MenuItem(stringResource(status.action), onClick = close { onStatus(status) }) }

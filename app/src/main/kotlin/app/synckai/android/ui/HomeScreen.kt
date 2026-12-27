@@ -90,7 +90,7 @@ fun HomeScreen(
         }
     }
     item { SectionTitle(stringResource(R.string.home_finished)) }
-    if (account != null) item { AccountPanel(account, actions.onSignIn) }
+    if (account?.connected == false) item { AccountPanel(account, actions.onSignIn) }
     if (seen.isEmpty()) item { Panel { Hint(stringResource(R.string.home_nothing_finished)) } }
     items(seen) { watched ->
         WatchedCard(watched) {
@@ -135,7 +135,7 @@ private fun NowPlayingCard(now: NowPlaying?, questions: @Composable (Platform, S
 @Composable
 private fun AnimeQuestion(platform: Platform, series: String?, answers: AnimeAnswers, onAnswer: (Platform, String, Boolean) -> Unit) {
     if (series == null || answers.verdictOf(platform, series) != AnimeVerdict.UNKNOWN) return
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(stringResource(R.string.anime_question), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
         SecondaryButton(onClick = { onAnswer(platform, series, true) }) { Text(stringResource(R.string.anime_yes)) }
         SecondaryButton(onClick = { onAnswer(platform, series, false) }) { Text(stringResource(R.string.anime_no)) }

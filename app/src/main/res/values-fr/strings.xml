@@ -125,7 +125,7 @@
     <string name="series_time_left_spoken">Environ %1$s pour finir</string>
     <string name="time_minutes">%1$d min</string>
     <string name="time_hours">%1$s h</string>
-    <string name="series_dormant">Séries en sommeil · %1$d</string>
+    <string name="series_dormant">Séries en sommeil</string>
     <string name="series_dormant_text">Rien vu depuis plus de 30 jours</string>
     <string name="series_dormant_show">Afficher</string>
     <string name="series_dormant_hide">Masquer</string>

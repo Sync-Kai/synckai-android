@@ -113,7 +113,9 @@ private data class ListedEntry(val status: ListStatus, val progress: Int = 0, va
 }
 
 /** Lien vers une application suivie, `null` pour toute autre adresse. */
-private fun platformLink(url: String): PlatformLink? {
+private fun platformLink(raw: String): PlatformLink? {
+    // Les vieux liens d'AniList sont en http (« http://www.crunchyroll.com/one-piece »)
+    val url = if (raw.startsWith("http://")) "https://" + raw.removePrefix("http://") else raw
     val uri = url.toUri()
     if (uri.scheme != "https") return null
     val host = uri.host.orEmpty().removePrefix("www.")
