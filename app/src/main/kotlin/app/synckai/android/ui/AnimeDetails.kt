@@ -2,21 +2,26 @@ package app.synckai.android.ui
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -24,16 +29,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import app.synckai.android.R
 import app.synckai.android.core.list.AnimeCharacter
 import app.synckai.android.core.list.AnimeDetails
 import app.synckai.android.core.list.AnimePage
@@ -42,10 +47,12 @@ import app.synckai.android.core.list.Ranking
 import app.synckai.android.core.list.RelatedAnime
 import app.synckai.android.core.list.Relation
 import app.synckai.android.core.list.StaffMember
+import app.synckai.android.R
 import app.synckai.android.ui.theme.Palette
 import coil3.compose.AsyncImage
 
 private const val FEW_TAGS = 8
+private const val FEW_RELATED = 3
 
 /** Note, popularité et favoris sur une ligne, puis les classements. */
 @Composable
@@ -56,7 +63,11 @@ fun Figures(page: AnimePage) {
         details.popularity?.let { numberText(it) to R.string.page_popularity },
         details.favourites?.let { numberText(it) to R.string.page_favourites },
     )
-    if (tiles.isNotEmpty()) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) { tiles.forEach { (value, label) -> Tile(value, stringResource(label), Modifier.weight(1f)) } }
+    if (tiles.isNotEmpty()) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
+        tiles.forEach { (value, label) -> Tile(value, stringResource(label), Modifier.weight(1f)) }
+        // Une case seule garde sa largeur
+        repeat(3 - tiles.size) { Spacer(Modifier.weight(1f)) }
+    }
     if (details.rankings.isNotEmpty()) Column { details.rankings.forEach { Text(rankingText(it), style = MaterialTheme.typography.labelMedium, color = Palette.Butter) } }
 }
 
@@ -67,32 +78,56 @@ private fun rankingText(ranking: Ranking): String {
     return stringResource(if (ranking.popular) R.string.page_rank_popular else R.string.page_rank_rated, ranking.rank) + " · " + period
 }
 
-/** Les blocs sous le synopsis. Un bloc sans donnée n'est pas affiché. */
+/** Où le regarder, et sa bande-annonce. */
 @Composable
-fun Details(details: AnimeDetails, onOpen: (String) -> Unit, onAnime: (Int) -> Unit) {
-    if (details.characters.isNotEmpty()) Strip(R.string.page_characters) { details.characters.forEach { Character(it) } }
-    if (details.related.isNotEmpty()) Strip(R.string.page_related) { details.related.forEach { Related(it) { onAnime(it.id) } } }
-    if (details.tags.isNotEmpty()) Tags(details.tags)
-    if (details.scores.isNotEmpty()) Block(R.string.profile_scores) {
-        BarColumns(details.scores.map { (score, count) -> BarColumn(score.toString(), count, "${stringResource(R.string.series_score_value, score.toString())} · ${numberText(count)}") }, Caps.PEAK)
-    }
-    if (details.staff.isNotEmpty()) Block(R.string.page_staff) { details.staff.forEach { Member(it) } }
-    if (details.native != null || details.otherTitles.isNotEmpty() || details.trailer != null) Block(R.string.page_info) {
-        details.native?.let { Info(R.string.page_native, it) }
-        if (details.otherTitles.isNotEmpty()) Info(R.string.page_other_titles, details.otherTitles.joinToString("\n"))
-        details.trailer?.let { trailer ->
-            SecondaryButton(onClick = { onOpen(trailer) }, Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.page_trailer), Modifier.weight(1f))
-                SmallIcon(R.drawable.ic_external, null, 14.dp, MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+fun Watch(page: AnimePage, onOpen: (String) -> Unit) {
+    val trailer = page.details.trailer
+    if (page.links.isEmpty() && trailer == null) return
+    Panel {
+        if (page.links.isNotEmpty()) Where(page.links, onOpen)
+        if (trailer != null) SecondaryButton(onClick = { onOpen(trailer) }, Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.page_trailer), Modifier.weight(1f))
+            SmallIcon(R.drawable.ic_external, null, 14.dp, MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
 
-/** Rangée qui défile sur le côté. */
+/** Les blocs sous le synopsis. Un bloc sans donnée n'est pas affiché. */
 @Composable
-private fun Strip(@StringRes title: Int, content: @Composable () -> Unit) = Block(title) {
-    Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(12.dp)) { content() }
+fun Details(details: AnimeDetails, onAnime: (Int) -> Unit) {
+    if (details.tags.isNotEmpty()) Tags(details.tags)
+    if (details.characters.isNotEmpty()) Strip(R.string.page_characters) { details.characters.forEach { Character(it) } }
+    // Deux ou trois affiches laisseraient la rangée presque vide
+    if (details.related.size in 1..FEW_RELATED) Titled(R.string.page_related) { details.related.forEach { RelatedRow(it) { onAnime(it.id) } } }
+    else if (details.related.isNotEmpty()) Strip(R.string.page_related) { details.related.forEach { Related(it) { onAnime(it.id) } } }
+    if (details.staff.isNotEmpty()) Titled(R.string.page_staff) { details.staff.forEach { Member(it) } }
+    if (details.scores.isNotEmpty()) Titled(R.string.profile_scores) {
+        BarColumns(details.scores.map { (score, count) -> BarColumn(score.toString(), count, "${stringResource(R.string.series_score_value, score.toString())} · ${numberText(count)}") }, Caps.PEAK)
+    }
+    if (details.native != null || details.otherTitles.isNotEmpty()) Titled(R.string.page_info) {
+        details.native?.let { Info(R.string.page_native, it) }
+        if (details.otherTitles.isNotEmpty()) Info(R.string.page_other_titles, details.otherTitles.joinToString("\n"))
+    }
+}
+
+@Composable
+fun PanelTitle(@StringRes title: Int, modifier: Modifier = Modifier) =
+    Text(stringResource(title), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = modifier.semantics { heading() })
+
+/** Le titre est dans la carte : la fiche a beaucoup de blocs. */
+@Composable
+private fun Titled(@StringRes title: Int, content: @Composable ColumnScope.() -> Unit) = Panel {
+    PanelTitle(title)
+    content()
+}
+
+/** Rangée qui défile sur le côté, jusqu'aux bords de la carte. */
+@Composable
+private fun Strip(@StringRes title: Int, content: @Composable () -> Unit) = Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+    Column(Modifier.padding(vertical = 12.dp), Arrangement.spacedBy(8.dp)) {
+        PanelTitle(title, Modifier.padding(horizontal = 12.dp))
+        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp), Arrangement.spacedBy(12.dp)) { content() }
+    }
 }
 
 @Composable
@@ -108,17 +143,26 @@ private fun Character(character: AnimeCharacter) = Column(Modifier.width(88.dp).
 private fun Related(anime: RelatedAnime, onClick: () -> Unit) = Column(Modifier.width(88.dp).clip(MaterialTheme.shapes.small).clickable(role = Role.Button, onClick = onClick)) {
     Portrait(anime.cover)
     Text(stringResource(anime.relation.label), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
-    Text(anime.title, style = MaterialTheme.typography.labelMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    Text(anime.title, style = MaterialTheme.typography.labelMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
 }
 
-/** Décoratif : le nom est écrit dessous. */
 @Composable
-private fun Portrait(url: String?) = AsyncImage(url, null, Modifier.size(88.dp, 124.dp).clip(RoundedCornerShape(6.dp)).background(MaterialTheme.colorScheme.surfaceVariant), contentScale = ContentScale.Crop)
+private fun RelatedRow(anime: RelatedAnime, onClick: () -> Unit) = Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable(role = Role.Button, onClick = onClick), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+    Portrait(anime.cover, Modifier.size(40.dp, 56.dp))
+    Column(Modifier.weight(1f)) {
+        Text(stringResource(anime.relation.label), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
+        Text(anime.title, style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** Décoratif : le nom est écrit à côté. */
+@Composable
+private fun Portrait(url: String?, modifier: Modifier = Modifier.padding(bottom = 8.dp).size(88.dp, 124.dp)) = AsyncImage(url, null, modifier.clip(RoundedCornerShape(6.dp)).background(MaterialTheme.colorScheme.surfaceVariant), contentScale = ContentScale.Crop)
 
 /** Écrits en anglais par AniList. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Tags(tags: List<AnimeTag>) = Block(R.string.page_tags) {
+private fun Tags(tags: List<AnimeTag>) = Titled(R.string.page_tags) {
     var all by rememberSaveable { mutableStateOf(false) }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         (if (all) tags else tags.take(FEW_TAGS)).forEach { Pill("${it.name} · ${stringResource(R.string.percent, it.percent)}") }
@@ -129,7 +173,7 @@ private fun Tags(tags: List<AnimeTag>) = Block(R.string.page_tags) {
 @Composable
 private fun Member(member: StaffMember) = Row(Modifier.fillMaxWidth().heightIn(min = 24.dp).semantics(mergeDescendants = true) {}, Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
     Text(member.name, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
-    Text(member.role, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
+    Text(roleText(member.role), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
 }
 
 @Composable
@@ -161,3 +205,18 @@ fun sourceText(source: String?): String? = when (source) {
     "VIDEO_GAME", "GAME" -> R.string.source_game
     else -> null
 }?.let { stringResource(it) }
+
+/** Les rôles courants. Les autres restent en anglais, comme AniList les écrit, avec leur précision : « (OP) ». */
+@Composable
+private fun roleText(role: String): String {
+    val name = role.substringBefore(" (")
+    val text = when (name) {
+        "Director" -> R.string.staff_director
+        "Original Creator", "Original Story" -> R.string.staff_creator
+        "Series Composition" -> R.string.staff_composition
+        "Character Design" -> R.string.staff_character_design
+        "Music" -> R.string.staff_music
+        else -> return role
+    }
+    return stringResource(text) + role.removePrefix(name)
+}

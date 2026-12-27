@@ -182,7 +182,7 @@ private fun Blocks(stats: ProfileStats) {
 }
 
 @Composable
-fun Block(@StringRes title: Int, content: @Composable ColumnScope.() -> Unit) {
+private fun Block(@StringRes title: Int, content: @Composable ColumnScope.() -> Unit) {
     SectionTitle(stringResource(title))
     Panel(content = content)
 }

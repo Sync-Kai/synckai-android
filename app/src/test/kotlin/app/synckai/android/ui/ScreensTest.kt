@@ -984,14 +984,14 @@ class ScreensTest {
         native = "葬送のフリーレン", otherTitles = listOf("Frieren at the Funeral"), source = "MANGA", start = PartialDate(2023, 9, 29), end = PartialDate(2024, 3, 22), popularity = 412_345, favourites = 48_210,
         rankings = listOf(Ranking(1, false), Ranking(2, true, AnimeSeason.FALL, 2023)), tags = List(12) { AnimeTag("Tag $it", 96 - it) },
         characters = listOf(AnimeCharacter("Frieren", null, true, "Atsumi Tanezaki"), AnimeCharacter("Himmel", null, false, "Nobuhiko Okamoto"), AnimeCharacter("Fern", null, true, null), AnimeCharacter("Stark", null, true, null), AnimeCharacter("Eisen", null, false, null)),
-        staff = listOf(StaffMember("Keiichirou Saitou", "Director"), StaffMember("Kanehito Yamada", "Original Creator")), scores = (1..10).associateWith { it * it * 100 },
+        staff = listOf(StaffMember("Keiichirou Saitou", "Director"), StaffMember("Kanehito Yamada", "Original Creator (manga)")), scores = (1..10).associateWith { it * it * 100 },
         trailer = "https://www.youtube.com/watch?v=x", related = listOf(RelatedAnime(182255, "Sousou no Frieren 2nd Season", null, Relation.SEQUEL)),
     )
 
     @Test @Config(qualifiers = "fr-w411dp-h2600dp-xhdpi") fun denseAnimePage() {
         val opened = mutableListOf<Any>()
         show("anime-dense") { AnimeScreen(AnimePageState(1, frierenPage.copy(details = frierenDetails)), null, false, null, now, "Agenda", EntryLinks(), AnimeActions(onOpen = opened::add, onAnime = opened::add)) }
-        listOf("29 sept. 2023 – 22 mars 2024", "Œuvre d'origine : manga", "Dans les listes", "N° 1 des mieux notés · de tous les temps", "N° 2 des plus populaires · Automne 2023", "Voix : Atsumi Tanezaki", "Director", "葬送のフリーレン").forEach { compose.onNodeWithText(it, useUnmergedTree = true).assertExists() }
+        listOf("29 sept. 2023 – 22 mars 2024", "Œuvre d'origine : manga", "Dans les listes", "N° 1 des mieux notés · de tous les temps", "N° 2 des plus populaires · Automne 2023", "Voix : Atsumi Tanezaki", "Réalisation", "Œuvre originale (manga)", "葬送のフリーレン").forEach { compose.onNodeWithText(it, useUnmergedTree = true).assertExists() }
         compose.onNodeWithText("Tag 11", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Voir tout").performScrollTo().performClick()
         compose.onNodeWithText("Tag 11", substring = true).assertExists()

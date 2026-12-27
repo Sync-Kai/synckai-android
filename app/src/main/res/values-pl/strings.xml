@@ -480,8 +480,8 @@
     <string name="page_popularity">Na listach</string>
     <string name="page_favourites">Ulubione</string>
     <string name="page_all_time">wszech czasów</string>
-    <string name="page_rank_rated">%1$s. miejsce wśród najlepiej ocenianych</string>
-    <string name="page_rank_popular">%1$s. miejsce wśród najpopularniejszych</string>
+    <string name="page_rank_rated">%1$d. miejsce wśród najlepiej ocenianych</string>
+    <string name="page_rank_popular">%1$d. miejsce wśród najpopularniejszych</string>
     <string name="page_origin">Pierwowzór: %1$s</string>
     <string name="source_original">oryginalna historia</string>
     <string name="source_manga">manga</string>
@@ -510,4 +510,9 @@
     <string name="page_native">Tytuł oryginalny</string>
     <string name="page_other_titles">Inne tytuły</string>
     <string name="page_trailer">Zwiastun</string>
+    <string name="staff_director">Reżyseria</string>
+    <string name="staff_creator">Oryginał</string>
+    <string name="staff_composition">Kompozycja serii</string>
+    <string name="staff_character_design">Projekty postaci</string>
+    <string name="staff_music">Muzyka</string>
 </resources>

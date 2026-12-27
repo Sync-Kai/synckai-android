@@ -488,4 +488,9 @@
     <string name="page_native">Original title</string>
     <string name="page_other_titles">Other titles</string>
     <string name="page_trailer">Trailer</string>
+    <string name="staff_director">Director</string>
+    <string name="staff_creator">Original creator</string>
+    <string name="staff_composition">Series composition</string>
+    <string name="staff_character_design">Character design</string>
+    <string name="staff_music">Music</string>
 </resources>

@@ -98,9 +98,9 @@ fun AnimeScreen(state: AnimePageState, series: Series?, busy: Boolean, notice: S
             page != null -> {
                 Heading(page, now)
                 YourList(state, page, series, busy, notice, links, actions)
-                if (page.links.isNotEmpty()) Panel { Where(page.links, actions.onOpen) }
+                Watch(page, actions.onOpen)
                 page.synopsis?.let { Synopsis(it, translation, actions) }
-                Details(page.details, actions.onOpen, actions.onAnime)
+                Details(page.details, actions.onAnime)
                 More(page, links, actions)
             }
             state.failed -> StateCard(stringResource(R.string.page_failed), actions.onRetry)
@@ -182,7 +182,7 @@ private fun Synopsis(original: String, translation: SynopsisTranslation?, action
     var open by rememberSaveable { mutableStateOf(false) }
     // Court, il n'a pas de bouton
     var long by remember { mutableStateOf(false) }
-    Text(stringResource(R.string.page_synopsis), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.semantics { heading() })
+    PanelTitle(R.string.page_synopsis)
     Text(text, style = MaterialTheme.typography.bodyMedium, maxLines = if (open) Int.MAX_VALUE else FOLDED_LINES, overflow = TextOverflow.Ellipsis, onTextLayout = { long = if (open) it.lineCount > FOLDED_LINES else it.hasVisualOverflow })
     // Le texte des boutons s'aligne sur celui du synopsis
     FlowRow(Modifier.offset(x = (-12).dp)) {
