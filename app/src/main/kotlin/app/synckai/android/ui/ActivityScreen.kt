@@ -1,0 +1,192 @@
+package app.synckai.android.ui
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import app.synckai.android.R
+import app.synckai.android.core.list.Announced
+import app.synckai.android.core.matching.EntryAnswer
+import app.synckai.android.core.matching.EntryAnswers
+import app.synckai.android.core.matching.EntryChoice
+import app.synckai.android.core.matching.of
+import app.synckai.android.core.sync.Activity
+import app.synckai.android.core.tracking.Watched
+import app.synckai.android.data.Account
+import app.synckai.android.service.AnnouncedState
+import app.synckai.android.ui.theme.Palette
+
+/** Actions d'« Activité ». `onExclude` : « Ne plus synchroniser » la série. */
+class ActivityActions(
+    val onAnime: (Watched) -> Unit = {},
+    val onExclude: (Watched) -> Unit = {},
+    val onIgnore: (Watched) -> Unit = {},
+    val onConfirm: (Watched, EntryAnswer, EntryChoice) -> Unit = { _, _, _ -> },
+    val onSearch: suspend (EntryAnswer, String) -> List<EntryChoice>? = { _, _ -> null },
+    val onAbandon: (Watched) -> Unit = {},
+    val onRetry: () -> Unit = {},
+    val onOpen: (String) -> Unit = {},
+    val onAdd: (Announced) -> Unit = {},
+    val onHide: (Announced) -> Unit = {},
+    val onSignIn: () -> Unit = {},
+)
+
+/** Suites montrées avant « N autres suites annoncées ». */
+private const val COLLAPSED = 3
+
+/** Sections de l'extension, dans son ordre : en attente, à vérifier, suites annoncées, dernières synchros. */
+@Composable
+fun ActivityScreen(activity: Activity, entries: EntryAnswers, announced: AnnouncedState, isExcluded: (Watched) -> Boolean, account: Account, actions: ActivityActions) {
+    // Synchros rouvertes par « Corriger »
+    var correcting by remember { mutableStateOf(emptySet<Long>()) }
+    var all by rememberSaveable { mutableStateOf(false) }
+    val shown = if (account.connected) activity else Activity()
+    val corrections = shown.recent.filter { it.at in correcting && !isExcluded(it) }
+    LazyColumn(
+        modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        item { ScreenTitle(stringResource(R.string.nav_activity)) }
+        if (!account.connected) item { AccountPanel(account, actions.onSignIn) }
+        if (shown.waiting.isNotEmpty()) {
+            item { SectionTitle(counted(R.string.activity_waiting, shown.waiting.size), color = MaterialTheme.colorScheme.secondary) }
+            items(shown.waiting) { WaitingCard(it, actions) }
+        }
+        val count = shown.reviews.size + corrections.size
+        item { SectionTitle(counted(R.string.activity_to_check, count), color = Palette.Butter) }
+        if (count == 0) item { EmptyCard(stringResource(R.string.review_empty), done = true) }
+        items(corrections, key = { "c${it.at}" }) { watched ->
+            val close = { correcting = correcting - watched.at }
+            ReviewCard(watched, null, entries.answerFor(watched), actions, onIgnore = close) { answer, choice ->
+                close()
+                actions.onConfirm(watched, answer, choice)
+            }
+        }
+        items(shown.reviews, key = { "r${it.watched.at}" }) { review ->
+            ReviewCard(review.watched, review.doubt, review.answer ?: entries.answerFor(review.watched), actions, onIgnore = { actions.onIgnore(review.watched) }) { answer, choice ->
+                actions.onConfirm(review.watched, answer, choice)
+            }
+        }
+        val sequels = announced.sequels
+        if (sequels.isNotEmpty()) {
+            item { SectionTitle(stringResource(R.string.announced_sequels), color = MaterialTheme.colorScheme.secondary) }
+            items(if (all) sequels else sequels.take(COLLAPSED), key = { "s${it.anime.id}" }) { AnnouncedRow(it, announced, actions.onOpen, actions.onAdd, actions.onHide) }
+            val more = sequels.size - COLLAPSED
+            if (!all && more > 0) item { PlainButton(onClick = { all = true }) { Text(pluralStringResource(R.plurals.announced_more, more, more)) } }
+        }
+        item { SectionTitle(stringResource(R.string.activity_recent)) }
+        if (shown.recent.isEmpty()) item { EmptyCard(stringResource(R.string.activity_recent_empty), done = false) }
+        items(shown.recent) { watched ->
+            RecentRow(watched, entries, isExcluded(watched), watched.at in correcting, actions) { correcting = correcting + watched.at }
+        }
+    }
+}
+
+/** Fiche déjà trouvée, ou une question sans proposition : la recherche reste possible. */
+private fun EntryAnswers.answerFor(watched: Watched): EntryAnswer? = of(watched.platform, watched.series, watched.episode)
+    ?: watched.series?.let { series -> watched.episode.number?.let { EntryAnswer(watched.platform, series, watched.episode.season, it, null, emptyList()) } }
+
+@Composable
+private fun counted(title: Int, count: Int) = stringResource(title) + if (count > 0) " · $count" else ""
+
+/** « Mushoku Tensei · S2 · E5 ». */
+@Composable
+fun episodeLabel(watched: Watched): String = listOfNotNull(
+    watched.series ?: stringResource(R.string.series_unknown),
+    watched.episode.season?.let { stringResource(R.string.season_short, it) },
+    watched.episode.number?.let { stringResource(R.string.episode_short, it) },
+).joinToString(" · ")
+
+@Composable
+fun ActivityCard(border: Color = MaterialTheme.colorScheme.outlineVariant, content: @Composable ColumnScope.() -> Unit) = Surface(
+    modifier = Modifier.fillMaxWidth(),
+    shape = MaterialTheme.shapes.medium,
+    border = BorderStroke(1.dp, border),
+) { Column(Modifier.padding(12.dp), Arrangement.spacedBy(10.dp), content = content) }
+
+@Composable
+private fun EmptyCard(text: String, done: Boolean) = ActivityCard {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (done) SmallIcon(R.drawable.ic_check, null, 14.dp, Palette.Mint)
+        Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun WaitingCard(watched: Watched, actions: ActivityActions) = ActivityCard {
+    val title = episodeLabel(watched)
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        SmallIcon(R.drawable.ic_clock, null, 18.dp, MaterialTheme.colorScheme.secondary)
+        Column {
+            Text(title, style = MaterialTheme.typography.labelLarge)
+            Text("${watched.platform.label} → AniList", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.activity_waiting_text), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary)
+        }
+    }
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp, Alignment.End)) {
+        PlainButton(onClick = { actions.onAbandon(watched) }) { Text(stringResource(R.string.activity_abandon)) }
+        SecondaryButton(onClick = actions.onRetry) { Text(stringResource(R.string.action_retry)) }
+    }
+}
+
+/** « ✓ Frieren · E6 », « → Sousou no Frieren · épisode 6 », « Corriger » et « Ne plus synchroniser ». */
+@Composable
+private fun RecentRow(watched: Watched, entries: EntryAnswers, excluded: Boolean, correcting: Boolean, actions: ActivityActions, onCorrect: () -> Unit) = Surface(
+    modifier = Modifier.fillMaxWidth(),
+    shape = MaterialTheme.shapes.small,
+    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+) {
+    val sync = watched.sync ?: return@Surface
+    val entry = entries.of(watched.platform, watched.series, watched.episode)?.entry?.takeIf { it.id == sync.mediaId }
+    val title = episodeLabel(watched)
+    Row(Modifier.heightIn(min = 52.dp).padding(start = 12.dp, end = 4.dp, top = 6.dp, bottom = 6.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+        SmallIcon(R.drawable.ic_check, null, 14.dp, Palette.Mint)
+        Column(Modifier.weight(1f).clickable { actions.onOpen("https://anilist.co/anime/${sync.mediaId}") }, Arrangement.spacedBy(2.dp)) {
+            Text(title, style = MaterialTheme.typography.labelLarge)
+            val name = sync.title ?: entry?.title
+            val number = sync.progress ?: entry?.progress
+            if (name != null && number != null) {
+                Text(stringResource(R.string.activity_recent_line, name, number), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        if (excluded) {
+            Pill(stringResource(R.string.activity_excluded), Modifier.padding(end = 8.dp))
+        } else {
+            val label = stringResource(R.string.activity_correct_label, title)
+            PlainButton(onClick = onCorrect, enabled = !correcting, modifier = Modifier.semantics { contentDescription = label }) {
+                if (correcting) Text(stringResource(R.string.activity_correcting)) else Text(stringResource(R.string.activity_correct), color = MaterialTheme.colorScheme.primary)
+            }
+            if (watched.series != null) RowButton(R.drawable.ic_ban, stringResource(R.string.activity_exclude_label, watched.series.orEmpty()), true) { actions.onExclude(watched) }
+        }
+    }
+}

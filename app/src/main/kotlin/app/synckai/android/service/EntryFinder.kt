@@ -30,6 +30,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonArray
@@ -69,9 +70,11 @@ class EntryFinder(
         }
     }
 
-    fun choose(question: EntryAnswer, choice: EntryChoice) {
+    /** Rend la main quand le choix est visible de tous : un envoi demandé juste après part vers la bonne fiche. */
+    suspend fun choose(question: EntryAnswer, choice: EntryChoice) {
         journal.log("fiche", "${question.platform.label} · ${question.series}, épisode ${question.number} : fiche ${choice.id}, épisode ${choice.progress}, choisie")
         save(question.copy(entry = choice, byUser = true))
+        answers.first { it?.of(question.platform, question.series, Episode(question.season, question.number, null))?.entry == choice }
     }
 
     /** Fiches trouvées avec un autre titre, tapé par la personne ; `null` si AniList ne répond pas. */

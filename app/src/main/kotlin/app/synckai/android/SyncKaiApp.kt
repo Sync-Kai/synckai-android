@@ -14,6 +14,8 @@ import app.synckai.android.data.Journal
 import app.synckai.android.data.Settings
 import app.synckai.android.data.jsonStore
 import app.synckai.android.service.AnimeRecognizer
+import app.synckai.android.service.AnnouncedCache
+import app.synckai.android.service.AnnouncedReader
 import app.synckai.android.service.EntryFinder
 import app.synckai.android.service.ListSyncer
 import app.synckai.android.service.NowPlayingNotifier
@@ -72,6 +74,7 @@ class AppContainer(context: Context) {
     private val listApi = AniListList(api)
     val series = SeriesList(scope, jsonStore(context, "series.json", SeriesCache.serializer(), SeriesCache()), account, listApi, journal)
     val schedule = ReleaseSchedule(scope, listApi, journal)
+    val announced = AnnouncedReader(scope, jsonStore(context, "announced.json", AnnouncedCache.serializer(), AnnouncedCache()), account, listApi, journal)
     val profile = ProfileReader(scope, account, listApi, journal)
     val list = ListSyncer(scope, historyStore, entries.answers, anime.answers, account, listApi, journal, onSaved = series::expire)
 }

@@ -14,7 +14,6 @@
     <string name="permission_screen_text">Gives the series name. Without it, only Disney+ is recognized automatically.</string>
     <string name="permission_allow">Allow</string>
     <string name="permission_allowed">Allowed</string>
-    <string name="permission_missing">A permission is missing</string>
     <string name="permission_restricted_hint">If Android refuses, open the app info, then the ⋮ menu, and choose “Allow restricted settings”.</string>
 
     <string name="consent_title">Read the screen of your streaming apps?</string>
@@ -24,10 +23,6 @@
 
     <string name="home_now_playing">Now playing</string>
     <string name="home_paused">Paused</string>
-    <string name="home_last">Last detected episode</string>
-    <string name="home_nothing_playing">Play an episode in one of your apps and it will show up here.</string>
-    <string name="home_finished">Finished episodes</string>
-    <string name="home_nothing_finished">Episodes you watch to the end are added here.</string>
     <string name="series_unknown">Unknown series</string>
     <string name="confidence_sure">Recognized</string>
     <string name="confidence_to_confirm">To confirm</string>
@@ -51,12 +46,6 @@
     <string name="account_connected">Your AniList account is connected.</string>
     <string name="account_failed">Connecting to AniList did not work. Try again.</string>
 
-    <string name="list_saved">Added to your AniList list</string>
-    <string name="list_already_there">Already in your AniList list</string>
-    <string name="list_waiting">Waiting to be sent to AniList</string>
-    <string name="list_question">Add this episode to your list?</string>
-    <string name="list_finale_question">This episode is far from your progress, or past the end of the entry. Add it anyway?</string>
-    <string name="list_add">Add</string>
 
     <string name="entry_found">AniList: %1$s, episode %2$d</string>
     <string name="entry_not_found">Not found on AniList</string>
@@ -140,14 +129,90 @@
     </plurals>
 
     <string name="schedule_loading">Loading the week…</string>
-    <string name="schedule_failed">AniList is not answering. The schedule may be out of date.</string>
-    <string name="schedule_empty">No episodes in the next 7 days for your series in progress.</string>
+    <string name="schedule_failed">Schedule unavailable: AniList is not answering.</string>
+    <string name="schedule_empty">No episodes this week for your series in progress.</string>
     <string name="schedule_day_none">No episode</string>
     <string name="schedule_today">Today</string>
     <string name="schedule_seen">Watched</string>
-    <string name="schedule_out">Released</string>
     <string name="schedule_japan">Japan %1$s</string>
-    <string name="schedule_note">“Japan”: the broadcast in Japan, shown in your local time. The time on the platform is an estimate, one hour later.</string>
+
+    <string name="schedule_week">Week</string>
+    <string name="schedule_announced">Announced</string>
+    <string name="schedule_previous">Previous week</string>
+    <string name="schedule_next">Next week</string>
+    <string name="schedule_previous_month">Previous month</string>
+    <string name="schedule_next_month">Next month</string>
+    <string name="schedule_choose_week">Choose a week</string>
+    <string name="schedule_this_week">This week</string>
+    <string name="schedule_stale">Saved schedule shown · AniList is not answering</string>
+    <string name="schedule_no_series">No series in progress yet. Start one on Crunchyroll, Netflix, Disney+ or Prime Video and its releases will show up here.</string>
+    <string name="schedule_adjust">Adjust time</string>
+    <string name="schedule_open_entry">Open entry</string>
+    <string name="schedule_search_on">Search on %1$s</string>
+    <string name="schedule_delay_default">default delay</string>
+    <string name="schedule_delay_custom">set for this series</string>
+    <string name="schedule_delay_for">Delay for %1$s</string>
+    <string name="schedule_delay_unit">min</string>
+    <string name="schedule_delay_help">Minutes after the Japanese broadcast (%1$d to %2$d).</string>
+    <string name="schedule_delay_reset">Default</string>
+    <string name="schedule_delay_save">Save</string>
+    <string name="announced_empty">No announced sequels for your series</string>
+    <string name="announced_loading">Loading announced sequels…</string>
+    <string name="announced_failed">Sequels unavailable: AniList is not answering.</string>
+    <string name="announced_sequels">Announced sequels</string>
+    <string name="announced_airing">Already airing</string>
+    <string name="announced_no_date">Date to be announced</string>
+    <string name="announced_listed">In your list · %1$s</string>
+    <string name="announced_add">+ Plan to watch</string>
+    <string name="announced_add_label">Add %1$s to Plan to watch</string>
+    <string name="announced_hide">Hide %1$s</string>
+    <string name="announced_not_added">Not added, try again</string>
+    <string name="season_winter">Winter %1$d</string>
+    <string name="season_spring">Spring %1$d</string>
+    <string name="season_summer">Summer %1$d</string>
+    <string name="season_fall">Fall %1$d</string>
+    <string name="activity_waiting">Pending</string>
+    <string name="activity_waiting_text">Retried automatically</string>
+    <string name="activity_abandon">Abandon</string>
+    <string name="activity_to_check">To check</string>
+    <string name="activity_recent">Recent syncs</string>
+    <string name="activity_recent_empty">No syncs yet.</string>
+    <string name="activity_recent_line">→ %1$s · episode %2$d</string>
+    <string name="activity_correct">Correct</string>
+    <string name="activity_correct_label">Correct %1$s</string>
+    <string name="activity_correcting">To check ↑</string>
+    <string name="activity_excluded">Excluded</string>
+    <string name="activity_exclude_label">Stop syncing %1$s</string>
+    <string name="season_short">S%1$d</string>
+    <string name="episode_short">E%1$d</string>
+    <string name="review_empty">Nothing to check right now.</string>
+    <string name="review_no_series">SyncKai could not read the series name.</string>
+    <string name="review_anime">SyncKai does not know if this series is an anime.</string>
+    <string name="review_not_found">No AniList entry found for this title.</string>
+    <string name="review_entry">Several entries are possible.</string>
+    <string name="review_episode">The episode is not certain.</string>
+    <string name="review_jump">This episode is far from your progress, or past the end of the entry.</string>
+    <string name="review_old">Watched before you connected your account.</string>
+    <string name="review_previous">Remember to fix “%1$s” on your list (episode %2$d was saved there).</string>
+    <string name="review_no_candidates">No entry suggested: use the search.</string>
+    <string name="review_results">Results (%1$d)</string>
+    <string name="review_search">Other entry…</string>
+    <string name="review_episodes" tools:ignore="PluralsCandidate">%1$d ep.</string>
+    <string name="review_number">Episode on the entry</string>
+    <string name="review_number_min">Enter a number greater than or equal to 1.</string>
+    <string name="review_number_range">Between 1 and %1$d for this entry.</string>
+    <string name="review_exclude">Stop syncing</string>
+    <string name="review_ignore">Ignore</string>
+    <string name="review_is_anime">It\'s an anime</string>
+    <string name="review_not_anime">Not an anime</string>
+    <plurals name="announced_more">
+        <item quantity="one">%1$d more announced sequel</item>
+        <item quantity="other">%1$d more announced sequels</item>
+    </plurals>
+    <plurals name="activity_count">
+        <item quantity="one">%1$d to check</item>
+        <item quantity="other">%1$d to check</item>
+    </plurals>
 
     <string name="nav_profile">Profile</string>
     <string name="profile_connected">%1$s · connected</string>
@@ -197,10 +262,10 @@
     <string name="settings_notification_text">A silent notification shows the recognized episode during playback.</string>
     <string name="notification_channel">Current episode</string>
     <string name="notification_paused">%1$s · paused</string>
-    <string name="settings_not_anime">Hidden series</string>
-    <string name="settings_not_anime_text">These series are not anime. Show them again if SyncKai got it wrong.</string>
-    <string name="settings_show_again">Show</string>
-    <string name="settings_show_again_label">Show %1$s</string>
+    <string name="settings_not_anime">Excluded series</string>
+    <string name="settings_not_anime_text">SyncKai does not sync these series. Turn one back on if it got it wrong.</string>
+    <string name="settings_show_again">Turn back on</string>
+    <string name="settings_show_again_label">Turn %1$s back on</string>
     <string name="settings_permissions">Permissions</string>
     <string name="settings_history">History</string>
     <string name="settings_clear_history">Clear finished episodes</string>

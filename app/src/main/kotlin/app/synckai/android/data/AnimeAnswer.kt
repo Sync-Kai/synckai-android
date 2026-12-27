@@ -13,13 +13,13 @@ data class AnimeAnswer(val platform: Platform, val series: String, val anime: Bo
 /** Réponses rangées par `animeKey`. */
 typealias AnimeAnswers = Map<String, AnimeAnswer>
 
-fun AnimeAnswers.verdictOf(platform: Platform, series: String?): AnimeVerdict = when {
-    alwaysAnime(platform) -> AnimeVerdict.ANIME
-    series == null -> AnimeVerdict.UNKNOWN
-    else -> when (this[animeKey(platform, series)]?.anime) {
-        true -> AnimeVerdict.ANIME
-        false -> AnimeVerdict.NOT_ANIME
-        null -> AnimeVerdict.UNKNOWN
+/** Une série exclue par la personne l'est partout, même sur une plateforme qui n'a que des animes. */
+fun AnimeAnswers.verdictOf(platform: Platform, series: String?): AnimeVerdict {
+    val answer = series?.let { this[animeKey(platform, it)] }
+    return when {
+        answer?.anime == false && (answer.byUser || !alwaysAnime(platform)) -> AnimeVerdict.NOT_ANIME
+        answer?.anime == true || alwaysAnime(platform) -> AnimeVerdict.ANIME
+        else -> AnimeVerdict.UNKNOWN
     }
 }
 

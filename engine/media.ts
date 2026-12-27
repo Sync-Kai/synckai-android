@@ -20,6 +20,7 @@ export interface RawMedia {
   duration?: number | null;
   countryOfOrigin?: string | null;
   status?: string | null;
+  coverImage?: { medium?: string | null } | null;
   endDate?: FuzzyDate | null;
 }
 
@@ -35,7 +36,7 @@ export function parseMedia(raw: RawMedia): AniListMedia {
     displayTitle: romaji ?? english ?? native ?? `#${raw.id}`,
     titles: [...new Set([romaji, english, native, ...(raw.synonyms ?? [])].filter((title): title is string => !!title))],
     year: raw.seasonYear ?? raw.startDate?.year ?? null,
-    coverUrl: null,
+    coverUrl: raw.coverImage?.medium?.startsWith('https://') ? raw.coverImage.medium : null,
     externalLinkUrls: (raw.externalLinks ?? []).flatMap((link) => link?.url ?? []),
     relations: (raw.relations?.edges ?? []).flatMap((edge) =>
       edge?.node ? [{ relationType: edge.relationType ?? null, id: edge.node.id, type: edge.node.type ?? null, format: edge.node.format ?? null }] : [],

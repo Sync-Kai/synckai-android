@@ -11,11 +11,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -27,15 +30,19 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.test.core.app.ApplicationProvider
 import app.synckai.android.core.list.AiringStatus
+import app.synckai.android.core.list.AnimeSeason
+import app.synckai.android.core.list.Announced
 import app.synckai.android.core.list.ListEdit
 import app.synckai.android.core.list.NextEpisode
 import app.synckai.android.core.list.PlatformLink
 import app.synckai.android.core.list.Release
+import app.synckai.android.core.list.ScheduleDay
 import app.synckai.android.core.list.ScoreFormat
 import app.synckai.android.core.list.Series
 import app.synckai.android.core.list.SeriesSort
+import app.synckai.android.core.list.Upcoming
 import app.synckai.android.core.list.byDay
-import app.synckai.android.core.list.weekFrom
+import app.synckai.android.core.list.weekOf
 import app.synckai.android.core.matching.EntryAnswer
 import app.synckai.android.core.matching.EntryChoice
 import app.synckai.android.core.matching.with
@@ -45,8 +52,11 @@ import app.synckai.android.core.model.Reason
 import app.synckai.android.core.model.Verdict
 import app.synckai.android.core.profile.ProfileStats
 import app.synckai.android.core.profile.Tally
+import app.synckai.android.core.sync.Activity
+import app.synckai.android.core.sync.Doubt
 import app.synckai.android.core.sync.ListStatus
 import app.synckai.android.core.sync.ListSync
+import app.synckai.android.core.sync.Review
 import app.synckai.android.core.sync.SyncResult
 import app.synckai.android.core.tracking.Confidence
 import app.synckai.android.core.tracking.NowPlaying
@@ -55,7 +65,7 @@ import app.synckai.android.data.Account
 import app.synckai.android.data.AnimeAnswer
 import app.synckai.android.data.Profile
 import app.synckai.android.data.Settings
-import app.synckai.android.data.with
+import app.synckai.android.service.AnnouncedState
 import app.synckai.android.service.Permissions
 import app.synckai.android.service.ProfileState
 import app.synckai.android.service.SeriesState
@@ -71,6 +81,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -104,30 +115,149 @@ class ScreensTest {
         compose.onNodeWithText("J'accepte").assertIsDisplayed()
     }
 
-    @Test fun homeWithoutAnything() {
-        show("home-empty") { HomeScreen(null, null, emptyList(), granted, emptyMap(), emptyMap(), Account(), HomeActions()) }
-        compose.onNodeWithText("Lance un épisode dans une de tes applications, il apparaîtra ici.").assertIsDisplayed()
+    private val catalog = EntryChoice(154587, "Sousou no Frieren", "TV", 28, 2023, 5)
+    private val catalog2 = EntryChoice(182255, "Sousou no Frieren 2nd Season", "TV", 10, 2026, 5)
+    private fun seen(series: String?, number: Int?, platform: Platform = Platform.CRUNCHYROLL, season: Int? = null, sync: ListSync? = null) =
+        Watched(platform, series, Episode(season, number, null), Confidence.SURE, 1_798_300_000_000 + (number ?: 0), sync)
+
+    @Test fun activityWithNothing() {
+        show("activity-empty") {
+            Column {
+                Box(Modifier.weight(1f)) { ActivityScreen(Activity(), emptyMap(), AnnouncedState(), { false }, connected, ActivityActions()) }
+                SectionBar(Section.ACTIVITY) {}
+            }
+        }
+        compose.onNodeWithText("Rien à vérifier pour le moment.").assertIsDisplayed()
+        compose.onNodeWithText("Aucune synchro pour l'instant.").assertIsDisplayed()
+        compose.onNodeWithText("EN ATTENTE").assertDoesNotExist()
+        compose.onNodeWithText("SUITES ANNONCÉES").assertDoesNotExist()
     }
 
-    @Test fun homeWhilePlaying() {
-        val episode = Episode(3, 3, "Les massifs lointains")
-        val playing = NowPlaying(Platform.NETFLIX, Verdict.Sure("Sword Art Online", episode, Reason.SERIES_PAGE), true, 409_000, 1_426_000)
-        val finished = listOf(
-            Watched(Platform.CRUNCHYROLL, "Black Clover", Episode(null, 181, "Partenaires"), Confidence.TO_CONFIRM, 1_798_300_000_000),
-            Watched(Platform.PRIME, "TOUGEN ANKI", Episode(1, 3, null), Confidence.SURE, 1_798_200_000_000),
-            Watched(Platform.PRIME, "The Boys", Episode(1, 1, null), Confidence.SURE, 1_798_150_000_000),
-            Watched(Platform.NETFLIX, null, Episode(1, 5, "Le lièvre et la tortue"), Confidence.UNKNOWN, 1_798_100_000_000),
-        )
-        val hidden = AnimeAnswer(Platform.PRIME, "The Boys", anime = false, byUser = true)
-        val answers = emptyMap<String, AnimeAnswer>().with(hidden).with(AnimeAnswer(Platform.PRIME, "TOUGEN ANKI", anime = true, byUser = false))
+    /** Écran plus haut que le téléphone : l'image montre toutes les sections. */
+    @Test @Config(qualifiers = "fr-w411dp-h1500dp-xhdpi") fun activityWithEverySection() {
+        val waiting = seen("Kill Blue", 2, Platform.PRIME, 1)
+        val review = seen("Frieren", 5)
+        val sent = seen("Mushoku Tensei", 5, Platform.NETFLIX, 2, ListSync(146065, SyncResult.SAVED, 5, "Mushoku Tensei II"))
+        val question = EntryAnswer(Platform.CRUNCHYROLL, "Frieren", null, 5, null, listOf(catalog, catalog2))
+        val sequels = (1..5).map { Announced(Upcoming(it, "Suite $it", format = "TV", year = 2027, month = 1, day = 10)) }
+        val asked = mutableListOf<String>()
+        var confirmed: Pair<Watched, EntryChoice>? = null
+        show("activity") {
+            Column {
+                Box(Modifier.weight(1f)) {
+                    ActivityScreen(
+                        Activity(listOf(waiting), listOf(Review(review, Doubt.ENTRY, question)), listOf(sent)),
+                        emptyMap(),
+                        AnnouncedState(sequels),
+                        { false },
+                        connected,
+                        ActivityActions(
+                            onRetry = { asked += "réessayer" },
+                            onAbandon = { asked += "abandonner ${it.series}" },
+                            onExclude = { asked += "exclure ${it.series}" },
+                            onIgnore = { asked += "ignorer ${it.series}" },
+                            onConfirm = { watched, _, choice -> confirmed = watched to choice },
+                        ),
+                    )
+                }
+                SectionBar(Section.ACTIVITY, toCheck = 1) {}
+            }
+        }
+        listOf("EN ATTENTE · 1", "À VÉRIFIER · 1", "SUITES ANNONCÉES", "DERNIÈRES SYNCHROS", "Frieren · E5 · Crunchyroll", "Mushoku Tensei · S2 · E5", "→ Mushoku Tensei II · épisode 5").forEach { compose.onNodeWithText(it).assertIsDisplayed() }
+        compose.onNodeWithText("Suite 4").assertDoesNotExist()
+        compose.onNodeWithText("2 autres suites annoncées").performClick()
+        compose.onNodeWithText("Suite 5").assertExists()
+        compose.onNodeWithText("Réessayer").performClick()
+        compose.onNodeWithText("Abandonner").performClick()
+        compose.onNodeWithText("Ignorer").performClick()
+        compose.onNodeWithText("Ne plus synchroniser").performClick()
+        assertEquals(listOf("réessayer", "abandonner Kill Blue", "ignorer Frieren", "exclure Frieren"), asked)
+        // Une autre fiche et un autre numéro que ceux proposés
+        compose.onNodeWithText("Sousou no Frieren 2nd Season").performClick()
+        val number = compose.onNodeWithContentDescription("Épisode sur la fiche")
+        number.performTextReplacement("11")
+        compose.onNodeWithText("Entre 1 et 10 pour cette fiche.").assertIsDisplayed()
+        compose.onNodeWithText("Confirmer").assertIsNotEnabled()
+        number.performTextReplacement("4")
+        compose.onNodeWithText("Confirmer").performClick()
+        assertEquals(review to catalog2.copy(progress = 4), confirmed)
+    }
+
+    @Test fun correctingASync() {
+        val sent = seen("Frieren", 5, sync = ListSync(catalog.id, SyncResult.SAVED, 5, catalog.title))
+        val entries = emptyMap<String, EntryAnswer>().with(EntryAnswer(Platform.CRUNCHYROLL, "Frieren", null, 5, catalog, listOf(catalog, catalog2)))
+        var confirmed: EntryChoice? = null
+        show("activity-recent") { ActivityScreen(Activity(recent = listOf(sent)), entries, AnnouncedState(), { false }, connected, ActivityActions(onConfirm = { _, _, choice -> confirmed = choice })) }
+        compose.onNodeWithContentDescription("Corriger Frieren · E5").performClick()
+        compose.onNodeWithText("Pense à corriger « Sousou no Frieren » sur ta liste (épisode 5 y a été enregistré).").assertIsDisplayed()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/activity-correcting.png")
+        compose.onNodeWithText("Sousou no Frieren 2nd Season").performClick()
+        compose.onNodeWithText("Confirmer").performScrollTo().performClick()
+        assertEquals(catalog2, confirmed)
+        compose.onNodeWithText("Rien à vérifier pour le moment.").assertExists()
+    }
+
+    @Test fun reviewsWithoutAnEntryToChoose() {
+        val unknown = seen(null, 5, Platform.NETFLIX)
+        val doubtful = seen("The Boys", 1, Platform.PRIME)
+        val answers = mutableListOf<String>()
+        show("activity-doubts") {
+            ActivityScreen(
+                Activity(reviews = listOf(Review(unknown, Doubt.SERIES, null), Review(doubtful, Doubt.ANIME, null))),
+                emptyMap(),
+                AnnouncedState(),
+                { false },
+                connected,
+                ActivityActions(onAnime = { answers += "anime" }, onExclude = { answers += "pas un anime" }, onIgnore = { answers += "ignoré" }),
+            )
+        }
+        compose.onNodeWithText("Série inconnue · E5 · Netflix").assertIsDisplayed()
+        compose.onNodeWithText("Confirmer").assertDoesNotExist()
+        listOf("Ignorer", "Pas un anime", "C'est un anime").forEach { compose.onNodeWithText(it).performClick() }
+        assertEquals(listOf("ignoré", "pas un anime", "anime"), answers)
+    }
+
+    /** « Ippo le challenger » sur Netflix : aucune fiche à ce titre. */
+    @Test fun searchingAnotherEntry() {
+        val watched = seen("Ippo le challenger", 1, Platform.NETFLIX, 1)
+        val question = EntryAnswer(Platform.NETFLIX, "Ippo le challenger", 1, 1, null, emptyList())
+        val found = EntryChoice(263, "Hajime no Ippo: THE FIGHTING!", "TV", 75, 2000, 1)
+        var confirmed: Pair<EntryAnswer, EntryChoice>? = null
+        show("activity-search") {
+            ActivityScreen(
+                Activity(reviews = listOf(Review(watched, Doubt.NOT_FOUND, question))),
+                emptyMap(),
+                AnnouncedState(),
+                { false },
+                connected,
+                ActivityActions(onSearch = { _, title -> if (title == "Hajime no Ippo") listOf(found) else null }, onConfirm = { _, answer, choice -> confirmed = answer to choice }),
+            )
+        }
+        compose.onNodeWithText("Aucune fiche proposée : utilise la recherche.").assertIsDisplayed()
+        compose.onNodeWithText("Confirmer").assertIsNotEnabled()
+        val field = compose.onNodeWithText("Autre fiche…")
+        field.performTextInput("Hajime")
+        compose.onNodeWithContentDescription("Rechercher").performClick()
+        compose.onNodeWithText("AniList ne répond pas. Réessaie dans un instant.").assertIsDisplayed()
+        compose.onNodeWithText("Hajime").performTextReplacement("Hajime no Ippo")
+        compose.onNodeWithContentDescription("Rechercher").performClick()
+        compose.onNodeWithText("RÉSULTATS (1)").assertIsDisplayed()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/activity-found.png")
+        compose.onNodeWithText(found.title).performClick()
+        compose.onNodeWithText("Confirmer").performClick()
+        // La fiche trouvée reste proposée pour l'épisode suivant
+        assertEquals(question.copy(choices = listOf(found)) to found, confirmed)
+    }
+
+    @Test fun nowPlaying() {
+        val playing = NowPlaying(Platform.NETFLIX, Verdict.Sure("Sword Art Online", Episode(3, 3, "Les massifs lointains"), Reason.SERIES_PAGE), true, 409_000, 1_426_000)
         var answered: Pair<String, Boolean>? = null
-        show("home-playing") { HomeScreen(playing, playing, finished, granted, answers, emptyMap(), Account(), HomeActions(onAnswer = { _, series, anime -> answered = series to anime })) }
-        compose.onNodeWithText("Sword Art Online").assertIsDisplayed()
-        compose.onNodeWithText("Saison 3, épisode 3 · « Les massifs lointains »").assertIsDisplayed()
-        compose.onNodeWithText("À confirmer").assertIsDisplayed()
-        compose.onNodeWithText("The Boys").assertDoesNotExist()
-        // Seule la série en cours est inconnue d'AniList : Crunchyroll et TOUGEN ANKI ont déjà leur réponse
-        compose.onNodeWithText("Est-ce un anime ?").assertIsDisplayed()
+        show("series-playing") {
+            SeriesScreen(SeriesState(listOf(frieren), ScoreFormat.POINT_100), connected, SeriesSort.TITLE, now, SeriesActions()) {
+                item { NowPlayingCard(playing, emptyMap(), emptyMap(), NowPlayingActions(onAnswer = { _, series, anime -> answered = series to anime })) }
+            }
+        }
+        listOf("EN LECTURE", "Sword Art Online", "Saison 3, épisode 3 · « Les massifs lointains »", "Frieren").forEach { compose.onNodeWithText(it).assertIsDisplayed() }
         compose.onNodeWithText("Non").performClick()
         assertEquals("Sword Art Online" to false, answered)
     }
@@ -141,7 +271,7 @@ class ScreensTest {
         assertTrue(settings.ignored.isEmpty())
         compose.onNodeWithText("Netflix").performClick()
         assertEquals(setOf(Platform.NETFLIX), settings.ignored)
-        compose.onNodeWithContentDescription("Afficher The Boys").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Réactiver The Boys").performScrollTo().performClick()
         assertEquals(hidden, shown)
     }
 
@@ -164,32 +294,14 @@ class ScreensTest {
     }
 
     @Test fun choosingTheAniListEntry() {
-        val first = EntryChoice(154587, "Sousou no Frieren", "TV", 28, 2023, 5)
-        val second = EntryChoice(182255, "Sousou no Frieren 2nd Season", "TV", 10, 2026, 5)
-        val question = EntryAnswer(Platform.CRUNCHYROLL, "Frieren", null, 5, null, listOf(first, second))
-        val settled = EntryAnswer(Platform.PRIME, "KILL BLUE", 1, 1, EntryChoice(1, "Kill Ao", "TV", 13, 2026, 1), emptyList())
+        val question = EntryAnswer(Platform.CRUNCHYROLL, "Frieren", null, 5, null, listOf(catalog, catalog2))
         val playing = NowPlaying(Platform.CRUNCHYROLL, Verdict.Sure("Frieren", Episode(null, 5, "Fantômes"), Reason.PLAYER_SCREEN), true, 409_000, 1_426_000)
-        val finished = listOf(Watched(Platform.PRIME, "KILL BLUE", Episode(1, 1, "Au collège !"), Confidence.SURE, 1_798_300_000_000))
-        val anime = emptyMap<String, AnimeAnswer>().with(AnimeAnswer(Platform.PRIME, "KILL BLUE", anime = true, byUser = false))
         var chosen: EntryChoice? = null
-        show("home-entry") {
-            HomeScreen(playing, playing, finished, granted, anime, emptyMap<String, EntryAnswer>().with(question).with(settled), connected, HomeActions(onChoose = { _, choice -> chosen = choice }))
-        }
-        compose.onNodeWithText("AniList : Kill Ao, épisode 1").assertIsDisplayed()
+        show("playing-entry") { NowPlayingCard(playing, emptyMap(), emptyMap<String, EntryAnswer>().with(question), NowPlayingActions(onChoose = { _, choice -> chosen = choice })) }
         compose.onNodeWithText("Choisir").performClick()
         compose.onNodeWithText("Sousou no Frieren 2nd Season").performClick()
-        assertEquals(second, chosen)
+        assertEquals(catalog2, chosen)
         compose.onNodeWithText("Sousou no Frieren").assertDoesNotExist()
-    }
-
-    /** « Ippo le challenger » sur Netflix : aucune fiche à ce titre. */
-    @Test fun anUnknownTitleCanBeSearched() {
-        val question = EntryAnswer(Platform.NETFLIX, "Ippo le challenger", 1, 1, null, emptyList())
-        val finished = listOf(Watched(Platform.NETFLIX, "Ippo le challenger", Episode(1, 1, "Épisode 1"), Confidence.SURE, 1_798_337_036_728))
-        val anime = emptyMap<String, AnimeAnswer>().with(AnimeAnswer(Platform.NETFLIX, "Ippo le challenger", anime = true, byUser = true))
-        show("home-search") { HomeScreen(null, null, finished, granted, anime, emptyMap<String, EntryAnswer>().with(question), connected, HomeActions()) }
-        compose.onNodeWithText("Introuvable sur AniList").assertIsDisplayed()
-        compose.onNodeWithText("Rechercher").assertIsDisplayed()
     }
 
     @Test fun pickingAnEntryFoundWithAnotherTitle() {
@@ -207,25 +319,10 @@ class ScreensTest {
         assertEquals(found to listOf(found), chosen)
     }
 
-    @Test fun episodesSentToTheList() {
-        val entry = EntryChoice(1, "Kill Ao", "TV", 13, 2026, 1)
-        val entries = emptyMap<String, EntryAnswer>().with(EntryAnswer(Platform.PRIME, "KILL BLUE", 1, 1, entry, emptyList()))
-        val anime = emptyMap<String, AnimeAnswer>().with(AnimeAnswer(Platform.PRIME, "KILL BLUE", anime = true, byUser = false))
-        fun seen(number: Int, sync: ListSync? = null, confidence: Confidence = Confidence.SURE) =
-            Watched(Platform.PRIME, "KILL BLUE", Episode(1, number, null), confidence, 1_798_300_000_000 + number, sync)
-        val doubtful = seen(2, confidence = Confidence.TO_CONFIRM)
-        var confirmed: Watched? = null
-        show("home-list") {
-            HomeScreen(null, null, listOf(doubtful, seen(1, ListSync(1, SyncResult.SAVED))), granted, anime, entries, connected, HomeActions(onConfirm = { confirmed = it }))
-        }
-        compose.onNodeWithText("Ajouté à ta liste AniList").assertExists()
-        compose.onNodeWithText("Ajouter").performClick()
-        assertEquals(doubtful, confirmed)
-    }
-
-    @Test fun signingInAndOut() {
+    @Test fun activitySignedOut() {
         var opened = 0
-        show("home-signed-out") { HomeScreen(null, null, emptyList(), granted, emptyMap(), emptyMap(), Account(), HomeActions(onSignIn = { opened++ })) }
+        show("activity-signed-out") { ActivityScreen(Activity(waiting = listOf(seen("Frieren", 5))), emptyMap(), AnnouncedState(), { false }, Account(), ActivityActions(onSignIn = { opened++ })) }
+        compose.onNodeWithText("Frieren · E5").assertDoesNotExist()
         compose.onNodeWithText("Connecter AniList").performClick()
         assertEquals(1, opened)
     }
@@ -284,50 +381,94 @@ class ScreensTest {
         compose.onNodeWithText("Frieren").assertDoesNotExist()
     }
 
-    @Test fun scheduleOfTheWeek() {
-        val zone = ZoneId.of("Europe/Paris")
-        val today = LocalDate.of(2026, 12, 26)
-        fun at(day: Int, hour: Int, minute: Int = 0) = LocalDateTime.of(2026, 12, day, hour, minute).atZone(zone).toInstant().toEpochMilli()
+    private val zone = ZoneId.of("Europe/Paris")
+    private val week = weekOf(LocalDate.of(2026, 12, 27), DayOfWeek.MONDAY)
+    private val sunday = week.last()
+    private fun at(day: Int, hour: Int, minute: Int = 0) = LocalDateTime.of(2026, 12, day, hour, minute).atZone(zone).toInstant().toEpochMilli()
+
+    @Composable
+    private fun Agenda(days: List<ScheduleDay>?, week: List<LocalDate> = this.week, failed: Boolean = false, announced: AnnouncedState = AnnouncedState(), account: Account = connected, actions: ScheduleActions = ScheduleActions()) = Column {
+        Box(Modifier.weight(1f)) { ScheduleScreen(week, days, sunday, failed, announced, Platform.entries.toSet(), account, actions) }
+        SectionBar(Section.AGENDA) {}
+    }
+
+    /** L'écran de l'extension, montré par le propriétaire : tous les jours, « Aucun épisode » sur la ligne d'un jour vide. */
+    @Test @Config(qualifiers = "fr-w411dp-h1100dp-xhdpi") fun scheduleOfTheWeek() {
         val slime = Series(2, "Tensei Shitara Slime Datta Ken 4th Season", progress = 8, links = frieren.links.drop(1))
         val bare = Series(3, "Isekai Nonbiri Nouka", progress = 3)
-        // Deux épisodes de Frieren le même jour
-        val releases = listOf(Release(1, 1, 5, at(26, 9)), Release(2, 1, 6, at(26, 9)), Release(3, 2, 9, at(26, 23, 30)), Release(4, 3, 4, at(26, 17)), Release(5, 2, 8, at(22, 17)))
-        val days = releases.byDay(weekFrom(LocalDate.of(2026, 12, 21)), listOf(frieren, slime, bare), at(26, 12), zone)
+        val releases = listOf(Release(1, 1, 5, at(21, 9)), Release(2, 1, 6, at(21, 9)), Release(3, 2, 9, at(26, 23, 30)), Release(4, 3, 4, at(27, 17)))
         val opened = mutableListOf<String>()
-        show("schedule") {
-            Column {
-                Box(Modifier.weight(1f)) { ScheduleScreen(days, today, failed = false, connected, onRetry = {}, onOpen = opened::add, onSignIn = {}) }
-                SectionBar(Section.AGENDA) {}
-            }
-        }
-        compose.onNodeWithText("Samedi 26").assertIsDisplayed()
+        val delays = mutableListOf<Pair<Int, Int?>>()
+        show("schedule") { Agenda(releases.byDay(week, listOf(frieren, slime, bare), mapOf(2 to 75), zone), actions = ScheduleActions(onOpen = opened::add, onDelay = { id, delay -> delays += id to delay })) }
+        listOf("Lundi 21", "Mardi 22", "Samedi 26", "Dimanche 27", "Aujourd'hui").forEach { compose.onNodeWithText(it, useUnmergedTree = true).assertIsDisplayed() }
+        compose.onAllNodesWithText("Aucun épisode", useUnmergedTree = true).assertCountEquals(4)
         compose.onNodeWithText("Vu · 10:00 Crunchyroll · Japon 09:00").assertIsDisplayed()
-        compose.onNodeWithText("Sorti · 10:00 Crunchyroll · Japon 09:00").assertIsDisplayed()
-        compose.onNodeWithText("À venir · dim. 00:30 Netflix · Japon 23:30").assertIsDisplayed()
+        compose.onNodeWithText("10:00 Crunchyroll · Japon 09:00").assertIsDisplayed()
+        compose.onNodeWithText("dim. 00:45 Netflix · Japon 23:30").assertIsDisplayed()
         // Aucune plateforme connue : l'heure japonaise seule
-        compose.onNodeWithText("À venir · Japon 17:00").assertIsDisplayed()
+        compose.onNodeWithText("Japon 17:00").assertIsDisplayed()
         assertFalse("le numéro est coupé", isCut(" · Ép. 9"))
         compose.onNodeWithContentDescription("Ouvrir Tensei Shitara Slime Datta Ken 4th Season sur Netflix").performClick()
-        assertEquals(slime.links.map { it.url }, opened)
-        compose.onNodeWithContentDescription("mardi 22 décembre, 1 épisode").performClick()
-        compose.onNodeWithText(" · Ép. 8").assertIsDisplayed()
-        compose.onNodeWithText(" · Ép. 9").assertDoesNotExist()
-        compose.onNodeWithContentDescription("mercredi 23 décembre, Aucun épisode").performClick()
-        compose.onNodeWithText("Aucun épisode").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Actions : Tensei Shitara Slime Datta Ken 4th Season").performClick()
+        compose.onNodeWithText("dim. 00:45 Netflix · réglé pour cette série", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("Chercher sur Crunchyroll").performClick()
+        assertEquals(listOf(slime.links.single().url, "https://www.crunchyroll.com/search?q=Tensei%20Shitara%20Slime%20Datta%20Ken"), opened)
+        // « Ajuster l'heure »
+        compose.onNodeWithContentDescription("Actions : Tensei Shitara Slime Datta Ken 4th Season").performClick()
+        compose.onNodeWithText("Ajuster l'heure", useUnmergedTree = true).performClick()
+        compose.onNodeWithText("Délai pour Tensei Shitara Slime Datta Ken 4th Season").assertExists()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/schedule-delay.png")
+        val field = compose.onNode(hasSetTextAction())
+        field.performTextReplacement("99999")
+        compose.onNodeWithText("Enregistrer").assertIsNotEnabled()
+        field.performTextReplacement("90")
+        compose.onNodeWithText("Enregistrer").performClick()
+        assertEquals(listOf<Pair<Int, Int?>>(2 to 90), delays)
+    }
+
+    @Test fun choosingAWeek() {
+        val chosen = mutableListOf<LocalDate>()
+        val next = weekOf(LocalDate.of(2026, 12, 30), DayOfWeek.MONDAY)
+        show("schedule-other-week") { Agenda(next.map { ScheduleDay(it, emptyList()) }, next, actions = ScheduleActions(onWeek = chosen::add)) }
+        compose.onNodeWithText("Aucun épisode cette semaine pour tes séries en cours.").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Semaine précédente").performClick()
+        compose.onNodeWithContentDescription("Semaine suivante").performClick()
+        compose.onNodeWithText("Aujourd'hui").performClick()
+        compose.onNode(hasText("28", substring = true)).performClick()
+        compose.onNodeWithText("décembre 2026").assertIsDisplayed()
+        compose.onNodeWithText("Cette semaine").performClick()
+        assertEquals(listOf(LocalDate.of(2026, 12, 21), LocalDate.of(2027, 1, 4), sunday, sunday), chosen)
+    }
+
+    @Test fun announcedSeries() {
+        val items = listOf(
+            Announced(Upcoming(1, "Re:Zero 4", format = "TV", season = AnimeSeason.WINTER, seasonYear = 2027), ListStatus.PLANNING),
+            Announced(Upcoming(2, "Sousou no Frieren 3rd Season", format = "TV", year = 2027)),
+            Announced(Upcoming(3, "Film sans date", format = "MOVIE")),
+        )
+        val asked = mutableListOf<String>()
+        show("schedule-week-loading") { Agenda(null, announced = AnnouncedState(items), actions = ScheduleActions(onAdd = { asked += "ajouter ${it.anime.id}" }, onHide = { asked += "masquer ${it.anime.id}" })) }
+        compose.onNodeWithText("Chargement de la semaine…").assertIsDisplayed()
+        compose.onNodeWithText("Annoncées").performClick()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/schedule-announced.png")
+        listOf("Hiver 2027", "2027", "Date à venir", "Hiver 2027 · TV", "Date à venir · Film", "Dans ta liste · À regarder").forEach { compose.onNodeWithText(it).assertIsDisplayed() }
+        compose.onNodeWithContentDescription("Ajouter Sousou no Frieren 3rd Season à À regarder").performClick()
+        compose.onNodeWithContentDescription("Masquer Film sans date").performClick()
+        assertEquals(listOf("ajouter 2", "masquer 3"), asked)
     }
 
     @Test fun scheduleWithoutAnAnswer() {
         var retried = 0
-        show("schedule-failed") { ScheduleScreen(null, LocalDate.of(2026, 12, 26), failed = true, connected, onRetry = { retried++ }, onOpen = {}, onSignIn = {}) }
+        show("schedule-failed") { Agenda(null, failed = true, actions = ScheduleActions(onRetry = { retried++ })) }
         compose.onNodeWithText("Chargement de la semaine…").assertDoesNotExist()
         compose.onNodeWithText("Réessayer").performClick()
         assertEquals(1, retried)
     }
 
     @Test fun scheduleSignedOut() {
-        show("schedule-signed-out") { ScheduleScreen(emptyList(), LocalDate.of(2026, 12, 26), failed = false, Account(), onRetry = {}, onOpen = {}, onSignIn = {}) }
+        show("schedule-signed-out") { Agenda(emptyList(), account = Account()) }
         compose.onNodeWithText("Connecter AniList").assertIsDisplayed()
-        compose.onNodeWithText("Aucun épisode dans les 7 prochains jours pour tes séries en cours.").assertDoesNotExist()
+        compose.onNodeWithText("Annoncées").assertDoesNotExist()
     }
 
     /** Écran plus haut que le téléphone : l'image montre tous les blocs. */
@@ -373,9 +514,9 @@ class ScreensTest {
         compose.onNodeWithText("Réessayer").assertDoesNotExist()
     }
 
-    @Test @Config(qualifiers = "en-w411dp-h891dp-xhdpi") fun homeInEnglish() {
+    @Test @Config(qualifiers = "en-w411dp-h891dp-xhdpi") fun nowPlayingInEnglish() {
         val playing = NowPlaying(Platform.PRIME, Verdict.Sure("KILL BLUE", Episode(1, 1, "Let's Go to School"), Reason.PLAYER_SCREEN), true, 136_000, 1_500_000)
-        show("home-english") { HomeScreen(playing, playing, emptyList(), granted, emptyMap(), emptyMap(), Account(), HomeActions()) }
+        show("playing-english") { NowPlayingCard(playing, emptyMap(), emptyMap(), NowPlayingActions()) }
         compose.onNodeWithText("NOW PLAYING").assertIsDisplayed()
         compose.onNodeWithText("Season 1, episode 1 · “Let's Go to School”").assertIsDisplayed()
     }

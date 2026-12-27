@@ -9,21 +9,22 @@ import kotlinx.serialization.Serializable
 
 enum class SyncResult { SAVED, ALREADY_THERE, ASK }
 
-/** Ce qu'a donné l'envoi d'un épisode terminé vers la fiche `mediaId`. */
+/** Ce qu'a donné l'envoi d'un épisode terminé vers la fiche `mediaId`. `progress` et `title` : absents avant la 0.9.0. */
 @Serializable
-data class ListSync(val mediaId: Int, val result: SyncResult)
+data class ListSync(val mediaId: Int, val result: SyncResult, val progress: Int? = null, val title: String? = null)
 
 enum class SendState { NO_ENTRY, TO_CONFIRM, READY, DONE }
 
 /**
  * Seul un épisode sûr, vu depuis la connexion (`since`), part sans demander ; `confirmed` : la personne l'a demandé.
- * Un épisode déjà envoyé ne repart que si la personne choisit une autre fiche.
+ * Un épisode déjà envoyé ne repart que si la personne choisit une autre fiche ou un autre numéro.
  */
 fun Watched.sendState(entries: EntryAnswers, since: Long): SendState {
+    if (ignored) return SendState.DONE
     val answer = entries.of(platform, series, episode)
-    val mediaId = answer?.entry?.takeIf { it.progress != null }?.id
-    if (answer == null || mediaId == null) return if (sync == null || sync.result == SyncResult.ASK) SendState.NO_ENTRY else SendState.DONE
-    val changed = sync != null && answer.byUser && sync.mediaId != mediaId
+    val entry = answer?.entry?.takeIf { it.progress != null }
+    if (answer == null || entry == null) return if (sync == null || sync.result == SyncResult.ASK) SendState.NO_ENTRY else SendState.DONE
+    val changed = sync != null && answer.byUser && (sync.mediaId != entry.id || (sync.progress ?: entry.progress) != entry.progress)
     return when {
         sync != null && sync.result != SyncResult.ASK && !changed -> SendState.DONE
         confirmed -> SendState.READY

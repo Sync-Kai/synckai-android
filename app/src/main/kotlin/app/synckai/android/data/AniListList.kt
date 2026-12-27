@@ -53,6 +53,11 @@ class AniListList(private val api: AniListApi) {
         put("page", page)
     }
 
+    suspend fun whole(token: String, userId: Int): ApiReply = api.query(WHOLE_LIST, token) { put("user", userId) }
+
+    /** Relations publiques, lues sans le compte. */
+    suspend fun sequels(ids: List<Int>): ApiReply = api.query(SEQUELS) { putJsonArray("ids") { ids.forEach { add(it) } } }
+
     suspend fun saveScore(token: String, mediaId: Int, score: Double): ApiReply = api.query(SCORE, token) {
         put("id", mediaId)
         put("score", score)

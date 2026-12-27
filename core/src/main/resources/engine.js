@@ -2195,7 +2195,7 @@ var engine = (function(exports) {
 				...raw.synonyms ?? []
 			].filter((title) => !!title))],
 			year: raw.seasonYear ?? raw.startDate?.year ?? null,
-			coverUrl: null,
+			coverUrl: raw.coverImage?.medium?.startsWith("https://") ? raw.coverImage.medium : null,
 			externalLinkUrls: (raw.externalLinks ?? []).flatMap((link) => link?.url ?? []),
 			relations: (raw.relations?.edges ?? []).flatMap((edge) => edge?.node ? [{
 				relationType: edge.relationType ?? null,
@@ -2381,7 +2381,8 @@ var engine = (function(exports) {
 			format: m.format,
 			episodes: m.episodes,
 			year: m.year,
-			progress
+			progress,
+			cover: m.coverUrl
 		}))).slice(0, MAX_CHOICES);
 		if (target) return {
 			status: target.confidence,

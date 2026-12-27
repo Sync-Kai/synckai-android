@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
@@ -102,8 +103,9 @@ class SeriesActions(
     val onSignIn: () -> Unit = {},
 )
 
+/** `top` : autorisations manquantes et épisode en lecture, au-dessus de la liste. */
 @Composable
-fun SeriesScreen(state: SeriesState, account: Account, sort: SeriesSort, now: Long, actions: SeriesActions) {
+fun SeriesScreen(state: SeriesState, account: Account, sort: SeriesSort, now: Long, actions: SeriesActions, top: LazyListScope.() -> Unit = {}) {
     var dormantOpen by rememberSaveable { mutableStateOf(false) }
     var rating by remember { mutableStateOf<Series?>(null) }
     var asked by remember { mutableStateOf<Pair<Series, ListStatus>?>(null) }
@@ -119,6 +121,7 @@ fun SeriesScreen(state: SeriesState, account: Account, sort: SeriesSort, now: Lo
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item { ScreenTitle(stringResource(R.string.nav_watching)) }
+        top()
         if (!account.connected) {
             item { AccountPanel(account, actions.onSignIn) }
             return@LazyColumn
@@ -171,7 +174,7 @@ private fun SeriesHeading(state: SeriesState, sort: SeriesSort, now: Long, actio
 }
 
 @Composable
-private fun SmallIcon(@DrawableRes icon: Int, label: String?, size: Dp, tint: Color = LocalContentColor.current) =
+fun SmallIcon(@DrawableRes icon: Int, label: String?, size: Dp, tint: Color = LocalContentColor.current) =
     Icon(painterResource(icon), contentDescription = label, tint = tint, modifier = Modifier.size(size))
 
 @Composable
@@ -221,7 +224,7 @@ private fun SortMenu(sort: SeriesSort, onSort: (SeriesSort) -> Unit) = Box {
 }
 
 @Composable
-private fun Menu(open: Boolean, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) = DropdownMenu(
+fun Menu(open: Boolean, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) = DropdownMenu(
     expanded = open,
     onDismissRequest = onDismiss,
     shape = RoundedCornerShape(12.dp),
@@ -231,8 +234,15 @@ private fun Menu(open: Boolean, onDismiss: () -> Unit, content: @Composable Colu
 )
 
 @Composable
-private fun MenuItem(text: String, color: Color = MaterialTheme.colorScheme.onSurface, onClick: () -> Unit) =
-    DropdownMenuItem(text = { Text(text, style = MaterialTheme.typography.bodyMedium, color = color) }, onClick = onClick)
+fun MenuItem(text: String, color: Color = MaterialTheme.colorScheme.onSurface, description: String? = null, onClick: () -> Unit) = DropdownMenuItem(
+    text = {
+        Column {
+            Text(text, style = MaterialTheme.typography.bodyMedium, color = color)
+            if (description != null) Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    },
+    onClick = onClick,
+)
 
 /** Une seule carte, les lignes séparées par un trait. */
 @Composable
@@ -362,7 +372,7 @@ private fun AiringChip(airing: AiringStatus, modifier: Modifier) {
 
 /** Petit à l'écran, mais Compose accepte le doigt sur 48 dp. */
 @Composable
-private fun RowButton(@DrawableRes icon: Int, label: String, enabled: Boolean, onClick: () -> Unit) = Box(
+fun RowButton(@DrawableRes icon: Int, label: String, enabled: Boolean, onClick: () -> Unit) = Box(
     Modifier.size(32.dp).clip(CircleShape).clickable(enabled, onClickLabel = null, role = Role.Button, onClick = onClick),
     Alignment.Center,
 ) { SmallIcon(icon, label, 16.dp, MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (enabled) 1f else 0.4f)) }

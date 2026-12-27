@@ -208,7 +208,7 @@ private fun BarColumns(counts: Map<Int, Int>) = Row(Modifier.fillMaxWidth(), Arr
 
 private fun numberText(value: Number): String = NumberFormat.getInstance().format(value)
 
-private val ListStatus.label
+val ListStatus.label
     get() = when (this) {
         ListStatus.CURRENT -> R.string.nav_watching
         ListStatus.COMPLETED -> R.string.status_completed
@@ -229,7 +229,7 @@ private val ListStatus.color
 
 /** Les autres formats (TV, OVA, ONA…) restent tels qu'AniList les nomme, comme dans l'extension. */
 @Composable
-private fun formatText(format: String): String = when (format) {
+fun formatText(format: String): String = when (format) {
     "MOVIE" -> stringResource(R.string.format_movie)
     "SPECIAL" -> stringResource(R.string.format_special)
     "TV_SHORT" -> stringResource(R.string.format_tv_short)

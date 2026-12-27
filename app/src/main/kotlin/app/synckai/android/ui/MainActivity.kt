@@ -34,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -41,9 +42,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.synckai.android.AppContainer
 import app.synckai.android.R
 import app.synckai.android.container
+import app.synckai.android.core.anime.AnimeVerdict
 import app.synckai.android.core.list.byDay
-import app.synckai.android.core.list.weekFrom
+import app.synckai.android.core.list.weekOf
+import app.synckai.android.core.model.Platform
+import app.synckai.android.core.sync.activity
+import app.synckai.android.core.tracking.Watched
+import app.synckai.android.core.tracking.seriesOrNull
 import app.synckai.android.data.Account
+import app.synckai.android.data.verdictOf
 import app.synckai.android.service.Permissions
 import app.synckai.android.service.SeriesState
 import app.synckai.android.ui.theme.SyncKaiTheme
@@ -52,6 +59,8 @@ import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.temporal.WeekFields
+import app.synckai.android.data.Settings as AppSettings
 
 private const val MAX_SHARED = 100_000
 private const val REFRESH_MS = 5_000L
@@ -91,7 +100,7 @@ private fun AppContent(container: AppContainer) {
     val context = LocalContext.current
     val settings = container.settings.collectAsStateWithLifecycle().value ?: return
     val nowPlaying by container.tracking.nowPlaying.collectAsStateWithLifecycle()
-    val last by container.tracking.last.collectAsStateWithLifecycle()
+    val announced by container.announced.state.collectAsStateWithLifecycle()
     val finished by container.historyStore.data.collectAsStateWithLifecycle(emptyList())
     val answers by container.anime.answers.collectAsStateWithLifecycle()
     val entries by container.entries.answers.collectAsStateWithLifecycle()
@@ -130,11 +139,12 @@ private fun AppContent(container: AppContainer) {
         return
     }
     val session = account ?: return
-    // « En cours » d'abord, comme l'extension, dès que l'application a tout ce qu'il lui faut
-    var chosen by rememberSaveable { mutableStateOf<Section?>(null) }
-    val first = rememberSaveable { if (session.connected && permissions.all) Section.WATCHING else Section.ACTIVITY }
-    val section = chosen ?: first
-    BackHandler(enabled = section != first) { chosen = first }
+    var section by rememberSaveable { mutableStateOf(Section.WATCHING) }
+    BackHandler(enabled = section != Section.WATCHING) { section = Section.WATCHING }
+    val animes = answers.orEmpty()
+    val found = entries.orEmpty()
+    fun verdict(watched: Watched) = animes.verdictOf(watched.platform, watched.series)
+    val activity = remember(finished, animes, found, session) { finished.activity(found, session.since, System.currentTimeMillis(), ::verdict) }
 
     Column {
         // La barre du bas occupe déjà la place de la navigation d'Android
@@ -159,19 +169,53 @@ private fun AppContent(container: AppContainer) {
                             onOpen = context::openPage,
                             onSignIn = signIn,
                         ),
+                    ) {
+                        if (!permissions.all) item { PermissionCards(permissions) }
+                        nowPlaying?.takeUnless { animes.verdictOf(it.platform, it.verdict.seriesOrNull()) == AnimeVerdict.NOT_ANIME }?.let { now ->
+                            item {
+                                NowPlayingCard(
+                                    now,
+                                    animes,
+                                    found,
+                                    NowPlayingActions(container.anime::answer, { question, choice -> container.scope.launch { container.entries.choose(question, choice) } }, container.entries::search),
+                                )
+                            }
+                        }
+                    }
+                }
+                Section.ACTIVITY -> {
+                    LifecycleResumeEffect(session) {
+                        container.announced.refresh()
+                        onPauseOrDispose {}
+                    }
+                    ActivityScreen(
+                        activity,
+                        found,
+                        announced,
+                        isExcluded = { verdict(it) == AnimeVerdict.NOT_ANIME },
+                        session,
+                        ActivityActions(
+                            onAnime = { watched -> watched.series?.let { container.anime.answer(watched.platform, it, anime = true) } },
+                            onExclude = { watched -> watched.series?.let { container.anime.answer(watched.platform, it, anime = false) } },
+                            onIgnore = container.list::ignore,
+                            onConfirm = { watched, question, choice ->
+                                container.scope.launch {
+                                    // La fiche d'abord : l'envoi ne doit jamais partir vers l'ancienne
+                                    container.entries.choose(question, choice)
+                                    container.list.confirm(watched)
+                                }
+                            },
+                            onSearch = container.entries::search,
+                            onAbandon = container.list::abandon,
+                            onRetry = container.list::retry,
+                            onOpen = context::openPage,
+                            onAdd = container.announced::add,
+                            onHide = container.announced::hide,
+                            onSignIn = signIn,
+                        ),
                     )
                 }
-                Section.ACTIVITY -> HomeScreen(
-                    nowPlaying,
-                    last,
-                    finished,
-                    permissions,
-                    answers.orEmpty(),
-                    entries.orEmpty(),
-                    session,
-                    HomeActions(container.anime::answer, container.entries::choose, container.entries::search, container.list::confirm, signIn),
-                )
-                Section.AGENDA -> Agenda(container, series, session, signIn)
+                Section.AGENDA -> Agenda(container, series, settings, session, signIn)
                 Section.PROFILE -> {
                     LifecycleResumeEffect(session) {
                         container.profile.refresh()
@@ -210,7 +254,7 @@ private fun AppContent(container: AppContainer) {
                 )
             }
         }
-        SectionBar(section) { chosen = it }
+        SectionBar(section, if (session.connected) activity.reviews.size else 0) { section = it }
     }
 }
 
@@ -224,35 +268,51 @@ private fun minuteClock(): State<Long> = produceState(System.currentTimeMillis()
 
 /** Le calendrier dépend des séries en cours : il est relu quand l'une s'ajoute, et au retour sur l'écran. */
 @Composable
-private fun Agenda(container: AppContainer, series: SeriesState, session: Account, onSignIn: () -> Unit) {
+private fun Agenda(container: AppContainer, series: SeriesState, settings: AppSettings, session: Account, onSignIn: () -> Unit) {
     val context = LocalContext.current
-    val schedule by container.schedule.state.collectAsStateWithLifecycle()
+    val weeks by container.schedule.weeks.collectAsStateWithLifecycle()
+    val announced by container.announced.state.collectAsStateWithLifecycle()
     val now by minuteClock()
     val zone = ZoneId.systemDefault()
     val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
-    val week = weekFrom(today)
-    val start = { day: LocalDate -> day.atStartOfDay(zone).toInstant().toEpochMilli() }
+    // `null` : la semaine en cours, qui change d'elle-même le lundi
+    var day by rememberSaveable { mutableStateOf<LocalDate?>(null) }
+    val firstDay = WeekFields.of(LocalConfiguration.current.locales[0]).firstDayOfWeek
+    val week = weekOf(day ?: today, firstDay)
+    val start = { date: LocalDate -> date.atStartOfDay(zone).toInstant().toEpochMilli() }
     val ids = series.series?.mapTo(mutableSetOf()) { it.id }.orEmpty()
     val read = { container.schedule.refresh(ids, start(week.first()), start(week.last().plusDays(1))) }
     LifecycleResumeEffect(session) {
         container.series.refresh()
+        container.announced.refresh()
         onPauseOrDispose {}
     }
     LifecycleResumeEffect(ids, week) {
         read()
         onPauseOrDispose {}
     }
+    val shown = weeks[start(week.first())]
     ScheduleScreen(
-        days = series.series?.let { if (it.isEmpty()) emptyList() else schedule.releases?.byDay(week, it, now, zone) },
+        week = week,
+        days = series.series?.let { if (it.isEmpty()) emptyList() else shown?.releases?.byDay(week, it, settings.delays, zone) },
         today = today,
-        failed = schedule.failed || series.failed,
+        failed = shown?.failed == true || series.failed,
+        announced = announced,
+        followed = Platform.entries.toSet() - settings.ignored,
         account = session,
-        onRetry = {
-            container.series.refresh()
-            read()
-        },
-        onOpen = context::openPage,
-        onSignIn = onSignIn,
+        ScheduleActions(
+            onWeek = { date -> day = date.takeUnless { today in weekOf(it, firstDay) } },
+            onRetry = {
+                container.series.refresh()
+                container.announced.refresh()
+                read()
+            },
+            onOpen = context::openPage,
+            onSignIn = onSignIn,
+            onDelay = { id, delay -> container.scope.launch { container.settingsStore.updateData { it.copy(delays = if (delay == null) it.delays - id else it.delays + (id to delay)) } } },
+            onAdd = container.announced::add,
+            onHide = container.announced::hide,
+        ),
     )
 }
 

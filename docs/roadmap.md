@@ -6,7 +6,7 @@
 3. **AniList** (`feature/anilist-account`): sign-in (implicit grant, token encrypted with the Android Keystore), progress update that never goes back, retry when offline, confirmation of uncertain series.
 4. **The extension's features**, one batch at a time:
    1. My series (`feature/my-series`): entries in progress, next episode, −/+, status, score.
-   2. Schedule: releases of the week, new episode alerts.
+   2. Schedule and Activity with the extension's screens (`feature/extension-screens`): calendar week, announced sequels, reviews, corrections. New episode alerts still to do.
    3. Sync: notification when an episode is added, end-of-series rating, excluded series.
    4. Franchises: watch order, sequel alerts.
    5. For you, stats.

@@ -14,5 +14,7 @@ data class Settings(
     val thresholdPercent: Int = DEFAULT_THRESHOLD_PERCENT,
     val notification: Boolean = true,
     val seriesSort: SeriesSort = SeriesSort.NEXT_EPISODE,
+    /** Délais « Ajuster l'heure » de l'Agenda, en minutes, par fiche AniList. */
+    val delays: Map<Int, Int> = emptyMap(),
     val diagnostic: Boolean = BuildConfig.DEBUG,
 )

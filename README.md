@@ -17,17 +17,17 @@ A verdict is **sure**, **to confirm** or **unknown**. SyncKai never guesses: wit
 
 ## Anime or not
 
-A series is an anime when the platform says so (Crunchyroll, the « Anime » genre of a Prime Video page), or when one AniList entry has the same title, a link to that platform and a compatible duration. The title alone proves nothing: « One Piece » is also a live-action series. If every entry with that title is contradicted by the duration or the episode number, the series is hidden (Settings › Séries masquées shows it again). Otherwise the app asks once.
+A series is an anime when the platform says so (Crunchyroll, the « Anime » genre of a Prime Video page), or when one AniList entry has the same title, a link to that platform and a compatible duration. The title alone proves nothing: « One Piece » is also a live-action series. If every entry with that title is contradicted by the duration or the episode number, the series is hidden (Settings › Séries exclues brings it back). Otherwise the app asks once.
 
 ### Which AniList entry
 
-The extension's matching engine ([engine/](engine/README.md)) finds the AniList entry and the episode number in it, for example « Tokyo Revengers » season 2 episode 14 on Disney+ is episode 1 of the second entry. When it is not proven (Crunchyroll's app never shows the season), the app asks and remembers the choice. When AniList does not know the platform's title (« Ippo le challenger » on Netflix is « Hajime no Ippo »), the person searches with another title. The finished-episode list shows the result.
+The extension's matching engine ([engine/](engine/README.md)) finds the AniList entry and the episode number in it, for example « Tokyo Revengers » season 2 episode 14 on Disney+ is episode 1 of the second entry. When it is not proven (Crunchyroll's app never shows the season), the app asks and remembers the choice. When AniList does not know the platform's title (« Ippo le challenger » on Netflix is « Hajime no Ippo »), the person searches with another title.
 
 ### Updating the list
 
 Signing in uses AniList's implicit grant in the browser: the app never sees the password, and the token is encrypted with a key kept by the Android Keystore. The rules are the extension's (`core/sync/ListUpdate.kt`): progress never goes back, a completed series is never touched, a rewatch stays a rewatch.
 
-An episode is sent without asking only when the series and the entry are both sure (or the entry was chosen by the user) and it was watched since the sign-in. Otherwise « Ajouter » asks, and so does a jump of more than 12 episodes to the finale. What is left to send is deduced from the history, so it survives a restart or a lost connection.
+An episode is sent without asking only when the series and the entry are both sure (or the entry was chosen by the user) and it was watched since the sign-in. Otherwise « Activité » shows a card « À vérifier », one per season, and so does a jump of more than 12 episodes to the finale: the person picks the entry and the episode number, ignores the episode, or excludes the series. « Corriger » reopens a card for an episode already sent; the entry filled by mistake is never emptied, the card says so. What is left to send is deduced from the history, so it survives a restart or a lost connection.
 
 The Internet access serves AniList only. For the searches, titles, and the ids of the entries found, are sent to AniList's public API, without any account. The answers are kept: per season, or per episode when the season is unknown.
 
@@ -37,7 +37,9 @@ The Internet access serves AniList only. For the searches, titles, and the ids o
 
 ### Schedule
 
-« Agenda » shows the releases of the next seven days, today included, for the entries in progress, with the extension's rules (`core/list/Schedule.kt`): the day is the one of the Japanese broadcast in local time, and the time on the platform is an estimate, one hour later. The ids of these entries are sent to AniList's public calendar, without the account; the answer stays in memory.
+« Agenda » shows the extension's calendar week for the entries in progress, with its rules (`core/list/Schedule.kt`): the day is the one of the Japanese broadcast in local time, and the time on the platform is an estimate, one hour later unless the person sets another delay for the series. The ids of these entries are sent to AniList's public calendar, without the account; the answer stays in memory.
+
+« Annoncées » lists the upcoming entries of the AniList list and the announced sequels missing from it (`core/list/Announced.kt`). The whole list is read at most once a day; the result is kept on the phone until the sign-out. « + À regarder » adds a sequel, and never changes an entry already in the list.
 
 ### Profile
 

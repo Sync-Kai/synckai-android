@@ -39,7 +39,7 @@ enum class MatchStatus {
 
 /** Fiche AniList proposée. `progress` : numéro de l'épisode dans cette fiche, `null` s'il n'y tient pas. */
 @Serializable
-data class EntryChoice(val id: Int, val title: String, val format: String?, val episodes: Int?, val year: Int?, val progress: Int?)
+data class EntryChoice(val id: Int, val title: String, val format: String?, val episodes: Int?, val year: Int?, val progress: Int?, val cover: String? = null)
 
 @Serializable
 data class Match(val status: MatchStatus, val mediaId: Int?, val progress: Int?, val reason: String, val choices: List<EntryChoice>)

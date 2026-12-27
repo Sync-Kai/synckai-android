@@ -38,6 +38,7 @@ interface Choice {
   year: number | null;
   /** Numéro de l'épisode dans cette fiche, `null` s'il n'y tient pas */
   progress: number | null;
+  cover: string | null;
 }
 
 type Answer = readonly (readonly RawMedia[])[];
@@ -221,7 +222,7 @@ function toResult(result: ResolveResult, { candidates, media }: CollectedCandida
   const choices = media
     .filter((m) => m.format !== 'MUSIC')
     .sort((a, b) => outside(a) - outside(b) || elsewhere(a) - elsewhere(b) || rank(a) - rank(b) || start(a) - start(b))
-    .flatMap((m) => numbersIn(m).map((progress) => ({ id: m.id, title: m.displayTitle, format: m.format, episodes: m.episodes, year: m.year, progress })))
+    .flatMap((m) => numbersIn(m).map((progress) => ({ id: m.id, title: m.displayTitle, format: m.format, episodes: m.episodes, year: m.year, progress, cover: m.coverUrl })))
     .slice(0, MAX_CHOICES);
   if (target) return { status: target.confidence, mediaId: target.mediaId, progress: target.progress, reason: target.reason, choices };
   return { status: !result.ok && result.ignored ? 'ignored' : 'not-found', mediaId: null, progress: null, reason: result.ok ? '' : result.reason, choices };

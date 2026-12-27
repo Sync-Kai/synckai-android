@@ -8,6 +8,7 @@ import app.synckai.android.core.sync.ListSync
 import app.synckai.android.core.sync.ListUpdate
 import app.synckai.android.core.sync.SyncResult
 import app.synckai.android.core.sync.decideListUpdate
+import app.synckai.android.core.sync.isSameSeason
 import app.synckai.android.core.sync.nextToSend
 import app.synckai.android.core.tracking.Watched
 import app.synckai.android.data.Account
@@ -20,10 +21,12 @@ import app.synckai.android.data.parseListMedia
 import app.synckai.android.data.verdictOf
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
 
@@ -44,6 +47,8 @@ class ListSyncer(
     private val journal: Journal,
     private val onSaved: () -> Unit,
 ) {
+    private val retries = MutableStateFlow(0)
+
     fun start() {
         // Une demande d'ajout ne vaut que pour le compte ouvert à ce moment-là
         scope.launch {
@@ -53,7 +58,7 @@ class ListSyncer(
         }
         scope.launch {
             // Interrompu par un changement, un envoi déjà parti sera relu comme « déjà dans la liste »
-            combine(history.data, entries, anime, account.account) { _, _, _, _ -> }.collectLatest {
+            combine(history.data, entries, anime, account.account, retries) { _, _, _, _, _ -> }.collectLatest {
                 while (sendAll()) delay(RETRY_MS)
             }
         }
@@ -61,8 +66,20 @@ class ListSyncer(
 
     /** La personne demande l'envoi d'un épisode que SyncKai n'envoie pas seul. */
     fun confirm(watched: Watched) {
-        scope.launch { history.updateData { all -> all.map { if (it.isSame(watched)) it.copy(confirmed = true) else it } } }
+        scope.launch { history.updateData { all -> all.map { if (it.isSame(watched)) it.copy(confirmed = true, ignored = false) else it } } }
     }
+
+    /** « Ignorer » : plus rien n'est demandé pour cet épisode ni pour les précédents de la saison. */
+    fun ignore(watched: Watched) {
+        scope.launch { history.updateData { all -> all.map { if (it.isSame(watched) || (it.isSameSeason(watched) && it.at <= watched.at && it.sync == null)) it.copy(ignored = true) else it } } }
+    }
+
+    /** « Abandonner » : cet épisode ne partira pas. */
+    fun abandon(watched: Watched) {
+        scope.launch { history.updateData { all -> all.map { if (it.isSame(watched)) it.copy(ignored = true) else it } } }
+    }
+
+    fun retry() = retries.update { it + 1 }
 
     /** `true` s'il faut réessayer plus tard. Un épisode en échec n'empêche pas l'envoi des autres. */
     private suspend fun sendAll(): Boolean {
@@ -81,7 +98,7 @@ class ListSyncer(
                 null -> failed.add(watched)
                 else -> {
                     journal.log("liste", "${watched.platform.label} · ${watched.series}, épisode ${watched.episode.number} : fiche ${entry.id}, épisode ${entry.progress}, $result")
-                    history.updateData { all -> all.map { if (it.isSame(watched)) it.copy(sync = ListSync(entry.id, result)) else it } }
+                    history.updateData { all -> all.map { if (it.isSame(watched)) it.copy(sync = ListSync(entry.id, result, entry.progress, entry.title)) else it } }
                     if (result == SyncResult.SAVED) onSaved()
                 }
             }

@@ -1,6 +1,5 @@
 package app.synckai.android.ui
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -8,7 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,200 +15,228 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import app.synckai.android.R
-import app.synckai.android.core.list.ReleaseState
+import app.synckai.android.core.list.Announced
+import app.synckai.android.core.list.DEFAULT_DELAY
+import app.synckai.android.core.list.DELAYS
 import app.synckai.android.core.list.ScheduleDay
 import app.synckai.android.core.list.ScheduledEpisode
+import app.synckai.android.core.list.byPeriod
+import app.synckai.android.core.list.searchTitle
+import app.synckai.android.core.list.searchable
+import app.synckai.android.core.model.Platform
 import app.synckai.android.data.Account
+import app.synckai.android.service.AnnouncedState
 import app.synckai.android.ui.theme.Palette
 import coil3.compose.AsyncImage
+import java.net.URLEncoder
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
-/** `days` : les 7 jours de la semaine, vide sans série en cours, `null` tant que rien n'est lu. */
+/** Actions de l'Agenda. `onDelay` : fiche et délai en minutes, `null` pour revenir au délai par défaut. */
+class ScheduleActions(
+    val onWeek: (LocalDate) -> Unit = {},
+    val onRetry: () -> Unit = {},
+    val onOpen: (String) -> Unit = {},
+    val onSignIn: () -> Unit = {},
+    val onDelay: (Int, Int?) -> Unit = { _, _ -> },
+    val onAdd: (Announced) -> Unit = {},
+    val onHide: (Announced) -> Unit = {},
+)
+
+/** `days` : les 7 jours de `week`, vide sans série en cours, `null` tant que rien n'est lu. `followed` : plateformes où chercher une série. */
 @Composable
-fun ScheduleScreen(days: List<ScheduleDay>?, today: LocalDate, failed: Boolean, account: Account, onRetry: () -> Unit, onOpen: (String) -> Unit, onSignIn: () -> Unit) {
-    var chosen by rememberSaveable { mutableStateOf<LocalDate?>(null) }
-    LazyColumn(
-        modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        item { ScreenTitle(stringResource(R.string.nav_schedule)) }
-        if (!account.connected) {
-            item { AccountPanel(account, onSignIn) }
-            return@LazyColumn
+fun ScheduleScreen(
+    week: List<LocalDate>,
+    days: List<ScheduleDay>?,
+    today: LocalDate,
+    failed: Boolean,
+    announced: AnnouncedState,
+    followed: Set<Platform>,
+    account: Account,
+    actions: ScheduleActions,
+) = Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+    // Jamais mémorisée : « Semaine » à chaque ouverture, comme l'extension
+    var view by remember { mutableIntStateOf(0) }
+    // Reste en place quand la semaine défile
+    Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 6.dp), Arrangement.spacedBy(8.dp)) {
+        ScreenTitle(stringResource(R.string.nav_schedule))
+        if (account.connected) {
+            Segmented(listOf(stringResource(R.string.schedule_week), stringResource(R.string.schedule_announced)), view) { view = it }
+            if (view == 0) WeekPicker(week, today, actions.onWeek)
         }
+    }
+    when {
+        !account.connected -> Box(Modifier.padding(16.dp)) { AccountPanel(account, actions.onSignIn) }
+        view == 0 -> Week(week, days, today, failed, followed, actions)
+        else -> AnnouncedList(announced, actions)
+    }
+}
+
+private val padding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp)
+
+@Composable
+private fun Week(week: List<LocalDate>, days: List<ScheduleDay>?, today: LocalDate, failed: Boolean, followed: Set<Platform>, actions: ScheduleActions) {
+    val empty = days != null && days.all { it.episodes.isEmpty() }
+    if (days == null || empty) {
+        Box(Modifier.padding(padding)) {
+            when {
+                failed -> StateCard(stringResource(R.string.schedule_failed), actions.onRetry)
+                days == null -> Hint(stringResource(R.string.schedule_loading))
+                days.isEmpty() -> StateCard(stringResource(R.string.schedule_no_series))
+                else -> StateCard(stringResource(R.string.schedule_empty))
+            }
+        }
+        return
+    }
+    // Une fois par semaine affichée : aujourd'hui, ou le premier jour d'une autre semaine
+    val list = rememberLazyListState()
+    LaunchedEffect(week) { list.scrollToItem(week.indexOf(today).coerceAtLeast(0)) }
+    var editing by remember(week) { mutableStateOf<Int?>(null) }
+    Column {
         if (failed) {
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Hint(stringResource(R.string.schedule_failed))
-                    SecondaryButton(onClick = onRetry) { Text(stringResource(R.string.action_retry)) }
-                }
+            Row(Modifier.padding(horizontal = 16.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+                Text(stringResource(R.string.schedule_stale), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, modifier = Modifier.weight(1f))
+                PlainButton(onClick = actions.onRetry) { Text(stringResource(R.string.action_retry)) }
             }
         }
-        if (days == null) {
-            if (!failed) item { Hint(stringResource(R.string.schedule_loading)) }
-            return@LazyColumn
-        }
-        if (days.all { it.episodes.isEmpty() }) {
-            item { Panel { Hint(stringResource(R.string.schedule_empty)) } }
-            return@LazyColumn
-        }
-        // Un jour choisi la semaine passée n'est plus proposé
-        val day = days.find { it.date == chosen } ?: days.find { it.date == today } ?: days.first()
-        item { WeekRow(days, day.date, today) { chosen = it } }
-        item { DayHeading(day.date, today) }
-        item {
-            if (day.episodes.isEmpty()) Panel { Hint(stringResource(R.string.schedule_day_none)) }
-            else RowCard(day.episodes, ScheduledEpisode::id) { EpisodeRow(it, onOpen) }
-        }
-        item { Hint(stringResource(R.string.schedule_note)) }
-    }
-}
-
-@Composable
-private fun formatter(pattern: String) = DateTimeFormatter.ofPattern(pattern, LocalConfiguration.current.locales[0])
-
-/** Les 7 jours, avec leur nombre d'épisodes. La sélection est neutre et aujourd'hui cerclé de lavande, comme dans l'extension. */
-@Composable
-private fun WeekRow(days: List<ScheduleDay>, selected: LocalDate, today: LocalDate, onSelect: (LocalDate) -> Unit) =
-    Row(Modifier.fillMaxWidth().selectableGroup(), Arrangement.spacedBy(4.dp)) {
-        days.forEach { DayCell(it, it.date == selected, it.date == today) { onSelect(it.date) } }
-    }
-
-@Composable
-private fun RowScope.DayCell(day: ScheduleDay, selected: Boolean, today: Boolean, onClick: () -> Unit) {
-    val count = day.episodes.size
-    val episodes = if (count == 0) stringResource(R.string.schedule_day_none) else pluralStringResource(R.plurals.entry_episodes, count, count)
-    val spoken = "${day.date.format(formatter("EEEE d MMMM"))}, $episodes"
-    val color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
-    val shape = RoundedCornerShape(10.dp)
-    Box(
-        Modifier
-            .weight(1f)
-            .clip(shape)
-            .background(if (selected) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent)
-            .border(BorderStroke(1.dp, if (selected) MaterialTheme.colorScheme.outline else Color.Transparent), shape)
-            .selectable(selected, role = Role.Tab, onClick = onClick)
-            .semantics { contentDescription = spoken },
-        Alignment.Center,
-    ) {
-        Column(Modifier.padding(vertical = 6.dp).clearAndSetSemantics {}, Arrangement.spacedBy(2.dp), Alignment.CenterHorizontally) {
-            Text(day.date.format(formatter("EEE")), style = MaterialTheme.typography.labelSmall, color = color, maxLines = 1)
-            Box(Modifier.size(30.dp).border(1.dp, if (today) MaterialTheme.colorScheme.secondary else Color.Transparent, CircleShape), Alignment.Center) {
-                Text(day.date.dayOfMonth.toString(), style = MaterialTheme.typography.labelLarge, color = color, maxLines = 1)
-            }
-            Box(Modifier.heightIn(min = 18.dp), Alignment.Center) {
-                if (count > 0) {
-                    Text(
-                        count.toString(),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.background(MaterialTheme.colorScheme.outlineVariant, CircleShape).padding(horizontal = 7.dp, vertical = 1.dp),
-                    )
+        LazyColumn(Modifier.fillMaxSize(), list, padding, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            items(days, key = { it.date.toEpochDay() }) { day ->
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    DayHeading(day, today)
+                    if (day.episodes.isNotEmpty()) RowCard(day.episodes, ScheduledEpisode::id) { item ->
+                        EpisodeRow(item, followed, actions, editing == item.id) { editing = if (it) item.id else null }
+                    }
                 }
             }
         }
     }
 }
 
-/** « Samedi 26 », et « Aujourd'hui » dans une pastille. */
+/** « Dimanche 27 », « Aujourd'hui » dans une pastille, et « Aucun épisode » à droite d'un jour vide. */
 @Composable
-private fun DayHeading(date: LocalDate, today: LocalDate) = Row(Modifier.semantics(mergeDescendants = true) { heading() }, Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-    Text(date.format(formatter("EEEE d")).replaceFirstChar { it.titlecase() }, style = MaterialTheme.typography.titleMedium)
-    if (date == today) {
-        Text(
-            stringResource(R.string.schedule_today),
-            style = MaterialTheme.typography.labelSmall,
-            modifier = Modifier.border(1.dp, MaterialTheme.colorScheme.outline, CircleShape).padding(horizontal = 8.dp, vertical = 2.dp),
-        )
-    }
-}
-
-@Composable
-private fun EpisodeRow(item: ScheduledEpisode, onOpen: (String) -> Unit) = Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 10.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-    val seen = item.state == ReleaseState.SEEN
-    // Décorative : le titre est écrit à côté
-    AsyncImage(
-        model = item.series.cover,
-        contentDescription = null,
-        modifier = Modifier.size(32.dp, 44.dp).alpha(if (seen) 0.5f else 1f).clip(RoundedCornerShape(6.dp)).background(MaterialTheme.colorScheme.surfaceVariant),
-        contentScale = ContentScale.Crop,
+private fun DayHeading(day: ScheduleDay, today: LocalDate) = Row(
+    Modifier.fillMaxWidth().heightIn(min = 24.dp).padding(horizontal = 4.dp).semantics(mergeDescendants = true) { heading() },
+    Arrangement.spacedBy(8.dp),
+    Alignment.CenterVertically,
+) {
+    Text(
+        day.date.format(formatter("EEEE d")).replaceFirstChar { it.titlecase() },
+        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold),
+        color = if (day.date < today) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
     )
-    Column(Modifier.weight(1f).padding(start = 12.dp), Arrangement.spacedBy(2.dp)) {
-        val color = if (seen) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
-        Row {
-            // Le numéro reste entier : c'est le titre qui se tronque
-            Text(item.series.title, style = MaterialTheme.typography.labelLarge, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-            Text(" · " + stringResource(R.string.series_progress, item.episode), style = MaterialTheme.typography.labelLarge, color = color, maxLines = 1)
-        }
-        TimeLine(item)
+    if (day.date == today) Pill(stringResource(R.string.schedule_today))
+    if (day.episodes.isEmpty()) {
+        Spacer(Modifier.weight(1f))
+        Text(stringResource(R.string.schedule_day_none), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
-    item.series.links.firstOrNull()?.let { PlatformButton(item.series, it) { onOpen(it.url) } }
 }
 
-/** « ● À venir · 18:00 Crunchyroll · Japon 17:00 » : l'heure japonaise, la moins utile, se tronque en premier. */
 @Composable
-private fun TimeLine(item: ScheduledEpisode) = Row(Modifier, Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
-    val (label, color) = when (item.state) {
-        ReleaseState.SEEN -> R.string.schedule_seen to Palette.Mint
-        ReleaseState.OUT -> R.string.schedule_out to Palette.Mint
-        ReleaseState.UPCOMING -> R.string.airing_upcoming to Palette.Lavender
+private fun EpisodeRow(item: ScheduledEpisode, followed: Set<Platform>, actions: ScheduleActions, editing: Boolean, onEdit: (Boolean) -> Unit) = Column(Modifier.padding(vertical = 10.dp)) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        SmallCover(item.series.cover, Modifier.alpha(if (item.seen) 0.5f else 1f))
+        Column(Modifier.weight(1f).padding(start = 10.dp), Arrangement.spacedBy(2.dp)) {
+            val color = if (item.seen) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
+            Row {
+                // Le numéro reste entier : c'est le titre qui se tronque
+                Text(item.series.title, style = MaterialTheme.typography.labelLarge, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                Text(" · " + stringResource(R.string.series_progress, item.episode), style = MaterialTheme.typography.labelLarge, color = color, maxLines = 1)
+            }
+            TimeLine(item)
+        }
+        item.series.links.firstOrNull()?.let { PlatformButton(item.series, it) { actions.onOpen(it.url) } }
+        EpisodeMenu(item, followed, actions) { onEdit(true) }
     }
-    val state = stringResource(label)
-    val clock = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(LocalConfiguration.current.locales[0])
-    val weekday = formatter("EEE")
-    val japan = stringResource(R.string.schedule_japan, item.japan.format(clock))
-    val strong = SpanStyle(color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.ExtraBold)
-    Box(Modifier.size(6.dp).background(color, CircleShape))
+    if (editing) DelayEditor(item, onClose = { onEdit(false) }) { actions.onDelay(item.series.id, it) }
+}
+
+@Composable
+private fun EpisodeMenu(item: ScheduledEpisode, followed: Set<Platform>, actions: ScheduleActions, onAdjust: () -> Unit) = Box {
+    var open by remember { mutableStateOf(false) }
+    val close: (() -> Unit) -> () -> Unit = { action -> { open = false; action() } }
+    RowButton(R.drawable.ic_more, stringResource(R.string.series_menu, item.series.title), true) { open = true }
+    Menu(open, onDismiss = { open = false }) {
+        val time = item.estimate?.let { releaseTime(it, item.japan) }
+        val summary = time?.let {
+            val where = listOfNotNull(it, item.series.links.firstOrNull()?.platform?.label).joinToString(" ")
+            "$where · " + stringResource(if (item.delay == null) R.string.schedule_delay_default else R.string.schedule_delay_custom)
+        }
+        MenuItem(stringResource(R.string.schedule_adjust), description = summary, onClick = close(onAdjust))
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        MenuItem(stringResource(R.string.schedule_open_entry), onClick = close { actions.onOpen("https://anilist.co/anime/${item.series.id}") })
+        item.series.searchable(followed).forEach { platform ->
+            MenuItem(stringResource(R.string.schedule_search_on, platform.label), onClick = close {
+                actions.onOpen("https://www.crunchyroll.com/search?q=" + URLEncoder.encode(searchTitle(item.series.title), "UTF-8").replace("+", "%20"))
+            })
+        }
+    }
+}
+
+@Composable
+private fun clock() = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(LocalConfiguration.current.locales[0])
+
+/** Sortie un autre jour que la diffusion : « dim. 00:30 ». */
+@Composable
+private fun releaseTime(estimate: LocalDateTime, japan: LocalDateTime): String =
+    (if (estimate.toLocalDate() == japan.toLocalDate()) "" else estimate.format(formatter("EEE")) + " ") + estimate.format(clock())
+
+/** « ● Vu · 18:00 Crunchyroll · Japon 17:00 » : l'heure japonaise, la moins utile, se tronque en premier. */
+@Composable
+private fun TimeLine(item: ScheduledEpisode) = Row(Modifier, Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+    val seen = stringResource(R.string.schedule_seen)
+    val japan = stringResource(R.string.schedule_japan, item.japan.format(clock()))
+    val time = item.estimate?.let { releaseTime(it, item.japan) }
+    val strong = SpanStyle(color = if (item.delay == null) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.secondary, fontWeight = FontWeight.ExtraBold)
+    if (item.seen) Box(Modifier.size(6.dp).background(Palette.Mint, CircleShape))
     Text(
         buildAnnotatedString {
-            withStyle(SpanStyle(color = color, fontWeight = FontWeight.ExtraBold)) { append(state) }
-            append(" · ")
-            val estimate = item.estimate
-            if (estimate == null) {
-                withStyle(strong) { append(japan) }
-            } else {
-                withStyle(strong) {
-                    // Sortie un autre jour que la diffusion : « dim. 00:30 »
-                    if (estimate.toLocalDate() != item.japan.toLocalDate()) append(estimate.format(weekday) + " ")
-                    append(estimate.format(clock))
-                }
+            if (item.seen) {
+                withStyle(SpanStyle(color = Palette.Mint, fontWeight = FontWeight.ExtraBold)) { append(seen) }
+                append(" · ")
+            }
+            withStyle(strong) { append(time ?: japan) }
+            if (time != null) {
                 item.series.links.firstOrNull()?.let { append(" " + it.platform.label) }
                 append(" · $japan")
             }
@@ -220,3 +247,86 @@ private fun TimeLine(item: ScheduledEpisode) = Row(Modifier, Arrangement.spacedB
         overflow = TextOverflow.Ellipsis,
     )
 }
+
+/** « Ajuster l'heure » : minutes entre la diffusion japonaise et la sortie, avec l'heure que cela donne. */
+@Composable
+private fun DelayEditor(item: ScheduledEpisode, onClose: () -> Unit, onSave: (Int?) -> Unit) {
+    var text by remember { mutableStateOf((item.delay ?: DEFAULT_DELAY).toString()) }
+    val delay = text.trim().toIntOrNull()?.takeIf { it in DELAYS }
+    val save = { value: Int? ->
+        onSave(value)
+        onClose()
+    }
+    Column(
+        Modifier.fillMaxWidth().padding(top = 8.dp, end = 8.dp).background(MaterialTheme.colorScheme.background, RoundedCornerShape(10.dp))
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(10.dp)).padding(12.dp),
+        Arrangement.spacedBy(8.dp),
+    ) {
+        Text(stringResource(R.string.schedule_delay_for, item.series.title), style = MaterialTheme.typography.labelLarge)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            OutlinedTextField(
+                text,
+                onValueChange = { text = it },
+                modifier = Modifier.width(112.dp),
+                isError = delay == null,
+                singleLine = true,
+                suffix = { Text(stringResource(R.string.schedule_delay_unit)) },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { if (delay != null) save(delay) }),
+            )
+            Spacer(Modifier.weight(1f))
+            if (delay != null) {
+                Text("≈", style = MaterialTheme.typography.labelLarge)
+                item.series.links.firstOrNull()?.let { PlatformLogo(it.platform, 16.dp) }
+                Text(releaseTime(item.japan.plusMinutes(delay.toLong()), item.japan), style = MaterialTheme.typography.labelLarge)
+            }
+        }
+        Text(
+            stringResource(R.string.schedule_delay_help, DELAYS.first, DELAYS.last),
+            style = MaterialTheme.typography.bodySmall,
+            color = if (delay == null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp, Alignment.End), Alignment.CenterVertically) {
+            if (item.delay != null) PlainButton(onClick = { save(null) }) { Text(stringResource(R.string.schedule_delay_reset)) }
+            PlainButton(onClick = onClose) { Text(stringResource(R.string.action_cancel)) }
+            Button(onClick = { save(delay) }, enabled = delay != null) { Text(stringResource(R.string.schedule_delay_save)) }
+        }
+    }
+}
+
+/** Séries à venir de la liste et suites annoncées, par saison de sortie. */
+@Composable
+private fun AnnouncedList(state: AnnouncedState, actions: ScheduleActions) {
+    val items = state.items
+    if (items.isNullOrEmpty()) {
+        Box(Modifier.padding(padding)) {
+            when {
+                items != null -> StateCard(stringResource(R.string.announced_empty))
+                state.failed -> StateCard(stringResource(R.string.announced_failed), actions.onRetry)
+                else -> Hint(stringResource(R.string.announced_loading))
+            }
+        }
+        return
+    }
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = padding, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        items(items.byPeriod()) { (period, group) ->
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    periodText(period.season, period.year),
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold),
+                    modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() },
+                )
+                group.forEach { AnnouncedRow(it, state, actions.onOpen, actions.onAdd, actions.onHide) }
+            }
+        }
+    }
+}
+
+/** Décorative : le titre est écrit à côté. */
+@Composable
+fun SmallCover(url: String?, modifier: Modifier = Modifier) = AsyncImage(
+    model = url,
+    contentDescription = null,
+    modifier = modifier.size(32.dp, 44.dp).clip(RoundedCornerShape(6.dp)).background(MaterialTheme.colorScheme.surfaceVariant),
+    contentScale = ContentScale.Crop,
+)

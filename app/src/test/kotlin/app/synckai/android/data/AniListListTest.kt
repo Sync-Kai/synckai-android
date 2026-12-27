@@ -1,11 +1,14 @@
 package app.synckai.android.data
 
 import app.synckai.android.core.list.AiringStatus
+import app.synckai.android.core.list.AnimeSeason
+import app.synckai.android.core.list.ListedAnime
 import app.synckai.android.core.list.NextEpisode
 import app.synckai.android.core.list.PlatformLink
 import app.synckai.android.core.list.Release
 import app.synckai.android.core.list.ScoreFormat
 import app.synckai.android.core.list.Series
+import app.synckai.android.core.list.Upcoming
 import app.synckai.android.core.model.Platform
 import app.synckai.android.core.sync.ListEntry
 import app.synckai.android.core.sync.ListStatus
@@ -46,6 +49,18 @@ class AniListListTest {
         // Une réponse sans calendrier est un échec, pas une semaine vide
         assertNull(parseReleases(json("""{"Page":{"pageInfo":{"hasNextPage":false}}}""")))
         assertNull(parseReleases(json("""{"Page":null}""")))
+    }
+
+    @Test fun readsTheAnnouncedSeries() {
+        fun media(id: Int, status: String, type: String = "ANIME") = """{"id":$id,"type":"$type","format":"TV","status":"$status","title":{"userPreferred":"Série $id"},"coverImage":{"medium":"https://s4.anilist.co/$id.jpg"},"startDate":{"year":2027,"month":1,"day":null},"season":"WINTER","seasonYear":2027}"""
+        val upcoming = Upcoming(1, "Série 1", "https://s4.anilist.co/1.jpg", "TV", false, 2027, 1, null, AnimeSeason.WINTER, 2027)
+        val list = json("""{"MediaListCollection":{"lists":[{"entries":[{"status":"PLANNING","media":${media(1, "NOT_YET_RELEASED")}},{"status":"COMPLETED","media":${media(2, "FINISHED")}}]}]}}""")
+        assertEquals(listOf(ListedAnime(1, ListStatus.PLANNING, upcoming), ListedAnime(2, ListStatus.COMPLETED, null)), parseWholeList(list))
+        // Seules les suites animées pas encore terminées comptent
+        fun edge(type: String, node: String) = """{"relationType":"$type","node":$node}"""
+        val edges = listOf(edge("SEQUEL", media(1, "NOT_YET_RELEASED")), edge("PREQUEL", media(3, "RELEASING")), edge("SEQUEL", media(4, "NOT_YET_RELEASED", "MANGA")), edge("SEQUEL", media(5, "FINISHED")))
+        assertEquals(listOf(upcoming), parseSequels(json("""{"Page":{"media":[{"relations":{"edges":[${edges.joinToString(",")}]}}]}}""")))
+        assertNull(parseSequels(json("""{"Page":null}""")))
     }
 
     @Test fun readsTheProfileAndTheSavedEntry() {

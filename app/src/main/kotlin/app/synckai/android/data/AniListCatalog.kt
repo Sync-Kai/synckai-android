@@ -18,7 +18,7 @@ private const val PER_PAGE = 20
 private const val MAX_CACHED = 50
 
 /** Champs lus par le moteur de correspondance (engine/media.ts) et par `judgeAnime`. */
-private const val FIELDS = "id format episodes duration status countryOfOrigin seasonYear startDate{year month day}endDate{year month day}" +
+private const val FIELDS = "id format coverImage{medium}episodes duration status countryOfOrigin seasonYear startDate{year month day}endDate{year month day}" +
     "title{romaji english native}synonyms externalLinks{url}relations{edges{relationType node{id type format}}}"
 private const val SEARCH = "query(\$search:String){Page(perPage:$PER_PAGE){media(search:\$search,type:ANIME){$FIELDS}}}"
 private const val BY_IDS = "query(\$ids:[Int]){Page(perPage:50){media(id_in:\$ids,type:ANIME){$FIELDS}}}"

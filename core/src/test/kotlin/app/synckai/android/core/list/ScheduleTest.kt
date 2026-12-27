@@ -2,25 +2,40 @@ package app.synckai.android.core.list
 
 import app.synckai.android.core.model.Platform
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.YearMonth
 import java.time.ZoneId
 
 class ScheduleTest {
     private val paris = ZoneId.of("Europe/Paris")
     private val monday = LocalDate.of(2026, 12, 21)
-    private val week = weekFrom(monday)
+    private val week = weekOf(monday, DayOfWeek.MONDAY)
     private val linked = Series(1, "Frieren", progress = 5, links = listOf(PlatformLink(Platform.CRUNCHYROLL, "https://www.crunchyroll.com/frieren")))
     private val bare = Series(2, "Sans lien", progress = 5)
 
     private fun at(day: Int, hour: Int, minute: Int = 0) = LocalDateTime.of(2026, 12, day, hour, minute).atZone(paris).toInstant().toEpochMilli()
-    private fun days(vararg releases: Release, now: Long = at(27, 12), series: List<Series> = listOf(linked, bare)) = releases.toList().byDay(week, series, now, paris)
+    private fun days(vararg releases: Release, delays: Map<Int, Int> = emptyMap()) = releases.toList().byDay(week, listOf(linked, bare), delays, paris)
 
-    /** Vu un dimanche sur l'émulateur : la semaine du calendrier ne montrait plus rien à venir. */
-    @Test fun theWeekStartsToday() {
+    /** Capture de l'extension : le dimanche 27, l'Agenda montre du lundi 21 au dimanche 27. */
+    @Test fun theWeekStartsOnTheFirstDayOfTheLanguage() {
         val sunday = LocalDate.of(2026, 12, 27)
-        assertEquals(sunday to LocalDate.of(2027, 1, 2), weekFrom(sunday).let { it.first() to it.last() })
+        assertEquals(week, weekOf(sunday, DayOfWeek.MONDAY))
+        assertEquals(sunday, weekOf(sunday, DayOfWeek.SUNDAY).first())
+    }
+
+    /** Une semaine à cheval sur deux mois est rangée dans celui de son milieu. */
+    @Test fun sixWeeksCoverAMonth() {
+        val weeks = calendarOf(YearMonth.of(2026, 12), DayOfWeek.MONDAY)
+        assertEquals(6, weeks.size)
+        assertEquals(LocalDate.of(2026, 11, 30), weeks.first().first())
+        assertEquals(LocalDate.of(2027, 1, 10), weeks.last().last())
+        assertEquals(YearMonth.of(2026, 12), monthOf(weeks[4]))
+        assertEquals(YearMonth.of(2027, 1), monthOf(weeks[5]))
     }
 
     @Test fun sevenDaysEvenEmptyAndNothingFromAnotherWeek() {
@@ -48,19 +63,30 @@ class ScheduleTest {
         assertEquals(null, unknown.estimate)
     }
 
-    @Test fun seenOutOrUpcoming() {
-        fun state(series: Series, episode: Int, now: Long) = days(Release(1, series.id, episode, at(26, 17)), now = now)[5].episodes.single().state
-        assertEquals("vu en avance", ReleaseState.SEEN, state(linked, 5, at(26, 9)))
-        assertEquals(ReleaseState.UPCOMING, state(linked, 6, at(26, 9)))
-        assertEquals("diffusé au Japon, pas encore sur la plateforme", ReleaseState.UPCOMING, state(linked, 6, at(26, 17, 59)))
-        assertEquals(ReleaseState.OUT, state(linked, 6, at(26, 18)))
-        assertEquals(ReleaseState.OUT, state(bare, 6, at(26, 17)))
+    @Test fun theDelayOfASeriesReplacesTheDefault() {
+        val (known, unknown) = days(Release(1, 1, 6, at(26, 17)), Release(2, 2, 6, at(26, 17)), delays = mapOf(1 to 0, 2 to 1440))[5].episodes
+        assertEquals(LocalDateTime.of(2026, 12, 26, 17, 0) to 0, known.estimate to known.delay)
+        assertEquals("sans plateforme connue aussi", LocalDateTime.of(2026, 12, 27, 17, 0), unknown.estimate)
+    }
+
+    @Test fun seenEvenBeforeTheRelease() {
+        val (seen, next) = days(Release(1, 1, 5, at(26, 17)), Release(2, 1, 6, at(26, 18)))[5].episodes
+        assertTrue(seen.seen)
+        assertFalse(next.seen)
+    }
+
+    @Test fun titlesArePlatformSearches() {
+        assertEquals("Black Clover", searchTitle("Black Clover 2nd Season"))
+        assertEquals("BLEACH", searchTitle("BLEACH: Sennen Kessen-hen - Ketsubetsu-tan"))
+        assertEquals("Mob Psycho 100", searchTitle("Mob Psycho 100 II"))
+        assertEquals("Oshi no Ko", searchTitle("Oshi no Ko Season 2 Part 2"))
+        assertEquals("K", searchTitle("K"))
     }
 
     @Test fun aWeekWithATimeChange() {
         // Dimanche 25 octobre 2026 : 25 heures à Paris
-        val days = weekFrom(LocalDate.of(2026, 10, 19))
+        val days = weekOf(LocalDate.of(2026, 10, 19), DayOfWeek.MONDAY)
         val late = LocalDateTime.of(2026, 10, 25, 23, 30).atZone(paris).toInstant().toEpochMilli()
-        assertEquals(1, listOf(Release(1, 1, 6, late)).byDay(days, listOf(linked), late, paris).last().episodes.size)
+        assertEquals(1, listOf(Release(1, 1, 6, late)).byDay(days, listOf(linked), emptyMap(), paris).last().episodes.size)
     }
 }
