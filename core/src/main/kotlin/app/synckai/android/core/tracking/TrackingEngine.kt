@@ -1,5 +1,6 @@
 package app.synckai.android.core.tracking
 
+import app.synckai.android.core.detection.PLAYER_LOST_MS
 import app.synckai.android.core.detection.PlatformDetector
 import app.synckai.android.core.detection.detectorFor
 import app.synckai.android.core.model.Platform
@@ -61,13 +62,18 @@ class TrackingEngine {
     fun onTimer(platform: Platform, now: Long): Update = judge(platform, now)
 
     private fun judge(platform: Platform, now: Long): Update = channel(platform).run {
-        val playback = playback ?: return Update(null, null, emptyList(), null)
+        val seen = detector.screenPlayback(now)
+        val playback = seen ?: playback ?: return Update(null, null, emptyList(), null)
         val verdict = detector.onPlayback(playback, now)
         val result = tracker.update(verdict, playback, detector.remainingMs(now), detector.durationMs, thresholdPercent, now)
         // Prime Video laisse sa session en pause après la sortie du lecteur : plus rien n'est regardé
         val left = !playback.playing && verdict.reason == Reason.OUTSIDE_PLAYER
-        val current = if (active && !left) NowPlaying(platform, verdict, playback.playing, playback.positionAt(now), playback.durationMs ?: detector.durationMs) else null
-        Update(current, verdict.takeIf { result.finished }, detector.takeConfirmed(), result.nextCheckMs)
+        val current = if ((active || seen != null) && !left) NowPlaying(platform, verdict, playback.playing, playback.positionAt(now), playback.durationMs ?: detector.durationMs) else null
+        Update(
+            current, verdict.takeIf { result.finished }, detector.takeConfirmed(),
+            // Rien ne prévient qu'un lecteur suivi par l'écran a disparu
+            if (seen == null) result.nextCheckMs else minOf(result.nextCheckMs ?: Long.MAX_VALUE, PLAYER_LOST_MS + 1),
+        )
     }
 
     private fun channel(platform: Platform): Channel = channels.getValue(platform)

@@ -55,8 +55,8 @@ private fun Release.scheduled(series: Series, delay: Int?, zone: ZoneId): Schedu
 
 private fun Long.local(zone: ZoneId) = LocalDateTime.ofInstant(Instant.ofEpochMilli(this), zone)
 
-/** Plateformes suivies sans lien connu, dont la recherche s'ouvre par une adresse : Crunchyroll seule, comme l'extension. */
-fun Series.searchable(followed: Set<Platform>): List<Platform> = listOf(Platform.CRUNCHYROLL).filter { platform -> platform in followed && links.none { it.platform == platform } }
+/** Plateformes suivies sans lien connu, faites d'animes : la recherche s'y ouvre par une adresse, comme dans l'extension. */
+fun Series.searchable(followed: Set<Platform>): List<Platform> = listOf(Platform.CRUNCHYROLL, Platform.ADN).filter { platform -> platform in followed && links.none { it.platform == platform } }
 
 private val SEASON_SUFFIX = Regex(
     """\s+(?:\(\d{4}\)|(?:the\s+)?final\s+season|\d+(?:st|nd|rd|th)\s+(?:season|cour|part)|(?:season|part|cour|saison|staffel)\s*\d+|s\d+|ii|iii|iv|v|vi)\s*$""",

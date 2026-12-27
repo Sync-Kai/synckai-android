@@ -1,15 +1,17 @@
 # SyncKai for Android
 
-Companion of the [SyncKai](https://github.com/Sync-Kai/SyncKai) browser extension: it detects the anime episode you watch in the official Crunchyroll, Netflix, Disney+ and Prime Video apps. Once an AniList account is connected, the finished episodes are added to its list (see [docs/roadmap.md](docs/roadmap.md) for what comes next).
+Companion of the [SyncKai](https://github.com/Sync-Kai/SyncKai) browser extension: it detects the anime episode you watch in the official Crunchyroll, ADN, Netflix, Disney+ and Prime Video apps. Once an AniList account is connected, the finished episodes are added to its list (see [docs/roadmap.md](docs/roadmap.md) for what comes next).
 
 ## How it works
 
 Two sources are combined, one alone is never enough except on Disney+:
 
 - the **media session** (`PlaybackListenerService`) gives the episode, its position and its duration;
-- the **text on screen** (`ScreenReaderService`, an accessibility service limited to the four apps) gives the series.
+- the **text on screen** (`ScreenReaderService`, an accessibility service limited to the five apps) gives the series.
 
 Example: you open the page of « Fool Night » on Netflix, then the session announces « S1 : E2 - Baie de saphir ». That episode was on the page, so the series is known for sure. At 85 % of the duration, the episode counts as finished.
+
+ADN opens no media session: the series, the episode, the position and the pause are read in its player when its controls are visible, then the time spent in front of the player moves the position forward. Nothing counts while the player is out of sight.
 
 A silent notification shows the episode being played; it can be turned off in Settings.
 
@@ -17,7 +19,7 @@ A verdict is **sure**, **to confirm** or **unknown**. SyncKai never guesses: wit
 
 ## Anime or not
 
-A series is an anime when the platform says so (Crunchyroll, the « Anime » genre of a Prime Video page), or when one AniList entry has the same title, a link to that platform and a compatible duration. The title alone proves nothing: « One Piece » is also a live-action series. If every entry with that title is contradicted by the duration or the episode number, the series is hidden (Réglages › Synchronisation › Séries exclues brings it back). Otherwise the app asks once.
+A series is an anime when the platform says so (Crunchyroll, ADN, the « Anime » genre of a Prime Video page), or when one AniList entry has the same title, a link to that platform and a compatible duration. The title alone proves nothing: « One Piece » is also a live-action series. If every entry with that title is contradicted by the duration or the episode number, the series is hidden (Réglages › Synchronisation › Séries exclues brings it back). Otherwise the app asks once.
 
 ### Which AniList entry
 

@@ -5,6 +5,7 @@ import kotlinx.serialization.Serializable
 /** Plateformes suivies, reconnues par leur paquet Android. */
 enum class Platform(val packageName: String, val label: String) {
     CRUNCHYROLL("com.crunchyroll.crunchyroid", "Crunchyroll"),
+    ADN("fr.anidn", "ADN"),
     NETFLIX("com.netflix.mediaclient", "Netflix"),
     DISNEY("com.disney.disneyplus", "Disney+"),
     PRIME("com.amazon.avod.thirdpartyclient", "Prime Video");

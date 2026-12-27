@@ -17,6 +17,9 @@ interface PlatformDetector {
 
     fun onPlayback(playback: Playback, now: Long): Verdict
 
+    /** Lecture vue à l'écran, d'une application qui n'ouvre pas de session ; `null` quand son lecteur n'est plus là. */
+    fun screenPlayback(now: Long): Playback? = null
+
     /** Épisodes proposés plus tôt et prouvés depuis, remis une seule fois. */
     fun takeConfirmed(): List<Verdict.Sure> = emptyList()
 
@@ -35,6 +38,7 @@ interface PlatformDetector {
 
 fun detectorFor(platform: Platform): PlatformDetector = when (platform) {
     Platform.CRUNCHYROLL -> CrunchyrollDetector()
+    Platform.ADN -> AdnDetector()
     Platform.NETFLIX -> NetflixDetector()
     Platform.DISNEY -> DisneyDetector()
     Platform.PRIME -> PrimeVideoDetector()
@@ -43,5 +47,11 @@ fun detectorFor(platform: Platform): PlatformDetector = when (platform) {
 /** Page d'une série : son nom et les épisodes lisibles. */
 internal data class SeriesPage(val series: String, val episodes: List<Episode>)
 
-/** Sans commandes affichées, le lecteur Prime Video ne signale plus rien : il faut le relire pour voir un enchaînement. */
-fun needsPolling(platform: Platform, nodes: List<ScreenNode>): Boolean = platform == Platform.PRIME && isPrimePlayer(nodes)
+/** Lecteurs suivis par l'écran : sans commandes affichées, ils ne signalent plus rien et il faut les relire. */
+val POLLED = setOf(Platform.PRIME, Platform.ADN)
+
+fun needsPolling(platform: Platform, nodes: List<ScreenNode>): Boolean = when (platform) {
+    Platform.PRIME -> isPrimePlayer(nodes)
+    Platform.ADN -> isAdnPlayer(nodes)
+    else -> false
+}

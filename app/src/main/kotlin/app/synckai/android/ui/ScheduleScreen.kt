@@ -204,7 +204,8 @@ private fun EpisodeMenu(item: ScheduledEpisode, followed: Set<Platform>, actions
         MenuItem(stringResource(R.string.schedule_open_entry), onClick = close { actions.onOpen("https://anilist.co/anime/${item.series.id}") })
         item.series.searchable(followed).forEach { platform ->
             MenuItem(stringResource(R.string.schedule_search_on, platform.label), onClick = close {
-                actions.onOpen("https://www.crunchyroll.com/search?q=" + URLEncoder.encode(searchTitle(item.series.title), "UTF-8").replace("+", "%20"))
+                val search = if (platform == Platform.ADN) "https://animationdigitalnetwork.com/video?search=" else "https://www.crunchyroll.com/search?q="
+                actions.onOpen(search + URLEncoder.encode(searchTitle(item.series.title), "UTF-8").replace("+", "%20"))
             })
         }
     }

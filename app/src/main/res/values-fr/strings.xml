@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="screen_service_description">Lit le nom de la série dans Crunchyroll, Netflix, Disney+ et Prime Video, pour savoir ce que tu regardes. Aucune autre application n\'est lue, et SyncKai n\'appuie sur rien.</string>
+    <string name="screen_service_description">Lit le nom de la série dans Crunchyroll, ADN, Netflix, Disney+ et Prime Video, pour savoir ce que tu regardes. Aucune autre application n\'est lue, et SyncKai n\'appuie sur rien.</string>
 
     <string name="welcome_title">Bienvenue !</string>
     <string name="welcome_intro">SyncKai repère l\'épisode que tu regardes dans tes applications de streaming. Il lui faut deux autorisations.</string>
@@ -16,7 +16,7 @@
     <string name="permission_restricted_hint">Si Android refuse, ouvre les informations de l\'application, puis le menu ⋮, et choisis « Autoriser les paramètres restreints ».</string>
 
     <string name="consent_title">Lire l\'écran de tes applications de streaming ?</string>
-    <string name="consent_text">SyncKai lit le texte affiché par Crunchyroll, Netflix, Disney+ et Prime Video, avec le service d\'accessibilité d\'Android. Il s\'en sert uniquement pour connaître la série et l\'épisode que tu lances.\n\nLe texte est analysé sur ton téléphone. Seul le titre d\'une série peut être envoyé à AniList, sans ton compte, pour savoir si c\'est un anime et trouver sa fiche. Si tu connectes ton compte AniList, les épisodes terminés s\'ajoutent aussi à ta liste. SyncKai ne lit pas tes autres applications et n\'appuie sur rien.</string>
+    <string name="consent_text">SyncKai lit le texte affiché par Crunchyroll, ADN, Netflix, Disney+ et Prime Video, avec le service d\'accessibilité d\'Android. Il s\'en sert uniquement pour connaître la série et l\'épisode que tu lances.\n\nLe texte est analysé sur ton téléphone. Seul le titre d\'une série peut être envoyé à AniList, sans ton compte, pour savoir si c\'est un anime et trouver sa fiche. Si tu connectes ton compte AniList, les épisodes terminés s\'ajoutent aussi à ta liste. SyncKai ne lit pas tes autres applications et n\'appuie sur rien.</string>
     <string name="consent_accept">J\'accepte</string>
     <string name="consent_refuse">Refuser</string>
 
@@ -146,7 +146,7 @@
     <string name="schedule_choose_week">Choisir une semaine</string>
     <string name="schedule_this_week">Cette semaine</string>
     <string name="schedule_stale">Agenda enregistré affiché · AniList ne répond pas</string>
-    <string name="schedule_no_series">Aucune série en cours. Commence une série sur Crunchyroll, Netflix, Disney+ ou Prime Video : ses sorties s\'afficheront ici.</string>
+    <string name="schedule_no_series">Aucune série en cours. Commence une série sur Crunchyroll, ADN, Netflix, Disney+ ou Prime Video : ses sorties s\'afficheront ici.</string>
     <string name="schedule_adjust">Ajuster l\'heure</string>
     <string name="schedule_open_entry">Ouvrir la fiche</string>
     <string name="schedule_search_on">Chercher sur %1$s</string>

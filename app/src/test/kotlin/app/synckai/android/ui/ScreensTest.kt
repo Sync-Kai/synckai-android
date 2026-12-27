@@ -271,7 +271,7 @@ class ScreensTest {
                 SectionBar(Section.SETTINGS) {}
             }
         }
-        listOf("Comptes", "AniList connecté", "Afficher l'épisode en cours", "3 sur 4 actives", "Tout est autorisé").forEach { compose.onNodeWithText(it, useUnmergedTree = true).assertIsDisplayed() }
+        listOf("Comptes", "AniList connecté", "Afficher l'épisode en cours", "4 sur 5 actives", "Tout est autorisé").forEach { compose.onNodeWithText(it, useUnmergedTree = true).assertIsDisplayed() }
         compose.onNodeWithText("Plateformes", useUnmergedTree = true).performClick()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/settings-platforms.png")
         compose.onNodeWithText("Disney+").assertIsOff().performClick()

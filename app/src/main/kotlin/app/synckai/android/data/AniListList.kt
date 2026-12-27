@@ -151,6 +151,7 @@ private fun platformLink(raw: String): PlatformLink? {
     val host = uri.host.orEmpty().removePrefix("www.")
     val platform = when {
         host == "crunchyroll.com" -> Platform.CRUNCHYROLL
+        host == "animationdigitalnetwork.com" || host == "animationdigitalnetwork.fr" || host == "animationdigitalnetwork.de" -> Platform.ADN
         host == "netflix.com" -> Platform.NETFLIX
         host == "disneyplus.com" -> Platform.DISNEY
         host == "primevideo.com" || host.startsWith("amazon.") -> Platform.PRIME

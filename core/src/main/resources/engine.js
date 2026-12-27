@@ -2326,7 +2326,7 @@ var engine = (function(exports) {
 		if (season === null && (groupSeasons(seasonPool(candidates, series)).length > 1 || candidates.some((c) => c.id !== target.mediaId && couldHold(c, series, number)))) return "phone.seasonUnknown";
 		if (all.filter((c) => SERIES_FORMATS.has(c.format ?? "") && c.titles.some((title) => compact(title) === compact(series))).length > 1) return "phone.sameTitle";
 		if (season !== null && target.reason === "match.absoluteSplit") return "phone.beyondSeason";
-		const isGeneralist = platform !== "crunchyroll" && !(platform === "prime" && anime);
+		const isGeneralist = platform !== "crunchyroll" && platform !== "adn" && !(platform === "prime" && anime);
 		const duration = chosen?.duration ?? null;
 		if (!sameDuration(minutes, duration)) return "phone.duration";
 		return isGeneralist && (minutes === null || duration === null) ? "phone.durationUnknown" : null;

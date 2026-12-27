@@ -4,9 +4,9 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:accessibilityEventTypes="typeWindowStateChanged|typeWindowContentChanged|typeViewClicked"
     android:accessibilityFeedbackType="feedbackGeneric"
-    android:accessibilityFlags="flagReportViewIds"
+    android:accessibilityFlags="flagReportViewIds|flagRetrieveInteractiveWindows"
     android:canRetrieveWindowContent="true"
     android:description="@string/screen_service_description"
     android:isAccessibilityTool="false"
-    android:packageNames="com.crunchyroll.crunchyroid,com.netflix.mediaclient,com.disney.disneyplus,com.amazon.avod.thirdpartyclient"
+    android:packageNames="com.crunchyroll.crunchyroid,fr.anidn,com.netflix.mediaclient,com.disney.disneyplus,com.amazon.avod.thirdpartyclient"
     tools:targetApi="s" />

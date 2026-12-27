@@ -182,6 +182,7 @@ fun PlatformLogo(platform: Platform, size: Dp = 32.dp) = Image(
     painter = painterResource(
         when (platform) {
             Platform.CRUNCHYROLL -> R.drawable.brand_crunchyroll
+            Platform.ADN -> R.drawable.brand_adn
             Platform.NETFLIX -> R.drawable.brand_netflix
             Platform.DISNEY -> R.drawable.brand_disney
             Platform.PRIME -> R.drawable.brand_prime

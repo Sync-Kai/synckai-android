@@ -41,7 +41,7 @@ fun judgeAnime(show: WatchedShow, found: List<CatalogEntry>): AnimeVerdict {
 }
 
 /** Son catalogue est fait d'animes : rien à chercher. */
-fun alwaysAnime(platform: Platform): Boolean = platform == Platform.CRUNCHYROLL
+fun alwaysAnime(platform: Platform): Boolean = platform == Platform.CRUNCHYROLL || platform == Platform.ADN
 
 /** Une réponse vaut pour une série d'une plateforme, quelle que soit la façon dont son titre est écrit. */
 fun animeKey(platform: Platform, series: String): String = "${platform.name}:${titleKey(series)}"
@@ -69,6 +69,7 @@ private fun CatalogEntry.isLinkedTo(platform: Platform): Boolean = links.any { l
     val host = link.substringAfter("://").substringBefore('/').lowercase().removePrefix("www.")
     when (platform) {
         Platform.CRUNCHYROLL -> host == "crunchyroll.com"
+        Platform.ADN -> host == "animationdigitalnetwork.com" || host == "animationdigitalnetwork.fr" || host == "animationdigitalnetwork.de"
         Platform.NETFLIX -> host == "netflix.com"
         Platform.DISNEY -> host == "disneyplus.com"
         Platform.PRIME -> host == "primevideo.com" || host.startsWith("amazon.")

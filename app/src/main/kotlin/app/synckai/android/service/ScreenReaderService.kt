@@ -9,6 +9,7 @@ import android.view.accessibility.AccessibilityNodeInfo
 import app.synckai.android.container
 import app.synckai.android.core.model.Platform
 import app.synckai.android.core.model.ScreenNode
+import app.synckai.android.core.detection.POLLED
 import app.synckai.android.core.detection.needsPolling
 
 private const val READ_DELAY_MS = 400L
@@ -46,14 +47,19 @@ class ScreenReaderService : AccessibilityService() {
         // Android peut sinon resservir des éléments périmés
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) clearCache()
         // Sans préchargement : d'une autre application passée devant, seul le nom de paquet est demandé
-        val root = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) getRootInActiveWindow(0) else rootInActiveWindow
+        val active = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) getRootInActiveWindow(0) else rootInActiveWindow
+        val root = active ?: adnWindow()
         val platform = Platform.of(root?.packageName)?.takeIf(container.tracking::isFollowed)
         val nodes = if (root != null && platform != null) read(root, platform) else emptyList()
         if (platform == null && container.tracking.isOpen(Platform.PRIME)) container.journal.log(PRIME_SCREEN, "Prime Video · écran illisible")
         // Le volet de notifications ou une fenêtre vide ne doit pas arrêter la relecture : Prime Video ne signale pas tous ses changements
-        val open = (platform == null || platform == Platform.PRIME) && container.tracking.isOpen(Platform.PRIME)
+        val open = POLLED.any { (platform == null || platform == it) && container.tracking.isOpen(it) }
         if (open || platform != null && needsPolling(platform, nodes)) handler.postDelayed(reading, POLL_DELAY_MS)
     }
+
+    /** Android ne donne pas toujours la fenêtre active du lecteur d'ADN (vu avec uiautomator) : elle est cherchée parmi les fenêtres visibles. */
+    private fun adnWindow(): AccessibilityNodeInfo? =
+        if (container.tracking.isFollowed(Platform.ADN)) windows.firstNotNullOfOrNull { window -> window.root?.takeIf { Platform.of(it.packageName) == Platform.ADN } } else null
 
     private fun read(root: AccessibilityNodeInfo, platform: Platform): List<ScreenNode> {
         val nodes = ArrayList<ScreenNode>()

@@ -28,11 +28,11 @@ class AniListListTest {
     @Test fun readsTheSeriesInProgress() {
         val entry = """{"status":"CURRENT","progress":5,"score":0,"updatedAt":1798340000,"media":{"id":1,"episodes":28,"duration":24,"status":"RELEASING","title":{"userPreferred":"Frieren"},
             "coverImage":{"large":"https://s4.anilist.co/a.jpg"},"nextAiringEpisode":{"episode":7,"airingAt":1798350000},
-            "externalLinks":[{"url":"https://www.netflix.com/title/1"},{"url":"https://evil.example/crunchyroll.com"},{"url":"http://www.crunchyroll.com/frieren"},{"url":null}]}}"""
+            "externalLinks":[{"url":"https://www.netflix.com/title/1"},{"url":"https://animationdigitalnetwork.fr/video/frieren"},{"url":"https://evil.example/crunchyroll.com"},{"url":"http://www.crunchyroll.com/frieren"},{"url":null}]}}"""
         val bare = """{"status":"REPEATING","progress":null,"media":{"id":2,"episodes":null,"status":"NEW","title":{"userPreferred":null},"coverImage":null,"nextAiringEpisode":null}}"""
         val expected = Series(
             1, "Frieren", "https://s4.anilist.co/a.jpg", 5, 28, 24, 1_798_340_000_000, NextEpisode(7, 1_798_350_000_000), AiringStatus.RELEASING, ListStatus.CURRENT, null,
-            listOf(PlatformLink(Platform.CRUNCHYROLL, "https://www.crunchyroll.com/frieren"), PlatformLink(Platform.NETFLIX, "https://www.netflix.com/title/1")),
+            listOf(PlatformLink(Platform.CRUNCHYROLL, "https://www.crunchyroll.com/frieren"), PlatformLink(Platform.ADN, "https://animationdigitalnetwork.fr/video/frieren"), PlatformLink(Platform.NETFLIX, "https://www.netflix.com/title/1")),
         )
         // La même série peut être aussi dans une liste personnalisée
         val data = json("""{"MediaListCollection":{"lists":[{"entries":[$entry]},{"entries":[$entry,$bare]}]}}""")

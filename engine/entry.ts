@@ -160,7 +160,7 @@ function phoneDoubt({ platform, series, season, number, minutes, anime }: PhoneE
   if (all.filter((c) => SERIES_FORMATS.has(c.format ?? '') && c.titles.some((title) => compact(title) === compact(series))).length > 1) return 'phone.sameTitle';
   // La plateforme donne la saison : un numéro au-delà de sa fiche ne se compte pas depuis le début de la série
   if (season !== null && target.reason === 'match.absoluteSplit') return 'phone.beyondSeason';
-  const isGeneralist = platform !== 'crunchyroll' && !(platform === 'prime' && anime);
+  const isGeneralist = platform !== 'crunchyroll' && platform !== 'adn' && !(platform === 'prime' && anime);
   const duration = chosen?.duration ?? null;
   if (!sameDuration(minutes, duration)) return 'phone.duration';
   return isGeneralist && (minutes === null || duration === null) ? 'phone.durationUnknown' : null;
