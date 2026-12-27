@@ -181,7 +181,7 @@ private fun Search(onSearch: suspend (String) -> List<EntryChoice>?, onFound: (L
     }
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
         CompactField(title, { title = it }, Modifier.weight(1f), stringResource(R.string.review_search), action = ImeAction.Search) { if (canSearch) search() }
-        RowButton(R.drawable.ic_search, stringResource(R.string.entry_search), canSearch, ::search)
+        RowButton(R.drawable.ic_search, stringResource(R.string.entry_search), canSearch, onClick = ::search)
     }
     if (failed) Text(stringResource(R.string.entry_search_failed), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error)
 }
