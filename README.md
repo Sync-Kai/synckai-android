@@ -13,7 +13,7 @@ Example: you open the page of « Fool Night » on Netflix, then the session anno
 
 ADN opens no media session: the series, the episode, the position and the pause are read in its player when its controls are visible, then the time spent in front of the player moves the position forward. Nothing counts while the player is out of sight.
 
-A silent notification shows the episode being played; it can be turned off in Settings.
+A silent notification shows the episode being played, another says when an episode is added to AniList or needs an answer; both can be turned off in Settings. A series finished without a score waits in Activity › To rate.
 
 A verdict is **sure**, **to confirm** or **unknown**. SyncKai never guesses: without proof, the series stays unknown.
 

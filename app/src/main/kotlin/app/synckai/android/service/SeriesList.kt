@@ -35,9 +35,16 @@ import kotlinx.serialization.json.JsonObject
 /** Une liste plus récente n'est pas relue à l'ouverture de l'écran. */
 private const val FRESH_MS = 90_000L
 
+/** Série terminée que la personne n'a pas encore notée. */
+@Serializable
+data class ToRate(val id: Int, val title: String, val cover: String? = null)
+
 /** Dernière liste lue, affichée sans attendre le réseau. `session` : la connexion à laquelle elle appartient. */
 @Serializable
-data class SeriesCache(val session: Long = 0, val viewer: Viewer? = null, val series: List<Series> = emptyList(), val at: Long = 0)
+data class SeriesCache(val session: Long = 0, val viewer: Viewer? = null, val series: List<Series> = emptyList(), val at: Long = 0, val toRate: List<ToRate> = emptyList()) {
+    /** Rien d'une autre connexion ne reste. */
+    fun of(account: Account) = if (session == account.expiresAt) this else SeriesCache(account.expiresAt)
+}
 
 /** Résultat d'une action, à dire à la personne. */
 data class SeriesNotice(val title: String, val result: Result) {
@@ -52,6 +59,9 @@ data class SeriesState(
     val failed: Boolean = false,
     val busy: Set<Int> = emptySet(),
     val notice: SeriesNotice? = null,
+    val toRate: List<ToRate> = emptyList(),
+    /** Le format des notes du profil est connu : sans lui, une note serait mal écrite. */
+    val canRate: Boolean = false,
 )
 
 /** « Mes séries » : lit la liste AniList de la personne et y écrit ce qu'elle change elle-même. */
@@ -65,8 +75,13 @@ class SeriesList(
     private val shown = MutableStateFlow(SeriesState())
 
     val state = combine(store.data, account.account, shown) { cache, session, now ->
-        val mine = cache.at > 0 && session?.connected == true && cache.session == session.expiresAt
-        now.copy(series = cache.series.takeIf { mine }, format = cache.viewer?.mediaListOptions?.scoreFormat ?: now.format)
+        val mine = session?.connected == true && cache.session == session.expiresAt
+        now.copy(
+            series = cache.series.takeIf { mine && cache.at > 0 },
+            format = cache.viewer?.mediaListOptions?.scoreFormat ?: now.format,
+            toRate = if (mine) cache.toRate else emptyList(),
+            canRate = mine && cache.viewer != null,
+        )
     }.stateIn(scope, SharingStarted.Eagerly, SeriesState())
 
     init {
@@ -79,7 +94,7 @@ class SeriesList(
         if (shown.value.loading) return
         shown.update { it.copy(loading = true, failed = false) }
         scope.launch {
-            val cache = store.data.first().takeIf { it.session == session.expiresAt } ?: SeriesCache(session.expiresAt)
+            val cache = store.data.first().of(session)
             val done = (!force && System.currentTimeMillis() - cache.at in 0 until FRESH_MS) || load(session, cache)
             shown.update { it.copy(loading = false, failed = !done) }
         }
@@ -99,7 +114,7 @@ class SeriesList(
         val viewer = cache.viewer ?: list.viewer(token).dataOr(session)?.let(::parseViewer) ?: return false
         val series = list.watching(token, viewer.id).dataOr(session)?.let(::parseWatching) ?: return false
         if (account.account.value != session) return false
-        store.updateData { SeriesCache(session.expiresAt, viewer, series, System.currentTimeMillis()) }
+        store.updateData { it.of(session).copy(viewer = viewer, series = series, at = System.currentTimeMillis()) }
         journal.log("liste", "Mes séries : ${series.size} lue(s)")
         return true
     }
@@ -113,8 +128,20 @@ class SeriesList(
         if (series.isOutdated(entry)) null else edit.decide(entry, media.episodes)?.let { list.save(token, series.id, it) }
     }
 
+    /** « À noter » : la série vient de se terminer. */
+    suspend fun askScore(session: Account, series: ToRate) {
+        if (account.account.value == session) store.updateData { cache -> cache.of(session).let { it.copy(toRate = (listOf(series) + it.toRate).distinctBy(ToRate::id)) } }
+    }
+
+    fun ignoreScore(series: ToRate) {
+        scope.launch { store.updateData { it.copy(toRate = it.toRate - series) } }
+    }
+
+    fun rate(series: ToRate, score: Double) = rate(Series(series.id, series.title, series.cover), score)
+
     /** `score` : sur 10. */
     fun rate(series: Series, score: Double) {
+        if (!state.value.canRate) return refresh()
         val raw = state.value.format.encode(score)
         change(series.copy(score = raw), rated = true) { token, _, _ -> list.saveScore(token, series.id, raw) }
     }
@@ -127,6 +154,8 @@ class SeriesList(
         scope.launch {
             val token = account.open(session)
             val result = if (token == null) null.also { reject(session) } else list.writing.withLock { write(session, token, series, rated, send) }
+            if (result == SeriesNotice.Result.COMPLETED && !rated && series.score == null) askScore(session, ToRate(series.id, series.title, series.cover))
+            if (result == SeriesNotice.Result.RATED) store.updateData { cache -> cache.copy(toRate = cache.toRate.filterNot { it.id == series.id }) }
             journal.log("liste", "Mes séries · fiche ${series.id} : ${result ?: SeriesNotice.Result.FAILED}")
             // Un « + » se voit déjà à la progression
             val notice = SeriesNotice(series.title, result ?: SeriesNotice.Result.FAILED).takeUnless { result == SeriesNotice.Result.SAVED }

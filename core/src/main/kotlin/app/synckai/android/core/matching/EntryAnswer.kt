@@ -53,6 +53,13 @@ fun EntryAnswers.of(platform: Platform, series: String?, episode: Episode?): Ent
     return this[keyOf(platform, series, episode.season)]?.at(number)?.takeIf { it.entry != null } ?: asked
 }
 
+/**
+ * Titres de plateforme (`animeKey`) déjà rapprochés de ces fiches : exclure une fiche exclut la série, toutes saisons
+ * confondues, comme l'extension.
+ */
+fun EntryAnswers.titlesOf(ids: Set<Int>): Map<String, EntryAnswer> =
+    if (ids.isEmpty()) emptyMap() else values.filter { it.entry != null && it.entry.id in ids }.associateBy { animeKey(it.platform, it.series) }
+
 /** Un choix de la personne n'est remplacé par une recherche que pour un épisode qu'il ne couvre pas. */
 fun EntryAnswers.with(answer: EntryAnswer): EntryAnswers {
     val covered = of(answer.platform, answer.series, Episode(answer.season, answer.number, null))

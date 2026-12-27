@@ -262,7 +262,7 @@
     <string name="notification_channel">Current episode</string>
     <string name="notification_paused">%1$s · paused</string>
     <string name="settings_not_anime">Excluded series</string>
-    <string name="settings_not_anime_text">SyncKai does not sync these series. Turn one back on if it got it wrong.</string>
+    <string name="settings_not_anime_text">SyncKai does not sync these series, whatever the season. Once turned back on, a series is followed again from the next episode.</string>
     <string name="settings_show_again">Turn back on</string>
     <string name="settings_show_again_label">Turn %1$s back on</string>
     <string name="settings_permissions">Permissions</string>
@@ -306,4 +306,13 @@
         <item quantity="one">%1$d of %2$d active</item>
         <item quantity="other">%1$d of %2$d active</item>
     </plurals>
+    <string name="sync_channel">Episodes added to AniList</string>
+    <string name="sync_saved">Added to AniList</string>
+    <string name="sync_to_check">Episode to check</string>
+    <string name="rate_question">Series completed! Your score?</string>
+    <string name="rate_label">Rate %1$s</string>
+    <string name="activity_to_rate">To rate</string>
+    <string name="series_reactivate">Turn sync back on</string>
+    <string name="settings_sync_notification">Tell me about syncs</string>
+    <string name="settings_sync_notification_text">A silent notification says when an episode is added to AniList or needs your answer.</string>
 </resources>

@@ -70,7 +70,10 @@ class SettingsActions(
     val onSignOut: () -> Unit = {},
     val onChange: ((Settings) -> Settings) -> Unit = {},
     val onNotification: (Boolean) -> Unit = {},
+    val onSyncNotification: (Boolean) -> Unit = {},
     val onShowAgain: (AnimeAnswer) -> Unit = {},
+    /** Série exclue par sa fiche AniList. */
+    val onReactivate: (Int) -> Unit = {},
     val onClearHistory: () -> Unit = {},
     val onShareJournal: () -> Unit = {},
     val onClearJournal: () -> Unit = {},
@@ -109,13 +112,14 @@ fun SettingsScreen(settings: Settings, permissions: Permissions, notAnime: List<
                     SectionTitle(stringResource(R.string.settings_threshold))
                     Panel { ThresholdSlider(settings.thresholdPercent) { value -> actions.onChange { it.copy(thresholdPercent = value) } } }
                     SectionTitle(stringResource(R.string.settings_per_series))
-                    SettingsCard { SettingsRow(stringResource(R.string.settings_not_anime), stringResource(R.string.settings_excluded_row), summary = notAnime.size.toString()) { page = Page.EXCLUDED } }
+                    SettingsCard { SettingsRow(stringResource(R.string.settings_not_anime), stringResource(R.string.settings_excluded_row), summary = (notAnime.size + settings.excluded.size).toString()) { page = Page.EXCLUDED } }
                 }
                 Page.EXCLUDED -> {
                     SectionTitle(stringResource(R.string.settings_never_synced))
-                    if (notAnime.isEmpty()) Panel { Hint(stringResource(R.string.settings_excluded_empty)) } else Panel {
+                    if (notAnime.isEmpty() && settings.excluded.isEmpty()) Panel { Hint(stringResource(R.string.settings_excluded_empty)) } else Panel {
                         Hint(stringResource(R.string.settings_not_anime_text))
-                        notAnime.forEach { ExcludedRow(it) { actions.onShowAgain(it) } }
+                        notAnime.forEach { ExcludedRow(it.series, it.platform) { actions.onShowAgain(it) } }
+                        settings.excluded.forEach { (id, title) -> ExcludedRow(title, null) { actions.onReactivate(id) } }
                     }
                 }
                 Page.PLATFORMS -> SettingsCard {
@@ -148,6 +152,8 @@ private fun Home(settings: Settings, permissions: Permissions, account: Account,
     SettingsCard { SettingsRow(stringResource(Page.ACCOUNTS.title), stringResource(summary), R.drawable.ic_user, tone, dot = true) { onOpen(Page.ACCOUNTS) } }
     SettingsCard {
         SwitchRow(stringResource(R.string.settings_notification_switch), settings.notification && permissions.notifications, stringResource(R.string.settings_notification_text), onChange = actions.onNotification)
+        RowDivider()
+        SwitchRow(stringResource(R.string.settings_sync_notification), settings.syncNotification && permissions.notifications, stringResource(R.string.settings_sync_notification_text), onChange = actions.onSyncNotification)
     }
     SettingsCard {
         SettingsRow(stringResource(Page.SYNC.title), stringResource(R.string.settings_sync_summary, settings.thresholdPercent), R.drawable.ic_sync, Palette.Lavender) { onOpen(Page.SYNC) }
@@ -249,14 +255,14 @@ private fun SwitchRow(label: String, checked: Boolean, description: String? = nu
 }
 
 @Composable
-private fun ExcludedRow(excluded: AnimeAnswer, onReactivate: () -> Unit) = Row(
+private fun ExcludedRow(series: String, platform: Platform?, onReactivate: () -> Unit) = Row(
     modifier = Modifier.fillMaxWidth(),
     horizontalArrangement = Arrangement.spacedBy(12.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
-    PlatformLogo(excluded.platform, 24.dp)
-    Text(excluded.series, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
-    val label = stringResource(R.string.settings_show_again_label, excluded.series)
+    if (platform == null) SmallIcon(R.drawable.ic_ban, null, 24.dp, MaterialTheme.colorScheme.onSurfaceVariant) else PlatformLogo(platform, 24.dp)
+    Text(series, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+    val label = stringResource(R.string.settings_show_again_label, series)
     PlainButton(onClick = onReactivate, modifier = Modifier.semantics { contentDescription = label }) { Text(stringResource(R.string.settings_show_again)) }
 }
 

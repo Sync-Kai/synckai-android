@@ -42,7 +42,7 @@ class NowPlayingNotifier(private val context: Context) {
             // Netflix vide sa session entre deux épisodes : la notification reste en place au lieu de clignoter
             container.tracking.nowPlaying.filterNot { it?.verdict?.reason == Reason.EMPTY_SESSION }
                 .combine(container.settings.map { it?.notification == true }) { now, enabled -> now?.takeIf { enabled } }
-                .combine(container.anime.answers) { now, answers ->
+                .combine(container.animes) { now, answers ->
                     now?.takeIf { answers.orEmpty().verdictOf(it.platform, it.verdict.seriesOrNull()) != AnimeVerdict.NOT_ANIME }?.let(::describe)
                 }
                 .distinctUntilChanged()

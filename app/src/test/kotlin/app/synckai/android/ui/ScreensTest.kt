@@ -11,10 +11,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -28,6 +30,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.test.core.app.ApplicationProvider
 import app.synckai.android.core.list.AiringStatus
@@ -70,6 +73,7 @@ import app.synckai.android.service.AnnouncedState
 import app.synckai.android.service.Permissions
 import app.synckai.android.service.ProfileState
 import app.synckai.android.service.SeriesState
+import app.synckai.android.service.ToRate
 import app.synckai.android.ui.theme.SyncKaiTheme
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Assert.assertEquals
@@ -550,5 +554,53 @@ class ScreensTest {
         show("playing-english") { NowPlayingCard(playing, emptyMap(), emptyMap(), NowPlayingActions()) }
         compose.onNodeWithText("NOW PLAYING").assertIsDisplayed()
         compose.onNodeWithText("Season 1, episode 1 · “Let's Go to School”").assertIsDisplayed()
+    }
+
+    /** « À noter » : rien ne part avant « Enregistrer la note ». */
+    @Test fun ratingAFinishedSeries() {
+        val finished = ToRate(3588, "Soul Eater")
+        val rated = mutableListOf<Double>()
+        var ignored = 0
+        val state = SeriesState(toRate = listOf(finished), canRate = true)
+        show("activity-rate") {
+            Column {
+                Box(Modifier.weight(1f)) { ActivityScreen(Activity(), emptyMap(), AnnouncedState(), { false }, connected, ActivityActions(onRate = { _, score -> rated += score }, onIgnoreRating = { ignored++ }), state) }
+                SectionBar(Section.ACTIVITY, toCheck = 1) {}
+            }
+        }
+        compose.onNodeWithText("À NOTER · 1").assertIsDisplayed()
+        compose.onNodeWithText("Enregistrer la note").assertIsNotEnabled()
+        val stars = compose.onNodeWithContentDescription("Noter Soul Eater")
+        stars.performTouchInput { click(Offset(width * 0.83f, centerY)) }
+        compose.onNodeWithText("8,5 / 10").assertIsDisplayed()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/activity-rate-chosen.png")
+        assertEquals(emptyList<Double>(), rated)
+        compose.onNodeWithText("Enregistrer la note").performClick()
+        assertEquals(listOf(8.5), rated)
+        compose.onNodeWithText("Ignorer").performClick()
+        assertEquals(1, ignored)
+    }
+
+    @Test fun excludingFromMySeries() {
+        val asked = mutableListOf<Boolean>()
+        var excluded by mutableStateOf(emptySet<Int>())
+        show("series-to-exclude") { SeriesScreen(SeriesState(listOf(frieren)), connected, SeriesSort.TITLE, now, SeriesActions(onExclude = { series, on -> asked += on; excluded = if (on) setOf(series.id) else emptySet() }), excluded) }
+        compose.onNodeWithContentDescription("Actions : Frieren").performClick()
+        compose.onNodeWithText("Ne plus synchroniser").performClick()
+        compose.onNodeWithText("Exclue").assertIsDisplayed()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/series-excluded.png")
+        compose.onNodeWithContentDescription("Actions : Frieren").performClick()
+        compose.onNodeWithText("Réactiver la synchro").performClick()
+        assertEquals(listOf(true, false), asked)
+    }
+
+    @Test fun reactivatingASeriesExcludedFromMySeries() {
+        var reactivated = 0
+        show("settings-home") { SettingsScreen(Settings(excluded = mapOf(3588 to "Soul Eater")), granted, emptyList(), connected, SettingsActions(onReactivate = { reactivated = it })) }
+        compose.onNodeWithText("Synchronisation", useUnmergedTree = true).performScrollTo().performClick()
+        compose.onNodeWithText("Séries exclues", useUnmergedTree = true).performClick()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/settings-excluded-entry.png")
+        compose.onNodeWithContentDescription("Réactiver Soul Eater").performClick()
+        assertEquals(3588, reactivated)
     }
 }

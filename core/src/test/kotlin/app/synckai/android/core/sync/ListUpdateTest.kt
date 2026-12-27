@@ -34,4 +34,11 @@ class ListUpdateTest {
     @Test fun anEpisodeBeyondTheEntryIsAsked() {
         assertEquals(ListUpdate.Ask, decide(ListEntry(ListStatus.CURRENT, 12), 13))
     }
+
+    @Test fun asksForTheScoreOfAFinishedSeries() {
+        fun asks(entry: ListEntry?, progress: Int) = (decideListUpdate(entry, progress, 12, false) as ListUpdate.Write).asksForScore(entry)
+        assertEquals(true, asks(ListEntry(ListStatus.CURRENT, 11), 12))
+        assertEquals("déjà notée", false, asks(ListEntry(ListStatus.REPEATING, 11, score = 8.5), 12))
+        assertEquals("pas finie", false, asks(ListEntry(ListStatus.CURRENT, 5), 6))
+    }
 }

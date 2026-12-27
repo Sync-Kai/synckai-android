@@ -1,5 +1,6 @@
 package app.synckai.android.core.matching
 
+import app.synckai.android.core.anime.animeKey
 import app.synckai.android.core.model.Episode
 import app.synckai.android.core.model.Platform
 import org.junit.Assert.assertEquals
@@ -75,5 +76,14 @@ class EntryAnswerTest {
         val answers = emptyMap<String, EntryAnswer>().with(EntryAnswer(Platform.CRUNCHYROLL, "Série", null, 1180, choice(21, null, 1180), emptyList()))
         assertEquals(21 to 1180, answers.progress(Platform.CRUNCHYROLL, null, 1180))
         assertNull(answers.of(Platform.CRUNCHYROLL, "Série", Episode(null, 1, null)))
+    }
+
+    /** Exclure la saison 2 exclut toute la série, sur chaque plateforme où elle a été reconnue. */
+    @Test fun platformTitlesOfAnEntry() {
+        fun answer(platform: Platform, series: String, season: Int, id: Int) = EntryAnswer(platform, series, season, 1, EntryChoice(id, "Fiche", "TV", 12, 2024, 1), emptyList())
+        val known = listOf(answer(Platform.ADN, "L'Attaque des Titans", 1, 16498), answer(Platform.ADN, "L'Attaque des Titans", 2, 20958), answer(Platform.NETFLIX, "Fool Night", 1, 3))
+            .fold(emptyMap<String, EntryAnswer>()) { all, one -> all.with(one) }
+        assertEquals(setOf(animeKey(Platform.ADN, "L'Attaque des Titans")), known.titlesOf(setOf(20958)).keys)
+        assertEquals(emptySet<String>(), known.titlesOf(emptySet()).keys)
     }
 }

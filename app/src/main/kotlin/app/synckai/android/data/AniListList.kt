@@ -20,7 +20,7 @@ import kotlinx.serialization.json.add
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 
-private const val ENTRY = "query(\$id:Int!){Media(id:\$id,type:ANIME){episodes mediaListEntry{status progress repeat}}}"
+private const val ENTRY = "query(\$id:Int!){Media(id:\$id,type:ANIME){episodes mediaListEntry{status progress repeat score}}}"
 private const val SAVE = "mutation(\$id:Int!,\$progress:Int!,\$status:MediaListStatus!,\$repeat:Int){" +
     "SaveMediaListEntry(mediaId:\$id,progress:\$progress,status:\$status,repeat:\$repeat){status progress repeat}}"
 private const val SCORE = "mutation(\$id:Int!,\$score:Float!){SaveMediaListEntry(mediaId:\$id,score:\$score){status progress repeat}}"

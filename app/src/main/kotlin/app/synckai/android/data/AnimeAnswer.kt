@@ -3,6 +3,8 @@ package app.synckai.android.data
 import app.synckai.android.core.anime.AnimeVerdict
 import app.synckai.android.core.anime.alwaysAnime
 import app.synckai.android.core.anime.animeKey
+import app.synckai.android.core.matching.EntryAnswers
+import app.synckai.android.core.matching.titlesOf
 import app.synckai.android.core.model.Platform
 import kotlinx.serialization.Serializable
 
@@ -22,6 +24,10 @@ fun AnimeAnswers.verdictOf(platform: Platform, series: String?): AnimeVerdict {
         else -> AnimeVerdict.UNKNOWN
     }
 }
+
+/** Avec les séries exclues par leur fiche (`excluded`, depuis « Mes séries »). */
+fun AnimeAnswers.without(excluded: Set<Int>, entries: EntryAnswers): AnimeAnswers =
+    this + entries.titlesOf(excluded).mapValues { (_, answer) -> AnimeAnswer(answer.platform, answer.series, anime = false, byUser = true) }
 
 fun AnimeAnswers.with(answer: AnimeAnswer): AnimeAnswers {
     val key = animeKey(answer.platform, answer.series)

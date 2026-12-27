@@ -266,7 +266,7 @@
     <string name="notification_channel">Épisode en cours</string>
     <string name="notification_paused">%1$s · en pause</string>
     <string name="settings_not_anime">Séries exclues</string>
-    <string name="settings_not_anime_text">SyncKai ne synchronise pas ces séries. Réactive-les s\'il s\'est trompé.</string>
+    <string name="settings_not_anime_text">SyncKai ne synchronise pas ces séries, toutes saisons confondues. « Réactiver » les fait suivre de nouveau dès le prochain épisode.</string>
     <string name="settings_show_again">Réactiver</string>
     <string name="settings_show_again_label">Réactiver %1$s</string>
     <string name="settings_permissions">Autorisations</string>
@@ -311,4 +311,13 @@
         <item quantity="many">%1$d sur %2$d actives</item>
         <item quantity="other">%1$d sur %2$d actives</item>
     </plurals>
+    <string name="sync_channel">Épisodes ajoutés à AniList</string>
+    <string name="sync_saved">Ajouté à AniList</string>
+    <string name="sync_to_check">Épisode à vérifier</string>
+    <string name="rate_question">Série terminée ! Ta note ?</string>
+    <string name="rate_label">Noter %1$s</string>
+    <string name="activity_to_rate">À noter</string>
+    <string name="series_reactivate">Réactiver la synchro</string>
+    <string name="settings_sync_notification">Prévenir des synchros</string>
+    <string name="settings_sync_notification_text">Une notification silencieuse dit quand un épisode est ajouté à AniList ou attend ta réponse.</string>
 </resources>

@@ -1,5 +1,6 @@
 package app.synckai.android.ui
 
+import android.content.res.Resources
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -28,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -43,6 +45,9 @@ import app.synckai.android.core.sync.Activity
 import app.synckai.android.core.tracking.Watched
 import app.synckai.android.data.Account
 import app.synckai.android.service.AnnouncedState
+import app.synckai.android.service.SeriesNotice
+import app.synckai.android.service.SeriesState
+import app.synckai.android.service.ToRate
 import app.synckai.android.ui.theme.Palette
 
 /** Actions d'« Activité ». `onExclude` : « Ne plus synchroniser » la série. */
@@ -58,14 +63,16 @@ class ActivityActions(
     val onAdd: (Announced) -> Unit = {},
     val onHide: (Announced) -> Unit = {},
     val onSignIn: () -> Unit = {},
+    val onRate: (ToRate, Double) -> Unit = { _, _ -> },
+    val onIgnoreRating: (ToRate) -> Unit = {},
 )
 
 /** Suites montrées avant « N autres suites annoncées ». */
 private const val COLLAPSED = 3
 
-/** Sections de l'extension, dans son ordre : en attente, à vérifier, suites annoncées, dernières synchros. */
+/** Sections de l'extension, dans son ordre : en attente, à vérifier, à noter, suites annoncées, dernières synchros. */
 @Composable
-fun ActivityScreen(activity: Activity, entries: EntryAnswers, announced: AnnouncedState, isExcluded: (Watched) -> Boolean, account: Account, actions: ActivityActions) {
+fun ActivityScreen(activity: Activity, entries: EntryAnswers, announced: AnnouncedState, isExcluded: (Watched) -> Boolean, account: Account, actions: ActivityActions, series: SeriesState = SeriesState()) {
     // Synchros rouvertes par « Corriger »
     var correcting by remember { mutableStateOf(emptySet<Long>()) }
     var all by rememberSaveable { mutableStateOf(false) }
@@ -97,6 +104,13 @@ fun ActivityScreen(activity: Activity, entries: EntryAnswers, announced: Announc
                 actions.onConfirm(review.watched, answer, choice)
             }
         }
+        if (account.connected && series.toRate.isNotEmpty()) {
+            item { SectionTitle(counted(R.string.activity_to_rate, series.toRate.size), color = Palette.Butter) }
+            items(series.toRate, key = { "n${it.id}" }) { rated ->
+                RateCard(rated, series.canRate && rated.id !in series.busy, onIgnore = { actions.onIgnoreRating(rated) }) { actions.onRate(rated, it) }
+                if (series.notice?.result == SeriesNotice.Result.FAILED && series.notice.title == rated.title) Notice(series.notice)
+            }
+        }
         val sequels = announced.sequels
         if (sequels.isNotEmpty()) {
             item { SectionTitle(stringResource(R.string.announced_sequels), color = MaterialTheme.colorScheme.secondary) }
@@ -124,10 +138,12 @@ private fun counted(title: Int, count: Int) = stringResource(title) + if (count 
 
 /** « Mushoku Tensei · S2 · E5 ». */
 @Composable
-fun episodeLabel(watched: Watched): String = listOfNotNull(
-    watched.series ?: stringResource(R.string.series_unknown),
-    watched.episode.season?.let { stringResource(R.string.season_short, it) },
-    watched.episode.number?.let { stringResource(R.string.episode_short, it) },
+fun episodeLabel(watched: Watched): String = LocalResources.current.episodeLabel(watched)
+
+fun Resources.episodeLabel(watched: Watched): String = listOfNotNull(
+    watched.series ?: getString(R.string.series_unknown),
+    watched.episode.season?.let { getString(R.string.season_short, it) },
+    watched.episode.number?.let { getString(R.string.episode_short, it) },
 ).joinToString(" · ")
 
 @Composable

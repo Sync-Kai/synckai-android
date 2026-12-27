@@ -7,7 +7,7 @@
 4. **The extension's features**, one batch at a time:
    1. My series (`feature/my-series`): entries in progress, next episode, −/+, status, score.
    2. Schedule and Activity with the extension's screens (`feature/extension-screens`): calendar week, announced sequels, reviews, corrections. New episode alerts still to do.
-   3. Sync: notification when an episode is added, end-of-series rating, excluded series.
+   3. Sync (`feature/sync-feedback`): notification when an episode is added or needs an answer, end-of-series rating, series excluded from My series.
    4. Franchises: watch order, sequel alerts.
    5. For you, stats.
    6. MyAnimeList, comparison of the lists, backup, languages.

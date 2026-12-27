@@ -2,7 +2,9 @@ package app.synckai.android
 
 import android.app.Application
 import android.content.Context
+import app.synckai.android.core.anime.animeKey
 import app.synckai.android.core.matching.EntryAnswer
+import app.synckai.android.core.matching.titlesOf
 import app.synckai.android.core.tracking.Watched
 import app.synckai.android.data.Account
 import app.synckai.android.data.AniListAccount
@@ -13,6 +15,7 @@ import app.synckai.android.data.AnimeAnswer
 import app.synckai.android.data.Journal
 import app.synckai.android.data.Settings
 import app.synckai.android.data.jsonStore
+import app.synckai.android.data.without
 import app.synckai.android.service.AnimeRecognizer
 import app.synckai.android.service.AnnouncedCache
 import app.synckai.android.service.AnnouncedReader
@@ -23,12 +26,16 @@ import app.synckai.android.service.ReleaseSchedule
 import app.synckai.android.service.ProfileReader
 import app.synckai.android.service.SeriesCache
 import app.synckai.android.service.SeriesList
+import app.synckai.android.service.SyncNotifier
+import app.synckai.android.service.ToRate
 import app.synckai.android.service.TrackingCoordinator
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
@@ -42,6 +49,7 @@ class SyncKaiApp : Application() {
         container.entries.start(container.tracking.nowPlaying, container.anime.answers, container.historyStore.data, container.account.account)
         container.list.start()
         NowPlayingNotifier(this).start(container)
+        container.syncNotifier.start()
     }
 }
 
@@ -70,13 +78,43 @@ class AppContainer(context: Context) {
         journal,
         catalog::answer,
     )
+    /** Réponses et exclusions de la personne, `null` tant que tout n'est pas lu. */
+    val animes = combine(anime.answers, entries.answers, settings) { answers, known, now ->
+        if (answers == null || known == null || now == null) null else answers.without(now.excluded.keys, known)
+    }.stateIn(scope, SharingStarted.Eagerly, null)
     val account = AniListAccount(scope, jsonStore(context, "account.json", Account.serializer(), Account()), journal)
     private val listApi = AniListList(api)
     val series = SeriesList(scope, jsonStore(context, "series.json", SeriesCache.serializer(), SeriesCache()), account, listApi, journal)
     val schedule = ReleaseSchedule(scope, listApi, journal)
     val announced = AnnouncedReader(scope, jsonStore(context, "announced.json", AnnouncedCache.serializer(), AnnouncedCache()), account, listApi, journal)
     val profile = ProfileReader(scope, account, listApi, journal)
-    val list = ListSyncer(scope, historyStore, entries.answers, anime.answers, account, listApi, journal, onSaved = series::expire)
+    val syncNotifier = SyncNotifier(context, this)
+    val list = ListSyncer(scope, historyStore, entries.answers, animes, settings, account, listApi, journal) { session, watched, entry, toRate ->
+        series.expire()
+        if (toRate) series.askScore(session, ToRate(entry.id, entry.title, entry.cover))
+        syncNotifier.saved(watched, entry, toRate)
+    }
+
+    /** « Ne plus synchroniser », depuis « Mes séries ». */
+    fun exclude(id: Int, title: String) {
+        scope.launch { settingsStore.updateData { it.copy(excluded = it.excluded + (id to title)) } }
+    }
+
+    /** Réactivée, une série est suivie dès le prochain épisode : ceux vus entre-temps ne partent pas. */
+    fun reactivate(id: Int) {
+        scope.launch {
+            val titles = entries.answers.value.orEmpty().titlesOf(setOf(id)).keys
+            list.skip(titles)
+            settingsStore.updateData { it.copy(excluded = it.excluded - id) }
+        }
+    }
+
+    fun reactivate(answer: AnimeAnswer) {
+        scope.launch {
+            list.skip(setOf(animeKey(answer.platform, answer.series)))
+            anime.answer(answer.platform, answer.series, anime = true)
+        }
+    }
 }
 
 val Context.container: AppContainer get() = (applicationContext as SyncKaiApp).container

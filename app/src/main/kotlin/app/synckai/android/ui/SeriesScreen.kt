@@ -98,6 +98,8 @@ class SeriesActions(
     val onEdit: (Series, ListEdit) -> Unit = { _, _ -> },
     val onRate: (Series, Double) -> Unit = { _, _ -> },
     val onSort: (SeriesSort) -> Unit = {},
+    /** `true` : ne plus synchroniser ; `false` : réactiver. */
+    val onExclude: (Series, Boolean) -> Unit = { _, _ -> },
     val onRefresh: () -> Unit = {},
     val onOpen: (String) -> Unit = {},
     val onSignIn: () -> Unit = {},
@@ -105,7 +107,7 @@ class SeriesActions(
 
 /** `top` : autorisations manquantes et épisode en lecture, au-dessus de la liste. */
 @Composable
-fun SeriesScreen(state: SeriesState, account: Account, sort: SeriesSort, now: Long, actions: SeriesActions, top: LazyListScope.() -> Unit = {}) {
+fun SeriesScreen(state: SeriesState, account: Account, sort: SeriesSort, now: Long, actions: SeriesActions, excluded: Set<Int> = emptySet(), top: LazyListScope.() -> Unit = {}) {
     var dormantOpen by rememberSaveable { mutableStateOf(false) }
     var rating by remember { mutableStateOf<Series?>(null) }
     var asked by remember { mutableStateOf<Pair<Series, ListStatus>?>(null) }
@@ -113,7 +115,7 @@ fun SeriesScreen(state: SeriesState, account: Account, sort: SeriesSort, now: Lo
         state.series.orEmpty().sortedFor(sort, now, Collator.getInstance()::compare).partition { it.isDormant(now) }
     }
     val row: @Composable (Series) -> Unit = { series ->
-        SeriesRow(series, now, series.id in state.busy, actions, onRate = { rating = series }, onStatus = { asked = series to it })
+        SeriesRow(series, now, series.id in state.busy, series.id in excluded, actions, onRate = { rating = series }, onStatus = { asked = series to it })
     }
     LazyColumn(
         modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
@@ -178,7 +180,7 @@ fun SmallIcon(@DrawableRes icon: Int, label: String?, size: Dp, tint: Color = Lo
     Icon(painterResource(icon), contentDescription = label, tint = tint, modifier = Modifier.size(size))
 
 @Composable
-private fun Notice(notice: SeriesNotice) {
+fun Notice(notice: SeriesNotice) {
     val text = when (notice.result) {
         SeriesNotice.Result.SAVED -> return
         SeriesNotice.Result.COMPLETED -> R.string.series_completed
@@ -290,12 +292,12 @@ private fun DormantHeader(count: Int, open: Boolean, onClick: () -> Unit) = Surf
 }
 
 @Composable
-private fun SeriesRow(series: Series, now: Long, busy: Boolean, actions: SeriesActions, onRate: () -> Unit, onStatus: (ListStatus) -> Unit) =
+private fun SeriesRow(series: Series, now: Long, busy: Boolean, excluded: Boolean, actions: SeriesActions, onRate: () -> Unit, onStatus: (ListStatus) -> Unit) =
     Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Cover(series)
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
             Text(series.title, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            StatusLine(series, now)
+            if (excluded) Pill(stringResource(R.string.activity_excluded)) else StatusLine(series, now)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val total = series.episodes
                 Text(
@@ -312,7 +314,7 @@ private fun SeriesRow(series: Series, now: Long, busy: Boolean, actions: SeriesA
             }
         }
         series.links.firstOrNull()?.let { PlatformButton(series, it) { actions.onOpen(it.url) } }
-        SeriesMenu(series, busy, actions, onRate, onStatus)
+        SeriesMenu(series, busy, excluded, actions, onRate, onStatus)
     }
 
 @Composable
@@ -403,7 +405,7 @@ fun PlatformButton(series: Series, link: PlatformLink, onClick: () -> Unit) {
 }
 
 @Composable
-private fun SeriesMenu(series: Series, busy: Boolean, actions: SeriesActions, onRate: () -> Unit, onStatus: (ListStatus) -> Unit) = Box {
+private fun SeriesMenu(series: Series, busy: Boolean, excluded: Boolean, actions: SeriesActions, onRate: () -> Unit, onStatus: (ListStatus) -> Unit) = Box {
     var open by remember { mutableStateOf(false) }
     val close: (() -> Unit) -> () -> Unit = { action -> { open = false; action() } }
     RowButton(R.drawable.ic_more, stringResource(R.string.series_menu, series.title), !busy) { open = true }
@@ -411,6 +413,7 @@ private fun SeriesMenu(series: Series, busy: Boolean, actions: SeriesActions, on
         MenuItem(stringResource(R.string.series_rate), onClick = close(onRate))
         listOf(ListStatus.PAUSED, ListStatus.COMPLETED).forEach { status -> MenuItem(stringResource(status.action), onClick = close { onStatus(status) }) }
         MenuItem(stringResource(ListStatus.DROPPED.action), MaterialTheme.colorScheme.error, onClick = close { onStatus(ListStatus.DROPPED) })
+        MenuItem(stringResource(if (excluded) R.string.series_reactivate else R.string.review_exclude), onClick = close { actions.onExclude(series, !excluded) })
         // La première plateforme a déjà son bouton
         series.links.drop(1).forEach { link -> MenuItem(stringResource(R.string.series_open_on, link.platform.label), onClick = close { actions.onOpen(link.url) }) }
         MenuItem(stringResource(R.string.series_open_on, "AniList"), onClick = close { actions.onOpen("https://anilist.co/anime/${series.id}") })

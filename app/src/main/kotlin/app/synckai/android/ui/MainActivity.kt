@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -70,20 +71,28 @@ private const val REFRESH_MS = 5_000L
 private const val CLOCK_MS = 60_000L
 
 class MainActivity : ComponentActivity() {
+    /** Section demandée par une notification, jusqu'à son ouverture. */
+    private var requested by mutableStateOf<Section?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val bars = SystemBarStyle.dark(Color.Transparent.toArgb())
         enableEdgeToEdge(bars, bars)
-        if (savedInstanceState == null) signInWith(intent)
+        if (savedInstanceState == null) open(intent)
         setContent {
             SyncKaiTheme {
-                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { AppContent(container) }
+                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { AppContent(container, requested) { requested = null } }
             }
         }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        open(intent)
+    }
+
+    private fun open(intent: Intent) {
+        requested = Section.entries.find { it.name == intent.getStringExtra(SECTION) }
         signInWith(intent)
     }
 
@@ -94,16 +103,21 @@ class MainActivity : ComponentActivity() {
         val text = if (container.account.onRedirect(answer)) R.string.account_connected else R.string.account_failed
         Toast.makeText(this, text, Toast.LENGTH_LONG).show()
     }
+
+    companion object {
+        const val SECTION = "section"
+    }
 }
 
 @Composable
-private fun AppContent(container: AppContainer) {
+private fun AppContent(container: AppContainer, requested: Section?, onOpened: () -> Unit) {
     val context = LocalContext.current
     val settings = container.settings.collectAsStateWithLifecycle().value ?: return
     val nowPlaying by container.tracking.nowPlaying.collectAsStateWithLifecycle()
     val announced by container.announced.state.collectAsStateWithLifecycle()
     val finished by container.historyStore.data.collectAsStateWithLifecycle(emptyList())
     val answers by container.anime.answers.collectAsStateWithLifecycle()
+    val known by container.animes.collectAsStateWithLifecycle()
     val entries by container.entries.answers.collectAsStateWithLifecycle()
     val account by container.account.account.collectAsStateWithLifecycle()
     val series by container.series.state.collectAsStateWithLifecycle()
@@ -141,8 +155,14 @@ private fun AppContent(container: AppContainer) {
     }
     val session = account ?: return
     var section by rememberSaveable { mutableStateOf(Section.WATCHING) }
+    LaunchedEffect(requested) {
+        if (requested != null) {
+            section = requested
+            onOpened()
+        }
+    }
     BackHandler(enabled = section != Section.WATCHING) { section = Section.WATCHING }
-    val animes = answers.orEmpty()
+    val animes = known.orEmpty()
     val found = entries.orEmpty()
     fun verdict(watched: Watched) = animes.verdictOf(watched.platform, watched.series)
     val activity = remember(finished, animes, found, session) { finished.activity(found, session.since, System.currentTimeMillis(), ::verdict) }
@@ -165,11 +185,13 @@ private fun AppContent(container: AppContainer) {
                         SeriesActions(
                             onEdit = container.series::edit,
                             onRate = container.series::rate,
+                            onExclude = { it, excluded -> if (excluded) container.exclude(it.id, it.title) else container.reactivate(it.id) },
                             onSort = { sort -> container.scope.launch { container.settingsStore.updateData { it.copy(seriesSort = sort) } } },
                             onRefresh = { container.series.refresh(force = true) },
                             onOpen = context::openPage,
                             onSignIn = signIn,
                         ),
+                        settings.excluded.keys,
                     ) {
                         if (!permissions.all) item { PermissionCards(permissions) }
                         nowPlaying?.takeUnless { animes.verdictOf(it.platform, it.verdict.seriesOrNull()) == AnimeVerdict.NOT_ANIME }?.let { now ->
@@ -187,6 +209,8 @@ private fun AppContent(container: AppContainer) {
                 Section.ACTIVITY -> {
                     LifecycleResumeEffect(session) {
                         container.announced.refresh()
+                        // Le format des notes du profil
+                        container.series.refresh()
                         onPauseOrDispose {}
                     }
                     ActivityScreen(
@@ -213,7 +237,10 @@ private fun AppContent(container: AppContainer) {
                             onAdd = container.announced::add,
                             onHide = container.announced::hide,
                             onSignIn = signIn,
+                            onRate = container.series::rate,
+                            onIgnoreRating = container.series::ignoreScore,
                         ),
+                        series,
                     )
                 }
                 Section.AGENDA -> Agenda(container, series, settings, session, signIn)
@@ -253,7 +280,12 @@ private fun AppContent(container: AppContainer) {
                             // Android ne repose pas la question après un refus : ses réglages marchent toujours
                             if (on && !permissions.notifications) context.startActivity(notificationSettings(context))
                         },
-                        onShowAgain = { container.anime.answer(it.platform, it.series, anime = true) },
+                        onSyncNotification = { on ->
+                            container.scope.launch { container.settingsStore.updateData { it.copy(syncNotification = on) } }
+                            if (on && !permissions.notifications) context.startActivity(notificationSettings(context))
+                        },
+                        onShowAgain = container::reactivate,
+                        onReactivate = container::reactivate,
                         onClearHistory = { container.scope.launch { container.historyStore.updateData { emptyList() } } },
                         onShareJournal = { context.shareText(container.journal.read().takeLast(MAX_SHARED)) },
                         onClearJournal = container.journal::clear,
@@ -261,7 +293,7 @@ private fun AppContent(container: AppContainer) {
                 )
             }
         }
-        SectionBar(section, if (session.connected) activity.reviews.size else 0) { section = it }
+        SectionBar(section, if (session.connected) activity.reviews.size + series.toRate.size else 0) { section = it }
     }
 }
 

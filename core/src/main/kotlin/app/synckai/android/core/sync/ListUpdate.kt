@@ -7,7 +7,10 @@ import kotlinx.serialization.Serializable
 enum class ListStatus { CURRENT, PLANNING, COMPLETED, DROPPED, PAUSED, REPEATING }
 
 @Serializable
-data class ListEntry(val status: ListStatus, val progress: Int = 0, val repeat: Int = 0)
+data class ListEntry(val status: ListStatus, val progress: Int = 0, val repeat: Int = 0, val score: Double = 0.0)
+
+/** Cette écriture termine une série que la personne n'a pas encore notée. */
+fun ListUpdate.Write.asksForScore(before: ListEntry?): Boolean = status == ListStatus.COMPLETED && (before?.score ?: 0.0) == 0.0
 
 sealed interface ListUpdate {
     /** `repeat` : nouveau nombre de revisionnages, seulement à la fin de l'un d'eux. */
