@@ -1,5 +1,6 @@
 package app.synckai.android.ui
 
+import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.runtime.remember
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.foundation.layout.Arrangement
@@ -151,7 +152,8 @@ private fun ScoreRow(score: Double?, parts: Int, onChange: (Double?) -> Unit) = 
         valueRange = 0f..10f * parts,
         steps = 10 * parts - 1,
         colors = sliderColors(),
-        modifier = Modifier.semantics { contentDescription = label },
+        // Au bord de l'écran, glisser la poignée serait pris pour le geste « retour »
+        modifier = Modifier.padding(horizontal = 24.dp).systemGestureExclusion().semantics { contentDescription = label },
     )
 }
 
