@@ -436,7 +436,7 @@ fun AiringChip(airing: AiringStatus, modifier: Modifier = Modifier) {
         AiringStatus.FINISHED -> return
     }
     Row(
-        modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape).padding(horizontal = 8.dp),
+        modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape).padding(horizontal = 8.dp, vertical = 2.dp),
         Arrangement.spacedBy(4.dp),
         Alignment.CenterVertically,
     ) {
