@@ -695,4 +695,9 @@
     <string name="compare_keep_mal">MAL behalten</string>
     <string name="compare_all_mal">Alle wie MAL</string>
     <string name="compare_all_filtered_mal">Filter wie MAL</string>
+    <string name="compare_doubtful">Einzeln zu prüfen: %1$s</string>
+    <string name="compare_setback">Würde deine %1$s-Liste zurücksetzen</string>
+    <string name="compare_split">Folgen sind je nach Dienst anders aufgeteilt</string>
+    <string name="compare_twin">Gleicher Titel auf beiden Seiten: wahrscheinlich doppelt</string>
+    <string name="settings_matches_title">Zuordnungen</string>
 </resources>

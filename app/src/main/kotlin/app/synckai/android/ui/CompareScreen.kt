@@ -1,5 +1,9 @@
 package app.synckai.android.ui
 
+import androidx.compose.runtime.remember
+import app.synckai.android.ui.theme.Palette
+import app.synckai.android.core.list.doubt
+import app.synckai.android.core.list.CopyDoubt
 import app.synckai.android.core.list.ListSide
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -63,7 +67,7 @@ fun CompareLists(state: CompareState, connected: Boolean, actions: CompareAction
     val comparison = state.comparison
     var filter by rememberSaveable { mutableStateOf<Difference?>(null) }
     var source by rememberSaveable { mutableStateOf(ListSide.ANILIST) }
-    var confirming by rememberSaveable { mutableStateOf(false) }
+    var confirming by remember { mutableStateOf<List<ListDiff>?>(null) }
     var limit by rememberSaveable { mutableIntStateOf(SHOWN) }
     Panel {
         if (comparison == null) Hint(stringResource(R.string.compare_intro)) else {
@@ -101,17 +105,21 @@ fun CompareLists(state: CompareState, connected: Boolean, actions: CompareAction
     }
     val items = comparison.items.filter { filter == null || filter in it.differences }
     val writable = items.filter { it.toCopy(source) != null }
-    if (writable.isNotEmpty()) PrimaryButton(onClick = { confirming = true }, modifier = Modifier.fillMaxWidth(), enabled = !state.busy) {
+    val (doubtful, safe) = writable.partition { it.doubt(source) != null }
+    if (doubtful.isNotEmpty()) Hint(stringResource(R.string.compare_doubtful, numberText(doubtful.size)))
+    if (safe.isNotEmpty()) PrimaryButton(onClick = { confirming = safe }, modifier = Modifier.fillMaxWidth(), enabled = !state.busy) {
         val texts = if (source == ListSide.ANILIST) R.string.compare_all to R.string.compare_all_filtered else R.string.compare_all_mal to R.string.compare_all_filtered_mal
         Text(stringResource(if (filter == null) texts.first else texts.second))
     }
     if (items.isEmpty()) Panel { Hint(stringResource(R.string.compare_filter_empty)) } else Panel {
-        items.take(limit).forEach { diff -> DiffRow(diff, source, state.busy) { actions.onAlign(listOf(diff), source) } }
+        items.take(limit).forEach { diff -> DiffRow(diff, source, state.busy) { if (diff.doubt(source) == null) actions.onAlign(listOf(diff), source) else confirming = listOf(diff) } }
         if (items.size > limit) PlainButton(onClick = { limit += SHOWN }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.compare_more, items.size - limit)) }
     }
-    if (confirming) Confirm(writable, source, onCancel = { confirming = false }) {
-        confirming = false
-        actions.onAlign(writable, source)
+    confirming?.let { asked ->
+        Confirm(asked, source, onCancel = { confirming = null }) {
+            confirming = null
+            actions.onAlign(asked, source)
+        }
     }
 }
 
@@ -177,12 +185,20 @@ private fun Filters(items: List<ListDiff>, filter: Difference?, onFilter: (Diffe
     }
 }
 
+private val CopyDoubt.text
+    get() = when (this) {
+        CopyDoubt.SETBACK -> R.string.compare_setback
+        CopyDoubt.SPLIT -> R.string.compare_split
+        CopyDoubt.TWIN -> R.string.compare_twin
+    }
+
 @Composable
 private fun DiffRow(diff: ListDiff, source: ListSide, busy: Boolean, onKeep: () -> Unit) = Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
     Portrait(diff.cover, Modifier.size(36.dp, 52.dp))
     Column(Modifier.weight(1f)) {
         Text(diff.title, style = MaterialTheme.typography.labelLarge)
         differences(diff).forEach { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        diff.doubt(source)?.let { Text(stringResource(it.text, source.other.tracker.label), style = MaterialTheme.typography.bodySmall, color = Palette.Butter) }
     }
     if (diff.toCopy(source) != null) {
         val label = stringResource(R.string.compare_keep_label, diff.title, source.tracker.label, source.other.tracker.label)
@@ -225,6 +241,7 @@ private fun Confirm(items: List<ListDiff>, source: ListSide, onCancel: () -> Uni
                 changed(Difference.STATUS).takeIf { it > 0 }?.let { pluralStringResource(R.plurals.compare_changed_status, it, it) },
                 changed(Difference.SCORE).takeIf { it > 0 }?.let { pluralStringResource(R.plurals.compare_changed_score, it, it) },
             ).forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium) }
+            items.singleOrNull()?.doubt(source)?.let { Text(stringResource(it.text, target), style = MaterialTheme.typography.bodyMedium, color = Palette.Butter) }
         }
     },
     confirmButton = { PlainButton(onClick = onConfirm) { Text(stringResource(R.string.compare_align), color = MaterialTheme.colorScheme.primary) } },

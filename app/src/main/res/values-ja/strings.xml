@@ -672,4 +672,9 @@
     <string name="compare_keep_mal">MALを採用</string>
     <string name="compare_all_mal">MALに合わせる</string>
     <string name="compare_all_filtered_mal">表示中をMALに合わせる</string>
+    <string name="compare_doubtful">1件ずつ確認が必要：%1$s</string>
+    <string name="compare_setback">%1$sのリストが前の状態に戻ります</string>
+    <string name="compare_split">サービスごとに話数の分け方が異なります</string>
+    <string name="compare_twin">両方に同じタイトルがあります：重複の可能性</string>
+    <string name="settings_matches_title">マッチング</string>
 </resources>

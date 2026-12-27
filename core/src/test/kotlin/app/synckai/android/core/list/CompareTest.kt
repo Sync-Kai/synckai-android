@@ -46,6 +46,27 @@ class CompareTest {
         assertNull("absente d'AniList : rien n'est retiré", copy(null, here))
     }
 
+    /** Cas vus sur de vraies listes. */
+    @Test fun someCopiesAreOnlyMadeOneByOne() {
+        fun one(aniList: Listed?, mal: Listed?) = compareLists(listOfNotNull(aniList), listOfNotNull(mal), ScoreFormat.POINT_10).items.single()
+        val film = one(listed(1, ListEntry(PLANNING)).copy(episodes = 1), listed(1, ListEntry(COMPLETED, 1, score = 9.0)).copy(episodes = 1))
+        assertEquals("un film terminé redeviendrait à voir ; dans l'autre sens, il avance", listOf(CopyDoubt.SETBACK, null), ListSide.entries.map { film.doubt(it) })
+        val split = one(listed(1, ListEntry(COMPLETED, 26)).copy(episodes = 26), listed(1, ListEntry(COMPLETED, 13)).copy(episodes = 13))
+        assertNull("26 épisodes ne tiennent pas dans 13", split.toCopy(ListSide.ANILIST))
+        assertEquals(CopyDoubt.SPLIT, split.doubt(ListSide.MAL))
+        val twins = compareLists(listOf(listed(1, ListEntry(PLANNING), "SEKIRO: NO DEFEAT")), listOf(listed(2, ListEntry(PLANNING), "Sekiro: No Defeat"), listed(3, ListEntry(PLANNING))), ScoreFormat.POINT_10).items
+        assertEquals(setOf(1, 2), twins.filter { it.twin }.map { it.malId }.toSet())
+        assertEquals(CopyDoubt.TWIN, twins.first { it.malId == 1 }.doubt(ListSide.ANILIST))
+        assertNull("la note seule ne fait rien reculer", diff(ListEntry(COMPLETED, 12, score = 5.0), ListEntry(COMPLETED, 12, score = 9.0))!!.doubt(ListSide.ANILIST))
+    }
+
+    @Test fun aNewSeriesMustHaveTheSameEpisodes() {
+        val missing = compareLists(listOf(listed(1, ListEntry(CURRENT, 5)).copy(episodes = 26)), emptyList(), ScoreFormat.POINT_10).items.single()
+        assertEquals(listOf(true, true, false, false), listOf(26, null, 13, 4).map { missing.fits(ListSide.ANILIST, it) })
+        val behind = diff(ListEntry(CURRENT, 5), ListEntry(CURRENT, 3))!!
+        assertEquals("déjà là : seule la place compte", listOf(true, false), listOf(13, 4).map { behind.fits(ListSide.ANILIST, it) })
+    }
+
     @Test fun copiesTheOtherWay() {
         fun copy(aniList: ListEntry?, mal: ListEntry?) = diff(aniList, mal, ScoreFormat.POINT_100)?.toCopy(ListSide.MAL)
         assertEquals("absente d'AniList", ListCopy(ListUpdate.Write(12, COMPLETED, 2), 8.0), copy(null, ListEntry(COMPLETED, 12, 2, 8.0)))

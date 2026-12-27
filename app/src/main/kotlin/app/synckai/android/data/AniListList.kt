@@ -40,7 +40,7 @@ private const val VIEWER = "{Viewer{id mediaListOptions{scoreFormat}}}"
 private const val WATCHING = "query(\$user:Int!){MediaListCollection(userId:\$user,type:ANIME,status_in:[CURRENT,REPEATING]){lists{entries{" +
     "status progress score updatedAt media{id idMal episodes duration status title{userPreferred}coverImage{large}nextAiringEpisode{episode airingAt}externalLinks{url}}}}}}"
 private const val COMPARED = "query(\$user:Int!){MediaListCollection(userId:\$user,type:ANIME){lists{entries{" +
-    "status progress repeat score media{id idMal title{userPreferred}coverImage{medium}}}}}}"
+    "status progress repeat score media{id idMal episodes title{userPreferred}coverImage{medium}}}}}}"
 private const val BY_MAL = "query(\$ids:[Int]){Page(perPage:50){media(idMal_in:\$ids,type:ANIME){id idMal episodes duration status nextAiringEpisode{episode airingAt}externalLinks{url}}}}"
 private const val RELEASES = "query(\$ids:[Int],\$from:Int,\$to:Int,\$page:Int){Page(page:\$page,perPage:50){pageInfo{hasNextPage}" +
     "airingSchedules(mediaId_in:\$ids,airingAt_greater:\$from,airingAt_lesser:\$to,sort:TIME){id mediaId episode airingAt}}}"
@@ -217,13 +217,13 @@ internal fun <T> JsonObject.read(key: String, serializer: KSerializer<T>): T? = 
 /** Une série par fiche, même rangée dans plusieurs listes. Notes au format du profil. */
 internal fun parseCompared(data: JsonObject): List<Listed>? =
     data.read("MediaListCollection", ComparedList.serializer())?.lists?.flatMap { it.entries }?.distinctBy { it.media.id }?.map {
-        Listed(it.media.idMal, it.media.title.userPreferred ?: "#${it.media.id}", it.media.coverImage.medium?.takeIf { url -> url.startsWith("https://") }, ListEntry(it.status, it.progress, it.repeat, it.score), it.media.id)
+        Listed(it.media.idMal, it.media.title.userPreferred ?: "#${it.media.id}", it.media.coverImage.medium?.takeIf { url -> url.startsWith("https://") }, ListEntry(it.status, it.progress, it.repeat, it.score), it.media.id, it.media.episodes)
     }
 
 @Serializable private data class ComparedList(val lists: List<ComparedGroup> = emptyList())
 @Serializable private data class ComparedGroup(val entries: List<ComparedEntry> = emptyList())
 @Serializable private data class ComparedEntry(val status: ListStatus, val progress: Int = 0, val repeat: Int = 0, val score: Double = 0.0, val media: ComparedMedia)
-@Serializable private data class ComparedMedia(val id: Int, val idMal: Int? = null, val title: ComparedTitle = ComparedTitle(), val coverImage: ComparedCover = ComparedCover())
+@Serializable private data class ComparedMedia(val id: Int, val idMal: Int? = null, val episodes: Int? = null, val title: ComparedTitle = ComparedTitle(), val coverImage: ComparedCover = ComparedCover())
 @Serializable private data class ComparedTitle(val userPreferred: String? = null)
 @Serializable private data class ComparedCover(val medium: String? = null)
 

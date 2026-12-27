@@ -718,4 +718,9 @@
     <string name="compare_keep_mal">Mantener MAL</string>
     <string name="compare_all_mal">Igualar todo a MAL</string>
     <string name="compare_all_filtered_mal">Igualar filtro a MAL</string>
+    <string name="compare_doubtful">Para revisar una por una: %1$s</string>
+    <string name="compare_setback">Haría retroceder tu lista de %1$s</string>
+    <string name="compare_split">Los episodios están divididos de otra forma en cada servicio</string>
+    <string name="compare_twin">Mismo título en ambos lados: probablemente un duplicado</string>
+    <string name="settings_matches_title">Coincidencias</string>
 </resources>

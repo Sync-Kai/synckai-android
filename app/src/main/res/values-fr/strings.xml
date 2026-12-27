@@ -589,13 +589,13 @@
     <string name="settings_rating">Proposer de noter en fin de série</string>
     <string name="settings_rating_text">Une carte dans Activité quand une série sans note est terminée</string>
     <string name="settings_player">Lecteur préféré</string>
-    <string name="settings_player_text">Ouverte en premier quand un anime est sur plusieurs plateformes.</string>
+    <string name="settings_player_text">Plateforme ouverte en premier quand un anime est sur plusieurs plateformes.</string>
     <string name="settings_offsets">Heure de sortie estimée</string>
     <string name="settings_offsets_text">Après la diffusion au Japon. Utilisée par l\'Agenda et les alertes ; une série se règle depuis sa ligne dans l\'Agenda.</string>
     <string name="settings_offset_value">%1$s min</string>
     <string name="settings_offset_less">%1$s : 15 minutes plus tôt</string>
     <string name="settings_offset_more">%1$s : 15 minutes plus tard</string>
-    <string name="settings_dormant_text">Les séries « En cours » sans épisode vu depuis ce délai sont regroupées en bas de Mes séries.</string>
+    <string name="settings_dormant_text">Les séries « En cours » sans épisode vu depuis ce délai sont regroupées en bas de « En cours ».</string>
     <string name="settings_dormant_never">Jamais</string>
     <string name="settings_dormant_days">%1$s jours</string>
     <string name="settings_opening">Onglet à l\'ouverture</string>
@@ -619,7 +619,7 @@
     <string name="backup_corrupted">La sauvegarde est incomplète ou corrompue.</string>
     <string name="backup_file">synckai-sauvegarde-%1$s.json</string>
     <string name="backup_contents">Contenu du fichier</string>
-    <string name="backup_exported_at">exportée le %1$s (v%2$s)</string>
+    <string name="backup_exported_at">Sauvegarde exportée le %1$s (v%2$s)</string>
     <string name="backup_merge">Ajoute sans écraser</string>
     <string name="backup_with_settings">Importer aussi les réglages</string>
     <string name="backup_done">Import terminé</string>
@@ -717,4 +717,9 @@
     <string name="compare_keep_mal">Garder MAL</string>
     <string name="compare_all_mal">Tout aligner sur MAL</string>
     <string name="compare_all_filtered_mal">Aligner ce filtre sur MAL</string>
+    <string name="compare_doubtful">À vérifier une par une : %1$s</string>
+    <string name="compare_setback">Ferait reculer ta liste %1$s</string>
+    <string name="compare_split">Épisodes découpés autrement d\'un service à l\'autre</string>
+    <string name="compare_twin">Même titre des deux côtés : sans doute un doublon</string>
+    <string name="settings_matches_title">Correspondances</string>
 </resources>

@@ -1,8 +1,8 @@
 package app.synckai.android.service
 
+import app.synckai.android.core.list.fits
 import kotlinx.coroutines.sync.withLock
 import app.synckai.android.data.parseByMal
-import app.synckai.android.core.sync.ListEntry
 import app.synckai.android.core.list.on10
 import app.synckai.android.core.list.ListCopy
 import app.synckai.android.core.list.ListSide
@@ -91,10 +91,11 @@ class AniListService(private val session: AniListAccount, private val list: AniL
     override suspend fun notes(session: Account, mediaId: Int) = own(session, mediaId)?.let { it.entry?.notes.orEmpty() }
     override suspend fun comment(session: Account, mediaId: Int, notes: String) = call(session) { list.saveNotes(it, mediaId, notes) }?.let(::parseSaved) != null
 
-    /** Si l'entrée est toujours `before`, dont la note est sur 10. */
-    suspend fun copy(session: Account, mediaId: Int, before: ListEntry?, copy: ListCopy, format: ScoreFormat): CopyResult = writing.withLock {
-        val entry = (read(session, mediaId) as? Reading.Found ?: return CopyResult.FAILED).media.mediaListEntry
-        if (entry?.let { it.copy(score = format.on10(it.score)) } != before) return CopyResult.CHANGED
+    /** Si l'entrée est toujours celle de la comparaison, et si la fiche convient. */
+    suspend fun copy(session: Account, mediaId: Int, diff: ListDiff, copy: ListCopy, format: ScoreFormat): CopyResult = writing.withLock {
+        val media = (read(session, mediaId) as? Reading.Found ?: return CopyResult.FAILED).media
+        val entry = media.mediaListEntry?.let { it.copy(score = format.on10(it.score)) }
+        if (entry != diff.aniList || !diff.fits(ListSide.MAL, media.episodes)) return CopyResult.CHANGED
         val saved = call(session) { list.copy(it, mediaId, copy, copy.score?.let(format::encode)) }?.let(::parseSaved)
         if (saved == null) CopyResult.FAILED else CopyResult.DONE
     }
@@ -154,7 +155,7 @@ class BothLists(private val aniList: AniListService, private val mal: MalList, p
 
     override suspend fun copy(diff: ListDiff, source: ListSide): CopyResult {
         val copy = diff.toCopy(source) ?: return CopyResult.CHANGED
-        val result = if (source == ListSide.ANILIST) mal.session?.let { mal.copy(it, diff.malId, diff.mal, copy) } else toAniList(diff, copy)
+        val result = if (source == ListSide.ANILIST) mal.session?.let { mal.copy(it, diff, copy) } else toAniList(diff, copy)
         if (result == CopyResult.DONE) onWritten()
         return result ?: CopyResult.FAILED
     }
@@ -163,6 +164,6 @@ class BothLists(private val aniList: AniListService, private val mal: MalList, p
         val session = aniList.account.value?.takeIf { it.connected } ?: return null
         // Absente d'AniList : sa fiche se cherche par son numéro MyAnimeList. Sans fiche, il n'y a rien à écrire
         val mediaId = diff.mediaId ?: ((catalog.byMal(listOf(diff.malId)) as? ApiReply.Data)?.let { parseByMal(it.data) } ?: return null).firstOrNull()?.id ?: return CopyResult.CHANGED
-        return aniList.copy(session, mediaId, diff.aniList, copy, format)
+        return aniList.copy(session, mediaId, diff, copy, format)
     }
 }

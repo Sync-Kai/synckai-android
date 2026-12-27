@@ -104,7 +104,7 @@ private enum class Page(@StringRes val title: Int, val parent: Page? = null) {
     ACCOUNTS(R.string.settings_accounts, HOME),
     SYNC(R.string.settings_sync, HOME),
     EXCLUDED(R.string.settings_not_anime, SYNC),
-    MATCHES(R.string.settings_matches, SYNC),
+    MATCHES(R.string.settings_matches_title, SYNC),
     PLATFORMS(R.string.settings_platforms, HOME),
     DISPLAY(R.string.settings_display, HOME),
     PERMISSIONS(R.string.settings_permissions, HOME),

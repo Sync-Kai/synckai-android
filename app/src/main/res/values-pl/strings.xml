@@ -741,4 +741,9 @@
     <string name="compare_keep_mal">Zachowaj MAL</string>
     <string name="compare_all_mal">Wszystko jak na MAL</string>
     <string name="compare_all_filtered_mal">Widoczne jak na MAL</string>
+    <string name="compare_doubtful">Do sprawdzenia pojedynczo: %1$s</string>
+    <string name="compare_setback">Cofnęłoby Twoją listę %1$s</string>
+    <string name="compare_split">Odcinki są inaczej podzielone w obu serwisach</string>
+    <string name="compare_twin">Ten sam tytuł po obu stronach: prawdopodobnie duplikat</string>
+    <string name="settings_matches_title">Dopasowania</string>
 </resources>
