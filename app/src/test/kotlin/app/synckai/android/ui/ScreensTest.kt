@@ -31,6 +31,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.test.core.app.ApplicationProvider
 import app.synckai.android.core.list.AiringStatus
@@ -520,7 +521,8 @@ class ScreensTest {
         menu()
         compose.onNodeWithText("Commentaire…").performScrollTo().performClick()
         compose.onNodeWithText("Enregistrer").assertIsNotEnabled()
-        compose.onNodeWithText("Superbe").performTextReplacement("Très bien")
+        // Sans le focus : le curseur qui clignote dans une fenêtre empêche le test de se terminer
+        compose.onNodeWithText("Superbe").performSemanticsAction(SemanticsActions.SetText) { it(AnnotatedString("Très bien")) }
         compose.onNodeWithText("Enregistrer").performClick()
         assertEquals("Très bien", done.last())
     }
