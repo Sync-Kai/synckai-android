@@ -15,11 +15,14 @@ import app.synckai.android.data.AniListList
 import app.synckai.android.data.ApiReply
 import app.synckai.android.data.Journal
 import app.synckai.android.data.ListMedia
+import app.synckai.android.data.MalList
 import app.synckai.android.data.Viewer
+import app.synckai.android.data.malScoreForm
 import app.synckai.android.data.parseListMedia
 import app.synckai.android.data.parseSaved
 import app.synckai.android.data.parseViewer
 import app.synckai.android.data.parseWatching
+import app.synckai.android.data.toMalForm
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -48,7 +51,7 @@ data class SeriesCache(val session: Long = 0, val viewer: Viewer? = null, val se
 
 /** Résultat d'une action, à dire à la personne. */
 data class SeriesNotice(val title: String, val result: Result) {
-    enum class Result { SAVED, COMPLETED, PAUSED, DROPPED, RATED, UNCHANGED, FAILED }
+    enum class Result { SAVED, COMPLETED, PAUSED, DROPPED, RATED, UNCHANGED, FAILED, MAL_FAILED }
 }
 
 /** `series` : `null` tant que rien n'a été lu avec ce compte. `busy` : séries dont un changement est en route. */
@@ -70,6 +73,7 @@ class SeriesList(
     private val store: DataStore<SeriesCache>,
     private val account: AniListAccount,
     private val list: AniListList,
+    private val mal: MalList,
     private val journal: Journal,
 ) {
     private val shown = MutableStateFlow(SeriesState())
@@ -132,7 +136,7 @@ class SeriesList(
         return (this as? ApiReply.Data)?.data
     }
 
-    fun edit(series: Series, edit: ListEdit) = change(series) { token, media, entry ->
+    fun edit(series: Series, edit: ListEdit) = change(series, onMal = { media -> media.mediaListEntry?.let { edit.decide(it, media.episodes) }?.toMalForm() }) { token, media, entry ->
         if (series.isOutdated(entry)) null else edit.decide(entry, media.episodes)?.let { list.save(token, series.id, it) }
     }
 
@@ -151,11 +155,11 @@ class SeriesList(
     fun rate(series: Series, score: Double) {
         if (!state.value.canRate) return refresh()
         val raw = state.value.format.encode(score)
-        change(series.copy(score = raw), rated = true) { token, _, _ -> list.saveScore(token, series.id, raw) }
+        change(series.copy(score = raw), rated = true, onMal = { media -> media.mediaListEntry?.let { malScoreForm(score) } }) { token, _, _ -> list.saveScore(token, series.id, raw) }
     }
 
-    /** `send` rend `null` quand il n'y a rien à changer. */
-    private fun change(series: Series, rated: Boolean = false, send: suspend (String, ListMedia, ListEntry) -> ApiReply?) {
+    /** `send` rend `null` quand il n'y a rien à changer. `onMal` : ce qui est reporté sur MyAnimeList, d'après sa propre entrée ; la série n'y est jamais ajoutée. */
+    private fun change(series: Series, rated: Boolean = false, onMal: (ListMedia) -> Map<String, String>?, send: suspend (String, ListMedia, ListEntry) -> ApiReply?) {
         val session = account.account.value?.takeIf { it.connected } ?: return
         if (series.id in shown.value.busy) return
         shown.update { it.copy(busy = it.busy + series.id, notice = null) }
@@ -165,8 +169,11 @@ class SeriesList(
             if (result == SeriesNotice.Result.COMPLETED && !rated && series.score == null) askScore(session, ToRate(series.id, series.title, series.cover))
             if (result == SeriesNotice.Result.RATED) store.updateData { cache -> cache.copy(toRate = cache.toRate.filterNot { it.id == series.id }) }
             journal.log("liste", "Mes séries · fiche ${series.id} : ${result ?: SeriesNotice.Result.FAILED}")
+            // Après AniList seulement : un nouvel essai après un échec ne compte pas deux fois
+            val mirrored = result == null || result == SeriesNotice.Result.UNCHANGED || mal.edit(series.id, onMal)
+            if (!mirrored) journal.log("liste", "Mes séries · fiche ${series.id} : MyAnimeList n'est pas à jour")
             // Un « + » se voit déjà à la progression
-            val notice = SeriesNotice(series.title, result ?: SeriesNotice.Result.FAILED).takeUnless { result == SeriesNotice.Result.SAVED }
+            val notice = if (!mirrored) SeriesNotice(series.title, SeriesNotice.Result.MAL_FAILED) else SeriesNotice(series.title, result ?: SeriesNotice.Result.FAILED).takeUnless { result == SeriesNotice.Result.SAVED }
             shown.update { it.copy(busy = it.busy - series.id, notice = notice) }
         }
     }

@@ -49,6 +49,7 @@ import app.synckai.android.core.list.remainingMinutes
 import app.synckai.android.core.list.weekOf
 import app.synckai.android.core.model.Platform
 import app.synckai.android.core.sync.activity
+import app.synckai.android.core.sync.onMal
 import app.synckai.android.core.tracking.Watched
 import app.synckai.android.core.tracking.seriesOrNull
 import app.synckai.android.data.Account
@@ -100,8 +101,12 @@ class MainActivity : ComponentActivity() {
         val answer = intent.data ?: return
         // Le jeton ne reste pas dans l'activité
         setIntent(Intent(this, MainActivity::class.java))
-        val text = if (container.account.onRedirect(answer)) R.string.account_connected else R.string.account_failed
-        Toast.makeText(this, text, Toast.LENGTH_LONG).show()
+        val app = applicationContext
+        container.scope.launch {
+            val service = if (answer.host == "mal") Tracker.MAL else Tracker.ANILIST
+            val done = if (service == Tracker.MAL) app.container.malAccount.onRedirect(answer) else app.container.account.onRedirect(answer)
+            Toast.makeText(app, app.getString(if (done) R.string.account_connected else R.string.account_failed, service.label), Toast.LENGTH_LONG).show()
+        }
     }
 
     companion object {
@@ -120,6 +125,8 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
     val known by container.animes.collectAsStateWithLifecycle()
     val entries by container.entries.answers.collectAsStateWithLifecycle()
     val account by container.account.account.collectAsStateWithLifecycle()
+    val mal by container.malAccount.account.collectAsStateWithLifecycle()
+    val malProfile by container.malProfile.state.collectAsStateWithLifecycle()
     val series by container.series.state.collectAsStateWithLifecycle()
     val order by container.franchise.state.collectAsStateWithLifecycle()
     val dismissed by container.reco.dismissed.collectAsStateWithLifecycle(emptySet())
@@ -149,6 +156,7 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
     }
 
     val signIn = { context.openPage(container.account.signInPage().toString()) }
+    val signInMal = { context.openPage(container.malAccount.signInPage().toString()) }
 
     if (!settings.welcomed) {
         WelcomeScreen(permissions) {
@@ -158,6 +166,19 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
         return
     }
     val session = account ?: return
+    val malSession = mal ?: return
+    // Aucun compte, pas même expiré : rien d'autre à montrer
+    if (session.since == 0L && malSession.since == 0L) {
+        ConnectScreen { if (it == Tracker.MAL) signInMal() else signIn() }
+        return
+    }
+    // AniList d'abord ; MyAnimeList le remplace quand il est le seul
+    val main = if (session.connected || malSession.since == 0L || (session.expired && !malSession.connected)) Tracker.ANILIST else Tracker.MAL
+    val mainSession = if (main == Tracker.MAL) malSession else session
+    val profiles = listOf(
+        ServiceProfile(Tracker.ANILIST, session, profile, ProfileActions(onSignIn = signIn, onSignOut = container.account::signOut, onRetry = container.profile::refresh, onOpen = context::openPage)),
+        ServiceProfile(Tracker.MAL, malSession, malProfile, ProfileActions(onSignIn = signInMal, onSignOut = container.malAccount::signOut, onRetry = container.malProfile::refresh, onOpen = context::openPage)),
+    )
     var section by rememberSaveable { mutableStateOf(Section.WATCHING) }
     var forYou by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(requested) {
@@ -167,11 +188,17 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
             onOpened()
         }
     }
+    LaunchedEffect(section, session, malSession) {
+        if (section == Section.SETTINGS) {
+            container.profile.refresh()
+            container.malProfile.refresh()
+        }
+    }
     BackHandler(enabled = section != Section.WATCHING) { section = Section.WATCHING }
     val animes = known.orEmpty()
     val found = entries.orEmpty()
     fun verdict(watched: Watched) = animes.verdictOf(watched.platform, watched.series)
-    val activity = remember(finished, animes, found, session) { finished.activity(found, session.since, System.currentTimeMillis(), ::verdict) }
+    val activity = remember(finished, animes, found, session, malSession) { finished.activity(found, session.openSince, System.currentTimeMillis(), malSession.openSince, ::verdict) }
 
     Column {
         // La barre du bas occupe déjà la place de la navigation d'Android
@@ -255,7 +282,7 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                         found,
                         announced,
                         isExcluded = { verdict(it) == AnimeVerdict.NOT_ANIME },
-                        session,
+                        mainSession,
                         ActivityActions(
                             onAnime = { watched -> watched.series?.let { container.anime.answer(watched.platform, it, anime = true) } },
                             onExclude = { watched -> watched.series?.let { container.anime.answer(watched.platform, it, anime = false) } },
@@ -273,31 +300,26 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                             onOpen = context::openPage,
                             onAdd = container.announced::add,
                             onHide = container.announced::hide,
-                            onSignIn = signIn,
+                            onSignIn = if (main == Tracker.MAL) signInMal else signIn,
                             onRate = container.series::rate,
                             onIgnoreRating = container.series::ignoreScore,
                         ),
                         series,
+                        main,
                     )
                 }
                 Section.AGENDA -> Agenda(container, series, settings, session, signIn)
                 Section.PROFILE -> {
                     val now by minuteClock()
-                    LifecycleResumeEffect(session) {
+                    LifecycleResumeEffect(session, malSession) {
                         container.profile.refresh()
+                        container.malProfile.refresh()
                         container.series.refresh()
                         onPauseOrDispose {}
                     }
                     ProfileScreen(
-                        listOf(
-                            ServiceProfile(
-                                "AniList",
-                                session,
-                                profile,
-                                ProfileActions(onSignIn = signIn, onSignOut = container.account::signOut, onRetry = container.profile::refresh, onOpen = context::openPage),
-                            ),
-                        ),
-                        history = finished,
+                        profiles,
+                        history = if (session.since == 0L) finished.map { it.onMal() } else finished,
                         remaining = series.series.orEmpty().map { it.remainingMinutes(now) },
                         today = LocalDate.now(),
                         zone = ZoneId.systemDefault(),
@@ -307,10 +329,8 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                     settings,
                     permissions,
                     answers.orEmpty().values.filterNot { it.anime },
-                    session,
+                    profiles,
                     SettingsActions(
-                        onSignIn = signIn,
-                        onSignOut = container.account::signOut,
                         onChange = { change -> container.scope.launch { container.settingsStore.updateData { change(it) } } },
                         onNotification = { on ->
                             container.scope.launch { container.settingsStore.updateData { it.copy(notification = on) } }
@@ -340,7 +360,7 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                 )
             }
         }
-        SectionBar(section, if (session.connected) activity.reviews.size + series.toRate.size else 0) {
+        SectionBar(section, if (mainSession.connected) activity.reviews.size + series.toRate.size else 0) {
             section = it
             forYou = false
         }

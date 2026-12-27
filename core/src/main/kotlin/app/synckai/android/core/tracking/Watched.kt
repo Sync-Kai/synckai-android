@@ -13,7 +13,7 @@ private const val MAX_ENTRIES = 200
 /** Dans l'ordre croissant de certitude. */
 enum class Confidence { UNKNOWN, TO_CONFIRM, SURE }
 
-/** Épisode terminé. `at` : date en millisecondes ; `sync` : son envoi vers AniList ; `confirmed` : envoi demandé par la personne ; `minutes` : durée ; `ignored` : ne plus rien demander ni envoyer. */
+/** Épisode terminé. `at` : date en millisecondes ; `sync` et `mal` : son envoi vers AniList et vers MyAnimeList ; `confirmedAt` : date à laquelle la personne a demandé l'envoi ; `minutes` : durée ; `ignored` : ne plus rien demander ni envoyer. */
 @Serializable
 data class Watched(
     val platform: Platform,
@@ -22,9 +22,10 @@ data class Watched(
     val confidence: Confidence,
     val at: Long,
     val sync: ListSync? = null,
-    val confirmed: Boolean = false,
+    val confirmedAt: Long? = null,
     val minutes: Double? = null,
     val ignored: Boolean = false,
+    val mal: ListSync? = null,
 )
 
 fun Verdict.episodeOrNull(): Episode? = when (this) {
@@ -57,7 +58,7 @@ fun List<Watched>.record(new: Watched): List<Watched> {
     val at = indexOfFirst { it.isSameAs(new) }
     if (at < 0) return (listOf(new) + this).take(MAX_ENTRIES)
     if (this[at].confidence >= new.confidence) return this
-    return toMutableList().also { it[at] = new.copy(at = this[at].at, sync = this[at].sync, confirmed = this[at].confirmed, ignored = this[at].ignored, minutes = new.minutes ?: this[at].minutes) }
+    return toMutableList().also { it[at] = new.copy(at = this[at].at, sync = this[at].sync, mal = this[at].mal, confirmedAt = this[at].confirmedAt, ignored = this[at].ignored, minutes = new.minutes ?: this[at].minutes) }
 }
 
 /** Passe à « reconnu » un épisode déjà terminé, prouvé après coup. Ne l'ajoute pas s'il n'a pas été vu jusqu'au bout. */

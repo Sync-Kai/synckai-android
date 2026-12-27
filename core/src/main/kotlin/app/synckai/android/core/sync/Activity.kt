@@ -28,8 +28,10 @@ private fun Watched.seasonKey(): Any = series?.let { Triple(animeKey(platform, i
 
 fun Watched.isSameSeason(other: Watched): Boolean = seasonKey() == other.seasonKey()
 
-/** Mêmes sections que l'extension : une seule carte par saison, sur son dernier épisode. `since` : date de connexion du compte. */
-fun List<Watched>.activity(entries: EntryAnswers, since: Long, now: Long, verdict: (Watched) -> AnimeVerdict): Activity {
+/** Mêmes sections que l'extension : une seule carte par saison, sur son dernier épisode. `since` et `malSince` : dates de connexion à AniList et à MyAnimeList, `null` sans compte. */
+fun List<Watched>.activity(entries: EntryAnswers, since: Long?, now: Long, malSince: Long? = null, verdict: (Watched) -> AnimeVerdict): Activity {
+    // Sans AniList, c'est l'envoi vers MyAnimeList qui est montré
+    if (since == null) return if (malSince == null) Activity() else map { it.onMal() }.activity(entries, malSince, now, verdict = verdict)
     val waiting = mutableListOf<Watched>()
     val reviews = mutableListOf<Review>()
     val recent = mutableListOf<Watched>()
@@ -37,7 +39,14 @@ fun List<Watched>.activity(entries: EntryAnswers, since: Long, now: Long, verdic
         val state = watched.sendState(entries, since)
         if (state == SendState.DONE && watched.sync != null && watched.sync.result != SyncResult.ASK) recent += watched
         val anime = verdict(watched)
-        if (watched.ignored || state == SendState.DONE || anime == AnimeVerdict.NOT_ANIME) continue
+        if (watched.ignored || anime == AnimeVerdict.NOT_ANIME) continue
+        if (state == SendState.DONE) {
+            // Déjà réglé avec AniList : il peut rester MyAnimeList
+            val mal = malSince?.let { watched.onMal().sendState(entries, it) }
+            if (mal == SendState.READY) waiting += watched
+            if (mal == SendState.TO_CONFIRM && watched.mal?.result == SyncResult.ASK) reviews += Review(watched, Doubt.JUMP, entries.of(watched.platform, watched.series, watched.episode))
+            continue
+        }
         // Un épisode plus loin dans la même saison est déjà dans la liste : celui-ci y est donc aussi
         if (recent.any { it.isSameSeason(watched) && (it.episode.number ?: 0) >= (watched.episode.number ?: Int.MAX_VALUE) }) continue
         val answer = entries.of(watched.platform, watched.series, watched.episode)

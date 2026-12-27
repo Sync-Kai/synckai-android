@@ -46,10 +46,9 @@ class SyncNotifier(private val context: Context, private val container: AppConta
         container.scope.launch {
             val started = System.currentTimeMillis()
             var shown = emptySet<Long>()
-            combine(container.historyStore.data, container.entries.answers.filterNotNull(), container.animes.filterNotNull(), container.account.account.filterNotNull()) { history, entries, animes, account ->
-                if (!account.connected) return@combine emptyList()
+            combine(container.historyStore.data, container.entries.answers.filterNotNull(), container.animes.filterNotNull(), container.account.account.filterNotNull(), container.malAccount.account.filterNotNull()) { history, entries, animes, account, mal ->
                 // Les cartes d'avant le démarrage ont déjà été annoncées. Sans série, il n'y a rien à répondre
-                history.activity(entries, account.since, System.currentTimeMillis()) { animes.verdictOf(it.platform, it.series) }
+                history.activity(entries, account.openSince, System.currentTimeMillis(), mal.openSince) { animes.verdictOf(it.platform, it.series) }
                     .reviews.filter { it.watched.at >= started && it.doubt != Doubt.SERIES }
             }.distinctUntilChanged().collect { reviews ->
                 val asked = reviews.mapTo(mutableSetOf()) { it.watched.at }
@@ -61,9 +60,9 @@ class SyncNotifier(private val context: Context, private val container: AppConta
     }
 
     /** `toRate` : la série vient de se terminer, sans note. */
-    fun saved(watched: Watched, entry: EntryChoice, toRate: Boolean) {
+    fun saved(watched: Watched, entry: EntryChoice, toRate: Boolean, service: String) {
         if (!enabled) return
-        val title = context.getString(if (toRate) R.string.rate_question else R.string.sync_saved)
+        val title = if (toRate) context.getString(R.string.rate_question) else context.getString(R.string.sync_saved, service)
         show(SAVED, entry.id, title, context.resources.episodeLabel(watched), Section.ACTIVITY.takeIf { toRate })
     }
 

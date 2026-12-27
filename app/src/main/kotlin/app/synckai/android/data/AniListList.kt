@@ -24,6 +24,7 @@ import kotlinx.serialization.json.putJsonArray
 private const val ENTRY = "query(\$id:Int!){Media(id:\$id,type:ANIME){episodes mediaListEntry{status progress repeat score}}}"
 private const val SAVE = "mutation(\$id:Int!,\$progress:Int!,\$status:MediaListStatus!,\$repeat:Int){" +
     "SaveMediaListEntry(mediaId:\$id,progress:\$progress,status:\$status,repeat:\$repeat){status progress repeat}}"
+private const val MAL_ID = "query(\$id:Int!){Media(id:\$id,type:ANIME){idMal}}"
 private const val SCORE = "mutation(\$id:Int!,\$score:Float!){SaveMediaListEntry(mediaId:\$id,score:\$score){status progress repeat}}"
 private const val VIEWER = "{Viewer{id mediaListOptions{scoreFormat}}}"
 private const val WATCHING = "query(\$user:Int!){MediaListCollection(userId:\$user,type:ANIME,status_in:[CURRENT,REPEATING]){lists{entries{" +
@@ -81,6 +82,9 @@ class AniListList(private val api: AniListApi) {
         put("id", mediaId)
         put("score", score)
     }
+
+    /** Numéro de la fiche sur MyAnimeList, public et lu sans le compte. */
+    suspend fun malId(mediaId: Int): ApiReply = api.query(MAL_ID) { put("id", mediaId) }
 
     suspend fun read(token: String, mediaId: Int): ApiReply = api.query(ENTRY, token) { put("id", mediaId) }
 

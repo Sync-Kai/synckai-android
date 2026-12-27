@@ -17,7 +17,7 @@
     <string name="permission_restricted_hint">If Android refuses, open the app info, then the ⋮ menu, and choose “Allow restricted settings”.</string>
 
     <string name="consent_title">Read the screen of your streaming apps?</string>
-    <string name="consent_text">SyncKai reads the text shown by Crunchyroll, ADN, Netflix, Disney+ and Prime Video, using Android\'s accessibility service. It is only used to know which series and episode you are playing.\n\nThe text is analyzed on your phone. Only a series title may be sent to AniList, without your account, to know if it is an anime and find its entry. If you connect your AniList account, finished episodes are also added to your list. SyncKai does not read your other apps and never taps anything.</string>
+    <string name="consent_text">SyncKai reads the text shown by Crunchyroll, ADN, Netflix, Disney+ and Prime Video, using Android\'s accessibility service. It is only used to know which series and episode you are playing.\n\nThe text is analyzed on your phone. Only a series title may be sent to AniList, without your account, to know if it is an anime and find its entry. If you connect your AniList or MyAnimeList account, finished episodes are also added to your list. SyncKai does not read your other apps and never taps anything.</string>
     <string name="consent_accept">I agree</string>
     <string name="consent_refuse">Decline</string>
 
@@ -37,14 +37,12 @@
     <string name="anime_yes">Yes</string>
     <string name="anime_no">No</string>
 
-    <string name="account_title">AniList account</string>
-    <string name="account_offer">Connect your AniList account to add your finished episodes to your list. Episodes from before you connect are not sent on their own.</string>
-    <string name="account_expired">AniList no longer recognizes your connection. Connect again and the waiting episodes will be sent.</string>
-    <string name="account_active">Your finished episodes are added to your AniList list. SyncKai asks you when it is not sure.</string>
-    <string name="account_sign_in">Connect AniList</string>
+    <string name="account_offer">Connect your AniList account to see your series here and add your finished episodes to it. Episodes from before you connect are not sent on their own.</string>
+    <string name="account_expired">%1$s no longer recognizes your connection. Connect again and the waiting episodes will be sent.</string>
+    <string name="account_sign_in">Connect %1$s</string>
     <string name="account_sign_out">Disconnect</string>
-    <string name="account_connected">Your AniList account is connected.</string>
-    <string name="account_failed">Connecting to AniList did not work. Try again.</string>
+    <string name="account_connected">Your %1$s account is connected.</string>
+    <string name="account_failed">Connecting to %1$s did not work. Try again.</string>
 
 
     <string name="entry_found">AniList: %1$s, episode %2$d</string>
@@ -288,8 +286,8 @@
     <string name="settings_excluded_row">Never synced, can be re-enabled here</string>
     <string name="settings_never_synced">Never synced</string>
     <string name="settings_excluded_empty">No excluded series.</string>
-    <string name="settings_connected">AniList connected</string>
-    <string name="settings_expired">AniList: session expired</string>
+    <string name="settings_connected">%1$s connected</string>
+    <string name="settings_expired">%1$s: session expired</string>
     <string name="settings_no_account">No account connected</string>
     <string name="settings_sync_summary">Episode counted as watched at %1$d%%</string>
     <string name="settings_permissions_all">Everything is allowed</string>
@@ -306,8 +304,8 @@
         <item quantity="one">%1$d of %2$d active</item>
         <item quantity="other">%1$d of %2$d active</item>
     </plurals>
-    <string name="sync_channel">Episodes added to AniList</string>
-    <string name="sync_saved">Added to AniList</string>
+    <string name="sync_channel">Episodes added to your list</string>
+    <string name="sync_saved">Added to %1$s</string>
     <string name="sync_to_check">Episode to check</string>
     <string name="rate_question">Series completed! Your score?</string>
     <string name="rate_label">Rate %1$s</string>
@@ -386,4 +384,23 @@
     <string name="similar_title">In the same vein</string>
     <string name="similar_loading">Looking for similar series…</string>
     <string name="similar_empty">No other series to suggest from this one.</string>
+
+    <string name="account_connect">Connect</string>
+    <string name="account_reconnect">Reconnect</string>
+    <string name="account_state_connected">Connected</string>
+    <string name="account_state_expired">Session expired</string>
+    <string name="account_state_none">Not connected</string>
+    <string name="accounts_lists">Synced lists</string>
+    <string name="accounts_privacy">You sign in on the AniList or MyAnimeList website: SyncKai never sees your password.</string>
+    <string name="settings_not_connected">%1$s not connected</string>
+    <string name="profile_failed">%1$s is not answering. Try again in a moment.</string>
+    <string name="connect_title">Welcome!</string>
+    <string name="connect_intro">Watch your anime on Crunchyroll, ADN, Netflix, Disney+ or Prime Video: SyncKai updates your list at the end of each episode.</string>
+    <string name="connect_how">How it works</string>
+    <string name="connect_step_play">Start an episode</string>
+    <string name="connect_step_found">SyncKai recognizes the series</string>
+    <string name="connect_step_done">Your list is up to date by the credits</string>
+    <string name="activity_both">AniList and MyAnimeList</string>
+    <string name="activity_not_on_mal">not on MyAnimeList</string>
+    <string name="series_mal_failed">%1$s: AniList is up to date, but MyAnimeList did not answer.</string>
 </resources>

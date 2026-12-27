@@ -1,6 +1,6 @@
 # SyncKai for Android
 
-Companion of the [SyncKai](https://github.com/Sync-Kai/SyncKai) browser extension: it detects the anime episode you watch in the official Crunchyroll, ADN, Netflix, Disney+ and Prime Video apps. Once an AniList account is connected, the finished episodes are added to its list (see [docs/roadmap.md](docs/roadmap.md) for what comes next).
+Companion of the [SyncKai](https://github.com/Sync-Kai/SyncKai) browser extension: it detects the anime episode you watch in the official Crunchyroll, ADN, Netflix, Disney+ and Prime Video apps. Once an AniList or MyAnimeList account is connected, the finished episodes are added to the list (see [docs/roadmap.md](docs/roadmap.md) for what comes next).
 
 ## How it works
 
@@ -27,11 +27,13 @@ The extension's matching engine ([engine/](engine/README.md)) finds the AniList 
 
 ### Updating the list
 
-Signing in uses AniList's implicit grant in the browser: the app never sees the password, and the token is encrypted with a key kept by the Android Keystore. The rules are the extension's (`core/sync/ListUpdate.kt`): progress never goes back, a completed series is never touched, a rewatch stays a rewatch.
+MyAnimeList can be connected next to AniList, or alone: the sign-in uses PKCE with a public client (no secret), and the short-lived token is renewed on its own. Each service is sent to separately (`ListSyncer`), so a failure on one does not hold the other, and a change made in « Mes séries » is carried over to MyAnimeList when the series is in that list. MyAnimeList only serves the person's list and profile; the catalogue, « Mes séries », « Agenda » and « Pour toi » need AniList.
+
+Signing in to AniList uses its implicit grant in the browser: the app never sees the password, and the token is encrypted with a key kept by the Android Keystore. The rules are the extension's (`core/sync/ListUpdate.kt`): progress never goes back, a completed series is never touched, a rewatch stays a rewatch.
 
 An episode is sent without asking only when the series and the entry are both sure (or the entry was chosen by the user) and it was watched since the sign-in. Otherwise « Activité » shows a card « À vérifier », one per season, and so does a jump of more than 12 episodes to the finale: the person picks the entry and the episode number, ignores the episode, or excludes the series. « Corriger » reopens a card for an episode already sent; the entry filled by mistake is never emptied, the card says so. What is left to send is deduced from the history, so it survives a restart or a lost connection.
 
-The Internet access serves AniList only. For the searches, titles, and the ids of the entries found, are sent to AniList's public API, without any account. The answers are kept: per season, or per episode when the season is unknown.
+The Internet access serves AniList and, once its account is connected, MyAnimeList. For the searches, titles, and the ids of the entries found, are sent to AniList's public API, without any account. The answers are kept: per season, or per episode when the season is unknown.
 
 ### My series
 

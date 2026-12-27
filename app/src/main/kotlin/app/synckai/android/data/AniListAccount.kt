@@ -29,11 +29,13 @@ private const val CIPHER = "AES/GCM/NoPadding"
 private const val TAG_BITS = 128
 private const val STATE_BYTES = 24
 
-/** Session AniList. `token` : jeton chiffré, `null` quand AniList l'a refusé ; `since` : date de la connexion. */
+/** Session d'un service. `token` : jeton chiffré, `null` quand le service l'a refusé ; `since` : date de la connexion ; `refresh` : jeton de renouvellement chiffré, MyAnimeList seulement. */
 @Serializable
-data class Account(val token: String? = null, val expiresAt: Long = 0, val since: Long = 0) {
+data class Account(val token: String? = null, val expiresAt: Long = 0, val since: Long = 0, val refresh: String? = null) {
     val connected: Boolean get() = token != null
-    /** Déjà connecté, mais AniList ne reconnaît plus le jeton. */
+    /** Date de la connexion, `null` si elle n'est pas ouverte. */
+    val openSince: Long? get() = since.takeIf { connected }
+    /** Déjà connecté, mais le service ne reconnaît plus le jeton. */
     val expired: Boolean get() = token == null && since > 0
 }
 
@@ -45,8 +47,7 @@ class AniListAccount(private val scope: CoroutineScope, private val store: DataS
 
     /** Page de connexion à ouvrir dans le navigateur. `redirect_uri` n'est jamais envoyé : AniList refuserait la demande. */
     fun signInPage(): Uri {
-        val random = ByteArray(STATE_BYTES).also(SecureRandom()::nextBytes)
-        val value = Base64.getUrlEncoder().withoutPadding().encodeToString(random).also { state = it }
+        val value = randomText(STATE_BYTES).also { state = it }
         return AUTHORIZE.toUri().buildUpon()
             .appendQueryParameter("client_id", ANILIST_CLIENT_ID)
             .appendQueryParameter("response_type", "token")
@@ -84,6 +85,8 @@ class AniListAccount(private val scope: CoroutineScope, private val store: DataS
     }
 }
 
+internal fun randomText(bytes: Int): String = Base64.getUrlEncoder().withoutPadding().encodeToString(ByteArray(bytes).also(SecureRandom()::nextBytes))
+
 internal data class Grant(val token: String, val seconds: Long)
 
 /** Le jeton arrive dans le fragment : `synckai://anilist#access_token=…&expires_in=…&state=…`. */
@@ -95,7 +98,7 @@ internal fun parseRedirect(uri: Uri, state: String): Grant? {
     return Grant(token, seconds)
 }
 
-/** Clé gardée par Android, impossible à extraire du téléphone. */
+/** Clé des jetons de tous les services, gardée par Android, impossible à extraire du téléphone. */
 private fun key(): SecretKey {
     val store = KeyStore.getInstance(KEYSTORE).apply { load(null) }
     (store.getKey(KEY_ALIAS, null) as? SecretKey)?.let { return it }
@@ -107,13 +110,13 @@ private fun key(): SecretKey {
     return KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, KEYSTORE).apply { init(spec) }.generateKey()
 }
 
-private fun seal(text: String): String {
+internal fun seal(text: String): String {
     val cipher = Cipher.getInstance(CIPHER).apply { init(Cipher.ENCRYPT_MODE, key()) }
     val encoder = Base64.getEncoder()
     return encoder.encodeToString(cipher.iv) + ":" + encoder.encodeToString(cipher.doFinal(text.encodeToByteArray()))
 }
 
-private fun unseal(sealed: String): String? = try {
+internal fun unseal(sealed: String): String? = try {
     val (iv, data) = sealed.split(":").map(Base64.getDecoder()::decode)
     Cipher.getInstance(CIPHER).apply { init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(TAG_BITS, iv)) }.doFinal(data).decodeToString()
 } catch (_: GeneralSecurityException) {

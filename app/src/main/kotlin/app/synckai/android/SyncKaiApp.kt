@@ -13,11 +13,15 @@ import app.synckai.android.data.AniListCatalog
 import app.synckai.android.data.AniListList
 import app.synckai.android.data.AnimeAnswer
 import app.synckai.android.data.Journal
+import app.synckai.android.data.MalAccount
+import app.synckai.android.data.MalApi
+import app.synckai.android.data.MalList
 import app.synckai.android.data.Settings
 import app.synckai.android.data.jsonStore
 import app.synckai.android.data.without
 import app.synckai.android.service.AlertCache
 import app.synckai.android.service.AlertJob
+import app.synckai.android.service.AniListService
 import app.synckai.android.service.AnimeRecognizer
 import app.synckai.android.service.AnnouncedCache
 import app.synckai.android.service.AnnouncedReader
@@ -25,6 +29,7 @@ import app.synckai.android.service.EntryFinder
 import app.synckai.android.service.EpisodeAlerts
 import app.synckai.android.service.FranchiseReader
 import app.synckai.android.service.ListSyncer
+import app.synckai.android.service.MalService
 import app.synckai.android.service.NowPlayingNotifier
 import app.synckai.android.service.RecoCache
 import app.synckai.android.service.RecoReader
@@ -36,6 +41,7 @@ import app.synckai.android.service.SimilarReader
 import app.synckai.android.service.SyncNotifier
 import app.synckai.android.service.ToRate
 import app.synckai.android.service.TrackingCoordinator
+import app.synckai.android.service.aniListProfile
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -53,7 +59,7 @@ class SyncKaiApp : Application() {
     override fun onCreate() {
         super.onCreate()
         container.anime.start(container.tracking.nowPlaying)
-        container.entries.start(container.tracking.nowPlaying, container.anime.answers, container.historyStore.data, container.account.account)
+        container.entries.start(container.tracking.nowPlaying, container.anime.answers, container.historyStore.data, container.session)
         container.list.start()
         NowPlayingNotifier(this).start(container)
         container.syncNotifier.start()
@@ -92,19 +98,33 @@ class AppContainer(context: Context) {
     }.stateIn(scope, SharingStarted.Eagerly, null)
     val account = AniListAccount(scope, jsonStore(context, "account.json", Account.serializer(), Account()), journal)
     private val listApi = AniListList(api)
-    val series = SeriesList(scope, jsonStore(context, "series.json", SeriesCache.serializer(), SeriesCache()), account, listApi, journal)
+    private val malApi = MalApi()
+    val malAccount = MalAccount(scope, jsonStore(context, "mal-account.json", Account.serializer(), Account()), malApi, journal)
+    private val malList = MalList(malAccount, malApi, listApi)
+
+    /** Le plus ancien des comptes ouverts : ses épisodes ont besoin d'une fiche. */
+    val session = combine(account.account, malAccount.account) { aniList, mal ->
+        if (aniList == null || mal == null) null else listOf(aniList, mal).filter { it.connected }.minByOrNull { it.since } ?: aniList
+    }
+    val series = SeriesList(scope, jsonStore(context, "series.json", SeriesCache.serializer(), SeriesCache()), account, listApi, malList, journal)
     val schedule = ReleaseSchedule(scope, listApi, journal)
     val syncNotifier = SyncNotifier(context, this)
-    val announced = AnnouncedReader(scope, jsonStore(context, "announced.json", AnnouncedCache.serializer(), AnnouncedCache()), account, listApi, journal) { syncNotifier.sequels(it) }
+    val announced = AnnouncedReader(scope, jsonStore(context, "announced.json", AnnouncedCache.serializer(), AnnouncedCache()), account, listApi, malList, journal) { syncNotifier.sequels(it) }
     val alerts = EpisodeAlerts(jsonStore(context, "alerts.json", AlertCache.serializer(), AlertCache()), account, series, schedule, journal) { syncNotifier.episodes(it) }
     val similar = SimilarReader(scope, account, listApi, journal)
     val reco = RecoReader(scope, jsonStore(context, "reco.json", RecoCache.serializer(), RecoCache()), account, listApi, journal, announced::plan)
     val franchise = FranchiseReader(scope, account, listApi, journal)
-    val profile = ProfileReader(scope, account, listApi, journal)
-    val list = ListSyncer(scope, historyStore, entries.answers, animes, settings, account, listApi, journal) { session, watched, entry, toRate ->
-        series.expire()
-        if (toRate) series.askScore(session, ToRate(entry.id, entry.title, entry.cover))
-        syncNotifier.saved(watched, entry, toRate)
+    val profile = ProfileReader(scope, account.account) { aniListProfile(it, account, listApi, journal) }
+    val malProfile = ProfileReader(scope, malAccount.account, malList::profile)
+    private val aniListService = AniListService(account, listApi, journal)
+    val list = ListSyncer(scope, historyStore, entries.answers, animes, settings, aniListService, MalService(malAccount.account, malList), journal) { service, session, watched, entry, toRate ->
+        val onAniList = service === aniListService
+        if (onAniList) {
+            series.expire()
+            if (toRate) series.askScore(session, ToRate(entry.id, entry.title, entry.cover))
+        }
+        // Une seule notification par épisode : celle d'AniList quand les deux comptes sont connectés
+        if (onAniList || account.account.value?.connected != true) syncNotifier.saved(watched, entry, toRate && onAniList, service.name)
     }
 
     /** « Ne plus synchroniser », depuis « Mes séries ». */

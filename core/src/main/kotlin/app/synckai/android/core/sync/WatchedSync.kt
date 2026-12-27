@@ -7,16 +7,23 @@ import app.synckai.android.core.tracking.Confidence
 import app.synckai.android.core.tracking.Watched
 import kotlinx.serialization.Serializable
 
-enum class SyncResult { SAVED, ALREADY_THERE, ASK }
+/** `NOT_LISTED` : ce service n'a pas de fiche pour cette série. */
+enum class SyncResult { SAVED, ALREADY_THERE, ASK, NOT_LISTED }
 
-/** Ce qu'a donné l'envoi d'un épisode terminé vers la fiche `mediaId`. `progress` et `title` : absents avant la 0.9.0. */
+/** Ce qu'a donné l'envoi d'un épisode terminé vers la fiche AniList `mediaId`, ou vers son équivalent sur MyAnimeList. `progress` et `title` : absents avant la 0.9.0. */
 @Serializable
 data class ListSync(val mediaId: Int, val result: SyncResult, val progress: Int? = null, val title: String? = null)
 
 enum class SendState { NO_ENTRY, TO_CONFIRM, READY, DONE }
 
+/** Une demande faite avant la connexion à un service ne vaut pas pour lui. */
+fun Watched.confirmedSince(since: Long): Boolean = confirmedAt != null && confirmedAt >= since
+
+/** Le même épisode, vu de l'envoi vers MyAnimeList. */
+fun Watched.onMal(): Watched = copy(sync = mal, mal = null)
+
 /**
- * Seul un épisode sûr, vu depuis la connexion (`since`), part sans demander ; `confirmed` : la personne l'a demandé.
+ * Seul un épisode sûr, vu depuis la connexion (`since`), part sans demander ; `confirmedAt` : la personne l'a demandé.
  * Un épisode déjà envoyé ne repart que si la personne choisit une autre fiche ou un autre numéro.
  */
 fun Watched.sendState(entries: EntryAnswers, since: Long): SendState {
@@ -27,7 +34,7 @@ fun Watched.sendState(entries: EntryAnswers, since: Long): SendState {
     val changed = sync != null && answer.byUser && (sync.mediaId != entry.id || (sync.progress ?: entry.progress) != entry.progress)
     return when {
         sync != null && sync.result != SyncResult.ASK && !changed -> SendState.DONE
-        confirmed -> SendState.READY
+        confirmedSince(since) -> SendState.READY
         sync?.result == SyncResult.ASK -> SendState.TO_CONFIRM
         confidence == Confidence.SURE && at >= since -> SendState.READY
         else -> SendState.TO_CONFIRM

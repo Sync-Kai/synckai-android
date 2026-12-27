@@ -203,8 +203,9 @@ fun Notice(notice: SeriesNotice) {
         SeriesNotice.Result.RATED -> R.string.series_rated
         SeriesNotice.Result.UNCHANGED -> R.string.series_unchanged
         SeriesNotice.Result.FAILED -> R.string.series_not_saved
+        SeriesNotice.Result.MAL_FAILED -> R.string.series_mal_failed
     }
-    val failed = notice.result == SeriesNotice.Result.FAILED
+    val failed = notice.result == SeriesNotice.Result.FAILED || notice.result == SeriesNotice.Result.MAL_FAILED
     Text(
         stringResource(text, notice.title),
         style = MaterialTheme.typography.bodyMedium,

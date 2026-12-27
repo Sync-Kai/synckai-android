@@ -12,12 +12,14 @@ import app.synckai.android.data.AniListAccount
 import app.synckai.android.data.AniListList
 import app.synckai.android.data.ApiReply
 import app.synckai.android.data.Journal
+import app.synckai.android.data.MalList
 import app.synckai.android.data.SEQUELS_PER_PAGE
 import app.synckai.android.data.parseListMedia
 import app.synckai.android.data.parseSaved
 import app.synckai.android.data.parseSequels
 import app.synckai.android.data.parseViewer
 import app.synckai.android.data.parseWholeList
+import app.synckai.android.data.toMalForm
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -57,6 +59,7 @@ class AnnouncedReader(
     private val store: DataStore<AnnouncedCache>,
     private val account: AniListAccount,
     private val list: AniListList,
+    private val mal: MalList,
     private val journal: Journal,
     private val onNew: (List<Upcoming>) -> Unit,
 ) {
@@ -117,6 +120,10 @@ class AnnouncedReader(
         val token = account.open(session)
         val status = if (token == null) null.also { reject(session) } else list.writing.withLock { plan(session, token, id) }
         journal.log("liste", "À regarder · fiche $id : ${status ?: "échec"}")
+        // Ajoutée aussi sur MyAnimeList, si elle n'y est pas
+        if (status == ListStatus.PLANNING && !mal.edit(id) { if (it.mediaListEntry == null) ListUpdate.Write(0, ListStatus.PLANNING).toMalForm() else null }) {
+            journal.log("liste", "À regarder · fiche $id : MyAnimeList n'est pas à jour")
+        }
         return status
     }
 

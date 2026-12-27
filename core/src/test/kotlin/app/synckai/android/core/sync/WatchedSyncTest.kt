@@ -24,23 +24,23 @@ class WatchedSyncTest {
     @Test fun onlySureEpisodesLeaveAlone() {
         assertEquals(SendState.READY, watched.sendState(known, SINCE))
         assertEquals("sans fiche", SendState.NO_ENTRY, watched.sendState(emptyMap(), SINCE))
-        assertEquals("sans fiche, même confirmé", SendState.NO_ENTRY, watched.copy(confirmed = true).sendState(emptyMap(), SINCE))
+        assertEquals("sans fiche, même confirmé", SendState.NO_ENTRY, watched.copy(confirmedAt = SINCE).sendState(emptyMap(), SINCE))
         for (doubtful in listOf(watched.copy(confidence = Confidence.TO_CONFIRM), watched.copy(at = SINCE - 1))) {
             assertEquals(SendState.TO_CONFIRM, doubtful.sendState(known, SINCE))
-            assertEquals(SendState.READY, doubtful.copy(confirmed = true).sendState(known, SINCE))
+            assertEquals(SendState.READY, doubtful.copy(confirmedAt = SINCE).sendState(known, SINCE))
         }
     }
 
     @Test fun anEpisodeIsSentOnce() {
         val sent = watched.copy(sync = ListSync(10, SyncResult.SAVED))
         assertEquals(SendState.DONE, sent.sendState(known, SINCE))
-        assertEquals(SendState.DONE, sent.copy(confirmed = true).sendState(known, SINCE))
+        assertEquals(SendState.DONE, sent.copy(confirmedAt = SINCE).sendState(known, SINCE))
         assertEquals("fiche oubliée depuis", SendState.DONE, sent.sendState(emptyMap(), SINCE))
         val other = known.with(EntryAnswer(Platform.DISNEY, "Série", 1, 3, entry.copy(id = 11), emptyList(), byUser = true))
         assertEquals("autre fiche choisie", SendState.READY, sent.sendState(other, SINCE))
         val asked = watched.copy(sync = ListSync(10, SyncResult.ASK))
         assertEquals(SendState.TO_CONFIRM, asked.sendState(known, SINCE))
-        assertEquals(SendState.READY, asked.copy(confirmed = true).sendState(known, SINCE))
+        assertEquals(SendState.READY, asked.copy(confirmedAt = SINCE).sendState(known, SINCE))
     }
 
     @Test fun oldestFirst() {
@@ -51,7 +51,17 @@ class WatchedSyncTest {
 
     /** Une série mieux reconnue après l'envoi ne fait pas repartir l'épisode. */
     @Test fun aBetterProofKeepsTheResult() {
-        val sent = watched.copy(confidence = Confidence.TO_CONFIRM, confirmed = true, sync = ListSync(10, SyncResult.SAVED))
+        val sent = watched.copy(confidence = Confidence.TO_CONFIRM, confirmedAt = SINCE, sync = ListSync(10, SyncResult.SAVED))
         assertEquals(listOf(sent.copy(confidence = Confidence.SURE)), listOf(sent).record(watched.copy(at = SINCE + 5)))
+    }
+
+    /** MyAnimeList suit ses propres dates : rien d'avant sa connexion ne part, même demandé alors pour AniList. */
+    @Test fun eachServiceHasItsOwnState() {
+        val sent = watched.copy(confirmedAt = SINCE, sync = ListSync(10, SyncResult.SAVED))
+        assertEquals(SendState.READY, sent.onMal().sendState(known, SINCE))
+        assertEquals("connecté après", SendState.TO_CONFIRM, sent.onMal().sendState(known, SINCE + 1))
+        assertEquals("redemandé depuis", SendState.READY, sent.copy(confirmedAt = SINCE + 1).onMal().sendState(known, SINCE + 1))
+        assertEquals("absente de MyAnimeList", SendState.DONE, sent.copy(mal = ListSync(10, SyncResult.NOT_LISTED)).onMal().sendState(known, SINCE))
+        assertEquals("l'envoi vers AniList reste à faire", SendState.READY, watched.copy(mal = ListSync(10, SyncResult.SAVED)).sendState(known, SINCE))
     }
 }

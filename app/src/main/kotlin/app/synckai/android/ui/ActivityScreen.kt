@@ -42,6 +42,7 @@ import app.synckai.android.core.matching.EntryAnswers
 import app.synckai.android.core.matching.EntryChoice
 import app.synckai.android.core.matching.of
 import app.synckai.android.core.sync.Activity
+import app.synckai.android.core.sync.SyncResult
 import app.synckai.android.core.tracking.Watched
 import app.synckai.android.data.Account
 import app.synckai.android.service.AnnouncedState
@@ -72,7 +73,7 @@ private const val COLLAPSED = 3
 
 /** Sections de l'extension, dans son ordre : en attente, à vérifier, à noter, suites annoncées, dernières synchros. */
 @Composable
-fun ActivityScreen(activity: Activity, entries: EntryAnswers, announced: AnnouncedState, isExcluded: (Watched) -> Boolean, account: Account, actions: ActivityActions, series: SeriesState = SeriesState()) {
+fun ActivityScreen(activity: Activity, entries: EntryAnswers, announced: AnnouncedState, isExcluded: (Watched) -> Boolean, account: Account, actions: ActivityActions, series: SeriesState = SeriesState(), service: Tracker = Tracker.ANILIST) {
     // Synchros rouvertes par « Corriger »
     var correcting by remember { mutableStateOf(emptySet<Long>()) }
     var all by rememberSaveable { mutableStateOf(false) }
@@ -84,10 +85,10 @@ fun ActivityScreen(activity: Activity, entries: EntryAnswers, announced: Announc
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         item { ScreenTitle(stringResource(R.string.nav_activity)) }
-        if (!account.connected) item { AccountPanel(account, actions.onSignIn) }
+        if (!account.connected) item { AccountPanel(account, actions.onSignIn, service) }
         if (shown.waiting.isNotEmpty()) {
             item { SectionTitle(counted(R.string.activity_waiting, shown.waiting.size), color = MaterialTheme.colorScheme.secondary) }
-            items(shown.waiting) { WaitingCard(it, actions) }
+            items(shown.waiting) { WaitingCard(it, service, actions) }
         }
         val count = shown.reviews.size + corrections.size
         item { SectionTitle(counted(R.string.activity_to_check, count), color = Palette.Butter) }
@@ -162,13 +163,15 @@ private fun EmptyCard(text: String, done: Boolean) = ActivityCard {
 }
 
 @Composable
-private fun WaitingCard(watched: Watched, actions: ActivityActions) = ActivityCard {
+private fun WaitingCard(watched: Watched, service: Tracker, actions: ActivityActions) = ActivityCard {
     val title = episodeLabel(watched)
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         SmallIcon(R.drawable.ic_clock, null, 18.dp, MaterialTheme.colorScheme.secondary)
         Column {
             Text(title, style = MaterialTheme.typography.labelLarge)
-            Text("${watched.platform.label} → AniList", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            // Déjà réglé avec AniList : il reste MyAnimeList
+            val target = if (watched.sync == null || watched.sync?.result == SyncResult.ASK) service else Tracker.MAL
+            Text("${watched.platform.label} → ${target.label}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(stringResource(R.string.activity_waiting_text), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary)
         }
     }
@@ -197,6 +200,13 @@ private fun RecentRow(watched: Watched, entries: EntryAnswers, excluded: Boolean
             if (name != null && number != null) {
                 Text(stringResource(R.string.activity_recent_line, name, number), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+            val mal = watched.mal
+            val services = when {
+                (mal ?: sync).result == SyncResult.NOT_LISTED -> R.string.activity_not_on_mal
+                mal != null && mal.result != SyncResult.ASK -> R.string.activity_both
+                else -> null
+            }
+            if (services != null) Text(stringResource(services), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (excluded) {
             Pill(stringResource(R.string.activity_excluded), Modifier.padding(end = 8.dp))

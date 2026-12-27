@@ -16,7 +16,7 @@
     <string name="permission_restricted_hint">Si Android refuse, ouvre les informations de l\'application, puis le menu ⋮, et choisis « Autoriser les paramètres restreints ».</string>
 
     <string name="consent_title">Lire l\'écran de tes applications de streaming ?</string>
-    <string name="consent_text">SyncKai lit le texte affiché par Crunchyroll, ADN, Netflix, Disney+ et Prime Video, avec le service d\'accessibilité d\'Android. Il s\'en sert uniquement pour connaître la série et l\'épisode que tu lances.\n\nLe texte est analysé sur ton téléphone. Seul le titre d\'une série peut être envoyé à AniList, sans ton compte, pour savoir si c\'est un anime et trouver sa fiche. Si tu connectes ton compte AniList, les épisodes terminés s\'ajoutent aussi à ta liste. SyncKai ne lit pas tes autres applications et n\'appuie sur rien.</string>
+    <string name="consent_text">SyncKai lit le texte affiché par Crunchyroll, ADN, Netflix, Disney+ et Prime Video, avec le service d\'accessibilité d\'Android. Il s\'en sert uniquement pour connaître la série et l\'épisode que tu lances.\n\nLe texte est analysé sur ton téléphone. Seul le titre d\'une série peut être envoyé à AniList, sans ton compte, pour savoir si c\'est un anime et trouver sa fiche. Si tu connectes ton compte AniList ou MyAnimeList, les épisodes terminés s\'ajoutent aussi à ta liste. SyncKai ne lit pas tes autres applications et n\'appuie sur rien.</string>
     <string name="consent_accept">J\'accepte</string>
     <string name="consent_refuse">Refuser</string>
 
@@ -36,14 +36,12 @@
     <string name="anime_yes">Oui</string>
     <string name="anime_no">Non</string>
 
-    <string name="account_title">Compte AniList</string>
-    <string name="account_offer">Connecte ton compte AniList pour que tes épisodes terminés s\'ajoutent à ta liste. Ceux d\'avant la connexion ne partent pas tout seuls.</string>
-    <string name="account_expired">AniList ne reconnaît plus ta connexion. Reconnecte-toi : les épisodes en attente partiront ensuite.</string>
-    <string name="account_active">Tes épisodes terminés s\'ajoutent à ta liste AniList. SyncKai te demande quand il n\'est pas sûr.</string>
-    <string name="account_sign_in">Connecter AniList</string>
-    <string name="account_sign_out">Se déconnecter</string>
-    <string name="account_connected">Ton compte AniList est connecté.</string>
-    <string name="account_failed">La connexion à AniList n\'a pas abouti. Recommence.</string>
+    <string name="account_offer">Connecte ton compte AniList pour voir tes séries ici et y ajouter tes épisodes terminés. Ceux d\'avant la connexion ne partent pas tout seuls.</string>
+    <string name="account_expired">%1$s ne reconnaît plus ta connexion. Reconnecte-toi : les épisodes en attente partiront ensuite.</string>
+    <string name="account_sign_in">Connecter %1$s</string>
+    <string name="account_sign_out">Déconnecter</string>
+    <string name="account_connected">Ton compte %1$s est connecté.</string>
+    <string name="account_failed">La connexion à %1$s n\'a pas abouti. Recommence.</string>
 
 
     <string name="entry_found">AniList : %1$s, épisode %2$d</string>
@@ -292,8 +290,8 @@
     <string name="settings_excluded_row">Jamais synchronisées, réactivables ici</string>
     <string name="settings_never_synced">Jamais synchronisées</string>
     <string name="settings_excluded_empty">Aucune série exclue.</string>
-    <string name="settings_connected">AniList connecté</string>
-    <string name="settings_expired">AniList : session expirée</string>
+    <string name="settings_connected">%1$s connecté</string>
+    <string name="settings_expired">%1$s : session expirée</string>
     <string name="settings_no_account">Aucun compte connecté</string>
     <string name="settings_sync_summary">Épisode compté comme vu à %1$d\u00a0%%</string>
     <string name="settings_permissions_all">Tout est autorisé</string>
@@ -311,8 +309,8 @@
         <item quantity="many">%1$d sur %2$d actives</item>
         <item quantity="other">%1$d sur %2$d actives</item>
     </plurals>
-    <string name="sync_channel">Épisodes ajoutés à AniList</string>
-    <string name="sync_saved">Ajouté à AniList</string>
+    <string name="sync_channel">Épisodes ajoutés à ta liste</string>
+    <string name="sync_saved">Ajouté à %1$s</string>
     <string name="sync_to_check">Épisode à vérifier</string>
     <string name="rate_question">Série terminée ! Ta note ?</string>
     <string name="rate_label">Noter %1$s</string>
@@ -396,4 +394,23 @@
     <string name="similar_title">Dans le même esprit</string>
     <string name="similar_loading">Recherche de séries proches…</string>
     <string name="similar_empty">Aucune autre série à te proposer à partir de celle-ci.</string>
+
+    <string name="account_connect">Connecter</string>
+    <string name="account_reconnect">Reconnecter</string>
+    <string name="account_state_connected">Connecté</string>
+    <string name="account_state_expired">Session expirée</string>
+    <string name="account_state_none">Non connecté</string>
+    <string name="accounts_lists">Listes synchronisées</string>
+    <string name="accounts_privacy">La connexion se fait sur le site d\'AniList ou de MyAnimeList : SyncKai ne voit jamais ton mot de passe.</string>
+    <string name="settings_not_connected">%1$s non connecté</string>
+    <string name="profile_failed">%1$s ne répond pas. Réessaie dans un instant.</string>
+    <string name="connect_title">Bienvenue !</string>
+    <string name="connect_intro">Regarde tes animes sur Crunchyroll, ADN, Netflix, Disney+ ou Prime Video : SyncKai met ta liste à jour à la fin de chaque épisode.</string>
+    <string name="connect_how">Comment ça marche</string>
+    <string name="connect_step_play">Lance un épisode</string>
+    <string name="connect_step_found">SyncKai reconnaît la série</string>
+    <string name="connect_step_done">Ta liste est à jour au générique</string>
+    <string name="activity_both">AniList et MyAnimeList</string>
+    <string name="activity_not_on_mal">pas sur MyAnimeList</string>
+    <string name="series_mal_failed">%1$s : AniList est à jour, mais MyAnimeList n\'a pas répondu.</string>
 </resources>

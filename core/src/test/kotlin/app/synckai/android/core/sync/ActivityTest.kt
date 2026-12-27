@@ -67,4 +67,18 @@ class ActivityTest {
         assertEquals(SendState.READY, sent.sendState(corrected, SINCE))
         assertEquals(SendState.DONE, sent.copy(sync = ListSync(10, SyncResult.SAVED, 4)).sendState(corrected, SINCE))
     }
+
+    /** AniList déjà réglé : la carte reste tant que MyAnimeList attend ou demande. Sans AniList, seul MyAnimeList compte. */
+    @Test fun myAnimeListIsShownToo() {
+        fun shown(watched: Watched, since: Long? = SINCE) = listOf(watched).activity(known, since, NOW, SINCE) { AnimeVerdict.ANIME }
+        val sent = seen(1, sync = SyncResult.SAVED)
+        assertEquals(1, shown(sent).waiting.size)
+        assertEquals("sans compte MyAnimeList", 0, listOf(sent).shown().waiting.size)
+        assertEquals(listOf(1 to Doubt.JUMP), shown(sent.copy(mal = ListSync(10, SyncResult.ASK, 1))).doubts())
+        val done = shown(sent.copy(mal = ListSync(10, SyncResult.SAVED, 1)))
+        assertEquals(0 to 0, done.waiting.size to done.reviews.size)
+        val alone = shown(seen(1).copy(mal = ListSync(10, SyncResult.SAVED, 1)), since = null)
+        assertEquals(0 to 1, alone.waiting.size to alone.recent.size)
+        assertEquals(Activity(), listOf(sent).activity(known, null, NOW) { AnimeVerdict.ANIME })
+    }
 }

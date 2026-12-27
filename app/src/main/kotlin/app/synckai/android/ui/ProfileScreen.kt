@@ -31,9 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -52,25 +50,11 @@ import app.synckai.android.core.profile.meanIn
 import app.synckai.android.core.profile.syncHistory
 import app.synckai.android.core.sync.ListStatus
 import app.synckai.android.core.tracking.Watched
-import app.synckai.android.data.Account
-import app.synckai.android.data.Profile
-import app.synckai.android.service.ProfileState
 import app.synckai.android.ui.theme.Palette
-import coil3.compose.AsyncImage
 import kotlin.math.roundToInt
 import java.text.NumberFormat
 import java.time.LocalDate
 import java.time.ZoneId
-
-class ProfileActions(
-    val onSignIn: () -> Unit = {},
-    val onSignOut: () -> Unit = {},
-    val onRetry: () -> Unit = {},
-    val onOpen: (String) -> Unit = {},
-)
-
-/** Profil de la personne sur un service de suivi. */
-class ServiceProfile(val service: String, val account: Account, val state: ProfileState, val actions: ProfileActions)
 
 /** Écran « Stats » de l'extension, avec le compte au-dessus. `remaining` : minutes à rattraper de chaque série en cours. */
 @Composable
@@ -92,30 +76,9 @@ fun ProfileScreen(profiles: List<ServiceProfile>, history: List<Watched>, remain
     }
     profiles.forEach { shown ->
         shown.state.profile?.takeIf { shown.account.connected }?.let {
-            AllTimeDivider(shown.service)
+            AllTimeDivider(shown.service.label)
             Tiles(it.stats)
             Blocks(it.stats)
-        }
-    }
-}
-
-@Composable
-private fun AccountCard(shown: ServiceProfile) {
-    val actions = shown.actions
-    if (!shown.account.connected) {
-        AccountPanel(shown.account, actions.onSignIn)
-        return
-    }
-    val profile = shown.state.profile
-    Panel {
-        if (profile != null) Identity(shown.service, profile) else if (!shown.state.failed) Hint(stringResource(R.string.profile_loading))
-        if (shown.state.failed) {
-            Hint(stringResource(R.string.entry_search_failed))
-            SecondaryButton(onClick = actions.onRetry, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.action_retry)) }
-        }
-        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-            if (profile != null) SecondaryButton(onClick = { actions.onOpen(profile.page) }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.profile_open)) }
-            PlainButton(onClick = actions.onSignOut, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.account_sign_out), color = MaterialTheme.colorScheme.error) }
         }
     }
 }
@@ -159,23 +122,6 @@ private fun AllTimeDivider(service: String) = Row(verticalAlignment = Alignment.
     HorizontalDivider(Modifier.weight(1f), color = MaterialTheme.colorScheme.outlineVariant)
     Text(stringResource(R.string.stats_all_time) + " · $service", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.semantics { heading() })
     HorizontalDivider(Modifier.weight(1f), color = MaterialTheme.colorScheme.outlineVariant)
-}
-
-@Composable
-private fun Identity(service: String, profile: Profile) = Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-    Box(Modifier.size(56.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant), Alignment.Center) {
-        // Reste visible quand l'image manque
-        Icon(painterResource(R.drawable.ic_user), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(28.dp))
-        // Décorative : le nom est écrit à côté
-        AsyncImage(model = profile.picture, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-    }
-    Column {
-        Text(profile.name, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(8.dp).background(Palette.Mint, CircleShape))
-            Text(stringResource(R.string.profile_connected, service), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
 }
 
 @Composable

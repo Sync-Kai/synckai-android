@@ -53,7 +53,6 @@ import androidx.compose.ui.unit.dp
 import app.synckai.android.BuildConfig
 import app.synckai.android.R
 import app.synckai.android.core.model.Platform
-import app.synckai.android.data.Account
 import app.synckai.android.data.AnimeAnswer
 import app.synckai.android.data.Settings
 import app.synckai.android.service.Permissions
@@ -62,8 +61,6 @@ import kotlin.math.roundToInt
 
 /** Actions de l'écran Réglages. */
 class SettingsActions(
-    val onSignIn: () -> Unit = {},
-    val onSignOut: () -> Unit = {},
     val onChange: ((Settings) -> Settings) -> Unit = {},
     val onNotification: (Boolean) -> Unit = {},
     val onSyncNotification: (Boolean) -> Unit = {},
@@ -91,7 +88,7 @@ private enum class Page(@StringRes val title: Int, val parent: Page? = null) {
 }
 
 @Composable
-fun SettingsScreen(settings: Settings, permissions: Permissions, notAnime: List<AnimeAnswer>, account: Account, actions: SettingsActions, dismissed: Int = 0) {
+fun SettingsScreen(settings: Settings, permissions: Permissions, notAnime: List<AnimeAnswer>, profiles: List<ServiceProfile>, actions: SettingsActions, dismissed: Int = 0) {
     var page by rememberSaveable { mutableStateOf(Page.HOME) }
     val parent = page.parent
     BackHandler(enabled = parent != null) { page = parent ?: Page.HOME }
@@ -102,10 +99,11 @@ fun SettingsScreen(settings: Settings, permissions: Permissions, notAnime: List<
         ) {
             if (parent == null) ScreenTitle(stringResource(page.title)) else BackLine(stringResource(parent.title), stringResource(page.title)) { page = parent }
             when (page) {
-                Page.HOME -> Home(settings, permissions, account, actions) { page = it }
+                Page.HOME -> Home(settings, permissions, profiles, actions) { page = it }
                 Page.ACCOUNTS -> {
-                    SectionTitle(stringResource(R.string.account_title))
-                    AccountPanel(account, actions.onSignIn, actions.onSignOut)
+                    SectionTitle(stringResource(R.string.accounts_lists))
+                    profiles.forEach { AccountCard(it) }
+                    Text(stringResource(R.string.accounts_privacy), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Page.SYNC -> {
                     SectionTitle(stringResource(R.string.settings_threshold))
@@ -144,15 +142,26 @@ fun SettingsScreen(settings: Settings, permissions: Permissions, notAnime: List<
     }
 }
 
+/** « Comptes » et l'état de chacun, avec leurs logos : gris sans connexion. */
+@Composable
+private fun AccountsRow(profiles: List<ServiceProfile>, onClick: () -> Unit) {
+    val tone = when {
+        profiles.any { it.account.expired } -> MaterialTheme.colorScheme.error
+        profiles.any { it.account.connected } -> Palette.Mint
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    val summary = if (profiles.none { it.account.connected || it.account.expired }) stringResource(R.string.settings_no_account) else profiles.map {
+        val text = if (it.account.connected) R.string.settings_connected else if (it.account.expired) R.string.settings_expired else R.string.settings_not_connected
+        stringResource(text, it.service.short)
+    }.joinToString(" · ")
+    val logos = @Composable { Row(horizontalArrangement = Arrangement.spacedBy((-8).dp)) { profiles.forEach { TrackerLogo(it.service, 32.dp, active = it.account.connected) } } }
+    SettingsRow(stringResource(Page.ACCOUNTS.title), summary, tone = tone, dot = true, logos = logos, onClick = onClick)
+}
+
 /** Carte du compte, accès rapide, puis les catégories. */
 @Composable
-private fun Home(settings: Settings, permissions: Permissions, account: Account, actions: SettingsActions, onOpen: (Page) -> Unit) {
-    val (summary, tone) = when {
-        account.connected -> R.string.settings_connected to Palette.Mint
-        account.expired -> R.string.settings_expired to MaterialTheme.colorScheme.error
-        else -> R.string.settings_no_account to MaterialTheme.colorScheme.onSurfaceVariant
-    }
-    SettingsCard { SettingsRow(stringResource(Page.ACCOUNTS.title), stringResource(summary), R.drawable.ic_user, tone, dot = true) { onOpen(Page.ACCOUNTS) } }
+private fun Home(settings: Settings, permissions: Permissions, profiles: List<ServiceProfile>, actions: SettingsActions, onOpen: (Page) -> Unit) {
+    SettingsCard { AccountsRow(profiles) { onOpen(Page.ACCOUNTS) } }
     SettingsCard {
         SwitchRow(stringResource(R.string.settings_notification_switch), settings.notification && permissions.notifications, stringResource(R.string.settings_notification_text), onChange = actions.onNotification)
         RowDivider()
@@ -213,11 +222,12 @@ private fun RowDivider() = HorizontalDivider(Modifier.padding(horizontal = 12.dp
 
 /** Ligne qui ouvre une page. `tone` : teinte de l'icône ; `dot` : la rappelle devant la description. */
 @Composable
-private fun SettingsRow(title: String, description: String, @DrawableRes icon: Int? = null, tone: Color = Palette.Lavender, dot: Boolean = false, summary: String? = null, onClick: () -> Unit) = Row(
+private fun SettingsRow(title: String, description: String, @DrawableRes icon: Int? = null, tone: Color = Palette.Lavender, dot: Boolean = false, summary: String? = null, logos: (@Composable () -> Unit)? = null, onClick: () -> Unit) = Row(
     Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 12.dp, vertical = 12.dp),
     Arrangement.spacedBy(12.dp),
     Alignment.CenterVertically,
 ) {
+    logos?.invoke()
     if (icon != null) Box(Modifier.size(32.dp).background(tone.copy(alpha = 0.16f), RoundedCornerShape(8.dp)), Alignment.Center) { SmallIcon(icon, null, 16.dp, tone) }
     Column(Modifier.weight(1f)) {
         Text(title, style = MaterialTheme.typography.labelLarge)

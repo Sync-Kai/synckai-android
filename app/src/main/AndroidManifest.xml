@@ -22,12 +22,14 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- Retour de la connexion à AniList -->
+            <!-- Retour de la connexion à AniList ou à MyAnimeList -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="synckai" android:host="anilist" />
+                <data android:scheme="synckai" />
+                <data android:host="anilist" />
+                <data android:host="mal" />
             </intent-filter>
         </activity>
 
