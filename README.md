@@ -41,6 +41,8 @@ The Internet access serves AniList only. For the searches, titles, and the ids o
 
 « Pour toi », opened from « En cours », draws one suggestion at a time (`core/list/Recommendations.kt`, the extension's rules): AniList's community recommendations for the best rated series of the person, weighted by their scores and their usual genres, without what is already in the list, adult entries or the sequels of unwatched series. With too few series watched, the best rated of the season stand in. The batch is built once a day and kept on the phone; nothing is written to the list unless « + À regarder » is pressed.
 
+« Dans le même esprit », in the menu of a series, lists five of its community recommendations that are not in the list.
+
 ### Watch order
 
 « Ordre de visionnage », in the menu of a series, shows its franchise in release order (`core/list/Franchise.kt`, the extension's rules): the chain of sequels, then the side stories with « Tout ». The relations are read from AniList's public API without the account and kept in memory for a day; the state of each entry comes from the person's list, read again at each opening.
@@ -49,7 +51,9 @@ The Internet access serves AniList only. For the searches, titles, and the ids o
 
 « Agenda » shows the extension's calendar week for the entries in progress, with its rules (`core/list/Schedule.kt`): the day is the one of the Japanese broadcast in local time, and the time on the platform is an estimate, one hour later unless the person sets another delay for the series. The ids of these entries are sent to AniList's public calendar, without the account; the answer stays in memory.
 
-« Annoncées » lists the upcoming entries of the AniList list and the announced sequels missing from it (`core/list/Announced.kt`). The whole list is read at most once a day; the result is kept on the phone until the sign-out. « + À regarder » adds a sequel, and never changes an entry already in the list. A job (`SequelJob`) reads the list again once a day while the app is closed, and a silent notification says when a sequel is new. Settings turns both the job and the notification off.
+« Annoncées » lists the upcoming entries of the AniList list and the announced sequels missing from it (`core/list/Announced.kt`). The whole list is read at most once a day; the result is kept on the phone until the sign-out. « + À regarder » adds a sequel, and never changes an entry already in the list. A job (`AlertJob`) reads the list again once a day while the app is closed, and a silent notification says when a sequel is new. Settings turns it off.
+
+The same job looks every hour for the new episodes of the entries in progress (`service/EpisodeAlerts.kt`), at the times of the schedule: up to 24 hours back, 2 hours on the first run. The progress is read again before a notification, so that an episode seen elsewhere is not announced. Android may delay the job when the phone sleeps.
 
 ### Profile
 

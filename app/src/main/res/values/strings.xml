@@ -373,4 +373,17 @@
         <item quantity="one">Show %1$d skipped suggestion again</item>
         <item quantity="other">Show %1$d skipped suggestions again</item>
     </plurals>
+    <string name="episode_channel">New episodes</string>
+    <string name="episode_new_title" tools:ignore="PluralsCandidate">Ep. %1$d of %2$s is out</string>
+    <string name="episode_new_platform">Aired in Japan · usually already on %1$s</string>
+    <string name="episode_new_japan">Aired in Japan</string>
+    <plurals name="episode_new">
+        <item quantity="one">%1$d new episode</item>
+        <item quantity="other">%1$d new episodes</item>
+    </plurals>
+    <string name="settings_episode_notification">Tell me about new episodes</string>
+    <string name="settings_episode_notification_text">A silent notification when an episode of your series in progress is out, at the times of the schedule. Android may delay it a little.</string>
+    <string name="similar_title">In the same vein</string>
+    <string name="similar_loading">Looking for similar series…</string>
+    <string name="similar_empty">No other series to suggest from this one.</string>
 </resources>

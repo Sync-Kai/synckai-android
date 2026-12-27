@@ -100,6 +100,7 @@ class SeriesActions(
     /** `true` : ne plus synchroniser ; `false` : réactiver. */
     val onExclude: (Series, Boolean) -> Unit = { _, _ -> },
     val onOrder: (Series) -> Unit = {},
+    val onSimilar: (Series) -> Unit = {},
     val onForYou: () -> Unit = {},
     val onRefresh: () -> Unit = {},
     val onOpen: (String) -> Unit = {},
@@ -425,6 +426,7 @@ private fun SeriesMenu(series: Series, busy: Boolean, excluded: Boolean, actions
     RowButton(R.drawable.ic_more, stringResource(R.string.series_menu, series.title), !busy) { open = true }
     Menu(open, onDismiss = { open = false }) {
         MenuItem(stringResource(R.string.order_title), onClick = close { actions.onOrder(series) })
+        MenuItem(stringResource(R.string.similar_title), onClick = close { actions.onSimilar(series) })
         MenuItem(stringResource(R.string.series_rate), onClick = close(onRate))
         listOf(ListStatus.PAUSED, ListStatus.COMPLETED).forEach { status -> MenuItem(stringResource(status.action), onClick = close { onStatus(status) }) }
         MenuItem(stringResource(ListStatus.DROPPED.action), MaterialTheme.colorScheme.error, onClick = close { onStatus(ListStatus.DROPPED) })

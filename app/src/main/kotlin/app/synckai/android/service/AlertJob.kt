@@ -13,16 +13,18 @@ import kotlinx.coroutines.launch
 
 private const val JOB = 1
 
-/** Plus court que la journée que dure une lecture : un échec est retenté le jour même, et rien n'est relu entre-temps. */
-private const val PERIOD_MS = 6 * 3_600_000L
+private const val PERIOD_MS = 3_600_000L
 
-/** Cherche les suites annoncées sans que l'application soit ouverte. */
-class SequelJob : JobService() {
+/** Cherche les épisodes sortis, et une fois par jour les suites annoncées, sans que l'application soit ouverte. */
+class AlertJob : JobService() {
     override fun onStartJob(params: JobParameters): Boolean {
         val app = container
         app.scope.launch {
             app.account.account.filterNotNull().first()
-            if (app.settings.filterNotNull().first().sequelNotification) app.announced.refresh()?.join()
+            val settings = app.settings.filterNotNull().first()
+            app.alerts.check(settings, System.currentTimeMillis())
+            // La liste lue dans la journée n'est pas relue
+            if (settings.sequelNotification) app.announced.refresh()?.join()
             jobFinished(params, false)
         }
         return true
@@ -34,7 +36,8 @@ class SequelJob : JobService() {
         /** Perdue au redémarrage du téléphone, la tâche est reprogrammée au démarrage de l'application, que ses deux services relancent. */
         fun schedule(context: Context) {
             val jobs = context.getSystemService(JobScheduler::class.java)
-            if (jobs.getPendingJob(JOB) == null) jobs.schedule(JobInfo.Builder(JOB, ComponentName(context, SequelJob::class.java)).setPeriodic(PERIOD_MS).build())
+            // Autre rythme : celui d'une version précédente
+            if (jobs.getPendingJob(JOB)?.intervalMillis != PERIOD_MS) jobs.schedule(JobInfo.Builder(JOB, ComponentName(context, AlertJob::class.java)).setPeriodic(PERIOD_MS).build())
         }
     }
 }

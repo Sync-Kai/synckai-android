@@ -2,6 +2,7 @@ package app.synckai.android.service
 
 import androidx.datastore.core.DataStore
 import app.synckai.android.core.list.AnimeSeason
+import app.synckai.android.core.list.Candidate
 import app.synckai.android.core.list.RecoFilter
 import app.synckai.android.core.list.RecoItem
 import app.synckai.android.core.list.bestOfSeason
@@ -16,6 +17,7 @@ import app.synckai.android.data.AniListList
 import app.synckai.android.data.ApiReply
 import app.synckai.android.data.Journal
 import app.synckai.android.data.parseRatedList
+import app.synckai.android.data.parseRecaps
 import app.synckai.android.data.parseRecommendations
 import app.synckai.android.data.parseSeason
 import app.synckai.android.data.parseViewer
@@ -37,6 +39,9 @@ private const val FRESH_MS = 24 * 3_600_000L
 private const val UNDO_MS = 5_000L
 private const val MAX_DISMISSED = 500
 private const val MAX_PREVIOUS = 8
+
+/** Une page d'AniList. */
+private const val MAX_PARENTS = 50
 
 /** `cold` : tirées de la saison, faute de séries notées. `dismissed` : « Pas intéressé ». `session` : la connexion à laquelle tout cela appartient. */
 @Serializable
@@ -74,8 +79,8 @@ class RecoReader(
     private var undo: Job? = null
 
     val state = shown.asStateFlow()
-    /** Nombre de « Pas intéressé ». */
-    val dismissed = store.data.map { it.dismissed.size }
+    /** « Pas intéressé ». */
+    val dismissed = store.data.map { it.dismissed }
 
     init {
         scope.launch {
@@ -190,14 +195,27 @@ class RecoReader(
         val page = if (liked.isEmpty()) null else list.recommendations(liked.map { it.id }).dataOr(session)?.let { parseRecommendations(it, liked) } ?: return null
         // Aucune série aimée, ou seulement des séries pour adultes : la saison, plutôt qu'un lot vide
         val cold = page == null || page.seeds.isEmpty()
-        val items = if (cold) {
+        val candidates: List<Candidate>
+        val found = if (cold) {
             val today = LocalDate.now()
-            list.bestOfSeason(AnimeSeason.entries[(today.monthValue - 1) / 3], today.year).dataOr(session)?.let(::parseSeason)?.bestOfSeason(entries, dismissed) ?: return null
+            candidates = list.bestOfSeason(AnimeSeason.entries[(today.monthValue - 1) / 3], today.year).dataOr(session)?.let(::parseSeason) ?: return null
+            candidates.bestOfSeason(entries, dismissed)
         } else {
+            candidates = page.found.values.flatten()
             recommend(page.seeds, page.found, entries, dismissed)
         }
+        val recaps = recaps(found, candidates)
+        val items = found.filterNot { it.card.id in recaps }
         journal.log("liste", "Pour toi : ${items.size} fiche(s), ${page?.seeds?.size ?: 0} série(s) aimée(s)")
         return RecoCache(session.expiresAt, System.currentTimeMillis(), items, cold, dismissed)
+    }
+
+    /** Remontages parmi les fiches retenues, comme un arc de ONE PIECE : la série est déjà connue. En cas d'échec, ils restent proposés. */
+    private suspend fun recaps(found: List<RecoItem>, candidates: List<Candidate>): Set<Int> {
+        val kept = found.mapTo(HashSet()) { it.card.id }
+        val parents = candidates.filter { it.card.id in kept }.flatMap { it.parents }.distinct().take(MAX_PARENTS)
+        if (parents.isEmpty()) return emptySet()
+        return (list.relations(parents) as? ApiReply.Data)?.data?.let(::parseRecaps).orEmpty()
     }
 
     private suspend fun ApiReply.dataOr(session: Account): JsonObject? {

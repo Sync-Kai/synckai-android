@@ -382,4 +382,18 @@
         <item quantity="many">Réafficher %1$d suggestions ignorées</item>
         <item quantity="other">Réafficher %1$d suggestions ignorées</item>
     </plurals>
+    <string name="episode_channel">Nouveaux épisodes</string>
+    <string name="episode_new_title">Ép. %1$d de %2$s est sorti</string>
+    <string name="episode_new_platform">Diffusé au Japon · en général déjà sur %1$s</string>
+    <string name="episode_new_japan">Diffusé au Japon</string>
+    <plurals name="episode_new">
+        <item quantity="one">%1$d nouvel épisode</item>
+        <item quantity="many">%1$d nouveaux épisodes</item>
+        <item quantity="other">%1$d nouveaux épisodes</item>
+    </plurals>
+    <string name="settings_episode_notification">Prévenir des nouveaux épisodes</string>
+    <string name="settings_episode_notification_text">Une notification silencieuse à la sortie d\'un épisode de tes séries en cours, aux heures de l\'Agenda. Android peut la retarder un peu.</string>
+    <string name="similar_title">Dans le même esprit</string>
+    <string name="similar_loading">Recherche de séries proches…</string>
+    <string name="similar_empty">Aucune autre série à te proposer à partir de celle-ci.</string>
 </resources>

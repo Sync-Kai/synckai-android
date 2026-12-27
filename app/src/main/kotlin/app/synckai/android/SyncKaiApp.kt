@@ -16,10 +16,13 @@ import app.synckai.android.data.Journal
 import app.synckai.android.data.Settings
 import app.synckai.android.data.jsonStore
 import app.synckai.android.data.without
+import app.synckai.android.service.AlertCache
+import app.synckai.android.service.AlertJob
 import app.synckai.android.service.AnimeRecognizer
 import app.synckai.android.service.AnnouncedCache
 import app.synckai.android.service.AnnouncedReader
 import app.synckai.android.service.EntryFinder
+import app.synckai.android.service.EpisodeAlerts
 import app.synckai.android.service.FranchiseReader
 import app.synckai.android.service.ListSyncer
 import app.synckai.android.service.NowPlayingNotifier
@@ -27,9 +30,9 @@ import app.synckai.android.service.RecoCache
 import app.synckai.android.service.RecoReader
 import app.synckai.android.service.ReleaseSchedule
 import app.synckai.android.service.ProfileReader
-import app.synckai.android.service.SequelJob
 import app.synckai.android.service.SeriesCache
 import app.synckai.android.service.SeriesList
+import app.synckai.android.service.SimilarReader
 import app.synckai.android.service.SyncNotifier
 import app.synckai.android.service.ToRate
 import app.synckai.android.service.TrackingCoordinator
@@ -54,7 +57,7 @@ class SyncKaiApp : Application() {
         container.list.start()
         NowPlayingNotifier(this).start(container)
         container.syncNotifier.start()
-        SequelJob.schedule(this)
+        AlertJob.schedule(this)
     }
 }
 
@@ -93,6 +96,8 @@ class AppContainer(context: Context) {
     val schedule = ReleaseSchedule(scope, listApi, journal)
     val syncNotifier = SyncNotifier(context, this)
     val announced = AnnouncedReader(scope, jsonStore(context, "announced.json", AnnouncedCache.serializer(), AnnouncedCache()), account, listApi, journal) { syncNotifier.sequels(it) }
+    val alerts = EpisodeAlerts(jsonStore(context, "alerts.json", AlertCache.serializer(), AlertCache()), account, series, schedule, journal) { syncNotifier.episodes(it) }
+    val similar = SimilarReader(scope, account, listApi, journal)
     val reco = RecoReader(scope, jsonStore(context, "reco.json", RecoCache.serializer(), RecoCache()), account, listApi, journal, announced::plan)
     val franchise = FranchiseReader(scope, account, listApi, journal)
     val profile = ProfileReader(scope, account, listApi, journal)

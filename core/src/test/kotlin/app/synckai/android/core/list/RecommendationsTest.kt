@@ -64,4 +64,9 @@ class RecommendationsTest {
         assertFalse(RecoFilter(format = RecoFormat.SERIES).accepts(card(1, format = "MUSIC")))
         assertEquals(listOf("Drama", "Action", "Comedy"), listOf(card(1, "Drama", "Action", "Action"), card(2, "Comedy", "Drama")).map { RecoItem(it, 1.0) }.genres())
     }
+
+    @Test fun similarSeriesLeaveOutWhatIsKnown() {
+        val found = (1..9).map { Candidate(RecoCard(it, "Série $it"), adult = it == 1, prequels = if (it == 2) listOf(50) else emptyList()) }
+        assertEquals(listOf(5, 6, 7, 8, 9), found.similar(listOf(RatedEntry(3, ListStatus.PLANNING, null)), setOf(4)).map { it.id })
+    }
 }

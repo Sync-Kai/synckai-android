@@ -54,7 +54,7 @@ class ReleaseSchedule(private val scope: CoroutineScope, private val list: AniLi
     }
 
     /** `null` en cas d'échec. */
-    private suspend fun read(seriesIds: Set<Int>, from: Long, to: Long): List<Release>? {
+    suspend fun read(seriesIds: Set<Int>, from: Long, to: Long): List<Release>? {
         val releases = mutableListOf<Release>()
         for (page in 1..MAX_PAGES) {
             val reply = list.releases(seriesIds, from, to, page) as? ApiReply.Data ?: return null

@@ -83,6 +83,7 @@ import app.synckai.android.service.Permissions
 import app.synckai.android.service.ProfileState
 import app.synckai.android.service.RecoState
 import app.synckai.android.service.SeriesState
+import app.synckai.android.service.SimilarState
 import app.synckai.android.service.ToRate
 import app.synckai.android.ui.theme.SyncKaiTheme
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -327,8 +328,8 @@ class ScreensTest {
                 SectionBar(Section.SETTINGS) {}
             }
         }
-        listOf("Comptes", "AniList connecté", "Afficher l'épisode en cours", "4 sur 5 actives", "Tout est autorisé").forEach { compose.onNodeWithText(it, useUnmergedTree = true).assertIsDisplayed() }
-        compose.onNodeWithText("Plateformes", useUnmergedTree = true).performClick()
+        listOf("Comptes", "AniList connecté", "Afficher l'épisode en cours", "4 sur 5 actives", "Tout est autorisé").forEach { compose.onNodeWithText(it, useUnmergedTree = true).performScrollTo().assertIsDisplayed() }
+        compose.onNodeWithText("Plateformes", useUnmergedTree = true).performScrollTo().performClick()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/settings-platforms.png")
         compose.onNodeWithText("Disney+").assertIsOff().performClick()
         assertTrue(settings.ignored.isEmpty())
@@ -686,6 +687,22 @@ class ScreensTest {
         state = state.copy(added = null, dismissed = true)
         compose.onNodeWithText("Annuler").performScrollTo().performClick()
         assertEquals("undo", done.last())
+    }
+
+    @Test fun similarSeries() {
+        val cards = listOf(suggestion.card, suggestion.card.copy(id = 2, title = "Dungeon Meshi"))
+        var state by mutableStateOf(SimilarState(1, "Sousou no Frieren", cards))
+        val done = mutableListOf<String>()
+        show("similar") { Similar(state, SimilarActions({ done += "retry" }, { done += it }) { done += "add ${it.id}" }) }
+        compose.onNodeWithContentDescription("Ajouter Dungeon Meshi à À regarder").performClick()
+        compose.onNodeWithText("Dungeon Meshi").performClick()
+        state = state.copy(added = mapOf(2 to ListStatus.PLANNING))
+        compose.onNodeWithText("Dans ta liste · À regarder").assertIsDisplayed()
+        state = SimilarState(1, "Sousou no Frieren", emptyList())
+        compose.onNodeWithText("Aucune autre série à te proposer à partir de celle-ci.").assertIsDisplayed()
+        state = SimilarState(1, "Sousou no Frieren", failed = true)
+        compose.onNodeWithText("Réessayer").performClick()
+        assertEquals(listOf("add 2", "https://anilist.co/anime/2", "retry"), done)
     }
 
     @Test fun forYouWithoutScores() {

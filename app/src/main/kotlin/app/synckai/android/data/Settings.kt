@@ -15,6 +15,8 @@ data class Settings(
     val notification: Boolean = true,
     /** Notifications d'un épisode ajouté à AniList ou à vérifier. */
     val syncNotification: Boolean = true,
+    /** Notification d'un épisode sorti d'une série en cours. */
+    val episodeNotification: Boolean = true,
     /** Notification d'une nouvelle suite annoncée. */
     val sequelNotification: Boolean = true,
     val seriesSort: SeriesSort = SeriesSort.NEXT_EPISODE,

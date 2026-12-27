@@ -38,8 +38,8 @@ data class Liked(val id: Int, val weight: Double, val rated: Boolean)
 /** `liked` relue sur AniList. */
 data class Seed(val liked: Liked, val title: String, val genres: List<String>, val tags: List<String>)
 
-/** `votes` : personnes qui recommandent la fiche. `prequels` : ce qu'il faut avoir vu avant. */
-data class Candidate(val card: RecoCard, val votes: Int = 0, val adult: Boolean = false, val prequels: List<Int> = emptyList())
+/** `votes` : personnes qui recommandent la fiche. `prequels` : ce qu'il faut avoir vu avant. `parents` : œuvres dont elle dépend, un remontage comme une histoire parallèle. */
+data class Candidate(val card: RecoCard, val votes: Int = 0, val adult: Boolean = false, val prequels: List<Int> = emptyList(), val parents: List<Int> = emptyList())
 
 const val MAX_SEEDS = 50
 const val BATCH_SIZE = 60
@@ -93,6 +93,11 @@ fun recommend(seeds: List<Seed>, found: Map<Int, List<Candidate>>, list: List<Ra
 /** Sans série aimée : les mieux notées de la saison. */
 fun List<Candidate>.bestOfSeason(list: List<RatedEntry>, dismissed: Set<Int>): List<RecoItem> =
     filter { it.fits(list, dismissed) }.map { RecoItem(it.card, (it.card.score ?: 0).toDouble()) }.best(SEASON_SIZE)
+
+private const val MAX_SIMILAR = 5
+
+/** « Dans le même esprit » : recommandations d'une fiche, les plus votées d'abord, avec les mêmes exclusions. */
+fun List<Candidate>.similar(list: List<RatedEntry>, dismissed: Set<Int>): List<RecoCard> = filter { it.fits(list, dismissed) }.take(MAX_SIMILAR).map { it.card }
 
 enum class RecoFormat { ALL, SERIES, MOVIES }
 

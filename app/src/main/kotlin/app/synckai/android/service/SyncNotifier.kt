@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import app.synckai.android.AppContainer
 import app.synckai.android.R
+import app.synckai.android.core.list.NewEpisode
 import app.synckai.android.core.list.Upcoming
 import app.synckai.android.core.matching.EntryChoice
 import app.synckai.android.core.sync.Doubt
@@ -26,10 +27,14 @@ import kotlinx.coroutines.launch
 
 private const val CHANNEL = "synced"
 private const val SEQUELS = "sequels"
+private const val EPISODES = "episodes"
 private const val SAVED = "saved"
 private const val REVIEW = "review"
 
-/** Dit ce que devient un épisode terminé (ajouté à AniList, ou en attente d'une réponse), et les suites annoncées. Silencieux, comme l'épisode en cours. */
+/** Au-delà, les épisodes sortis tiennent dans une seule notification, comme dans l'extension. */
+private const val MAX_SINGLE = 3
+
+/** Dit ce que devient un épisode terminé (ajouté à AniList, ou en attente d'une réponse), les épisodes sortis et les suites annoncées. Silencieux, comme l'épisode en cours. */
 class SyncNotifier(private val context: Context, private val container: AppContainer) {
     private val manager = context.getSystemService(NotificationManager::class.java)
     private val enabled get() = container.settings.value?.syncNotification == true
@@ -37,6 +42,7 @@ class SyncNotifier(private val context: Context, private val container: AppConta
     fun start() {
         manager.createNotificationChannel(NotificationChannel(CHANNEL, context.getString(R.string.sync_channel), NotificationManager.IMPORTANCE_LOW))
         manager.createNotificationChannel(NotificationChannel(SEQUELS, context.getString(R.string.sequel_channel), NotificationManager.IMPORTANCE_LOW))
+        manager.createNotificationChannel(NotificationChannel(EPISODES, context.getString(R.string.episode_channel), NotificationManager.IMPORTANCE_LOW))
         container.scope.launch {
             val started = System.currentTimeMillis()
             var shown = emptySet<Long>()
@@ -72,6 +78,21 @@ class SyncNotifier(private val context: Context, private val container: AppConta
         show(SEQUELS, first.id, title, text, Section.ACTIVITY, SEQUELS)
     }
 
+    fun episodes(new: List<NewEpisode>) {
+        if (container.settings.value?.episodeNotification != true) return
+        val resources = context.resources
+        if (new.size > MAX_SINGLE) {
+            val titles = new.map { it.series.title }.distinct().joinToString()
+            return show(EPISODES, new.last().releaseId, resources.getQuantityString(R.plurals.episode_new, new.size, new.size), titles, Section.AGENDA, EPISODES)
+        }
+        new.forEach { (id, series, episode) ->
+            val platform = series.links.firstOrNull()?.platform?.label
+            // L'heure de la plateforme est estimée
+            val text = if (platform == null) resources.getString(R.string.episode_new_japan) else resources.getString(R.string.episode_new_platform, platform)
+            show(EPISODES, id, resources.getString(R.string.episode_new_title, episode, series.title), text, Section.AGENDA, EPISODES)
+        }
+    }
+
     private fun ask(review: Review) =
         show(REVIEW, review.watched.at.hashCode(), context.getString(R.string.sync_to_check), context.resources.episodeLabel(review.watched), Section.ACTIVITY)
 
@@ -87,7 +108,7 @@ class SyncNotifier(private val context: Context, private val container: AppConta
                 .setContentText(text)
                 .setAutoCancel(true)
                 .setVisibility(Notification.VISIBILITY_PRIVATE)
-                .setContentIntent(PendingIntent.getActivity(context, if (section == null) 0 else 1, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
+                .setContentIntent(PendingIntent.getActivity(context, section?.ordinal?.plus(1) ?: 0, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
                 .build(),
         )
     }

@@ -70,6 +70,8 @@ class AniListList(private val api: AniListApi) {
     /** Recommandations publiques, lues sans le compte. */
     suspend fun recommendations(ids: List<Int>): ApiReply = api.query(RECOMMENDATIONS) { putJsonArray("ids") { ids.forEach { add(it) } } }
 
+    suspend fun relations(ids: List<Int>): ApiReply = api.query(RELATIONS) { putJsonArray("ids") { ids.forEach { add(it) } } }
+
     suspend fun bestOfSeason(season: AnimeSeason, year: Int): ApiReply = api.query(BEST_OF_SEASON) {
         put("season", season.name)
         put("year", year)

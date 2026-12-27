@@ -122,7 +122,8 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
     val account by container.account.account.collectAsStateWithLifecycle()
     val series by container.series.state.collectAsStateWithLifecycle()
     val order by container.franchise.state.collectAsStateWithLifecycle()
-    val dismissed by container.reco.dismissed.collectAsStateWithLifecycle(0)
+    val dismissed by container.reco.dismissed.collectAsStateWithLifecycle(emptySet())
+    val similar by container.similar.state.collectAsStateWithLifecycle()
     val reco by container.reco.state.collectAsStateWithLifecycle()
     val profile by container.profile.state.collectAsStateWithLifecycle()
 
@@ -217,6 +218,7 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                                 // Les suites absentes de la liste, pour « + À regarder »
                                 container.announced.refresh()
                             },
+                            onSimilar = { container.similar.open(it.id, it.title, dismissed) },
                             onForYou = { forYou = true },
                             onRefresh = { container.series.refresh(force = true) },
                             onOpen = context::openPage,
@@ -235,6 +237,9 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                                 )
                             }
                         }
+                    }
+                    similar?.let { open ->
+                        SimilarSheet(open, SimilarActions({ container.similar.open(open.id, open.title, dismissed) }, context::openPage) { container.similar.add(it, container.announced::plan) }, container.similar::close)
                     }
                     order?.let { WatchOrderSheet(it, announced, OrderActions({ container.franchise.open(it.id, it.title) }, context::openPage, container.announced::add), container.franchise::close) }
                 }
@@ -316,6 +321,10 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                             container.scope.launch { container.settingsStore.updateData { it.copy(syncNotification = on) } }
                             if (on && !permissions.notifications) context.startActivity(notificationSettings(context))
                         },
+                        onEpisodeNotification = { on ->
+                            container.scope.launch { container.settingsStore.updateData { it.copy(episodeNotification = on) } }
+                            if (on && !permissions.notifications) context.startActivity(notificationSettings(context))
+                        },
                         onSequelNotification = { on ->
                             container.scope.launch { container.settingsStore.updateData { it.copy(sequelNotification = on) } }
                             if (on && !permissions.notifications) context.startActivity(notificationSettings(context))
@@ -327,7 +336,7 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                         onShareJournal = { context.shareText(container.journal.read().takeLast(MAX_SHARED)) },
                         onClearJournal = container.journal::clear,
                     ),
-                    dismissed,
+                    dismissed.size,
                 )
             }
         }

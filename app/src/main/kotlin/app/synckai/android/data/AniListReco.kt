@@ -20,6 +20,12 @@ internal const val RECOMMENDATIONS =
     "query(\$ids:[Int]){Page(perPage:50){media(id_in:\$ids){id isAdult title{userPreferred}$TAGS recommendations(sort:RATING_DESC,perPage:10){nodes{rating mediaRecommendation{$CARD}}}}}}"
 internal const val BEST_OF_SEASON = "query(\$season:MediaSeason,\$year:Int){Page(perPage:20){media(type:ANIME,season:\$season,seasonYear:\$year,sort:SCORE_DESC,isAdult:false){$CARD}}}"
 
+internal const val RELATIONS = "query(\$ids:[Int]){Page(perPage:50){media(id_in:\$ids){relations{edges{relationType node{id}}}}}}"
+
+/** Remontages de ces œuvres : seule l'œuvre d'origine les désigne comme résumés. */
+internal fun parseRecaps(data: JsonObject): Set<Int>? = data.read("Page", ParentPage.serializer())
+    ?.media?.flatMap { it.relations.edges }?.filter { it.relationType == "SUMMARY" }?.mapNotNull { it.node?.id }?.toSet()
+
 /** Liste entière avec les notes, ramenées sur 10. */
 internal fun parseRatedList(data: JsonObject, format: ScoreFormat): List<RatedEntry>? = data.read("MediaListCollection", RatedList.serializer())
     ?.lists?.flatMap { it.entries }?.map { entry -> RatedEntry(entry.media.id, entry.status, entry.score.takeIf { it > 0 }?.let(format::decode)) }?.distinctBy { it.id }
@@ -43,6 +49,8 @@ private fun List<RecoTag>.relevant() = filter { isRelevantTag(it.rank, it.isMedi
 @Serializable private data class RatedGroup(val entries: List<RatedNode> = emptyList())
 @Serializable private data class RatedNode(val status: ListStatus, val score: Double = 0.0, val media: RatedMedia)
 @Serializable private data class RatedMedia(val id: Int)
+@Serializable private data class ParentPage(val media: List<ParentMedia>)
+@Serializable private data class ParentMedia(val relations: RecoRelations = RecoRelations())
 @Serializable private data class SeasonPage(val media: List<RecoMedia>)
 @Serializable private data class SeedPage(val media: List<SeedMedia>)
 @Serializable private data class RecoTitle(val userPreferred: String? = null)
@@ -89,6 +97,9 @@ private data class RecoMedia(
         ),
         votes,
         isAdult,
-        relations.edges.filter { it.relationType == "PREQUEL" }.mapNotNull { it.node?.id },
+        linked("PREQUEL"),
+        linked("PARENT"),
     )
+
+    private fun linked(type: String) = relations.edges.filter { it.relationType == type }.mapNotNull { it.node?.id }
 }

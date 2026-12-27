@@ -39,6 +39,16 @@ class AniListRecoTest {
         assertFalse(125367 in seen)
     }
 
+    /** Vu sur AniList : ONE PIECE désigne « Gyojin Tou-hen » comme résumé, qui ne connaît que son œuvre d'origine. */
+    @Test fun recapsAreNamedByTheirSeries() {
+        val arc = """{"id":183423,"format":"TV","relations":{"edges":[{"relationType":"PARENT","node":{"id":21}},{"relationType":"PREQUEL","node":{"id":182469}}]}}"""
+        val candidate = parseSeason(json("""{"Page":{"media":[$arc]}}"""))!!.single()
+        assertEquals(listOf(21), candidate.parents)
+        assertEquals(listOf(182469), candidate.prequels)
+        val series = """{"relations":{"edges":[{"relationType":"SUMMARY","node":{"id":183423}},{"relationType":"SIDE_STORY","node":{"id":182469}}]}}"""
+        assertEquals(setOf(183423), parseRecaps(json("""{"Page":{"media":[$series]}}""")))
+    }
+
     @Test fun scoresOutOfTen() {
         val entries = """[{"status":"COMPLETED","score":85,"media":{"id":1}},{"status":"PLANNING","score":0,"media":{"id":2}}]"""
         val list = parseRatedList(json("""{"MediaListCollection":{"lists":[{"entries":$entries},{"entries":$entries}]}}"""), ScoreFormat.POINT_100)

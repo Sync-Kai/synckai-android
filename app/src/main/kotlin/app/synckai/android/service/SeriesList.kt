@@ -100,6 +100,14 @@ class SeriesList(
         }
     }
 
+    /** Séries en cours, relues si la dernière lecture a plus de `maxAge` ms ; `null` sans compte ou en cas d'échec. */
+    suspend fun current(maxAge: Long): List<Series>? {
+        val session = account.account.value?.takeIf { it.connected } ?: return null
+        val cache = store.data.first().of(session)
+        if (System.currentTimeMillis() - cache.at in 0 until maxAge) return cache.series
+        return if (load(session, cache)) store.data.first().of(session).series else null
+    }
+
     /** Un épisode terminé vient de partir : la liste affichée n'est plus à jour. */
     fun expire() {
         scope.launch { store.updateData { if (it.at > 0) it.copy(at = 1) else it } }

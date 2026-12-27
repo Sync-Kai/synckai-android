@@ -5,6 +5,9 @@ import androidx.test.core.app.ApplicationProvider
 import app.synckai.android.SyncKaiApp
 import app.synckai.android.core.anime.AnimeVerdict
 import app.synckai.android.core.list.Announced
+import app.synckai.android.core.list.NewEpisode
+import app.synckai.android.core.list.PlatformLink
+import app.synckai.android.core.list.Series
 import app.synckai.android.core.list.Upcoming
 import app.synckai.android.core.matching.EntryAnswer
 import app.synckai.android.core.matching.EntryChoice
@@ -57,6 +60,16 @@ class SyncNotifierTest {
         // Plusieurs suites : une seule notification
         container.syncNotifier.sequels(listOf(sequel, sequel.copy(id = 10, title = "Dandadan 3")))
         assertEquals(listOf("2 suites annoncées" to "Frieren 3, Dandadan 3"), shown())
+    }
+
+    @Test fun saysWhichEpisodesAreOut() {
+        waitFor { container.settings.value != null }
+        val frieren = Series(1, "Frieren", links = listOf(PlatformLink(Platform.CRUNCHYROLL, "https://www.crunchyroll.com/frieren")))
+        container.syncNotifier.episodes(listOf(NewEpisode(10, frieren, 6), NewEpisode(20, Series(2, "Dandadan"), 3)))
+        assertEquals(setOf("Ép. 6 de Frieren est sorti" to "Diffusé au Japon · en général déjà sur Crunchyroll", "Ép. 3 de Dandadan est sorti" to "Diffusé au Japon"), shown().toSet())
+        // Au-delà de trois, un résumé
+        container.syncNotifier.episodes((30..33).map { NewEpisode(it, frieren, it) })
+        assertEquals(true, ("4 nouveaux épisodes" to "Frieren") in shown())
     }
 
     @Test fun aSequelIsNewOnlyOnce() {

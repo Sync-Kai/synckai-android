@@ -89,4 +89,30 @@ class ScheduleTest {
         val late = LocalDateTime.of(2026, 10, 25, 23, 30).atZone(paris).toInstant().toEpochMilli()
         assertEquals(1, listOf(Release(1, 1, 6, late)).byDay(days, listOf(linked), emptyMap(), paris).last().episodes.size)
     }
+
+    /** L'alerte suit l'heure de l'Agenda : une heure après le Japon avec un lien, tout de suite sans lien. */
+    @Test fun aNewEpisodeIsAnnouncedAtTheTimeOfTheSchedule() {
+        val both = listOf(linked, bare)
+        val releases = listOf(Release(10, 1, 6, at(21, 15)), Release(20, 2, 6, at(21, 15)))
+        fun new(now: Long, after: Long = at(20, 12), known: Set<Int> = emptySet(), delays: Map<Int, Int> = emptyMap()) =
+            releases.newEpisodes(both, delays, after, now, known).map { it.releaseId }
+        assertEquals(listOf(20), new(at(21, 15, 30)))
+        assertEquals(listOf(10, 20), new(at(21, 16)))
+        assertEquals(listOf(10), new(at(21, 16), known = setOf(20)))
+        // Trop ancien, ou avancé par un délai négatif
+        assertEquals(listOf(10), new(at(21, 17), after = at(21, 15, 30)))
+        assertEquals(listOf(10), new(at(21, 14), delays = mapOf(1 to -120)))
+    }
+
+    @Test fun anEpisodeAlreadySeenIsNotAnnounced() {
+        val seen = listOf(Release(10, 1, 5, at(21, 15)), Release(11, 99, 1, at(21, 15)))
+        assertEquals(emptyList<NewEpisode>(), seen.newEpisodes(listOf(linked), emptyMap(), 0, at(22, 0), emptySet()))
+    }
+
+    @Test fun theAlertWindowCoversEveryDelay() {
+        val window = listOf(linked, bare).alertWindow(mapOf(1 to -60), after = at(20, 12), now = at(21, 12))
+        assertEquals(at(20, 12), window.first)
+        assertTrue(at(21, 13) in window)
+        assertEquals(at(20, 11), listOf(linked, bare).alertWindow(emptyMap(), at(20, 12), at(21, 12)).first)
+    }
 }
