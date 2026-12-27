@@ -14,19 +14,12 @@ import app.synckai.android.core.sync.confirmedSince
 import app.synckai.android.core.sync.decideListUpdate
 import app.synckai.android.core.sync.isSameSeason
 import app.synckai.android.core.sync.nextToSend
-import app.synckai.android.core.sync.onMal
 import app.synckai.android.core.tracking.Watched
 import app.synckai.android.data.Account
-import app.synckai.android.data.AniListAccount
-import app.synckai.android.data.AniListList
 import app.synckai.android.data.AnimeAnswers
-import app.synckai.android.data.ApiReply
 import app.synckai.android.data.Journal
-import app.synckai.android.data.MalList
 import app.synckai.android.data.Reading
 import app.synckai.android.data.Settings
-import app.synckai.android.data.parseListMedia
-import app.synckai.android.data.toMalForm
 import app.synckai.android.data.verdictOf
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
@@ -38,61 +31,13 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.JsonObject
 
 /** Après un échec (pas de réseau, service saturé). */
 private const val RETRY_MS = 5 * 60_000L
 
 private data class Sent(val result: SyncResult, val toRate: Boolean = false)
-
-/** Ce qui change d'un service à l'autre pour envoyer un épisode. */
-interface ListService {
-    val name: String
-    val account: StateFlow<Account?>
-    val writing: Mutex
-
-    /** L'épisode, vu de l'envoi vers ce service. */
-    fun view(watched: Watched): Watched
-    fun withResult(watched: Watched, sync: ListSync): Watched
-    suspend fun read(session: Account, mediaId: Int): Reading
-
-    /** `false` : à réessayer. */
-    suspend fun save(session: Account, mediaId: Int, update: ListUpdate.Write): Boolean
-}
-
-class AniListService(private val session: AniListAccount, private val list: AniListList, private val journal: Journal) : ListService {
-    override val name = "AniList"
-    override val account = session.account
-    override val writing = list.writing
-    override fun view(watched: Watched) = watched
-    override fun withResult(watched: Watched, sync: ListSync) = watched.copy(sync = sync)
-
-    override suspend fun read(session: Account, mediaId: Int): Reading =
-        call(session) { list.read(it, mediaId) }?.let(::parseListMedia)?.let(Reading::Found) ?: Reading.Failed
-
-    override suspend fun save(session: Account, mediaId: Int, update: ListUpdate.Write) = call(session) { list.save(it, mediaId, update) } != null
-
-    private suspend fun call(now: Account, request: suspend (String) -> ApiReply): JsonObject? {
-        val reply = session.open(now)?.let { request(it) } ?: ApiReply.InvalidToken
-        if (reply == ApiReply.InvalidToken) {
-            journal.log("compte", "AniList ne reconnaît plus la connexion")
-            session.reject(now)
-        }
-        return (reply as? ApiReply.Data)?.data
-    }
-}
-
-class MalService(override val account: StateFlow<Account?>, private val list: MalList) : ListService {
-    override val name = "MyAnimeList"
-    override val writing = list.writing
-    override fun view(watched: Watched) = watched.onMal()
-    override fun withResult(watched: Watched, sync: ListSync) = watched.copy(mal = sync)
-    override suspend fun read(session: Account, mediaId: Int) = list.read(session, mediaId)
-    override suspend fun save(session: Account, mediaId: Int, update: ListUpdate.Write) = list.save(session, mediaId, update.toMalForm())
-}
 
 /**
  * Envoie les épisodes terminés vers les listes de la personne, un par un, chaque service à son rythme. Ce qui reste à envoyer se déduit de l'historique :
@@ -104,11 +49,11 @@ class ListSyncer(
     private val entries: StateFlow<EntryAnswers?>,
     private val anime: StateFlow<AnimeAnswers?>,
     private val settings: StateFlow<Settings?>,
-    private val aniList: ListService,
-    private val mal: ListService,
+    private val aniList: EpisodeService,
+    private val mal: EpisodeService,
     private val journal: Journal,
     /** Épisode ajouté à une liste. `toRate` : la série est terminée et n'a pas de note. */
-    private val onSaved: suspend (service: ListService, session: Account, watched: Watched, entry: EntryChoice, toRate: Boolean) -> Unit,
+    private val onSaved: suspend (service: EpisodeService, session: Account, watched: Watched, entry: EntryChoice, toRate: Boolean) -> Unit,
 ) {
     private val retries = MutableStateFlow(0)
 
@@ -143,7 +88,7 @@ class ListSyncer(
     fun retry() = retries.update { it + 1 }
 
     /** `true` s'il faut réessayer plus tard. Un épisode en échec n'empêche pas l'envoi des autres. */
-    private suspend fun sendAll(service: ListService): Boolean {
+    private suspend fun sendAll(service: EpisodeService): Boolean {
         val failed = HashSet<Long>()
         while (true) {
             val session = service.account.value?.takeIf { it.connected } ?: return false
@@ -168,7 +113,7 @@ class ListSyncer(
     }
 
     /** `null` : à réessayer. */
-    private suspend fun send(service: ListService, session: Account, watched: Watched, entry: EntryChoice): Sent? {
+    private suspend fun send(service: EpisodeService, session: Account, watched: Watched, entry: EntryChoice): Sent? {
         val media = when (val reading = service.read(session, entry.id)) {
             is Reading.Found -> reading.media
             Reading.Absent -> return Sent(SyncResult.NOT_LISTED)

@@ -15,7 +15,7 @@ android {
         targetSdk = 36
         // Google Play refuse deux fois le même numéro : celui du build sur GitHub monte tout seul
         versionCode = 1000 + (providers.environmentVariable("GITHUB_RUN_NUMBER").orNull?.toInt() ?: 0)
-        versionName = "0.15.0"
+        versionName = "0.16.0"
     }
 
     signingConfigs {

@@ -144,7 +144,7 @@ fun SeriesScreen(state: SeriesState, account: Account, sort: SeriesSort, now: Lo
     ) {
         item {
             ScreenTitle(stringResource(R.string.nav_watching)) {
-                if (account.connected) PlainButton(onClick = actions.onForYou) {
+                if (account.connected && links.aniList) PlainButton(onClick = actions.onForYou) {
                     SmallIcon(R.drawable.ic_sparkles, null, 16.dp, MaterialTheme.colorScheme.secondary)
                     Text(stringResource(R.string.reco_title), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 8.dp))
                 }
@@ -152,7 +152,7 @@ fun SeriesScreen(state: SeriesState, account: Account, sort: SeriesSort, now: Lo
         }
         top()
         if (!account.connected) {
-            item { AccountPanel(account, actions.onSignIn) }
+            item { AccountPanel(account, actions.onSignIn, if (links.aniList) Tracker.ANILIST else Tracker.MAL) }
             return@LazyColumn
         }
         item { SeriesHeading(state, sort, now, actions) }
@@ -162,7 +162,7 @@ fun SeriesScreen(state: SeriesState, account: Account, sort: SeriesSort, now: Lo
         if (state.series?.isEmpty() == true) item {
             Panel {
                 Hint(stringResource(R.string.series_empty))
-                SecondaryButton(onClick = actions.onForYou) { Text(stringResource(R.string.reco_find)) }
+                if (links.aniList) SecondaryButton(onClick = actions.onForYou) { Text(stringResource(R.string.reco_find)) }
             }
         }
         if (awake.isNotEmpty()) item { RowCard(awake, Series::id, row) }
@@ -227,11 +227,11 @@ fun Notice(notice: SeriesNotice) {
         SeriesNotice.Result.REMOVED -> R.string.series_removed
         SeriesNotice.Result.UNCHANGED -> R.string.series_unchanged
         SeriesNotice.Result.FAILED -> R.string.series_not_saved
-        SeriesNotice.Result.MAL_FAILED -> R.string.series_mal_failed
+        SeriesNotice.Result.OTHER_FAILED -> R.string.series_other_failed
     }
-    val failed = notice.result == SeriesNotice.Result.FAILED || notice.result == SeriesNotice.Result.MAL_FAILED
+    val failed = notice.result == SeriesNotice.Result.FAILED || notice.result == SeriesNotice.Result.OTHER_FAILED
     Text(
-        stringResource(text, notice.title),
+        stringResource(text, notice.title, notice.done, notice.missed),
         style = MaterialTheme.typography.bodyMedium,
         color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
@@ -473,11 +473,13 @@ private fun SeriesMenu(series: Series, busy: Boolean, excluded: Boolean, links: 
         MenuDivider()
         item(R.drawable.ic_star, stringResource(R.string.series_rate), Palette.Butter, ink, onRate)
         item(R.drawable.ic_pencil, stringResource(R.string.notes_menu), Palette.Lavender, ink) { actions.onNotes(series) }
-        item(R.drawable.ic_list, stringResource(R.string.order_title), ink, ink) { actions.onOrder(series) }
-        item(R.drawable.ic_sparkles, stringResource(R.string.similar_title), ink, ink) { actions.onSimilar(series) }
+        if (links.aniList && series.id > 0) {
+            item(R.drawable.ic_list, stringResource(R.string.order_title), ink, ink) { actions.onOrder(series) }
+            item(R.drawable.ic_sparkles, stringResource(R.string.similar_title), ink, ink) { actions.onSimilar(series) }
+        }
         MenuDivider()
         SubMenu(R.drawable.ic_external, stringResource(R.string.series_open_entry)) {
-            val aniList = Tracker.ANILIST to "https://anilist.co/anime/${series.id}"
+            val aniList = if (series.id > 0) Tracker.ANILIST to "https://anilist.co/anime/${series.id}" else null
             val mal = series.malId?.takeIf { links.mal }?.let { Tracker.MAL to malPage(it) }
             (if (links.malFirst) listOfNotNull(mal, aniList) else listOfNotNull(aniList, mal)).forEach { (service, page) ->
                 MenuItem(service.label, leading = { TrackerLogo(service, 20.dp) }, onClick = close { actions.onOpen(page) })
@@ -495,8 +497,8 @@ private fun SeriesMenu(series: Series, busy: Boolean, excluded: Boolean, links: 
     }
 }
 
-/** Fiches et recherches proposées par le menu d'une série. `mal` : compte MyAnimeList connecté ; `malFirst` : sa fiche passe devant. */
-class EntryLinks(val mal: Boolean = false, val malFirst: Boolean = false, val followed: Set<Platform> = Platform.entries.toSet())
+/** Fiches et recherches proposées par le menu d'une série. `mal` : compte MyAnimeList connecté ; `malFirst` : sa fiche passe devant. `aniList` : sans ce compte, ni « Pour toi », ni ordre de visionnage, ni séries similaires. */
+class EntryLinks(val mal: Boolean = false, val malFirst: Boolean = false, val followed: Set<Platform> = Platform.entries.toSet(), val aniList: Boolean = true)
 
 @Composable
 private fun MenuDivider() = HorizontalDivider(Modifier.padding(horizontal = 12.dp, vertical = 4.dp), color = MaterialTheme.colorScheme.outlineVariant)

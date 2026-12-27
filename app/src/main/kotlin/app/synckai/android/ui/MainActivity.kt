@@ -176,6 +176,8 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
     val main = if (session.connected || malSession.since == 0L || (session.expired && !malSession.connected)) Tracker.ANILIST else Tracker.MAL
     val mainSession = if (main == Tracker.MAL) malSession else session
     val malFirst = settings.malFirst && malSession.connected
+    // Le compte dont « Mes séries » montre la liste
+    val listSession = if (malFirst) malSession else mainSession
     // « Fiche ouverte par défaut », partout où l'on touche une série
     val openEntry: (String) -> Unit = { page ->
         val id = ANILIST_ENTRY.find(page)?.groupValues?.get(1)?.toIntOrNull()
@@ -232,13 +234,13 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                     )
                 } else {
                     val now by minuteClock()
-                    LifecycleResumeEffect(session) {
+                    LifecycleResumeEffect(listSession.since) {
                         container.series.refresh()
                         onPauseOrDispose {}
                     }
                     SeriesScreen(
                         series,
-                        session,
+                        listSession,
                         settings.seriesSort,
                         now,
                         SeriesActions(
@@ -255,14 +257,14 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                             onForYou = { forYou = true },
                             onRefresh = { container.series.refresh(force = true) },
                             onOpen = context::openPage,
-                            onSignIn = signIn,
+                            onSignIn = if (main == Tracker.MAL) signInMal else signIn,
                             onNotes = container.series::openNotes,
                             onSaveNotes = container.series::saveNotes,
                             onCloseNotes = container.series::closeNotes,
                             onRemove = container.series::remove,
                         ),
                         settings.excluded.keys,
-                        EntryLinks(malSession.connected, malFirst, Platform.entries.toSet() - settings.ignored),
+                        EntryLinks(malSession.connected, malFirst, Platform.entries.toSet() - settings.ignored, aniList = main == Tracker.ANILIST),
                     ) {
                         if (!permissions.all) item { PermissionCards(permissions) }
                         nowPlaying?.takeUnless { animes.verdictOf(it.platform, it.verdict.seriesOrNull()) == AnimeVerdict.NOT_ANIME }?.let { now ->
@@ -319,7 +321,7 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                         main,
                     )
                 }
-                Section.AGENDA -> Agenda(container, series, settings, session, signIn, openEntry)
+                Section.AGENDA -> Agenda(container, series, settings, listSession, session, if (listSession === malSession) Tracker.MAL else Tracker.ANILIST, { if (it == Tracker.MAL) signInMal() else signIn() }, openEntry)
                 Section.PROFILE -> {
                     val now by minuteClock()
                     LifecycleResumeEffect(session, malSession) {
@@ -389,7 +391,7 @@ private fun minuteClock(): State<Long> = produceState(System.currentTimeMillis()
 
 /** Le calendrier dépend des séries en cours : il est relu quand l'une s'ajoute, et au retour sur l'écran. */
 @Composable
-private fun Agenda(container: AppContainer, series: SeriesState, settings: AppSettings, session: Account, onSignIn: () -> Unit, onOpen: (String) -> Unit) {
+private fun Agenda(container: AppContainer, series: SeriesState, settings: AppSettings, session: Account, aniList: Account, service: Tracker, onSignIn: (Tracker) -> Unit, onOpen: (String) -> Unit) {
     val weeks by container.schedule.weeks.collectAsStateWithLifecycle()
     val announced by container.announced.state.collectAsStateWithLifecycle()
     val now by minuteClock()
@@ -400,7 +402,7 @@ private fun Agenda(container: AppContainer, series: SeriesState, settings: AppSe
     val firstDay = WeekFields.of(LocalConfiguration.current.locales[0]).firstDayOfWeek
     val week = weekOf(day ?: today, firstDay)
     val start = { date: LocalDate -> date.atStartOfDay(zone).toInstant().toEpochMilli() }
-    val ids = series.series?.mapTo(mutableSetOf()) { it.id }.orEmpty()
+    val ids = series.series?.mapNotNull { series -> series.id.takeIf { it > 0 } }?.toSet().orEmpty()
     val read = { container.schedule.refresh(ids, start(week.first()), start(week.last().plusDays(1))) }
     LifecycleResumeEffect(session) {
         container.series.refresh()
@@ -414,7 +416,7 @@ private fun Agenda(container: AppContainer, series: SeriesState, settings: AppSe
     val shown = weeks[start(week.first())]
     ScheduleScreen(
         week = week,
-        days = series.series?.let { if (it.isEmpty()) emptyList() else shown?.releases?.byDay(week, it, settings.delays, zone) },
+        days = series.series?.let { if (ids.isEmpty()) emptyList() else shown?.releases?.byDay(week, it, settings.delays, zone) },
         today = today,
         failed = shown?.failed == true || series.failed,
         announced = announced,
@@ -433,6 +435,8 @@ private fun Agenda(container: AppContainer, series: SeriesState, settings: AppSe
             onAdd = container.announced::add,
             onHide = container.announced::hide,
         ),
+        aniList,
+        service,
     )
 }
 

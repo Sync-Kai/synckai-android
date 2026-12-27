@@ -1,10 +1,12 @@
 package app.synckai.android.service
 
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.Flow
+import app.synckai.android.data.Account
 import androidx.datastore.core.DataStore
 import app.synckai.android.core.list.NewEpisode
 import app.synckai.android.core.list.alertWindow
 import app.synckai.android.core.list.newEpisodes
-import app.synckai.android.data.AniListAccount
 import app.synckai.android.data.Journal
 import app.synckai.android.data.Settings
 import kotlinx.serialization.Serializable
@@ -27,7 +29,8 @@ data class AlertCache(val session: Long = 0, val since: Long = 0, val known: Set
 /** Épisodes sortis des séries en cours, cherchés dans le calendrier public d'AniList. */
 class EpisodeAlerts(
     private val store: DataStore<AlertCache>,
-    private val account: AniListAccount,
+    /** Le plus ancien des comptes ouverts : en connecter un second n'annonce rien une deuxième fois. */
+    private val account: Flow<Account?>,
     private val series: SeriesList,
     private val schedule: ReleaseSchedule,
     private val journal: Journal,
@@ -35,15 +38,16 @@ class EpisodeAlerts(
 ) {
     /** Appelé par une tâche de fond, toutes les heures. */
     suspend fun check(settings: Settings, now: Long) {
-        val session = account.account.value?.takeIf { it.connected && settings.episodeNotification }
+        val session = account.first()?.takeIf { it.connected && settings.episodeNotification }
         if (session == null) {
             // Réactivées plus tard, les alertes ne reviennent pas sur les sorties d'entre-temps
             store.updateData { AlertCache() }
             return
         }
-        val cache = store.updateData { if (it.session == session.expiresAt && it.since > 0) it else AlertCache(session.expiresAt, now) }
+        val cache = store.updateData { if (it.session == session.since && it.since > 0) it else AlertCache(session.since, now) }
         val after = maxOf(now - CATCH_UP_MS, cache.since - FIRST_MS)
-        val followed = series.current(LIST_MS)?.ifEmpty { return } ?: return
+        // Le calendrier ne connaît que les fiches d'AniList
+        val followed = series.current(LIST_MS)?.filter { it.id > 0 }?.ifEmpty { return } ?: return
         val window = followed.alertWindow(settings.delays, after, now)
         val releases = schedule.read(followed.mapTo(HashSet()) { it.id }, window.first, window.last)
         val found = releases?.newEpisodes(followed, settings.delays, after, now, cache.known).orEmpty()
@@ -52,7 +56,7 @@ class EpisodeAlerts(
         // Un épisode vu sur un autre appareil n'est pas annoncé : la liste est relue avant de prévenir
         val recent = series.current(RECENT_MS) ?: return
         val new = releases.orEmpty().newEpisodes(recent, settings.delays, after, now, cache.known)
-        if (new.isEmpty() || account.account.value != session) return
+        if (new.isEmpty() || account.first()?.since != session.since) return
         store.updateData { it.copy(known = (it.known + new.map(NewEpisode::releaseId)).toList().takeLast(MAX_KNOWN).toSet()) }
         onNew(new)
     }

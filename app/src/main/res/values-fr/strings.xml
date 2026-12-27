@@ -411,10 +411,10 @@
     <string name="connect_step_done">Ta liste est à jour au générique</string>
     <string name="activity_both">AniList et MyAnimeList</string>
     <string name="activity_not_on_mal">pas sur MyAnimeList</string>
-    <string name="series_mal_failed">%1$s : AniList est à jour, mais MyAnimeList n\'a pas répondu.</string>
+    <string name="series_other_failed">%1$s : %2$s est à jour, mais %3$s n\'a pas répondu.</string>
     <string name="accounts_both">Avec les deux comptes</string>
     <string name="accounts_default">Fiche ouverte par défaut</string>
-    <string name="accounts_default_text">Page ouverte en touchant un anime ; choisit aussi les stats montrées dans Profil.</string>
+    <string name="accounts_default_text">Page ouverte en touchant un anime ; choisit aussi la liste « Mes séries » et les stats de Profil.</string>
     <string name="accounts_default_unavailable">Disponible quand AniList et MyAnimeList sont connectés tous les deux.</string>
     <string name="notes_menu">Commentaire…</string>
     <string name="notes_title">Commentaire</string>

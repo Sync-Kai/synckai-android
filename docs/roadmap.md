@@ -12,7 +12,8 @@
    5. For you (`feature/discovery`): one suggestion at a time from the scores. The stats are in the profile.
    6. New episode alerts, similar series (`feature/finishing`).
    7. MyAnimeList (`feature/myanimelist`): sign-in, episodes sent to both lists, profile, sign-in page.
-   8. MyAnimeList's « My series » and default entry, comparison of the lists, backup, languages.
+   8. MyAnimeList's « My series » (`feature/mal-series`): list of the default account, changes carried over to the other one.
+   9. Comparison of the lists, backup, languages.
 
    Not portable as they are: side panel, keyboard shortcuts, « On this page », history imports (they live in the browser).
 5. **Release**: privacy policy, accessibility declaration, Google Play.

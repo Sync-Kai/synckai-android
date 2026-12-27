@@ -1,0 +1,155 @@
+package app.synckai.android.service
+
+import androidx.datastore.core.DataStore
+import androidx.test.core.app.ApplicationProvider
+import app.synckai.android.core.list.ListEdit
+import app.synckai.android.core.list.ScoreFormat
+import app.synckai.android.core.list.Series
+import app.synckai.android.core.sync.ListEntry
+import app.synckai.android.core.sync.ListStatus
+import app.synckai.android.core.sync.ListSync
+import app.synckai.android.core.sync.ListUpdate
+import app.synckai.android.core.tracking.Watched
+import app.synckai.android.data.Account
+import app.synckai.android.data.Journal
+import app.synckai.android.data.ListMedia
+import app.synckai.android.data.ListOptions
+import app.synckai.android.data.Reading
+import app.synckai.android.data.Settings
+import app.synckai.android.data.Viewer
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.withTimeout
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+private class MemoryStore<T>(value: T) : DataStore<T> {
+    override val data = MutableStateFlow(value)
+    override suspend fun updateData(transform: suspend (t: T) -> T): T = transform(data.value).also { data.value = it }
+}
+
+/** Un service en mémoire. `listed` : ses entrées, par numéro d'AniList (négatif : inconnue d'AniList). */
+private class FakeService(override val name: String, private val format: ScoreFormat, val listed: MutableMap<Int, ListEntry>, connected: Boolean = true) : ListService {
+    override val account = MutableStateFlow<Account?>(if (connected) Account(token = "x", expiresAt = Long.MAX_VALUE, since = 1) else Account())
+    override val writing = Mutex()
+    val rated = mutableMapOf<Int, Double>()
+    var down = false
+
+    override fun view(watched: Watched) = watched
+    override fun withResult(watched: Watched, sync: ListSync) = watched
+    override fun key(session: Account) = session.since
+    override suspend fun read(session: Account, mediaId: Int) = if (down) Reading.Failed else Reading.Found(ListMedia(12, listed[mediaId]))
+    override suspend fun save(session: Account, mediaId: Int, update: ListUpdate.Write): Boolean {
+        listed[mediaId] = listed.getValue(mediaId).copy(status = update.status, progress = update.progress)
+        return true
+    }
+    override suspend fun viewer(session: Account) = Viewer(1, ListOptions(format))
+    override suspend fun watching(session: Account, viewer: Viewer) = listed.filter { it.value.status == ListStatus.CURRENT }.map { (id, entry) -> Series(id, "$name $id", progress = entry.progress) }
+    override suspend fun rate(session: Account, mediaId: Int, score: Double, format: ScoreFormat): Boolean {
+        rated[mediaId] = score
+        return true
+    }
+    override suspend fun notes(session: Account, mediaId: Int) = ""
+    override suspend fun comment(session: Account, mediaId: Int, notes: String) = true
+    override suspend fun remove(session: Account, mediaId: Int): Boolean {
+        listed.remove(mediaId)
+        return true
+    }
+}
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36], application = android.app.Application::class)
+class SeriesListTest {
+    private val scope = CoroutineScope(Dispatchers.Unconfined)
+    private val settings = MutableStateFlow<Settings?>(Settings(malFirst = true))
+    private val aniList = FakeService("AniList", ScoreFormat.POINT_100, mutableMapOf(1 to ListEntry(ListStatus.CURRENT, 5)))
+    private val mal = FakeService("MyAnimeList", ScoreFormat.POINT_10, mutableMapOf(1 to ListEntry(ListStatus.CURRENT, 3), -9 to ListEntry(ListStatus.CURRENT, 1)))
+
+    @After fun stop() = scope.cancel()
+
+    private fun open(first: FakeService = aniList) = SeriesList(scope, MemoryStore(SeriesCache()), MemoryStore(SeriesCache()), settings, first, mal, Journal(ApplicationProvider.getApplicationContext()) { false }).also { it.refresh() }
+
+    private fun SeriesList.wait(condition: (SeriesState) -> Boolean): SeriesState = runBlocking { withTimeout(5_000) { state.first(condition) } }
+    private fun SeriesList.read() = wait { it.series != null }.series.orEmpty()
+
+    @Test fun showsTheListOfTheDefaultAccount() {
+        val list = open()
+        assertEquals(listOf("MyAnimeList 1", "MyAnimeList -9"), list.read().map { it.title })
+        assertEquals(ScoreFormat.POINT_10, list.state.value.format)
+        settings.update { it?.copy(malFirst = false) }
+        list.refresh()
+        assertEquals(listOf("AniList 1"), list.wait { state -> state.series?.size == 1 }.series.orEmpty().map { it.title })
+    }
+
+    @Test fun showsTheOnlyConnectedAccount() {
+        settings.value = Settings()
+        assertEquals(2, open(FakeService("AniList", ScoreFormat.POINT_100, mutableMapOf(), connected = false)).read().size)
+    }
+
+    @Test fun eachAccountMovesFromItsOwnProgress() {
+        val list = open()
+        list.edit(list.read().first(), ListEdit.Step(1))
+        assertEquals(4, list.wait { it.series?.first()?.progress == 4 }.series?.first()?.progress)
+        assertEquals(4, mal.listed.getValue(1).progress)
+        assertEquals(6, aniList.listed.getValue(1).progress)
+    }
+
+    @Test fun nothingIsWrittenFromAnOutdatedScreen() {
+        val list = open()
+        val seen = list.read().first()
+        mal.listed[1] = ListEntry(ListStatus.CURRENT, 7)
+        list.edit(seen, ListEdit.Step(1))
+        assertEquals(SeriesNotice.Result.UNCHANGED, list.wait { it.notice != null }.notice?.result)
+        assertEquals(listOf(7, 5), listOf(mal, aniList).map { it.listed.getValue(1).progress })
+        assertEquals("l'écran montre la vraie progression", 7, list.wait { it.series?.first()?.progress == 7 }.series?.first()?.progress)
+    }
+
+    @Test fun aSeriesUnknownToAniListStaysOnMyAnimeList() {
+        val list = open()
+        aniList.down = true
+        list.edit(list.read().last(), ListEdit.Step(1))
+        assertEquals(2, list.wait { it.series?.last()?.progress == 2 }.series?.last()?.progress)
+        assertNull("AniList n'est pas appelé", list.wait { it.busy.isEmpty() }.notice)
+    }
+
+    @Test fun theOtherAccountMissingTheChangeIsSaid() {
+        val list = open()
+        aniList.down = true
+        list.edit(list.read().first(), ListEdit.Step(1))
+        assertEquals(SeriesNotice("MyAnimeList 1", SeriesNotice.Result.OTHER_FAILED, "MyAnimeList", "AniList"), list.wait { it.notice != null }.notice)
+    }
+
+    @Test fun aFinishedSeriesIsRatedFromAniList() {
+        mal.listed.remove(1)
+        settings.value = Settings()
+        val list = open()
+        list.edit(list.read().first(), ListEdit.Status(ListStatus.COMPLETED))
+        val toRate = list.wait { it.toRate.isNotEmpty() }.toRate.single()
+        assertEquals(1, toRate.id)
+        list.wait { it.busy.isEmpty() }
+        settings.value = Settings(malFirst = true)
+        list.rate(toRate, 8.0)
+        list.wait { it.toRate.isEmpty() }
+        assertEquals(mapOf(1 to 8.0), aniList.rated)
+        assertEquals("absente de MyAnimeList : jamais ajoutée", emptyMap<Int, Double>(), mal.rated)
+    }
+
+    @Test fun removesFromBothAccounts() {
+        val list = open()
+        list.remove(list.read().first())
+        assertEquals(1, list.wait { it.series?.size == 1 }.series?.size)
+        list.wait { it.busy.isEmpty() }
+        assertEquals(emptyMap<Int, ListEntry>(), aniList.listed)
+    }
+}

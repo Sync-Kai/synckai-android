@@ -1,5 +1,9 @@
 package app.synckai.android.data
 
+import app.synckai.android.core.model.Platform
+import app.synckai.android.core.list.Series
+import app.synckai.android.core.list.NextEpisode
+import app.synckai.android.core.list.AiringStatus
 import android.net.Uri
 import app.synckai.android.core.sync.ListEntry
 import app.synckai.android.core.sync.ListStatus
@@ -48,6 +52,22 @@ class MalListTest {
         assertEquals("fin d'un revisionnage", mapOf("status" to "completed", "is_rewatching" to "false", "num_watched_episodes" to "12", "num_times_rewatched" to "1"), ListUpdate.Write(12, ListStatus.COMPLETED, 1).toMalForm())
         assertEquals(listOf("1", "8", "10"), listOf(0.5, 8.5, 10.0).map { malScoreForm(it)["score"] })
         assertEquals("a=1%262&b=%C3%A9", mapOf("a" to "1&2", "b" to "é").encoded())
+    }
+
+    @Test fun readsTheWatchingList() {
+        val listed = parseMalWatching(json("""{"data":[
+            {"node":{"id":59978,"title":"Sousou no Frieren 2nd Season","num_episodes":0,"main_picture":{"medium":"https://x/m.jpg","large":"https://x/l.jpg"},"status":"currently_airing"},
+             "list_status":{"status":"watching","score":8,"num_episodes_watched":3,"is_rewatching":false,"updated_at":"2026-12-27T07:00:00+00:00"}}],"paging":{}}"""))!!.single()
+        assertEquals(Series(-59978, "Sousou no Frieren 2nd Season", "https://x/l.jpg", 3, null, updatedAt = 1798354800000, airing = AiringStatus.RELEASING, score = 8.0, malId = 59978), listed)
+        val known = parseByMal(json("""{"Page":{"media":[{"id":182255,"idMal":59978,"episodes":10,"duration":24,"status":"RELEASING","nextAiringEpisode":{"episode":5,"airingAt":100},"externalLinks":[{"url":"https://www.crunchyroll.com/frieren"}]}]}}"""))!!.single()
+        val series = listed.with(known)
+        assertEquals("la fiche d'AniList, la progression de MyAnimeList", listOf(182255, 3, 10, 24), listOf(series.id, series.progress, series.episodes, series.minutes))
+        assertEquals(listOf(listed.title, listed.cover, listed.updatedAt, listed.score), listOf(series.title, series.cover, series.updatedAt, series.score))
+        assertEquals(NextEpisode(5, 100_000), series.next)
+        assertEquals(Platform.CRUNCHYROLL, series.links.single().platform)
+        assertEquals("inconnue d'AniList", listed, listed.with(null))
+        assertNull("réponse inattendue", parseMalWatching(json("""{"error":"x"}""")))
+        assertEquals("liste vide", emptyList<Series>(), parseMalWatching(json("""{"data":[]}""")))
     }
 
     @Test fun findsTheEntryFromAniList() {

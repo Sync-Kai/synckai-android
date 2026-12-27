@@ -401,10 +401,10 @@
     <string name="connect_step_done">Your list is up to date by the credits</string>
     <string name="activity_both">AniList and MyAnimeList</string>
     <string name="activity_not_on_mal">not on MyAnimeList</string>
-    <string name="series_mal_failed">%1$s: AniList is up to date, but MyAnimeList did not answer.</string>
+    <string name="series_other_failed">%1$s: %2$s is up to date, but %3$s did not answer.</string>
     <string name="accounts_both">With both accounts</string>
     <string name="accounts_default">Entry opened by default</string>
-    <string name="accounts_default_text">Page opened when you tap an anime; also picks the stats shown in Profile.</string>
+    <string name="accounts_default_text">Page opened when you tap an anime; also picks the list in My series and the stats shown in Profile.</string>
     <string name="accounts_default_unavailable">Available when AniList and MyAnimeList are both connected.</string>
     <string name="notes_menu">Comment…</string>
     <string name="notes_title">Comment</string>

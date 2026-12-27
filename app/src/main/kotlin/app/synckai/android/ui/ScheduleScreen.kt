@@ -74,7 +74,7 @@ class ScheduleActions(
     val onWeek: (LocalDate) -> Unit = {},
     val onRetry: () -> Unit = {},
     val onOpen: (String) -> Unit = {},
-    val onSignIn: () -> Unit = {},
+    val onSignIn: (Tracker) -> Unit = {},
     val onDelay: (Int, Int?) -> Unit = { _, _ -> },
     val onAdd: (Announced) -> Unit = {},
     val onHide: (Announced) -> Unit = {},
@@ -91,6 +91,10 @@ fun ScheduleScreen(
     followed: Set<Platform>,
     account: Account,
     actions: ScheduleActions,
+    /** Les suites annoncées se cherchent dans la liste AniList. */
+    aniList: Account = account,
+    /** Celui de `account`. */
+    service: Tracker = Tracker.ANILIST,
 ) = Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
     // Jamais mémorisée : « Semaine » à chaque ouverture, comme l'extension
     var view by remember { mutableIntStateOf(0) }
@@ -103,8 +107,9 @@ fun ScheduleScreen(
         }
     }
     when {
-        !account.connected -> Box(Modifier.padding(16.dp)) { AccountPanel(account, actions.onSignIn) }
+        !account.connected -> Box(Modifier.padding(16.dp)) { AccountPanel(account, { actions.onSignIn(service) }, service) }
         view == 0 -> Week(week, days, today, failed, followed, actions)
+        !aniList.connected -> Box(Modifier.padding(16.dp)) { AccountPanel(aniList, { actions.onSignIn(Tracker.ANILIST) }) }
         else -> AnnouncedList(announced, actions)
     }
 }

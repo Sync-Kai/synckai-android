@@ -9,25 +9,16 @@ import app.synckai.android.core.list.isOutdated
 import app.synckai.android.core.list.encode
 import app.synckai.android.core.sync.ListEntry
 import app.synckai.android.core.sync.ListStatus
+import app.synckai.android.core.sync.asksForScore
 import app.synckai.android.data.Account
-import app.synckai.android.data.AniListAccount
-import app.synckai.android.data.AniListList
-import app.synckai.android.data.ApiReply
 import app.synckai.android.data.Journal
-import app.synckai.android.data.ListMedia
-import app.synckai.android.data.MalList
+import app.synckai.android.data.Reading
+import app.synckai.android.data.Settings
 import app.synckai.android.data.Viewer
-import app.synckai.android.data.malScoreForm
-import app.synckai.android.data.parseListMedia
-import app.synckai.android.data.parseOwn
-import app.synckai.android.data.parseRemoved
-import app.synckai.android.data.parseSaved
-import app.synckai.android.data.parseViewer
-import app.synckai.android.data.parseWatching
-import app.synckai.android.data.toMalForm
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
@@ -35,7 +26,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.JsonObject
 
 /** Une liste plus récente n'est pas relue à l'ouverture de l'écran. */
 private const val FRESH_MS = 90_000L
@@ -48,12 +38,12 @@ data class ToRate(val id: Int, val title: String, val cover: String? = null)
 @Serializable
 data class SeriesCache(val session: Long = 0, val viewer: Viewer? = null, val series: List<Series> = emptyList(), val at: Long = 0, val toRate: List<ToRate> = emptyList()) {
     /** Rien d'une autre connexion ne reste. */
-    fun of(account: Account) = if (session == account.expiresAt) this else SeriesCache(account.expiresAt)
+    fun of(key: Long) = if (session == key) this else SeriesCache(key)
 }
 
-/** Résultat d'une action, à dire à la personne. */
-data class SeriesNotice(val title: String, val result: Result) {
-    enum class Result { SAVED, COMPLETED, PAUSED, DROPPED, RATED, UNCHANGED, NOTED, REMOVED, FAILED, MAL_FAILED }
+/** Résultat d'une action, à dire à la personne. `done` et `missed` : le service à jour et celui qui n'a pas suivi (`OTHER_FAILED`). */
+data class SeriesNotice(val title: String, val result: Result, val done: String = "", val missed: String = "") {
+    enum class Result { SAVED, COMPLETED, PAUSED, DROPPED, RATED, UNCHANGED, NOTED, REMOVED, FAILED, OTHER_FAILED }
 }
 
 /** Commentaire ouvert dans l'éditeur. `text` : `null` pendant la lecture. */
@@ -73,106 +63,149 @@ data class SeriesState(
     val notes: SeriesNotes? = null,
 )
 
-/** « Mes séries » : lit la liste AniList de la personne et y écrit ce qu'elle change elle-même. */
+/** Un service, avec la dernière liste lue chez lui. */
+private class Shelf(val service: ListService, val store: DataStore<SeriesCache>) {
+    val session: Account? get() = service.account.value?.takeIf { it.connected }
+
+    /** Déconnexion : la liste de la personne ne reste pas sur le téléphone. */
+    suspend fun forgetOnSignOut() = service.account.collect { if (it != null && !it.connected && !it.expired) store.updateData { SeriesCache() } }
+
+    suspend fun cache(session: Account): SeriesCache = store.data.first().of(service.key(session))
+
+    suspend fun update(session: Account, change: (SeriesCache) -> SeriesCache) {
+        store.updateData { change(it.of(service.key(session))) }
+    }
+
+    suspend fun viewer(session: Account): Viewer? =
+        cache(session).viewer ?: service.viewer(session)?.also { viewer -> update(session) { it.copy(viewer = viewer) } }
+}
+
+/**
+ * « Mes séries » : la liste du service choisi dans Réglages › Comptes, ou du seul connecté. Ce que la personne y change
+ * est reporté sur l'autre compte, d'après sa propre entrée ; la série n'y est jamais ajoutée.
+ */
 class SeriesList(
     private val scope: CoroutineScope,
-    private val store: DataStore<SeriesCache>,
-    private val account: AniListAccount,
-    private val list: AniListList,
-    private val mal: MalList,
+    aniListStore: DataStore<SeriesCache>,
+    malStore: DataStore<SeriesCache>,
+    private val settings: StateFlow<Settings?>,
+    aniListService: ListService,
+    malService: ListService,
     private val journal: Journal,
 ) {
+    private val aniList = Shelf(aniListService, aniListStore)
+    private val mal = Shelf(malService, malStore)
     private val shown = MutableStateFlow(SeriesState())
 
-    val state = combine(store.data, account.account, shown) { cache, session, now ->
-        val mine = session?.connected == true && cache.session == session.expiresAt
+    val state = combine(aniList.store.data, mal.store.data, combine(aniListService.account, malService.account, settings) { _, _, _ -> }, shown) { onAniList, onMal, _, now ->
+        val shelf = chosen()
+        val cache = shelf.session?.let { (if (shelf === mal) onMal else onAniList).of(shelf.service.key(it)) }
         now.copy(
-            series = cache.series.takeIf { mine && cache.at > 0 },
-            format = cache.viewer?.mediaListOptions?.scoreFormat ?: now.format,
-            toRate = if (mine) cache.toRate else emptyList(),
-            canRate = mine && cache.viewer != null,
+            series = cache?.series?.takeIf { cache.at > 0 },
+            format = cache?.viewer?.mediaListOptions?.scoreFormat ?: now.format,
+            // Une série terminée est à noter sur AniList, d'où vient sa fiche
+            toRate = aniList.session?.let { onAniList.of(aniListService.key(it)).toRate }.orEmpty(),
+            canRate = cache?.viewer != null,
         )
     }.stateIn(scope, SharingStarted.Eagerly, SeriesState())
 
     init {
-        // Déconnexion : la liste de la personne ne reste pas sur le téléphone
-        scope.launch { account.account.collect { if (it != null && !it.connected && !it.expired) store.updateData { SeriesCache() } } }
+        for (shelf in listOf(aniList, mal)) scope.launch { shelf.forgetOnSignOut() }
     }
 
+    private fun chosen(): Shelf = if (mal.session != null && (settings.value?.malFirst == true || aniList.session == null)) mal else aniList
+
     fun refresh(force: Boolean = false) {
-        val session = account.account.value?.takeIf { it.connected } ?: return
+        val shelf = chosen()
+        val session = shelf.session ?: return
         if (shown.value.loading) return
         shown.update { it.copy(loading = true, failed = false) }
         scope.launch {
-            val cache = store.data.first().of(session)
-            val done = (!force && System.currentTimeMillis() - cache.at in 0 until FRESH_MS) || load(session, cache)
+            val done = (!force && System.currentTimeMillis() - shelf.cache(session).at in 0 until FRESH_MS) || load(shelf, session)
             shown.update { it.copy(loading = false, failed = !done) }
         }
     }
 
     /** Séries en cours, relues si la dernière lecture a plus de `maxAge` ms ; `null` sans compte ou en cas d'échec. */
     suspend fun current(maxAge: Long): List<Series>? {
-        val session = account.account.value?.takeIf { it.connected } ?: return null
-        val cache = store.data.first().of(session)
+        val shelf = chosen()
+        val session = shelf.session ?: return null
+        val cache = shelf.cache(session)
         if (System.currentTimeMillis() - cache.at in 0 until maxAge) return cache.series
-        return if (load(session, cache)) store.data.first().of(session).series else null
+        return if (load(shelf, session)) shelf.cache(session).series else null
     }
 
-    /** Un épisode terminé vient de partir : la liste affichée n'est plus à jour. */
+    /** Un épisode terminé vient de partir : les listes lues ne sont plus à jour. */
     fun expire() {
-        scope.launch { store.updateData { if (it.at > 0) it.copy(at = 1) else it } }
+        scope.launch { for (shelf in listOf(aniList, mal)) shelf.store.updateData { if (it.at > 0) it.copy(at = 1) else it } }
     }
 
-    private suspend fun load(session: Account, cache: SeriesCache): Boolean {
-        val token = account.open(session)
-        if (token == null) {
-            reject(session)
-            return false
-        }
-        val viewer = cache.viewer ?: list.viewer(token).dataOr(session)?.let(::parseViewer) ?: return false
-        val series = list.watching(token, viewer.id).dataOr(session)?.let(::parseWatching) ?: return false
-        if (account.account.value != session) return false
-        store.updateData { it.of(session).copy(viewer = viewer, series = series, at = System.currentTimeMillis()) }
-        journal.log("liste", "Mes séries : ${series.size} lue(s)")
+    private suspend fun load(shelf: Shelf, session: Account): Boolean {
+        val service = shelf.service
+        val viewer = shelf.viewer(session) ?: return false
+        val series = service.watching(session, viewer) ?: return false
+        if (shelf.session?.let(service::key) != service.key(session)) return false
+        shelf.update(session) { it.copy(viewer = viewer, series = series, at = System.currentTimeMillis()) }
+        journal.log("liste", "Mes séries · ${service.name} : ${series.size} lue(s)")
         return true
-    }
-
-    private suspend fun ApiReply.dataOr(session: Account): JsonObject? {
-        if (this == ApiReply.InvalidToken) reject(session)
-        return (this as? ApiReply.Data)?.data
-    }
-
-    fun edit(series: Series, edit: ListEdit) = change(series, onMal = { media -> media.mediaListEntry?.let { edit.decide(it, media.episodes) }?.toMalForm() }) { token, media, entry ->
-        if (series.isOutdated(entry)) null else edit.decide(entry, media.episodes)?.let { list.save(token, series.id, it) }
     }
 
     /** « À noter » : la série vient de se terminer. */
     suspend fun askScore(session: Account, series: ToRate) {
-        if (account.account.value == session) store.updateData { cache -> cache.of(session).let { it.copy(toRate = (listOf(series) + it.toRate).distinctBy(ToRate::id)) } }
+        if (aniList.session == session) aniList.update(session) { cache -> cache.copy(toRate = (listOf(series) + cache.toRate).distinctBy(ToRate::id)) }
     }
 
     fun ignoreScore(series: ToRate) {
-        scope.launch { store.updateData { it.copy(toRate = it.toRate - series) } }
+        scope.launch { aniList.store.updateData { it.copy(toRate = it.toRate - series) } }
     }
 
-    fun rate(series: ToRate, score: Double) = rate(Series(series.id, series.title, series.cover), score)
+    fun edit(series: Series, edit: ListEdit) = act(series) { shelf, session, main ->
+        onEntry(shelf, session, series, main) { entry, episodes ->
+            // Relue juste avant d'écrire : la liste a pu changer sur un autre appareil
+            val update = if (main && series.isOutdated(entry)) null else edit.decide(entry, episodes)
+            when {
+                update == null -> SeriesNotice.Result.UNCHANGED.also { keep(shelf, series, entry.progress, entry.status) }
+                !shelf.service.save(session, series.id, update) -> null
+                else -> {
+                    keep(shelf, series, update.progress, update.status)
+                    if (shelf === aniList && update.asksForScore(entry)) askScore(session, ToRate(series.id, series.title, series.cover))
+                    when (update.status) {
+                        ListStatus.COMPLETED -> SeriesNotice.Result.COMPLETED
+                        ListStatus.PAUSED -> SeriesNotice.Result.PAUSED
+                        ListStatus.DROPPED -> SeriesNotice.Result.DROPPED
+                        else -> SeriesNotice.Result.SAVED
+                    }
+                }
+            }
+        }
+    }
+
+    /** D'une série terminée : AniList d'abord, c'est lui qui l'a proposée. */
+    fun rate(series: ToRate, score: Double) = rate(Series(series.id, series.title, series.cover), score, aniList)
 
     /** `score` : sur 10. */
-    fun rate(series: Series, score: Double) {
-        if (!state.value.canRate) return refresh()
-        val raw = state.value.format.encode(score)
-        change(series.copy(score = raw), rated = true, onMal = { media -> media.mediaListEntry?.let { malScoreForm(score) } }) { token, _, _ -> list.saveScore(token, series.id, raw) }
+    fun rate(series: Series, score: Double) = rate(series, score, chosen())
+
+    private fun rate(series: Series, score: Double, first: Shelf) = act(series, first) { shelf, session, main ->
+        onEntry(shelf, session, series, main) { _, _ ->
+            val format = shelf.viewer(session)?.mediaListOptions?.scoreFormat
+            if (format == null || !shelf.service.rate(session, series.id, score, format)) return@onEntry null
+            shelf.change(session, series.id) { it.copy(score = format.encode(score), updatedAt = System.currentTimeMillis()) }
+            if (shelf === aniList) shelf.update(session) { cache -> cache.copy(toRate = cache.toRate.filterNot { it.id == series.id }) }
+            SeriesNotice.Result.RATED
+        }
     }
 
-    /** Ouvre l'éditeur, puis y met le commentaire d'AniList, sinon celui de MyAnimeList. */
+    /** Ouvre l'éditeur, puis y met le commentaire du service affiché, sinon celui de l'autre. */
     fun openNotes(series: Series) {
-        val session = account.account.value?.takeIf { it.connected } ?: return
+        val first = chosen()
+        val session = first.session ?: return
         val opened = SeriesNotes(series)
         shown.update { it.copy(notes = opened) }
         scope.launch {
-            val token = account.open(session) ?: return@launch reject(session)
-            val media = list.own(token, series.id).dataOr(session)?.let(::parseOwn)
-            val text = media?.let { it.entry?.notes?.takeIf(String::isNotBlank) ?: mal.notes(series.id).orEmpty() }
+            val own = first.service.notes(session, series.id)
+            val other = other(first, series)
+            val text = if (own?.isBlank() == true) other?.session?.let { other.service.notes(it, series.id) } ?: own else own
             // Fermé ou ouvert sur une autre série entre-temps
             shown.update { if (it.notes == opened) it.copy(notes = opened.copy(text = text, failed = text == null)) else it }
         }
@@ -180,76 +213,66 @@ class SeriesList(
 
     fun closeNotes() = shown.update { it.copy(notes = null) }
 
-    /** `text` vide : le commentaire est effacé. */
+    /** `text` vide : le commentaire est effacé. Seule une série encore dans la liste est commentée : l'écriture l'y ajouterait. */
     fun saveNotes(series: Series, text: String) {
         closeNotes()
         val notes = text.replace("\r\n", "\n").trim()
-        act(series, onMal = { mal.edit(series.id) { media -> media.mediaListEntry?.let { mapOf("comments" to notes) } } }) { session, token ->
-            // Seule une série encore dans la liste est commentée : l'écriture l'y ajouterait
-            val media = list.read(token, series.id).dataOr(session)?.let(::parseListMedia)
-            if (media?.mediaListEntry == null) null else list.saveNotes(token, series.id, notes).dataOr(session)?.let(::parseSaved)?.let { SeriesNotice.Result.NOTED }
+        act(series) { shelf, session, main ->
+            onEntry(shelf, session, series, main) { _, _ -> if (shelf.service.comment(session, series.id, notes)) SeriesNotice.Result.NOTED else null }
         }
     }
 
     /** « Retirer de la liste », de chaque compte connecté. */
-    fun remove(series: Series) = act(series, onMal = { mal.remove(series.id) }) { session, token ->
-        val media = list.own(token, series.id).dataOr(session)?.let(::parseOwn)
-        val entry = media?.entry
-        val done = media != null && (entry == null || list.remove(token, entry.id).dataOr(session)?.let(::parseRemoved) == true)
-        if (done) store.updateData { cache -> cache.copy(series = cache.series.filterNot { it.id == series.id }) }
-        if (done) SeriesNotice.Result.REMOVED else null
+    fun remove(series: Series) = act(series) { shelf, session, _ ->
+        if (!shelf.service.remove(session, series.id)) return@act null
+        shelf.change(session, series.id) { null }
+        SeriesNotice.Result.REMOVED
     }
 
-    /** `send` rend `null` quand il n'y a rien à changer. `onMal` : ce qui est reporté sur MyAnimeList, d'après sa propre entrée ; la série n'y est jamais ajoutée. */
-    private fun change(series: Series, rated: Boolean = false, onMal: (ListMedia) -> Map<String, String>?, send: suspend (String, ListMedia, ListEntry) -> ApiReply?) =
-        act(series, { mal.edit(series.id, onMal) }) { session, token -> write(session, token, series, rated, send) }
+    /** L'autre compte, s'il peut connaître cette série : AniList n'a pas de fiche pour un numéro négatif. */
+    private fun other(first: Shelf, series: Series): Shelf? =
+        (if (first === mal) aniList else mal).takeIf { it.session != null && (it === mal || series.id > 0) }
 
-    /** Une action de la personne sur une série. `work` rend `null` en cas d'échec ; `onMal` rend `false` si MyAnimeList n'a pas suivi. */
-    private fun act(series: Series, onMal: suspend () -> Boolean, work: suspend (Account, String) -> SeriesNotice.Result?) {
-        val session = account.account.value?.takeIf { it.connected } ?: return
+    /** Une action de la personne sur une série, chez `first` puis sur l'autre compte. `work` rend `null` en cas d'échec. */
+    private fun act(series: Series, first: Shelf = chosen(), work: suspend (shelf: Shelf, session: Account, main: Boolean) -> SeriesNotice.Result?) {
+        val session = first.session ?: return
         if (series.id in shown.value.busy) return
         shown.update { it.copy(busy = it.busy + series.id, notice = null) }
         scope.launch {
-            val token = account.open(session)
-            val result = if (token == null) null.also { reject(session) } else list.writing.withLock { work(session, token) }
-            if (result == SeriesNotice.Result.COMPLETED && series.score == null) askScore(session, ToRate(series.id, series.title, series.cover))
-            if (result == SeriesNotice.Result.RATED) store.updateData { cache -> cache.copy(toRate = cache.toRate.filterNot { it.id == series.id }) }
+            val result = first.service.writing.withLock { work(first, session, true) }
             journal.log("liste", "Mes séries · fiche ${series.id} : ${result ?: SeriesNotice.Result.FAILED}")
-            // Après AniList seulement : un nouvel essai après un échec ne compte pas deux fois
-            val mirrored = result == null || result == SeriesNotice.Result.UNCHANGED || onMal()
-            if (!mirrored) journal.log("liste", "Mes séries · fiche ${series.id} : MyAnimeList n'est pas à jour")
-            // Un « + » se voit déjà à la progression
-            val notice = if (!mirrored) SeriesNotice(series.title, SeriesNotice.Result.MAL_FAILED) else SeriesNotice(series.title, result ?: SeriesNotice.Result.FAILED).takeUnless { result == SeriesNotice.Result.SAVED }
+            // Après le premier seulement : un nouvel essai après un échec ne compte pas deux fois
+            val other = if (result == null || result == SeriesNotice.Result.UNCHANGED) null else other(first, series)
+            val followed = other?.session?.let { other.service.writing.withLock { work(other, it, false) } != null } ?: true
+            if (!followed) journal.log("liste", "Mes séries · fiche ${series.id} : ${other?.service?.name} n'est pas à jour")
+            val notice = when {
+                !followed -> SeriesNotice(series.title, SeriesNotice.Result.OTHER_FAILED, first.service.name, other?.service?.name.orEmpty())
+                // Un « + » se voit déjà à la progression
+                result == SeriesNotice.Result.SAVED -> null
+                else -> SeriesNotice(series.title, result ?: SeriesNotice.Result.FAILED)
+            }
             shown.update { it.copy(busy = it.busy - series.id, notice = notice) }
         }
     }
 
-    /** `null` en cas d'échec. */
-    private suspend fun write(session: Account, token: String, series: Series, rated: Boolean, send: suspend (String, ListMedia, ListEntry) -> ApiReply?): SeriesNotice.Result? {
-        // Relue juste avant d'écrire : la liste a pu changer sur un autre appareil
-        val media = list.read(token, series.id).dataOr(session)?.let(::parseListMedia) ?: return null
-        val entry = media.mediaListEntry ?: return null
-        val reply = send(token, media, entry) ?: return SeriesNotice.Result.UNCHANGED.also { keep(series, entry) }
-        val saved = reply.dataOr(session)?.let(::parseSaved) ?: return null
-        keep(series, saved)
-        return when {
-            rated -> SeriesNotice.Result.RATED
-            saved.status == ListStatus.COMPLETED -> SeriesNotice.Result.COMPLETED
-            saved.status == ListStatus.PAUSED -> SeriesNotice.Result.PAUSED
-            saved.status == ListStatus.DROPPED -> SeriesNotice.Result.DROPPED
-            else -> SeriesNotice.Result.SAVED
+    /** `change` reçoit l'entrée relue et le nombre d'épisodes. Une série absente est un échec chez le service affiché, rien à faire chez l'autre. */
+    private suspend fun onEntry(shelf: Shelf, session: Account, series: Series, main: Boolean, change: suspend (ListEntry, Int?) -> SeriesNotice.Result?): SeriesNotice.Result? {
+        val media = when (val reading = shelf.service.read(session, series.id)) {
+            is Reading.Found -> reading.media
+            Reading.Absent -> null
+            Reading.Failed -> return null
         }
+        val entry = media?.mediaListEntry ?: return if (main) null else SeriesNotice.Result.UNCHANGED
+        return change(entry, media.episodes)
     }
 
-    /** Affiche l'entrée telle qu'AniList l'a rendue ; une série qui n'est plus en cours quitte la liste. */
-    private suspend fun keep(series: Series, saved: ListEntry) {
-        val listed = saved.status == ListStatus.CURRENT || saved.status == ListStatus.REPEATING
-        val updated = series.copy(progress = saved.progress, status = saved.status, updatedAt = System.currentTimeMillis())
-        store.updateData { cache -> cache.copy(series = if (listed) cache.series.map { if (it.id == series.id) updated else it } else cache.series.filterNot { it.id == series.id }) }
+    /** Affiche l'entrée telle que le service l'a ; une série qui n'est plus en cours quitte la liste. */
+    private suspend fun keep(shelf: Shelf, series: Series, progress: Int, status: ListStatus) {
+        val listed = status == ListStatus.CURRENT || status == ListStatus.REPEATING
+        shelf.session?.let { session -> shelf.change(session, series.id) { it.copy(progress = progress, status = status, updatedAt = System.currentTimeMillis()).takeIf { listed } } }
     }
 
-    private suspend fun reject(session: Account) {
-        journal.log("compte", "AniList ne reconnaît plus la connexion")
-        account.reject(session)
-    }
+    /** `change` rend `null` pour retirer la série de la liste lue. */
+    private suspend fun Shelf.change(session: Account, id: Int, change: (Series) -> Series?) =
+        update(session) { cache -> cache.copy(series = cache.series.mapNotNull { if (it.id == id) change(it) else it }) }
 }

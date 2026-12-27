@@ -78,8 +78,8 @@ fun ProfileScreen(profiles: List<ServiceProfile>, history: List<Watched>, remain
     (shown?.let(::listOf) ?: profiles).forEach { AccountCard(it, signOut = false) }
     if (shown != null) {
         HistoryBlock(if (shown.service == Tracker.MAL) history.map { it.onMal() } else history, today, zone)
-        // Le temps à rattraper vient de « Mes séries », lue sur AniList
-        val left = if (shown.service == Tracker.ANILIST) remaining.filter { it > 0 } else emptyList()
+        // Le temps à rattraper vient de « Mes séries », la liste du compte par défaut
+        val left = if (shown == (open.find { it.service == default } ?: open.first())) remaining.filter { it > 0 } else emptyList()
         if (left.isNotEmpty()) Block(R.string.nav_watching) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 SmallIcon(R.drawable.ic_list, null, 16.dp, MaterialTheme.colorScheme.secondary)

@@ -33,6 +33,7 @@ private const val REMOVE = "mutation(\$id:Int!){DeleteMediaListEntry(id:\$id){de
 private const val VIEWER = "{Viewer{id mediaListOptions{scoreFormat}}}"
 private const val WATCHING = "query(\$user:Int!){MediaListCollection(userId:\$user,type:ANIME,status_in:[CURRENT,REPEATING]){lists{entries{" +
     "status progress score updatedAt media{id idMal episodes duration status title{userPreferred}coverImage{large}nextAiringEpisode{episode airingAt}externalLinks{url}}}}}}"
+private const val BY_MAL = "query(\$ids:[Int]){Page(perPage:50){media(idMal_in:\$ids,type:ANIME){id idMal episodes duration status nextAiringEpisode{episode airingAt}externalLinks{url}}}}"
 private const val RELEASES = "query(\$ids:[Int],\$from:Int,\$to:Int,\$page:Int){Page(page:\$page,perPage:50){pageInfo{hasNextPage}" +
     "airingSchedules(mediaId_in:\$ids,airingAt_greater:\$from,airingAt_lesser:\$to,sort:TIME){id mediaId episode airingAt}}}"
 
@@ -50,6 +51,9 @@ class AniListList(private val api: AniListApi) {
     suspend fun profile(token: String): ApiReply = api.query(PROFILE, token)
 
     suspend fun watching(token: String, userId: Int): ApiReply = api.query(WATCHING, token) { put("user", userId) }
+
+    /** Fiches publiques de numéros MyAnimeList, lues sans le compte. 50 au plus. */
+    suspend fun byMal(malIds: List<Int>): ApiReply = api.query(BY_MAL) { putJsonArray("ids") { malIds.forEach { add(it) } } }
 
     /** Calendrier public, lu sans le compte. `from` (compris) et `to` (exclu) en ms. */
     suspend fun releases(seriesIds: Set<Int>, from: Long, to: Long, page: Int): ApiReply = api.query(RELEASES) {
@@ -129,6 +133,8 @@ internal fun parseViewer(data: JsonObject): Viewer? = data.read("Viewer", Viewer
 internal fun parseWatching(data: JsonObject): List<Series>? =
     data.read("MediaListCollection", Collection.serializer())?.lists?.flatMap { it.entries }?.distinctBy { it.media.id }?.map { it.toSeries() }
 
+internal fun parseByMal(data: JsonObject): List<Series>? = data.read("Page", MediaPage.serializer())?.media?.map { it.toSeries() }
+
 /** `more` : AniList a une page de plus. */
 internal data class ReleasePage(val releases: List<Release>, val more: Boolean)
 
@@ -169,25 +175,25 @@ private data class ListedMedia(
     val coverImage: ListedCover = ListedCover(),
     val nextAiringEpisode: ListedAiring? = null,
     val externalLinks: List<ListedLink> = emptyList(),
-)
+) {
+    fun toSeries() = Series(
+        id = id,
+        title = title.userPreferred ?: "#$id",
+        cover = coverImage.large?.takeIf { it.startsWith("https://") },
+        episodes = episodes,
+        minutes = duration,
+        next = nextAiringEpisode?.let { NextEpisode(it.episode, it.airingAt * 1000) },
+        airing = status,
+        links = externalLinks.map { it.url }.toPlatformLinks(),
+        malId = idMal,
+    )
+}
+
+@Serializable private data class MediaPage(val media: List<ListedMedia> = emptyList())
 
 @Serializable
 private data class ListedEntry(val status: ListStatus, val progress: Int = 0, val score: Double = 0.0, val updatedAt: Long = 0, val media: ListedMedia) {
-    fun toSeries() = Series(
-        id = media.id,
-        title = media.title.userPreferred ?: "#${media.id}",
-        cover = media.coverImage.large?.takeIf { it.startsWith("https://") },
-        progress = progress,
-        episodes = media.episodes,
-        minutes = media.duration,
-        updatedAt = updatedAt * 1000,
-        next = media.nextAiringEpisode?.let { NextEpisode(it.episode, it.airingAt * 1000) },
-        airing = media.status,
-        status = status,
-        score = score.takeIf { it > 0 },
-        links = media.externalLinks.map { it.url }.toPlatformLinks(),
-        malId = media.idMal,
-    )
+    fun toSeries() = media.toSeries().copy(progress = progress, updatedAt = updatedAt * 1000, status = status, score = score.takeIf { it > 0 })
 }
 
 /** Un lien par application suivie. */

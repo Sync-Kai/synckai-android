@@ -1,5 +1,10 @@
 package app.synckai.android.data
 
+import java.time.format.DateTimeParseException
+import java.time.OffsetDateTime
+import kotlinx.serialization.builtins.ListSerializer
+import app.synckai.android.core.list.Series
+import app.synckai.android.core.list.AiringStatus
 import android.net.Uri
 import app.synckai.android.core.list.ScoreFormat
 import app.synckai.android.core.profile.ProfileStats
@@ -22,6 +27,9 @@ import java.net.HttpURLConnection
 /** Accolades encodées : `java.net.URL` les laisserait telles quelles. */
 private const val MAL_ENTRY = "?fields=num_episodes,my_list_status%7Bstatus,score,num_episodes_watched,is_rewatching,num_times_rewatched%7D"
 private const val MAL_COMMENTS = "?fields=my_list_status%7Bcomments%7D"
+/** Une page suffit pour une liste « en cours ». Sans `nsfw`, MyAnimeList tait certaines séries. */
+private const val MAL_WATCHING = "/users/@me/animelist?status=watching&sort=list_updated_at&limit=1000&nsfw=true&fields=list_status,num_episodes,main_picture,status"
+private const val CATALOG_PAGE = 50
 /** La série n'a pas de fiche sur MyAnimeList. */
 private const val NO_ID = 0
 private const val MAL_VIEWER = "/users/@me?fields=picture,anime_statistics"
@@ -35,7 +43,7 @@ sealed interface Reading {
 
 /**
  * Liste MyAnimeList de la personne. Les séries sont connues par leur fiche AniList, qui donne leur numéro sur MyAnimeList.
- * MyAnimeList ne sert qu'à la liste et au profil : rien de ce qu'il rend n'est mêlé aux données d'AniList.
+ * MyAnimeList ne sert qu'à la liste et au profil : rien de ce qu'il rend n'est écrit sur AniList.
  */
 class MalList(private val account: MalAccount, private val api: MalApi, private val catalog: AniListList) {
     /** Une écriture relit l'entrée puis la remplace : une seule à la fois. */
@@ -49,7 +57,7 @@ class MalList(private val account: MalAccount, private val api: MalApi, private 
     suspend fun page(mediaId: Int): String? = idOf(mediaId)?.takeIf { it != NO_ID }?.let(::malPage)
 
     /** `NO_ID` : pas de fiche ; `null` : AniList ne répond pas. */
-    private suspend fun idOf(mediaId: Int): Int? =
+    private suspend fun idOf(mediaId: Int): Int? = if (mediaId < 0) -mediaId else
         ids[mediaId] ?: (catalog.malId(mediaId) as? ApiReply.Data)?.let { parseMalId(it.data) ?: NO_ID }?.also { if (it != NO_ID) ids[mediaId] = it }
 
     suspend fun read(session: Account, mediaId: Int): Reading {
@@ -60,9 +68,9 @@ class MalList(private val account: MalAccount, private val api: MalApi, private 
         return reply.ok?.let(::parseMalMedia)?.let(Reading::Found) ?: Reading.Failed
     }
 
-    /** `false` en cas d'échec. À appeler après `read`, qui connaît le numéro de la fiche. */
+    /** `false` en cas d'échec. */
     suspend fun save(session: Account, mediaId: Int, form: Map<String, String>): Boolean {
-        val malId = ids[mediaId] ?: return false
+        val malId = idOf(mediaId)?.takeIf { it != NO_ID } ?: return false
         return call(session, "PATCH", "/anime/$malId/my_list_status", form)?.ok != null
     }
 
@@ -81,21 +89,32 @@ class MalList(private val account: MalAccount, private val api: MalApi, private 
         }
     }
 
-    /** Commentaire de l'entrée, `null` sans commentaire, sans compte ou en cas d'échec. */
-    suspend fun notes(mediaId: Int): String? {
-        val session = this.session ?: return null
-        val malId = idOf(mediaId)?.takeIf { it != NO_ID } ?: return null
-        val entry = call(session, "GET", "/anime/$malId$MAL_COMMENTS")?.ok?.get("my_list_status") as? JsonObject
-        return entry?.get("comments")?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+    /**
+     * Séries en cours. AniList, lu sans le compte, donne leur fiche, le prochain épisode et les plateformes ; une série
+     * qu'il ne connaît pas porte son numéro MyAnimeList en négatif. `null` en cas d'échec d'un des deux.
+     */
+    suspend fun watching(session: Account): List<Series>? {
+        val listed = call(session, "GET", MAL_WATCHING)?.ok?.let(::parseMalWatching) ?: return null
+        val known = HashMap<Int, Series>()
+        for (page in listed.chunked(CATALOG_PAGE)) {
+            val reply = catalog.byMal(page.mapNotNull(Series::malId)) as? ApiReply.Data ?: return null
+            parseByMal(reply.data)?.forEach { series -> series.malId?.let { known.putIfAbsent(it, series) } } ?: return null
+        }
+        return listed.map { it.with(known[it.malId]) }.onEach { series -> series.malId?.let { if (series.id > 0) ids[series.id] = it } }
+    }
+
+    /** Commentaire de l'entrée, vide sans commentaire ; `null` en cas d'échec. */
+    suspend fun notes(session: Account, mediaId: Int): String? {
+        val malId = idOf(mediaId) ?: return null
+        if (malId == NO_ID) return ""
+        val data = call(session, "GET", "/anime/$malId$MAL_COMMENTS")?.ok ?: return null
+        return (data["my_list_status"] as? JsonObject)?.get("comments")?.jsonPrimitive?.contentOrNull.orEmpty()
     }
 
     /** `false` : le retrait n'est pas passé. Une série déjà absente est un succès. */
-    suspend fun remove(mediaId: Int): Boolean {
-        val session = this.session ?: return true
-        return writing.withLock {
-            val malId = idOf(mediaId) ?: return@withLock false
-            malId == NO_ID || call(session, "DELETE", "/anime/$malId/my_list_status")?.status.let { it == HttpURLConnection.HTTP_OK || it == HttpURLConnection.HTTP_NOT_FOUND }
-        }
+    suspend fun remove(session: Account, mediaId: Int): Boolean {
+        val malId = idOf(mediaId) ?: return false
+        return malId == NO_ID || call(session, "DELETE", "/anime/$malId/my_list_status")?.status.let { it == HttpURLConnection.HTTP_OK || it == HttpURLConnection.HTTP_NOT_FOUND }
     }
 
     suspend fun profile(session: Account): Profile? = call(session, "GET", MAL_VIEWER)?.ok?.let(::parseMalProfile)
@@ -150,6 +169,55 @@ internal fun parseMalProfile(data: JsonObject): Profile? = try {
     null
 }
 
+/** Séries en cours de MyAnimeList, sans rien d'AniList : `id` est leur numéro en négatif. */
+internal fun parseMalWatching(data: JsonObject): List<Series>? = data.read("data", ListSerializer(MalListed.serializer()))?.map { it.toSeries() }
+
+/** Ce que MyAnimeList ne dit pas vient de la fiche publique d'AniList ; titre, image et progression restent les siens. */
+internal fun Series.with(known: Series?): Series = if (known == null) this else known.copy(
+    title = title,
+    cover = cover,
+    progress = progress,
+    episodes = episodes ?: known.episodes,
+    updatedAt = updatedAt,
+    airing = known.airing ?: airing,
+    status = status,
+    score = score,
+    malId = malId,
+)
+
+private val MAL_AIRING = mapOf(
+    "currently_airing" to AiringStatus.RELEASING,
+    "finished_airing" to AiringStatus.FINISHED,
+    "not_yet_aired" to AiringStatus.NOT_YET_RELEASED,
+)
+
+@Serializable private data class MalPicture(val medium: String? = null, val large: String? = null)
+
+@Serializable
+private data class MalNode(val id: Int, val title: String, @SerialName("num_episodes") val episodes: Int = 0, @SerialName("main_picture") val picture: MalPicture? = null, val status: String? = null)
+
+@Serializable
+private data class MalListed(val node: MalNode, @SerialName("list_status") val entry: MalEntry) {
+    fun toSeries() = Series(
+        id = -node.id,
+        title = node.title,
+        cover = node.picture?.let { it.large ?: it.medium }?.takeIf { it.startsWith("https://") },
+        progress = entry.progress,
+        episodes = node.episodes.takeIf { it > 0 },
+        updatedAt = entry.updatedAt?.let(::parseMalDate) ?: 0,
+        airing = MAL_AIRING[node.status],
+        status = if (entry.rewatching) ListStatus.REPEATING else ListStatus.CURRENT,
+        score = entry.score.toDouble().takeIf { it > 0 },
+        malId = node.id,
+    )
+}
+
+private fun parseMalDate(text: String): Long? = try {
+    OffsetDateTime.parse(text).toInstant().toEpochMilli()
+} catch (_: DateTimeParseException) {
+    null
+}
+
 @Serializable
 private data class MalAnime(val id: Int, @SerialName("num_episodes") val episodes: Int = 0, @SerialName("my_list_status") val entry: MalEntry? = null) {
     fun toMedia(): ListMedia? {
@@ -166,6 +234,7 @@ private data class MalEntry(
     @SerialName("num_episodes_watched") val progress: Int,
     @SerialName("is_rewatching") val rewatching: Boolean = false,
     @SerialName("num_times_rewatched") val repeat: Int = 0,
+    @SerialName("updated_at") val updatedAt: String? = null,
 ) {
     fun toEntry(): ListEntry? {
         val known = MAL_STATUS.entries.find { it.value == status }?.key ?: return null

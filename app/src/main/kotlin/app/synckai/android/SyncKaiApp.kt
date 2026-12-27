@@ -106,23 +106,30 @@ class AppContainer(context: Context) {
     val session = combine(account.account, malAccount.account) { aniList, mal ->
         if (aniList == null || mal == null) null else listOf(aniList, mal).filter { it.connected }.minByOrNull { it.since } ?: aniList
     }
-    val series = SeriesList(scope, jsonStore(context, "series.json", SeriesCache.serializer(), SeriesCache()), account, listApi, malList, journal)
+    private val aniListService = AniListService(account, listApi, journal)
+    private val malService = MalService(malAccount.account, malList)
+    val series = SeriesList(
+        scope,
+        jsonStore(context, "series.json", SeriesCache.serializer(), SeriesCache()),
+        jsonStore(context, "mal-series.json", SeriesCache.serializer(), SeriesCache()),
+        settings,
+        aniListService,
+        malService,
+        journal,
+    )
     val schedule = ReleaseSchedule(scope, listApi, journal)
     val syncNotifier = SyncNotifier(context, this)
     val announced = AnnouncedReader(scope, jsonStore(context, "announced.json", AnnouncedCache.serializer(), AnnouncedCache()), account, listApi, malList, journal) { syncNotifier.sequels(it) }
-    val alerts = EpisodeAlerts(jsonStore(context, "alerts.json", AlertCache.serializer(), AlertCache()), account, series, schedule, journal) { syncNotifier.episodes(it) }
+    val alerts = EpisodeAlerts(jsonStore(context, "alerts.json", AlertCache.serializer(), AlertCache()), session, series, schedule, journal) { syncNotifier.episodes(it) }
     val similar = SimilarReader(scope, account, listApi, journal)
     val reco = RecoReader(scope, jsonStore(context, "reco.json", RecoCache.serializer(), RecoCache()), account, listApi, journal, announced::plan)
     val franchise = FranchiseReader(scope, account, listApi, journal)
     val profile = ProfileReader(scope, account.account) { aniListProfile(it, account, listApi, journal) }
     val malProfile = ProfileReader(scope, malAccount.account, malList::profile)
-    private val aniListService = AniListService(account, listApi, journal)
-    val list = ListSyncer(scope, historyStore, entries.answers, animes, settings, aniListService, MalService(malAccount.account, malList), journal) { service, session, watched, entry, toRate ->
+    val list = ListSyncer(scope, historyStore, entries.answers, animes, settings, aniListService, malService, journal) { service, session, watched, entry, toRate ->
         val onAniList = service === aniListService
-        if (onAniList) {
-            series.expire()
-            if (toRate) series.askScore(session, ToRate(entry.id, entry.title, entry.cover))
-        }
+        series.expire()
+        if (onAniList && toRate) series.askScore(session, ToRate(entry.id, entry.title, entry.cover))
         // Une seule notification par épisode : celle d'AniList quand les deux comptes sont connectés
         if (onAniList || account.account.value?.connected != true) syncNotifier.saved(watched, entry, toRate && onAniList, service.name)
     }

@@ -543,6 +543,16 @@ class ScreensTest {
         compose.onNodeWithText("MyAnimeList").assertDoesNotExist()
     }
 
+    @Test fun myAnimeListAlone() {
+        show("series-mal") { SeriesScreen(SeriesState(listOf(frieren.copy(id = -52991, malId = 52991)), ScoreFormat.POINT_10), connected, SeriesSort.TITLE, now, SeriesActions(), links = EntryLinks(mal = true, aniList = false)) }
+        compose.onNodeWithText("Pour toi").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Actions : Frieren").performClick()
+        listOf("Ordre de visionnage", "Dans le même esprit").forEach { compose.onNodeWithText(it).assertDoesNotExist() }
+        compose.onNodeWithText("Ouvrir la fiche").performScrollTo().performClick()
+        compose.onNodeWithText("AniList").assertDoesNotExist()
+        compose.onNodeWithText("MyAnimeList").assertExists()
+    }
+
     @Test fun mySeriesSignedOut() {
         show("series-signed-out") { SeriesScreen(SeriesState(listOf(frieren)), Account(), SeriesSort.TITLE, now, SeriesActions()) }
         compose.onNodeWithText("Connecter AniList").assertIsDisplayed()

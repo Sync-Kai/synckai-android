@@ -27,7 +27,7 @@ The extension's matching engine ([engine/](engine/README.md)) finds the AniList 
 
 ### Updating the list
 
-MyAnimeList can be connected next to AniList, or alone: the sign-in uses PKCE with a public client (no secret), and the short-lived token is renewed on its own. Each service is sent to separately (`ListSyncer`), so a failure on one does not hold the other, and a change made in « Mes séries » is carried over to MyAnimeList when the series is in that list. MyAnimeList only serves the person's list and profile; the catalogue, « Mes séries », « Agenda » and « Pour toi » need AniList.
+MyAnimeList can be connected next to AniList, or alone: the sign-in uses PKCE with a public client (no secret), and the short-lived token is renewed on its own. Each service is sent to separately (`ListSyncer`), so a failure on one does not hold the other, and a change made in « Mes séries » is carried over to the other account when the series is in its list. MyAnimeList only serves the person's list and profile; the catalogue comes from AniList's public API, and « Pour toi », the watch order, the similar series and the announced sequels need an AniList account.
 
 Signing in to AniList uses its implicit grant in the browser: the app never sees the password, and the token is encrypted with a key kept by the Android Keystore. The rules are the extension's (`core/sync/ListUpdate.kt`): progress never goes back, a completed series is never touched, a rewatch stays a rewatch.
 
@@ -37,7 +37,7 @@ The Internet access serves AniList and, once its account is connected, MyAnimeLi
 
 ### My series
 
-« Mes séries » shows the entries in progress on AniList, with the extension's rules (`core/list/`): next episode, sorting, −/+, status and score in the format of the profile. An entry is read again just before each change. The last list is kept on the phone until the sign-out; the covers come from AniList's image server.
+« Mes séries » shows the entries in progress on the default account (Settings › Accounts), or on the only connected one (`SeriesList`, one `ListService` per account). For a MyAnimeList list, AniList's public API gives the entry, the next episode and the platforms from the MyAnimeList ids; a series it does not know keeps its MyAnimeList id, negated. MyAnimeList does not return the rewatches with the series in progress, so they are missing from that list, as in the extension. The screen follows the extension's rules (`core/list/`): next episode, sorting, −/+, status and score in the format of the profile. An entry is read again just before each change. The last list is kept on the phone until the sign-out; the covers come from the image server of the service.
 
 ### For you
 
