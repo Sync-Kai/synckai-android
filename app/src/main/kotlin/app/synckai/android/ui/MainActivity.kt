@@ -378,6 +378,7 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                             { openFromList(personPage(PersonKind.MEMBER, it)) },
                             { container.feed.like(it) },
                             container.feed::openTalk,
+                            { container.feed.openLikers(it) },
                         )
                         val talk = feed.talk
                         val feeds = rememberSaveableStateHolder()
@@ -388,9 +389,15 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                                 KaiRefresh(shown.loading, shown.failed, actions.onRefresh) { FeedScreen(shown, now, actions) { ActivityTabs(tab) { tab = it } } }
                             } else {
                                 BackHandler { container.feed.closeTalk() }
-                                val talks = TalkActions(container.feed::closeTalk, container.feed::draft, container.feed::send, { container.feed.like(it) }, container.feed::delete, container.feed::moreReplies, context::openPage)
+                                val talks = TalkActions(container.feed::closeTalk, container.feed::draft, container.feed::send, { container.feed.like(it) }, { container.feed.openLikers(it) }, container.feed::delete, container.feed::moreReplies, context::openPage)
                                 TalkScreen(talk, now, stringResource(R.string.nav_activity), actions, talks)
                             }
+                        }
+                        feed.likers?.let { likers ->
+                            LikersSheet(likers, { member ->
+                                container.feed.closeLikers()
+                                actions.onMember(member)
+                            }, container.feed::moreLikers, container.feed::closeLikers)
                         }
                     } else {
                         LifecycleResumeEffect(session) {

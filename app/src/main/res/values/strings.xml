@@ -702,4 +702,7 @@
     <string name="compare_split">Episodes are split differently on each service</string>
     <string name="compare_twin">Same title on both sides: probably a duplicate</string>
     <string name="settings_matches_title">Matches</string>
+    <string name="feed_likers">Liked by</string>
+    <string name="feed_likers_show">See who liked this</string>
+    <string name="feed_likers_none">No likes yet.</string>
 </resources>

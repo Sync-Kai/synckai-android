@@ -1,5 +1,7 @@
 package app.synckai.android.service
 
+import app.synckai.android.data.parseLikers
+import app.synckai.android.core.list.LikerPage
 import app.synckai.android.core.list.FeedAction
 import app.synckai.android.core.list.FeedItem
 import app.synckai.android.core.list.FeedPage
@@ -27,9 +29,11 @@ class FeedReaderTest {
     private var like: Like? = null
     private var replies: ReplyPage? = ReplyPage(emptyList())
     private var sent: Reply? = null
+    private var likers: LikerPage? = null
     private val source = object : FeedSource {
         override suspend fun read(global: Boolean, before: Long?): FeedPage? = answer.also { asked += global to before }
         override suspend fun like(id: Int, reply: Boolean): Like? = like
+        override suspend fun likers(id: Int, reply: Boolean, page: Int): LikerPage? = likers
         override suspend fun replies(activity: Int, page: Int): ReplyPage? = replies
         override suspend fun reply(activity: Int, text: String): Reply? = sent
         override suspend fun delete(reply: Int): Boolean = true
@@ -72,6 +76,31 @@ class FeedReaderTest {
         like = Like(4, true)
         reader.like(reader.state.value.items!!.single())
         assertEquals("ce qu'AniList a gardé", Like(4, true), reader.state.value.items!!.single().like)
+    }
+
+    @Test fun likers() {
+        answer = FeedPage(listOf(item(9).copy(like = Like(2))), null)
+        reader.open(false)
+        reader.openLikers(reader.state.value.items!!.single())
+        assertEquals("échec", Likers(9, false, 2, failed = true), reader.state.value.likers)
+        likers = LikerPage(listOf(someone), more = true)
+        reader.moreLikers()
+        assertEquals(Likers(9, false, 2, listOf(someone), next = 2), reader.state.value.likers)
+        val other = someone.copy(id = 3)
+        likers = LikerPage(listOf(someone, other))
+        reader.moreLikers()
+        assertEquals(listOf(someone, other) to null, reader.state.value.likers!!.members to reader.state.value.likers!!.next)
+        reader.open(true)
+        assertNotNull("relire le fil ne ferme pas la liste", reader.state.value.likers)
+        reader.closeLikers()
+        assertNull(reader.state.value.likers)
+    }
+
+    @Test fun parsedLikers() {
+        fun json(text: String) = apiJson.parseToJsonElement(text).jsonObject
+        val page = parseLikers(json("""{"Page":{"pageInfo":{"hasNextPage":true},"likes":[{"id":2,"name":"B","avatar":{"medium":"https://x/a.png"}},null]}}"""))!!
+        assertEquals(listOf(2 to "B") to true, page.items.map { it.id to it.name } to page.more)
+        assertNull(parseLikers(json("""{"Page":{}}""")))
     }
 
     @Test fun talk() {

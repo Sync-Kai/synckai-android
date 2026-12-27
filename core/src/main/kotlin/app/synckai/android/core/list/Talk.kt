@@ -11,6 +11,9 @@ data class Reply(val id: Int, val at: Long, val member: PersonLink, val text: St
 /** Commentaires d'une activité, du plus ancien au plus récent. `more` : il y en a d'autres. */
 data class ReplyPage(val items: List<Reply>, val more: Boolean = false)
 
+/** Membres qui aiment. `more` : il y en a d'autres. */
+data class LikerPage(val items: List<PersonLink>, val more: Boolean = false)
+
 private val SPOILER = Regex("~!(.*?)!~", RegexOption.DOT_MATCHES_ALL)
 private val IMAGE = Regex("""!?\[[^\[\]]*]\(\s*https?://[^\s)]+\.(?:png|jpe?g|gif|webp)\s*\)|img\d*%?\([^)]*\)|<img\b[^>]*>""", RegexOption.IGNORE_CASE)
 private val VIDEO = Regex("""(?:youtube|webm)\([^)]*\)""", RegexOption.IGNORE_CASE)

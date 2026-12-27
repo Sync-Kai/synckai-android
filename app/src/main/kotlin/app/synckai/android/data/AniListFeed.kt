@@ -1,5 +1,6 @@
 package app.synckai.android.data
 
+import app.synckai.android.core.list.LikerPage
 import app.synckai.android.core.list.FeedAction
 import app.synckai.android.core.list.FeedItem
 import app.synckai.android.core.list.FeedPart
@@ -28,6 +29,11 @@ internal const val DELETE_REPLY = "mutation(\$id:Int){DeleteActivityReply(id:\$i
 
 /** Bascule : AniList rend le nouvel état. */
 internal const val LIKE = "mutation(\$id:Int,\$type:LikeableType){ToggleLikeV2(id:\$id,type:\$type){... on ListActivity{likeCount isLiked}... on ActivityReply{likeCount isLiked}}}"
+
+/** Membres qui aiment une activité ou un commentaire. */
+internal const val LIKERS = "query(\$id:Int,\$type:LikeableType,\$page:Int){Page(page:\$page,perPage:50){pageInfo{hasNextPage}likes(likeableId:\$id,type:\$type){id name avatar{medium}}}}"
+
+internal fun parseLikers(data: JsonObject): LikerPage? = data.read("Page", RawLikers.serializer())?.let { page -> LikerPage(page.likes.mapNotNull { it?.toLink() }, page.pageInfo.hasNextPage) }
 
 internal fun parseLike(data: JsonObject): Like? = data.read("ToggleLikeV2", RawLike.serializer())?.let { Like(it.likeCount, it.isLiked) }
 
@@ -58,7 +64,9 @@ private val ACTIONS = mapOf(
 /** Une page peut être incomplète (activités retirées par AniList) : seul `hasNextPage` dit s'il y a une suite. */
 @Serializable private data class RawFeed(val activities: List<RawActivity>, val pageInfo: RawNext = RawNext())
 @Serializable internal data class RawNext(val hasNextPage: Boolean = false)
-@Serializable private data class RawMember(val id: Int, val name: String, val avatar: RoleImage? = null)
+@Serializable private data class RawMember(val id: Int, val name: String, val avatar: RoleImage? = null) {
+    fun toLink() = PersonLink(PersonKind.MEMBER, id, name, avatar?.medium.image())
+}
 
 @Serializable
 private data class RawActivity(val id: Int = 0, val createdAt: Long? = null, val status: String? = null, val progress: String? = null, val user: RawMember? = null, val media: RoleMedia? = null, val likeCount: Int = 0, val isLiked: Boolean = false, val replyCount: Int = 0, val isLocked: Boolean = false) {
@@ -66,15 +74,16 @@ private data class RawActivity(val id: Int = 0, val createdAt: Long? = null, val
         val action = ACTIONS[status?.trim()?.lowercase()] ?: return null
         val anime = media?.takeIf { it.isAdult != true } ?: return null
         if (user == null || createdAt == null) return null
-        return FeedItem(id, createdAt * 1000, PersonLink(PersonKind.MEMBER, user.id, user.name, user.avatar?.medium.image()), action, progress?.trim()?.ifEmpty { null }, anime.id, anime.title.userPreferred ?: "#${anime.id}", anime.coverImage.medium.image(), user.id == me, Like(likeCount, isLiked), replyCount, isLocked)
+        return FeedItem(id, createdAt * 1000, user.toLink(), action, progress?.trim()?.ifEmpty { null }, anime.id, anime.title.userPreferred ?: "#${anime.id}", anime.coverImage.medium.image(), user.id == me, Like(likeCount, isLiked), replyCount, isLocked)
     }
 }
 
 @Serializable private data class RawLike(val likeCount: Int, val isLiked: Boolean = false)
+@Serializable private data class RawLikers(val likes: List<RawMember?>, val pageInfo: RawNext = RawNext())
 @Serializable private data class RawDeleted(val deleted: Boolean = false)
 @Serializable private data class RawReplies(val activityReplies: List<RawReply>, val pageInfo: RawNext = RawNext())
 
 @Serializable
 private data class RawReply(val id: Int, val createdAt: Long, val text: String? = null, val likeCount: Int = 0, val isLiked: Boolean = false, val user: RawMember? = null) {
-    fun toReply(me: Int?): Reply? = user?.let { Reply(id, createdAt * 1000, PersonLink(PersonKind.MEMBER, it.id, it.name, it.avatar?.medium.image()), text.orEmpty(), Like(likeCount, isLiked), it.id == me) }
+    fun toReply(me: Int?): Reply? = user?.let { Reply(id, createdAt * 1000, it.toLink(), text.orEmpty(), Like(likeCount, isLiked), it.id == me) }
 }

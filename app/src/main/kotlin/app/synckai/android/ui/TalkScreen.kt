@@ -50,6 +50,7 @@ class TalkActions(
     val onDraft: (String) -> Unit = {},
     val onSend: () -> Unit = {},
     val onLike: (Reply) -> Unit = {},
+    val onLikers: (Reply) -> Unit = {},
     val onDelete: (Reply) -> Unit = {},
     val onMore: () -> Unit = {},
     val onOpen: (String) -> Unit = {},
@@ -69,7 +70,7 @@ fun TalkScreen(talk: Talk, now: Long, parent: String, feed: FeedActions, actions
         item { if (talk.item.locked) Hint(stringResource(R.string.talk_locked)) else Writing(talk, actions) }
         val replies = talk.replies
         if (replies?.isEmpty() == true && !talk.item.locked) item { Hint(stringResource(R.string.talk_empty)) }
-        items(replies.orEmpty(), key = { it.id }) { reply -> ReplyRow(reply, now, feed.onMember, { actions.onLike(reply) }) { deleting = reply.id } }
+        items(replies.orEmpty(), key = { it.id }) { reply -> ReplyRow(reply, now, feed.onMember, { actions.onLikers(reply) }, { actions.onLike(reply) }) { deleting = reply.id } }
         when {
             talk.failed -> item { StateCard(stringResource(R.string.entry_search_failed), actions.onMore) }
             talk.loading -> item { Hint(stringResource(R.string.talk_loading)) }
@@ -117,7 +118,7 @@ private fun Writing(talk: Talk, actions: TalkActions) = Column(verticalArrangeme
 }
 
 @Composable
-private fun ReplyRow(reply: Reply, now: Long, onMember: (Int) -> Unit, onLike: () -> Unit, onDelete: () -> Unit) = Surface(
+private fun ReplyRow(reply: Reply, now: Long, onMember: (Int) -> Unit, onLikers: () -> Unit, onLike: () -> Unit, onDelete: () -> Unit) = Surface(
     Modifier.fillMaxWidth(),
     shape = MaterialTheme.shapes.medium,
     color = MaterialTheme.colorScheme.surface,
@@ -133,7 +134,7 @@ private fun ReplyRow(reply: Reply, now: Long, onMember: (Int) -> Unit, onLike: (
         var spoilers by rememberSaveable(reply.id) { mutableStateOf(false) }
         Text(readableReply(reply.text, spoilers), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 4.dp))
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-            LikeButton(reply.like, onLike)
+            LikeButton(reply.like, onLikers, onLike)
             if (!spoilers && hasSpoiler(reply.text)) PlainButton(onClick = { spoilers = true }) { Text(stringResource(R.string.talk_spoiler)) }
             if (reply.mine) RowButton(R.drawable.ic_trash, stringResource(R.string.talk_delete_button), true, 48.dp, onDelete)
         }

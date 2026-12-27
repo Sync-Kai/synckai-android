@@ -722,4 +722,7 @@
     <string name="compare_split">Épisodes découpés autrement d\'un service à l\'autre</string>
     <string name="compare_twin">Même titre des deux côtés : sans doute un doublon</string>
     <string name="settings_matches_title">Correspondances</string>
+    <string name="feed_likers">Aimé par</string>
+    <string name="feed_likers_show">Voir qui a aimé</string>
+    <string name="feed_likers_none">Personne pour l\'instant.</string>
 </resources>

@@ -1,5 +1,6 @@
 package app.synckai.android.service
 
+import app.synckai.android.core.list.PersonLink
 import app.synckai.android.core.list.FeedItem
 import app.synckai.android.core.list.Like
 import app.synckai.android.core.list.Reply
@@ -14,10 +15,13 @@ import kotlinx.coroutines.launch
 private const val FRESH_MS = 2 * 60_000L
 
 /** `items` : `null` pendant la première lecture. `before` : la suite commence là, `null` à la fin. */
-data class FeedState(val global: Boolean = false, val items: List<FeedItem>? = null, val before: Long? = null, val loading: Boolean = false, val failed: Boolean = false, val talk: Talk? = null)
+data class FeedState(val global: Boolean = false, val items: List<FeedItem>? = null, val before: Long? = null, val loading: Boolean = false, val failed: Boolean = false, val talk: Talk? = null, val likers: Likers? = null)
 
 /** Commentaires ouverts. `replies` : `null` pendant la première lecture ; `next` : page suivante, `null` à la fin ; `draft` : gardé si l'envoi échoue. */
 data class Talk(val item: FeedItem, val replies: List<Reply>? = null, val next: Int? = null, val loading: Boolean = false, val failed: Boolean = false, val draft: String = "", val sending: Boolean = false, val notSent: Boolean = false)
+
+/** Qui aime une activité, ou un commentaire (`reply`). `count` : le compte du cœur ; `members` : `null` pendant la première lecture ; `next` : page suivante, `null` à la fin. */
+data class Likers(val id: Int, val reply: Boolean, val count: Int, val members: List<PersonLink>? = null, val next: Int? = null, val loading: Boolean = false, val failed: Boolean = false)
 
 /** Fil d'activité d'AniList et ses commentaires, jamais gardés sur le téléphone. */
 class FeedReader(private val scope: CoroutineScope, private val clock: () -> Long = System::currentTimeMillis, private val source: FeedSource) {
@@ -25,6 +29,7 @@ class FeedReader(private val scope: CoroutineScope, private val clock: () -> Lon
     private var readAt = 0L
     private var reading: Job? = null
     private var talking: Job? = null
+    private var counting: Job? = null
 
     /** « J'aime » en route : un second appui l'annulerait chez AniList. */
     private val liking = mutableSetOf<Pair<Int, Boolean>>()
@@ -34,7 +39,7 @@ class FeedReader(private val scope: CoroutineScope, private val clock: () -> Lon
         val now = shown.value
         val same = now.global == global
         if (same && !force && (now.loading || (now.items != null && clock() - readAt < FRESH_MS))) return
-        load(FeedState(global, now.items.takeIf { same }, now.before.takeIf { same }, loading = true, talk = now.talk), null)
+        load(FeedState(global, now.items.takeIf { same }, now.before.takeIf { same }, loading = true, talk = now.talk, likers = now.likers), null)
     }
 
     fun more() {
@@ -47,6 +52,7 @@ class FeedReader(private val scope: CoroutineScope, private val clock: () -> Lon
     fun clear() {
         reading?.cancel()
         talking?.cancel()
+        counting?.cancel()
         shown.value = FeedState()
     }
 
@@ -61,6 +67,41 @@ class FeedReader(private val scope: CoroutineScope, private val clock: () -> Lon
         scope.launch {
             show(source.like(id, reply) ?: before)
             liking -= id to reply
+        }
+    }
+
+    fun openLikers(item: FeedItem) = openLikers(Likers(item.id, false, item.like.count))
+
+    fun openLikers(reply: Reply) = openLikers(Likers(reply.id, true, reply.like.count))
+
+    private fun openLikers(likers: Likers) {
+        shown.update { it.copy(likers = likers) }
+        readLikers(1)
+    }
+
+    fun closeLikers() {
+        counting?.cancel()
+        shown.update { it.copy(likers = null) }
+    }
+
+    fun moreLikers() {
+        val likers = shown.value.likers ?: return
+        if (!likers.loading) readLikers(likers.next ?: 1)
+    }
+
+    private fun readLikers(page: Int) {
+        val asked = shown.value.likers ?: return
+        // Fermer la liste, ou en ouvrir une autre, arrête cette lecture
+        counting?.cancel()
+        shown.update { it.copy(likers = asked.copy(loading = true, failed = false)) }
+        counting = scope.launch {
+            val found = source.likers(asked.id, asked.reply, page)
+            shown.update { now ->
+                now.copy(likers = now.likers?.let {
+                    if (found == null) it.copy(loading = false, failed = true)
+                    else it.copy(members = (it.members.orEmpty() + found.items).distinctBy(PersonLink::id), next = (page + 1).takeIf { found.more }, loading = false)
+                })
+            }
         }
     }
 

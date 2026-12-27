@@ -723,4 +723,7 @@
     <string name="compare_split">Episodi suddivisi diversamente tra i due servizi</string>
     <string name="compare_twin">Stesso titolo da entrambe le parti: forse un doppione</string>
     <string name="settings_matches_title">Corrispondenze</string>
+    <string name="feed_likers">Piace a</string>
+    <string name="feed_likers_show">Vedi a chi piace</string>
+    <string name="feed_likers_none">Ancora nessuno.</string>
 </resources>

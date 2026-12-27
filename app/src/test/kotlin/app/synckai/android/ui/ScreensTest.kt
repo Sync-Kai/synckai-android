@@ -1,5 +1,8 @@
 package app.synckai.android.ui
 
+import app.synckai.android.service.Likers
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.foundation.layout.size
 import app.synckai.android.core.list.ListSide
 import org.junit.Assert.assertNull
@@ -1060,6 +1063,28 @@ class ScreensTest {
         compose.onNodeWithText("Membre 1", useUnmergedTree = true).performClick()
         compose.onNodeWithText("Global").performClick()
         assertEquals(listOf(1, 101) to ActivityTab.GLOBAL, opened to tab)
+    }
+
+    /** Un appui long montre qui aime sans rien aimer ; sans « J'aime », il ne fait rien de plus. */
+    @Test fun likers() {
+        val done = mutableListOf<String>()
+        fun item(id: Int, like: Like) = FeedItem(id, now, PersonLink(PersonKind.MEMBER, 100 + id, "Membre $id"), FeedAction.WATCHED, "5", id, "Anime $id", null, like = like)
+        val people = (1..3).map { PersonLink(PersonKind.MEMBER, it, "Personne $it") }
+        show("feed-likers") {
+            Column {
+                val actions = FeedActions(onLike = { done += "aimer ${it.id}" }, onLikers = { done += "voir ${it.id}" })
+                FeedRow(item(1, Like(3)), now, actions)
+                FeedRow(item(2, Like()), now, actions)
+                LikersList(Likers(1, false, 3, people), { done += "membre $it" }) {}
+            }
+        }
+        val hearts = compose.onAllNodesWithContentDescription("J'aime")
+        hearts[0].assertIsOff().performTouchInput { longClick() }
+        assertEquals(listOf("voir 1"), done)
+        assertNull(hearts[1].fetchSemanticsNode().config.getOrNull(SemanticsActions.OnLongClick))
+        hearts[1].performClick()
+        compose.onNodeWithText("Personne 2").performClick()
+        assertEquals(listOf("voir 1", "aimer 2", "membre 2"), done)
     }
 
     /** Lâché trop tôt, rien n'est relu ; tiré jusqu'au bout, Kai sourit, attend la réponse puis s'en va. */

@@ -136,7 +136,7 @@ private fun EntryAnswers.answerFor(watched: Watched): EntryAnswer? = of(watched.
     ?: watched.series?.let { series -> watched.episode.number?.let { EntryAnswer(watched.platform, series, watched.episode.season, it, null, emptyList()) } }
 
 @Composable
-private fun counted(title: Int, count: Int) = stringResource(title) + if (count > 0) " · $count" else ""
+internal fun counted(title: Int, count: Int) = stringResource(title) + if (count > 0) " · $count" else ""
 
 /** « Mushoku Tensei · S2 · E5 ». */
 @Composable

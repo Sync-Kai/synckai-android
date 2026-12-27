@@ -1,5 +1,7 @@
 package app.synckai.android.service
 
+import app.synckai.android.data.parseLikers
+import app.synckai.android.core.list.LikerPage
 import app.synckai.android.core.list.FeedPage
 import app.synckai.android.core.list.Like
 import app.synckai.android.core.list.merged
@@ -23,6 +25,7 @@ interface FeedSource {
 
     /** Ajoute ou retire le « J'aime » ; rend l'état qu'AniList a gardé. */
     suspend fun like(id: Int, reply: Boolean): Like?
+    suspend fun likers(id: Int, reply: Boolean, page: Int): LikerPage?
     suspend fun replies(activity: Int, page: Int): ReplyPage?
 
     /** Publie sous le nom de la personne. */
@@ -42,6 +45,7 @@ class AniListFeedSource(private val account: AniListAccount, private val api: An
     }
 
     override suspend fun like(id: Int, reply: Boolean): Like? = signed { api.like(it, id, reply) }?.let(::parseLike)
+    override suspend fun likers(id: Int, reply: Boolean, page: Int): LikerPage? = account.readPublic { api.likers(it, id, reply, page) }?.let(::parseLikers)
     override suspend fun replies(activity: Int, page: Int): ReplyPage? = account.readPublic { api.replies(it, activity, page) }?.let { parseReplies(it, me()) }
     override suspend fun reply(activity: Int, text: String): Reply? = signed { api.sendReply(it, activity, text) }?.let { parseReply(it, me()) }
     override suspend fun delete(reply: Int): Boolean = signed { api.deleteReply(it, reply) }?.let(::parseReplyDeleted) == true

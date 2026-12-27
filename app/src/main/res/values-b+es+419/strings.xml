@@ -723,4 +723,7 @@
     <string name="compare_split">Los episodios están divididos de otra forma en cada servicio</string>
     <string name="compare_twin">Mismo título en ambos lados: probablemente un duplicado</string>
     <string name="settings_matches_title">Coincidencias</string>
+    <string name="feed_likers">Les gusta a</string>
+    <string name="feed_likers_show">Ver a quién le gusta</string>
+    <string name="feed_likers_none">Nadie por ahora.</string>
 </resources>

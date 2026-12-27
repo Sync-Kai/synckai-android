@@ -1,5 +1,8 @@
 package app.synckai.android.ui
 
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.foundation.combinedClickable
 import android.icu.text.DisplayContext
 import android.icu.text.RelativeDateTimeFormatter
 import android.icu.text.RelativeDateTimeFormatter.Direction
@@ -24,7 +27,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -52,7 +54,7 @@ import java.util.Locale
 
 private const val MINUTE_MS = 60_000L
 
-class FeedActions(val onRefresh: () -> Unit = {}, val onMore: () -> Unit = {}, val onAnime: (Int) -> Unit = {}, val onMember: (Int) -> Unit = {}, val onLike: (FeedItem) -> Unit = {}, val onTalk: (FeedItem) -> Unit = {})
+class FeedActions(val onRefresh: () -> Unit = {}, val onMore: () -> Unit = {}, val onAnime: (Int) -> Unit = {}, val onMember: (Int) -> Unit = {}, val onLike: (FeedItem) -> Unit = {}, val onTalk: (FeedItem) -> Unit = {}, val onLikers: (FeedItem) -> Unit = {})
 
 /** Les synchros de SyncKai, puis les deux fils d'AniList. */
 enum class ActivityTab { SYNCKAI, FOLLOWING, GLOBAL }
@@ -103,19 +105,25 @@ internal fun FeedRow(item: FeedItem, now: Long, actions: FeedActions, onTalk: ((
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            LikeButton(item.like) { actions.onLike(item) }
+            LikeButton(item.like, { actions.onLikers(item) }) { actions.onLike(item) }
             if (onTalk != null) CountButton(R.drawable.ic_comment, item.replies, stringResource(R.string.feed_comments), muted, Modifier.clickable(role = Role.Button, onClick = onTalk))
         }
     }
 }
 
+/** Un appui long montre qui aime, s'il y a quelqu'un. */
 @Composable
-internal fun LikeButton(like: Like, onLike: () -> Unit) = CountButton(
+internal fun LikeButton(like: Like, onLikers: () -> Unit, onLike: () -> Unit) = CountButton(
     if (like.mine) R.drawable.ic_heart_full else R.drawable.ic_heart,
     like.count,
     stringResource(R.string.feed_like),
     if (like.mine) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-    Modifier.toggleable(like.mine, role = Role.Switch) { onLike() },
+    Modifier.combinedClickable(
+        role = Role.Switch,
+        onLongClickLabel = stringResource(R.string.feed_likers_show),
+        onLongClick = onLikers.takeIf { like.count > 0 },
+        onClick = onLike,
+    ).semantics { toggleableState = ToggleableState(like.mine) },
 )
 
 /** Icône et compte, sans « 0 ». `modifier` : ce que fait l'appui. */

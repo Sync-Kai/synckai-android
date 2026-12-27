@@ -122,7 +122,7 @@ fun KaiRefresh(loading: Boolean, failed: Boolean, onRefresh: (() -> Unit)?, cont
 
 /** Kai ferme les yeux pour changer d'expression. */
 @Composable
-private fun BlinkingKai(face: KaiFace, modifier: Modifier) {
+internal fun BlinkingKai(face: KaiFace, modifier: Modifier) {
     var shown by remember { mutableStateOf(face) }
     val open = remember { Animatable(1f) }
     LaunchedEffect(face) {

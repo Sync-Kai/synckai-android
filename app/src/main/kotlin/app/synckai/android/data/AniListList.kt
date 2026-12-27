@@ -92,6 +92,12 @@ class AniListList(private val api: AniListApi) {
         put("type", if (reply) "ACTIVITY_REPLY" else "ACTIVITY")
     }
 
+    suspend fun likers(token: String?, id: Int, reply: Boolean, page: Int): ApiReply = api.query(LIKERS, token) {
+        put("id", id)
+        put("type", if (reply) "ACTIVITY_REPLY" else "ACTIVITY")
+        put("page", page)
+    }
+
     suspend fun replies(token: String?, activity: Int, page: Int): ApiReply = api.query(REPLIES, token) {
         put("id", activity)
         put("page", page)

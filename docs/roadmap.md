@@ -30,6 +30,7 @@
    23. Direction swap in the comparison (`feature/compare-swap`).
    24. Animated start: Kai wakes up, winks, smiles (`feature/splash`).
    25. Pull down to refresh, with Kai as the indicator (`feature/pull-refresh`).
+   26. Who liked an activity or a comment, by holding the heart (`feature/likers`).
 
    Not portable as they are: side panel, keyboard shortcuts, « On this page », history imports (they live in the browser).
 5. **Release**: privacy policy, accessibility declaration, Google Play.
