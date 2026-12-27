@@ -659,46 +659,57 @@
     <string name="compare_align">Aligner</string>
     <plurals name="compare_compared">
         <item quantity="one">%1$d série comparée</item>
+        <item quantity="many">%1$d séries comparées</item>
         <item quantity="other">%1$d séries comparées</item>
     </plurals>
     <plurals name="compare_diffs">
         <item quantity="one">%1$d écart</item>
+        <item quantity="many">%1$d écarts</item>
         <item quantity="other">%1$d écarts</item>
     </plurals>
     <plurals name="compare_not_comparable">
         <item quantity="one">%1$d non comparable</item>
+        <item quantity="many">%1$d non comparables</item>
         <item quantity="other">%1$d non comparables</item>
     </plurals>
     <plurals name="compare_updated">
         <item quantity="one">%1$d série alignée</item>
+        <item quantity="many">%1$d séries alignées</item>
         <item quantity="other">%1$d séries alignées</item>
     </plurals>
     <plurals name="compare_changed">
         <item quantity="one">%1$d ignorée</item>
+        <item quantity="many">%1$d ignorées</item>
         <item quantity="other">%1$d ignorées</item>
     </plurals>
     <plurals name="compare_failures">
         <item quantity="one">%1$d échec</item>
+        <item quantity="many">%1$d échecs</item>
         <item quantity="other">%1$d échecs</item>
     </plurals>
     <plurals name="compare_question">
         <item quantity="one">Aligner %1$d série sur %2$s ? Sur %3$s :</item>
+        <item quantity="many">Aligner %1$d séries sur %2$s ? Sur %3$s :</item>
         <item quantity="other">Aligner %1$d séries sur %2$s ? Sur %3$s :</item>
     </plurals>
     <plurals name="compare_created">
         <item quantity="one">%1$d série sera ajoutée à %2$s</item>
+        <item quantity="many">%1$d séries seront ajoutées à %2$s</item>
         <item quantity="other">%1$d séries seront ajoutées à %2$s</item>
     </plurals>
     <plurals name="compare_changed_progress">
         <item quantity="one">%1$d progression modifiée</item>
+        <item quantity="many">%1$d progressions modifiées</item>
         <item quantity="other">%1$d progressions modifiées</item>
     </plurals>
     <plurals name="compare_changed_status">
         <item quantity="one">%1$d statut modifié</item>
+        <item quantity="many">%1$d statuts modifiés</item>
         <item quantity="other">%1$d statuts modifiés</item>
     </plurals>
     <plurals name="compare_changed_score">
         <item quantity="one">%1$d note modifiée</item>
+        <item quantity="many">%1$d notes modifiées</item>
         <item quantity="other">%1$d notes modifiées</item>
     </plurals>
 </resources>
