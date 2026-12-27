@@ -3,6 +3,7 @@ package app.synckai.android.data
 import android.net.Uri
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
+import androidx.core.net.toUri
 import androidx.datastore.core.DataStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.SharingStarted
@@ -46,7 +47,7 @@ class AniListAccount(private val scope: CoroutineScope, private val store: DataS
     fun signInPage(): Uri {
         val random = ByteArray(STATE_BYTES).also(SecureRandom()::nextBytes)
         val value = Base64.getUrlEncoder().withoutPadding().encodeToString(random).also { state = it }
-        return Uri.parse(AUTHORIZE).buildUpon()
+        return AUTHORIZE.toUri().buildUpon()
             .appendQueryParameter("client_id", ANILIST_CLIENT_ID)
             .appendQueryParameter("response_type", "token")
             .appendQueryParameter("state", value)
@@ -87,7 +88,7 @@ internal data class Grant(val token: String, val seconds: Long)
 
 /** Le jeton arrive dans le fragment : `synckai://anilist#access_token=…&expires_in=…&state=…`. */
 internal fun parseRedirect(uri: Uri, state: String): Grant? {
-    val answer = Uri.parse("synckai://anilist?${uri.encodedFragment.orEmpty()}")
+    val answer = "synckai://anilist?${uri.encodedFragment.orEmpty()}".toUri()
     if (answer.getQueryParameter("state") != state || answer.getQueryParameter("error") != null) return null
     val token = answer.getQueryParameter("access_token")?.takeIf { it.isNotEmpty() } ?: return null
     val seconds = answer.getQueryParameter("expires_in")?.toLongOrNull()?.takeIf { it > 0 } ?: return null
