@@ -1,0 +1,56 @@
+package app.synckai.android.data
+
+import app.synckai.android.core.list.Liked
+import app.synckai.android.core.list.RatedEntry
+import app.synckai.android.core.list.ScoreFormat
+import app.synckai.android.core.list.recommend
+import app.synckai.android.core.sync.ListStatus
+import kotlinx.serialization.json.jsonObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/** `recommendations.json` : réponse d'AniList capturée pour l'extension (Frieren, Kaguya-sama, Slime et Vinland Saga). */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36], application = android.app.Application::class)
+class AniListRecoTest {
+    private fun json(text: String) = apiJson.parseToJsonElement(text).jsonObject
+    private val liked = listOf(154587 to 10.0, 101348 to 9.0, 140960 to 9.0, 108465 to 8.0).map { Liked(it.first, it.second, rated = true) }
+    private val page = parseRecommendations(json(javaClass.getResource("/recommendations.json")!!.readText()), liked)!!
+
+    private fun ids(vararg list: RatedEntry, dismissed: Set<Int> = emptySet()) = recommend(page.seeds, page.found, list.toList(), dismissed).map { it.card.id }
+
+    @Test fun drawsFromTheCapturedReply() {
+        assertEquals(liked.map { it.id }, page.seeds.map { it.liked.id })
+        assertEquals(1, ids().count { it == 114535 })
+        assertTrue(101280 in ids())
+        val without = ids(RatedEntry(21827, ListStatus.COMPLETED, null), dismissed = setOf(153518))
+        assertFalse(21827 in without || 153518 in without)
+    }
+
+    @Test fun aSequelWaitsForItsPrequel() {
+        assertFalse(108511 in ids() || 125367 in ids())
+        val seen = ids(RatedEntry(161802, ListStatus.COMPLETED, null))
+        assertTrue(108511 in seen)
+        assertFalse(125367 in seen)
+    }
+
+    @Test fun scoresOutOfTen() {
+        val entries = """[{"status":"COMPLETED","score":85,"media":{"id":1}},{"status":"PLANNING","score":0,"media":{"id":2}}]"""
+        val list = parseRatedList(json("""{"MediaListCollection":{"lists":[{"entries":$entries},{"entries":$entries}]}}"""), ScoreFormat.POINT_100)
+        assertEquals(listOf(RatedEntry(1, ListStatus.COMPLETED, 8.5), RatedEntry(2, ListStatus.PLANNING, null)), list)
+    }
+
+    @Test fun adultSeedsAndUnsafeImagesAreDropped() {
+        val card = """{"id":3,"title":{"userPreferred":"A"},"averageScore":80,"coverImage":{"large":"http://x/y.jpg","color":"#aabbcc"},"tags":[{"name":"Magic","rank":90},{"name":"Twist","rank":90,"isMediaSpoiler":true},{"name":"School","rank":30}]}"""
+        val reply = parseRecommendations(json("""{"Page":{"media":[{"id":154587,"isAdult":true,"recommendations":{"nodes":[]}}]}}"""), liked)!!
+        assertTrue(reply.seeds.isEmpty())
+        val found = parseSeason(json("""{"Page":{"media":[$card]}}"""))!!.single().card
+        assertEquals(null, found.cover)
+        assertEquals(listOf("Magic"), found.tags)
+    }
+}

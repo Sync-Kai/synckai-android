@@ -101,6 +101,7 @@ class SeriesActions(
     /** `true` : ne plus synchroniser ; `false` : réactiver. */
     val onExclude: (Series, Boolean) -> Unit = { _, _ -> },
     val onOrder: (Series) -> Unit = {},
+    val onForYou: () -> Unit = {},
     val onRefresh: () -> Unit = {},
     val onOpen: (String) -> Unit = {},
     val onSignIn: () -> Unit = {},
@@ -123,7 +124,14 @@ fun SeriesScreen(state: SeriesState, account: Account, sort: SeriesSort, now: Lo
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item { ScreenTitle(stringResource(R.string.nav_watching)) }
+        item {
+            ScreenTitle(stringResource(R.string.nav_watching)) {
+                if (account.connected) PlainButton(onClick = actions.onForYou) {
+                    SmallIcon(R.drawable.ic_sparkles, null, 16.dp, MaterialTheme.colorScheme.secondary)
+                    Text(stringResource(R.string.reco_title), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 6.dp))
+                }
+            }
+        }
         top()
         if (!account.connected) {
             item { AccountPanel(account, actions.onSignIn) }
@@ -133,7 +141,12 @@ fun SeriesScreen(state: SeriesState, account: Account, sort: SeriesSort, now: Lo
         state.notice?.let { notice -> item { Notice(notice) } }
         if (state.failed) item { Hint(stringResource(R.string.series_failed)) }
         if (state.series == null && !state.failed) item { Hint(stringResource(R.string.series_loading)) }
-        if (state.series?.isEmpty() == true) item { Panel { Hint(stringResource(R.string.series_empty)) } }
+        if (state.series?.isEmpty() == true) item {
+            Panel {
+                Hint(stringResource(R.string.series_empty))
+                SecondaryButton(onClick = actions.onForYou) { Text(stringResource(R.string.reco_find)) }
+            }
+        }
         if (awake.isNotEmpty()) item { RowCard(awake, Series::id, row) }
         if (dormant.isNotEmpty()) {
             item { DormantHeader(dormant.size, dormantOpen) { dormantOpen = !dormantOpen } }

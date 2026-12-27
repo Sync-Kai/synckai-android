@@ -344,4 +344,33 @@
     </plurals>
     <string name="settings_sequel_notification">Tell me about announced sequels</string>
     <string name="settings_sequel_notification_text">A silent notification when a series you are watching or have finished gets a sequel. Your AniList list is read once a day.</string>
+    <string name="reco_title">For you</string>
+    <string name="reco_find">Find an idea</string>
+    <string name="reco_because_rated">Because you rated %1$s ★ %2$s/10</string>
+    <string name="reco_because_watched">Because you watched %1$s</string>
+    <string name="reco_announce">New suggestion: %1$s</string>
+    <string name="reco_announce_rated">New suggestion: %1$s, because you rated %2$s</string>
+    <string name="reco_announce_watched">New suggestion: %1$s, because you watched %2$s</string>
+    <string name="reco_where">Where to watch</string>
+    <string name="reco_another">Another</string>
+    <string name="reco_another_label">Draw another suggestion</string>
+    <string name="reco_dismiss">Not interested</string>
+    <string name="reco_dismissed">Won\'t suggest again: %1$s</string>
+    <string name="reco_undo">Undo</string>
+    <string name="reco_previous">Earlier draws</string>
+    <string name="reco_loading">Looking through your taste…</string>
+    <string name="reco_failed">Suggestions unavailable: AniList is not responding.</string>
+    <string name="reco_cold_title">Score a few series first</string>
+    <string name="reco_cold_text">Suggestions start from your completed series scored 7/10 or more.</string>
+    <string name="reco_cold_meanwhile">Meanwhile: the season\'s top rated</string>
+    <string name="reco_empty">Nothing left to suggest</string>
+    <string name="reco_restore">Review skipped</string>
+    <string name="reco_clear_filter">Remove the filter</string>
+    <string name="reco_all">All</string>
+    <string name="reco_series">Series</string>
+    <string name="reco_movies">Movies</string>
+    <plurals name="settings_reco_restore">
+        <item quantity="one">Show %1$d skipped suggestion again</item>
+        <item quantity="other">Show %1$d skipped suggestions again</item>
+    </plurals>
 </resources>

@@ -9,7 +9,7 @@
    2. Schedule and Activity with the extension's screens (`feature/extension-screens`): calendar week, announced sequels, reviews, corrections. New episode alerts still to do.
    3. Sync (`feature/sync-feedback`): notification when an episode is added or needs an answer, end-of-series rating, series excluded from My series.
    4. Franchises (`feature/franchises`): watch order of a series, notification when a sequel is announced.
-   5. For you, stats.
+   5. For you (`feature/discovery`): one suggestion at a time from the scores. « In the same vein » (similar series) still to do. The stats are in the profile.
    6. MyAnimeList, comparison of the lists, backup, languages.
 
    Not portable as they are: side panel, keyboard shortcuts, « On this page », history imports (they live in the browser).

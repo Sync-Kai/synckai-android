@@ -102,19 +102,24 @@ class AnnouncedReader(
     /** « + À regarder ». Une série déjà dans la liste n'est jamais modifiée. */
     fun add(item: Announced) {
         val id = item.anime.id
-        val session = account.account.value?.takeIf { it.connected } ?: return
-        if (id in shown.value.busy) return
+        if (account.account.value?.connected != true || id in shown.value.busy) return
         shown.update { it.copy(busy = it.busy + id, notAdded = it.notAdded - id) }
         scope.launch {
-            val token = account.open(session)
-            val status = if (token == null) null.also { reject(session) } else list.writing.withLock { plan(session, token, id) }
-            journal.log("liste", "Annoncées · fiche $id : ${status ?: "échec"}")
+            val status = plan(id)
             if (status != null) store.updateData { cache -> cache.copy(items = cache.items.map { if (it.anime.id == id) it.copy(status = status) else it }) }
             shown.update { it.copy(busy = it.busy - id, notAdded = if (status == null) it.notAdded + id else it.notAdded) }
         }
     }
 
-    /** Statut de l'entrée une fois l'ajout fait, `null` en cas d'échec. */
+    /** « + À regarder », d'ici ou de « Pour toi » : statut de l'entrée une fois l'ajout fait, `null` en cas d'échec. */
+    suspend fun plan(id: Int): ListStatus? {
+        val session = account.account.value?.takeIf { it.connected } ?: return null
+        val token = account.open(session)
+        val status = if (token == null) null.also { reject(session) } else list.writing.withLock { plan(session, token, id) }
+        journal.log("liste", "À regarder · fiche $id : ${status ?: "échec"}")
+        return status
+    }
+
     private suspend fun plan(session: Account, token: String, id: Int): ListStatus? {
         val media = list.read(token, id).dataOr(session)?.let(::parseListMedia) ?: return null
         media.mediaListEntry?.let { return it.status }

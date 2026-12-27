@@ -37,6 +37,10 @@ The Internet access serves AniList only. For the searches, titles, and the ids o
 
 « Mes séries » shows the entries in progress on AniList, with the extension's rules (`core/list/`): next episode, sorting, −/+, status and score in the format of the profile. An entry is read again just before each change. The last list is kept on the phone until the sign-out; the covers come from AniList's image server.
 
+### For you
+
+« Pour toi », opened from « En cours », draws one suggestion at a time (`core/list/Recommendations.kt`, the extension's rules): AniList's community recommendations for the best rated series of the person, weighted by their scores and their usual genres, without what is already in the list, adult entries or the sequels of unwatched series. With too few series watched, the best rated of the season stand in. The batch is built once a day and kept on the phone; nothing is written to the list unless « + À regarder » is pressed.
+
 ### Watch order
 
 « Ordre de visionnage », in the menu of a series, shows its franchise in release order (`core/list/Franchise.kt`, the extension's rules): the chain of sequels, then the side stories with « Tout ». The relations are read from AniList's public API without the account and kept in memory for a day; the state of each entry comes from the person's list, read again at each opening.

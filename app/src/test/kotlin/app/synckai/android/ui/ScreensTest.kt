@@ -46,6 +46,11 @@ import app.synckai.android.core.list.ScheduleDay
 import app.synckai.android.core.list.ScoreFormat
 import app.synckai.android.core.list.Series
 import app.synckai.android.core.list.SeriesSort
+import app.synckai.android.core.list.RecoCard
+import app.synckai.android.core.list.RecoFilter
+import app.synckai.android.core.list.RecoFormat
+import app.synckai.android.core.list.RecoItem
+import app.synckai.android.core.list.RecoReason
 import app.synckai.android.core.list.Upcoming
 import app.synckai.android.core.list.byDay
 import app.synckai.android.core.list.weekOf
@@ -76,6 +81,7 @@ import app.synckai.android.service.AnnouncedState
 import app.synckai.android.service.OrderState
 import app.synckai.android.service.Permissions
 import app.synckai.android.service.ProfileState
+import app.synckai.android.service.RecoState
 import app.synckai.android.service.SeriesState
 import app.synckai.android.service.ToRate
 import app.synckai.android.ui.theme.SyncKaiTheme
@@ -648,5 +654,59 @@ class ScreensTest {
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/settings-excluded-entry.png")
         compose.onNodeWithContentDescription("Réactiver Soul Eater").performClick()
         assertEquals(3588, reactivated)
+    }
+
+    private val suggestion = RecoItem(
+        RecoCard(
+            101280, "Tensei Shitara Slime Datta Ken", "TV", 2018, 24, 81, listOf("Action", "Adventure", "Comedy", "Fantasy"), listOf("Isekai", "Demons"), color = "#50a1e4",
+            links = listOf(PlatformLink(Platform.CRUNCHYROLL, "https://www.crunchyroll.com/series/x"), PlatformLink(Platform.NETFLIX, "https://www.netflix.com/title/1")),
+        ),
+        100.0,
+        RecoReason("Sousou no Frieren", 9.5, listOf("Adventure", "Fantasy", "Demons")),
+    )
+
+    @Test fun forYou() {
+        var state by mutableStateOf(RecoState(loading = false, current = suggestion, genres = listOf("Action", "Fantasy", "Slice of Life"), previous = listOf(suggestion.copy(card = suggestion.card.copy(id = 2, title = "Dungeon Meshi")))))
+        val done = mutableListOf<String>()
+        show("for-you") {
+            ForYouScreen(state, ForYouActions({ done += "back" }, { state = state.copy(filter = it) }, { done += "another" }, { done += "add" }, { done += "dismiss" }, { done += "undo" }, { done += "restore" }, { done += "retry" }, { done += it }))
+        }
+        listOf("Parce que tu as noté Sousou no Frieren ★ 9,5/10", "Demons", "★ 8,1 / 10", "Où regarder").forEach { compose.onNodeWithText(it).assertIsDisplayed() }
+        compose.onNodeWithText("Tranche de vie").performClick()
+        compose.onNodeWithText("Films").performClick()
+        assertEquals(RecoFilter("Slice of Life", RecoFormat.MOVIES), state.filter)
+        compose.onNodeWithText("+ À regarder").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Tirer une autre suggestion").performClick()
+        compose.onNodeWithText("Pas intéressé").performScrollTo().performClick()
+        compose.onNodeWithText("Dungeon Meshi").performScrollTo().performClick()
+        assertEquals(listOf("add", "another", "dismiss", "https://anilist.co/anime/2"), done)
+        state = state.copy(added = ListStatus.PLANNING)
+        compose.onNodeWithText("Dans ta liste · À regarder").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Pas intéressé").assertDoesNotExist()
+        state = state.copy(added = null, dismissed = true)
+        compose.onNodeWithText("Annuler").performScrollTo().performClick()
+        assertEquals("undo", done.last())
+    }
+
+    @Test fun forYouWithoutScores() {
+        var state by mutableStateOf(RecoState(loading = false, cold = true, current = suggestion.copy(reason = null)))
+        val done = mutableListOf<String>()
+        show("for-you-cold") { ForYouScreen(state, ForYouActions(onFilter = { done += "filter" }, onRestore = { done += "restore" }, onRetry = { done += "retry" })) }
+        compose.onNodeWithText("Note d'abord quelques séries").assertIsDisplayed()
+        state = RecoState(loading = false, filter = RecoFilter("Drama"), more = true)
+        compose.onNodeWithText("Retirer le filtre").performClick()
+        state = RecoState(loading = false)
+        compose.onNodeWithText("Revoir les ignorées").performClick()
+        state = RecoState(loading = false, failed = true)
+        compose.onNodeWithText("Réessayer").performClick()
+        assertEquals(listOf("filter", "restore", "retry"), done)
+    }
+
+    @Test fun showingSkippedSuggestionsAgain() {
+        var restored = 0
+        show("settings-reco") { SettingsScreen(Settings(), granted, emptyList(), connected, SettingsActions(onRestoreReco = { restored++ }), dismissed = 3) }
+        compose.onNodeWithText("Mes données", useUnmergedTree = true).performScrollTo().performClick()
+        compose.onNodeWithText("Réafficher 3 suggestions ignorées").performClick()
+        assertEquals(1, restored)
     }
 }

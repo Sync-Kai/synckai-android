@@ -41,18 +41,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.synckai.android.BuildConfig
 import app.synckai.android.R
@@ -76,6 +72,7 @@ class SettingsActions(
     /** Série exclue par sa fiche AniList. */
     val onReactivate: (Int) -> Unit = {},
     val onClearHistory: () -> Unit = {},
+    val onRestoreReco: () -> Unit = {},
     val onShareJournal: () -> Unit = {},
     val onClearJournal: () -> Unit = {},
 )
@@ -93,7 +90,7 @@ private enum class Page(@StringRes val title: Int, val parent: Page? = null) {
 }
 
 @Composable
-fun SettingsScreen(settings: Settings, permissions: Permissions, notAnime: List<AnimeAnswer>, account: Account, actions: SettingsActions) {
+fun SettingsScreen(settings: Settings, permissions: Permissions, notAnime: List<AnimeAnswer>, account: Account, actions: SettingsActions, dismissed: Int = 0) {
     var page by rememberSaveable { mutableStateOf(Page.HOME) }
     val parent = page.parent
     BackHandler(enabled = parent != null) { page = parent ?: Page.HOME }
@@ -135,6 +132,10 @@ fun SettingsScreen(settings: Settings, permissions: Permissions, notAnime: List<
                 Page.DATA -> {
                     SectionTitle(stringResource(R.string.settings_history))
                     ClearHistoryButton(actions.onClearHistory)
+                    if (dismissed > 0) {
+                        SectionTitle(stringResource(R.string.reco_title))
+                        SecondaryButton(onClick = actions.onRestoreReco, modifier = Modifier.fillMaxWidth()) { Text(pluralStringResource(R.plurals.settings_reco_restore, dismissed, dismissed)) }
+                    }
                 }
                 Page.HELP -> Help(settings, actions)
             }
@@ -195,21 +196,6 @@ private fun Help(settings: Settings, actions: SettingsActions) {
         Text(stringResource(R.string.settings_version, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.titleMedium)
         Hint(stringResource(R.string.settings_affiliation))
     }
-}
-
-/** « ← Réglages », le titre de la page au milieu. */
-@Composable
-private fun BackLine(parent: String, title: String, onBack: () -> Unit) = Box(Modifier.fillMaxWidth().heightIn(min = 40.dp), Alignment.Center) {
-    val label = stringResource(R.string.settings_back, parent)
-    Row(
-        Modifier.align(Alignment.CenterStart).heightIn(min = 40.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onBack).clearAndSetSemantics { contentDescription = label }.padding(end = 12.dp),
-        Arrangement.spacedBy(4.dp),
-        Alignment.CenterVertically,
-    ) {
-        Icon(painterResource(R.drawable.ic_chevron_down), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp).rotate(90f))
-        Text(parent, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-    Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 100.dp).semantics { heading() })
 }
 
 @Composable

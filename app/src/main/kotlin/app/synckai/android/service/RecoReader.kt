@@ -1,0 +1,212 @@
+package app.synckai.android.service
+
+import androidx.datastore.core.DataStore
+import app.synckai.android.core.list.AnimeSeason
+import app.synckai.android.core.list.RecoFilter
+import app.synckai.android.core.list.RecoItem
+import app.synckai.android.core.list.bestOfSeason
+import app.synckai.android.core.list.draw
+import app.synckai.android.core.list.genres
+import app.synckai.android.core.list.liked
+import app.synckai.android.core.list.recommend
+import app.synckai.android.core.sync.ListStatus
+import app.synckai.android.data.Account
+import app.synckai.android.data.AniListAccount
+import app.synckai.android.data.AniListList
+import app.synckai.android.data.ApiReply
+import app.synckai.android.data.Journal
+import app.synckai.android.data.parseRatedList
+import app.synckai.android.data.parseRecommendations
+import app.synckai.android.data.parseSeason
+import app.synckai.android.data.parseViewer
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonObject
+import java.time.LocalDate
+import kotlin.random.Random
+
+private const val FRESH_MS = 24 * 3_600_000L
+private const val UNDO_MS = 5_000L
+private const val MAX_DISMISSED = 500
+private const val MAX_PREVIOUS = 8
+
+/** `cold` : tirées de la saison, faute de séries notées. `dismissed` : « Pas intéressé ». `session` : la connexion à laquelle tout cela appartient. */
+@Serializable
+data class RecoCache(val session: Long = 0, val at: Long = 0, val items: List<RecoItem> = emptyList(), val cold: Boolean = false, val dismissed: Set<Int> = emptySet())
+
+/** `current` : `null` quand il n'y a plus rien à tirer ; `more` : il reste des fiches hors du filtre. `added` : statut dans la liste après « + À regarder ». `dismissed` : « Annuler » est encore possible. */
+data class RecoState(
+    val loading: Boolean = true,
+    val failed: Boolean = false,
+    val current: RecoItem? = null,
+    val cold: Boolean = false,
+    val filter: RecoFilter = RecoFilter(),
+    val genres: List<String> = emptyList(),
+    val more: Boolean = false,
+    val previous: List<RecoItem> = emptyList(),
+    val busy: Boolean = false,
+    val added: ListStatus? = null,
+    val notAdded: Boolean = false,
+    val dismissed: Boolean = false,
+)
+
+/** « Pour toi » : un lot calculé une fois par jour, puis tiré sur le téléphone. `plan` : ajoute une fiche à « À regarder ». */
+class RecoReader(
+    private val scope: CoroutineScope,
+    private val store: DataStore<RecoCache>,
+    private val account: AniListAccount,
+    private val list: AniListList,
+    private val journal: Journal,
+    private val plan: suspend (Int) -> ListStatus?,
+) {
+    private val shown = MutableStateFlow(RecoState())
+    private var batch = RecoCache()
+    private val drawn = mutableSetOf<Int>()
+    private var reading: Job? = null
+    private var undo: Job? = null
+
+    val state = shown.asStateFlow()
+    /** Nombre de « Pas intéressé ». */
+    val dismissed = store.data.map { it.dismissed.size }
+
+    init {
+        scope.launch {
+            account.account.collect { session ->
+                if (session == null || session.connected) return@collect
+                reading?.cancel()
+                undo?.cancel()
+                batch = RecoCache()
+                shown.value = RecoState()
+                // Déconnexion : rien de la liste ne reste sur le téléphone
+                if (!session.expired) store.updateData { RecoCache() }
+            }
+        }
+    }
+
+    private fun RecoCache.fresh(session: Account) = this.session == session.expiresAt && System.currentTimeMillis() - at in 0 until FRESH_MS
+
+    /** À l'ouverture de l'écran, ou « Réessayer » : la fiche affichée reste tant que le lot est du jour. */
+    fun open() {
+        val session = account.account.value?.takeIf { it.connected } ?: return
+        if (reading?.isActive == true || batch.fresh(session)) return
+        undo?.cancel()
+        shown.value = RecoState(filter = shown.value.filter)
+        reading = scope.launch {
+            val stored = store.data.first()
+            val read = if (stored.fresh(session)) stored else read(session, stored.dismissed)
+            if (account.account.value != session) return@launch
+            if (read == null) {
+                shown.update { it.copy(loading = false, failed = true) }
+                return@launch
+            }
+            if (read !== stored) store.updateData { read.copy(dismissed = it.dismissed) }
+            batch = read
+            drawn.clear()
+            val genres = read.items.genres()
+            shown.value = RecoState(cold = read.cold, genres = genres, filter = shown.value.filter.let { if (it.genre in genres) it else it.copy(genre = null) })
+            draw()
+        }
+    }
+
+    private fun draw() {
+        undo?.cancel()
+        val left = batch.items.filter { it.card.id !in drawn }
+        val next = left.filter { shown.value.filter.accepts(it.card) }.draw(Random.nextDouble())
+        next?.let { drawn += it.card.id }
+        shown.update { it.copy(loading = false, current = next, more = left.isNotEmpty(), added = null, notAdded = false, dismissed = false) }
+    }
+
+    fun another() {
+        val now = shown.value
+        if (now.current == null || now.busy) return
+        if (!now.dismissed) shown.update { it.copy(previous = (listOf(now.current) + it.previous).take(MAX_PREVIOUS)) }
+        draw()
+    }
+
+    fun filter(filter: RecoFilter) {
+        shown.update { it.copy(filter = filter) }
+        val now = shown.value
+        if (!now.loading && !now.busy && (now.current == null || !filter.accepts(now.current.card))) draw()
+    }
+
+    fun add() {
+        val id = shown.value.current?.card?.id ?: return
+        if (shown.value.busy || shown.value.added != null || shown.value.dismissed) return
+        shown.update { it.copy(busy = true, notAdded = false) }
+        scope.launch {
+            val status = plan(id)
+            if (status != null) store.updateData { cache -> cache.copy(items = cache.items.filterNot { it.card.id == id }) }
+            shown.update { if (it.current?.card?.id == id) it.copy(busy = false, added = status, notAdded = status == null) else it.copy(busy = false) }
+        }
+    }
+
+    /** « Pas intéressé » : une autre fiche est tirée après quelques secondes, le temps d'annuler. */
+    fun dismiss() {
+        val id = shown.value.current?.card?.id ?: return
+        if (shown.value.busy) return
+        shown.update { it.copy(dismissed = true) }
+        undo?.cancel()
+        undo = scope.launch {
+            store.updateData { it.copy(dismissed = (it.dismissed + id).toList().takeLast(MAX_DISMISSED).toSet()) }
+            delay(UNDO_MS)
+            // Hors de cette tâche, que le tirage annule
+            scope.launch { if (shown.value.dismissed && shown.value.current?.card?.id == id) draw() }
+        }
+    }
+
+    fun undo() {
+        val id = shown.value.current?.card?.id ?: return
+        undo?.cancel()
+        shown.update { it.copy(dismissed = false) }
+        scope.launch { store.updateData { it.copy(dismissed = it.dismissed - id) } }
+    }
+
+    /** « Revoir les ignorées ». Le lot est recalculé : il ne les contenait plus. */
+    fun restore(reopen: Boolean) {
+        batch = RecoCache()
+        scope.launch {
+            store.updateData { RecoCache() }
+            if (reopen) open()
+        }
+    }
+
+    private suspend fun read(session: Account, dismissed: Set<Int>): RecoCache? {
+        val token = account.open(session)
+        if (token == null) {
+            reject(session)
+            return null
+        }
+        val viewer = list.viewer(token).dataOr(session)?.let(::parseViewer) ?: return null
+        val entries = list.rated(token, viewer.id).dataOr(session)?.let { parseRatedList(it, viewer.mediaListOptions.scoreFormat) } ?: return null
+        val liked = entries.liked()
+        val page = if (liked.isEmpty()) null else list.recommendations(liked.map { it.id }).dataOr(session)?.let { parseRecommendations(it, liked) } ?: return null
+        // Aucune série aimée, ou seulement des séries pour adultes : la saison, plutôt qu'un lot vide
+        val cold = page == null || page.seeds.isEmpty()
+        val items = if (cold) {
+            val today = LocalDate.now()
+            list.bestOfSeason(AnimeSeason.entries[(today.monthValue - 1) / 3], today.year).dataOr(session)?.let(::parseSeason)?.bestOfSeason(entries, dismissed) ?: return null
+        } else {
+            recommend(page.seeds, page.found, entries, dismissed)
+        }
+        journal.log("liste", "Pour toi : ${items.size} fiche(s), ${page?.seeds?.size ?: 0} série(s) aimée(s)")
+        return RecoCache(session.expiresAt, System.currentTimeMillis(), items, cold, dismissed)
+    }
+
+    private suspend fun ApiReply.dataOr(session: Account): JsonObject? {
+        if (this == ApiReply.InvalidToken) reject(session)
+        return (this as? ApiReply.Data)?.data
+    }
+
+    private suspend fun reject(session: Account) {
+        journal.log("compte", "AniList ne reconnaît plus la connexion")
+        account.reject(session)
+    }
+}

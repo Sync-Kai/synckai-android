@@ -23,6 +23,8 @@ import app.synckai.android.service.EntryFinder
 import app.synckai.android.service.FranchiseReader
 import app.synckai.android.service.ListSyncer
 import app.synckai.android.service.NowPlayingNotifier
+import app.synckai.android.service.RecoCache
+import app.synckai.android.service.RecoReader
 import app.synckai.android.service.ReleaseSchedule
 import app.synckai.android.service.ProfileReader
 import app.synckai.android.service.SequelJob
@@ -91,6 +93,7 @@ class AppContainer(context: Context) {
     val schedule = ReleaseSchedule(scope, listApi, journal)
     val syncNotifier = SyncNotifier(context, this)
     val announced = AnnouncedReader(scope, jsonStore(context, "announced.json", AnnouncedCache.serializer(), AnnouncedCache()), account, listApi, journal) { syncNotifier.sequels(it) }
+    val reco = RecoReader(scope, jsonStore(context, "reco.json", RecoCache.serializer(), RecoCache()), account, listApi, journal, announced::plan)
     val franchise = FranchiseReader(scope, account, listApi, journal)
     val profile = ProfileReader(scope, account, listApi, journal)
     val list = ListSyncer(scope, historyStore, entries.answers, animes, settings, account, listApi, journal) { session, watched, entry, toRate ->

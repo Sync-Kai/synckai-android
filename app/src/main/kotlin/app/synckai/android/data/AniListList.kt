@@ -2,6 +2,7 @@ package app.synckai.android.data
 
 import androidx.core.net.toUri
 import app.synckai.android.core.list.AiringStatus
+import app.synckai.android.core.list.AnimeSeason
 import app.synckai.android.core.list.NextEpisode
 import app.synckai.android.core.list.PlatformLink
 import app.synckai.android.core.list.Release
@@ -63,6 +64,16 @@ class AniListList(private val api: AniListApi) {
 
     /** Entrées de la personne pour ces fiches. */
     suspend fun entries(token: String, ids: List<Int>): ApiReply = api.query(LIST_ENTRIES, token) { putJsonArray("ids") { ids.forEach { add(it) } } }
+
+    suspend fun rated(token: String, userId: Int): ApiReply = api.query(RATED_LIST, token) { put("user", userId) }
+
+    /** Recommandations publiques, lues sans le compte. */
+    suspend fun recommendations(ids: List<Int>): ApiReply = api.query(RECOMMENDATIONS) { putJsonArray("ids") { ids.forEach { add(it) } } }
+
+    suspend fun bestOfSeason(season: AnimeSeason, year: Int): ApiReply = api.query(BEST_OF_SEASON) {
+        put("season", season.name)
+        put("year", year)
+    }
 
     suspend fun saveScore(token: String, mediaId: Int, score: Double): ApiReply = api.query(SCORE, token) {
         put("id", mediaId)

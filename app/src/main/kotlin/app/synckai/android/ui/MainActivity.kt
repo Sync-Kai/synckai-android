@@ -122,6 +122,8 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
     val account by container.account.account.collectAsStateWithLifecycle()
     val series by container.series.state.collectAsStateWithLifecycle()
     val order by container.franchise.state.collectAsStateWithLifecycle()
+    val dismissed by container.reco.dismissed.collectAsStateWithLifecycle(0)
+    val reco by container.reco.state.collectAsStateWithLifecycle()
     val profile by container.profile.state.collectAsStateWithLifecycle()
 
     // Les autorisations se donnent dans les réglages d'Android : relues à chaque retour
@@ -156,8 +158,10 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
     }
     val session = account ?: return
     var section by rememberSaveable { mutableStateOf(Section.WATCHING) }
+    var forYou by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(requested) {
         if (requested != null) {
+            forYou = false
             section = requested
             onOpened()
         }
@@ -172,7 +176,27 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
         // La barre du bas occupe déjà la place de la navigation d'Android
         Box(Modifier.weight(1f).consumeWindowInsets(WindowInsets.navigationBars)) {
             when (section) {
-                Section.WATCHING -> {
+                Section.WATCHING -> if (forYou && session.connected) {
+                    BackHandler { forYou = false }
+                    LifecycleResumeEffect(session) {
+                        container.reco.open()
+                        onPauseOrDispose {}
+                    }
+                    ForYouScreen(
+                        reco,
+                        ForYouActions(
+                            onBack = { forYou = false },
+                            onFilter = container.reco::filter,
+                            onAnother = container.reco::another,
+                            onAdd = container.reco::add,
+                            onDismiss = container.reco::dismiss,
+                            onUndo = container.reco::undo,
+                            onRestore = { container.reco.restore(reopen = true) },
+                            onRetry = container.reco::open,
+                            onOpen = context::openPage,
+                        ),
+                    )
+                } else {
                     val now by minuteClock()
                     LifecycleResumeEffect(session) {
                         container.series.refresh()
@@ -193,6 +217,7 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                                 // Les suites absentes de la liste, pour « + À regarder »
                                 container.announced.refresh()
                             },
+                            onForYou = { forYou = true },
                             onRefresh = { container.series.refresh(force = true) },
                             onOpen = context::openPage,
                             onSignIn = signIn,
@@ -298,13 +323,18 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                         onShowAgain = container::reactivate,
                         onReactivate = container::reactivate,
                         onClearHistory = { container.scope.launch { container.historyStore.updateData { emptyList() } } },
+                        onRestoreReco = { container.reco.restore(reopen = false) },
                         onShareJournal = { context.shareText(container.journal.read().takeLast(MAX_SHARED)) },
                         onClearJournal = container.journal::clear,
                     ),
+                    dismissed,
                 )
             }
         }
-        SectionBar(section, if (session.connected) activity.reviews.size + series.toRate.size else 0) { section = it }
+        SectionBar(section, if (session.connected) activity.reviews.size + series.toRate.size else 0) {
+            section = it
+            forYou = false
+        }
     }
 }
 

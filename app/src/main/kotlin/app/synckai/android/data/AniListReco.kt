@@ -1,0 +1,94 @@
+package app.synckai.android.data
+
+import app.synckai.android.core.list.Candidate
+import app.synckai.android.core.list.Liked
+import app.synckai.android.core.list.RatedEntry
+import app.synckai.android.core.list.RecoCard
+import app.synckai.android.core.list.ScoreFormat
+import app.synckai.android.core.list.Seed
+import app.synckai.android.core.list.decode
+import app.synckai.android.core.list.isRelevantTag
+import app.synckai.android.core.sync.ListStatus
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonObject
+
+private const val TAGS = "genres tags{name rank isMediaSpoiler}"
+private const val CARD = "id isAdult format episodes averageScore $TAGS title{userPreferred}coverImage{large color}bannerImage startDate{year}seasonYear externalLinks{url}relations{edges{relationType node{id}}}"
+internal const val RATED_LIST = "query(\$user:Int!){MediaListCollection(userId:\$user,type:ANIME){lists{entries{status score media{id}}}}}"
+/** 50 séries de 10 recommandations passent en une requête (mesuré pour l'extension). */
+internal const val RECOMMENDATIONS =
+    "query(\$ids:[Int]){Page(perPage:50){media(id_in:\$ids){id isAdult title{userPreferred}$TAGS recommendations(sort:RATING_DESC,perPage:10){nodes{rating mediaRecommendation{$CARD}}}}}}"
+internal const val BEST_OF_SEASON = "query(\$season:MediaSeason,\$year:Int){Page(perPage:20){media(type:ANIME,season:\$season,seasonYear:\$year,sort:SCORE_DESC,isAdult:false){$CARD}}}"
+
+/** Liste entière avec les notes, ramenées sur 10. */
+internal fun parseRatedList(data: JsonObject, format: ScoreFormat): List<RatedEntry>? = data.read("MediaListCollection", RatedList.serializer())
+    ?.lists?.flatMap { it.entries }?.map { entry -> RatedEntry(entry.media.id, entry.status, entry.score.takeIf { it > 0 }?.let(format::decode)) }?.distinctBy { it.id }
+
+/** `seeds` : séries aimées, sans celles pour adultes. `found` : ce que chacune fait recommander. */
+internal data class RecoPage(val seeds: List<Seed>, val found: Map<Int, List<Candidate>>)
+
+internal fun parseRecommendations(data: JsonObject, liked: List<Liked>): RecoPage? {
+    val media = data.read("Page", SeedPage.serializer())?.media?.filterNot { it.isAdult }?.associateBy { it.id } ?: return null
+    return RecoPage(
+        liked.mapNotNull { series -> media[series.id]?.let { Seed(series, it.title.userPreferred ?: "#${it.id}", it.genres, it.tags.relevant()) } },
+        media.mapValues { (_, seed) -> seed.recommendations.nodes.mapNotNull { node -> node.mediaRecommendation?.toCandidate(node.rating) } },
+    )
+}
+
+internal fun parseSeason(data: JsonObject): List<Candidate>? = data.read("Page", SeasonPage.serializer())?.media?.map { it.toCandidate(0) }
+
+private fun List<RecoTag>.relevant() = filter { isRelevantTag(it.rank, it.isMediaSpoiler) }.map { it.name }
+
+@Serializable private data class RatedList(val lists: List<RatedGroup> = emptyList())
+@Serializable private data class RatedGroup(val entries: List<RatedNode> = emptyList())
+@Serializable private data class RatedNode(val status: ListStatus, val score: Double = 0.0, val media: RatedMedia)
+@Serializable private data class RatedMedia(val id: Int)
+@Serializable private data class SeasonPage(val media: List<RecoMedia>)
+@Serializable private data class SeedPage(val media: List<SeedMedia>)
+@Serializable private data class RecoTitle(val userPreferred: String? = null)
+@Serializable private data class RecoTag(val name: String, val rank: Int? = null, val isMediaSpoiler: Boolean = false)
+@Serializable private data class RecoCover(val large: String? = null, val color: String? = null)
+@Serializable private data class RecoDate(val year: Int? = null)
+@Serializable private data class RecoLink(val url: String? = null)
+@Serializable private data class RecoRelations(val edges: List<RecoEdge> = emptyList())
+@Serializable private data class RecoEdge(val relationType: String? = null, val node: RatedMedia? = null)
+@Serializable private data class RecoNodes(val nodes: List<RecoNode> = emptyList())
+@Serializable private data class RecoNode(val rating: Int = 0, val mediaRecommendation: RecoMedia? = null)
+
+@Serializable
+private data class SeedMedia(
+    val id: Int,
+    val isAdult: Boolean = false,
+    val title: RecoTitle = RecoTitle(),
+    val genres: List<String> = emptyList(),
+    val tags: List<RecoTag> = emptyList(),
+    val recommendations: RecoNodes = RecoNodes(),
+)
+
+@Serializable
+private data class RecoMedia(
+    val id: Int,
+    val isAdult: Boolean = false,
+    val format: String? = null,
+    val episodes: Int? = null,
+    val averageScore: Int? = null,
+    val genres: List<String> = emptyList(),
+    val tags: List<RecoTag> = emptyList(),
+    val title: RecoTitle = RecoTitle(),
+    val coverImage: RecoCover = RecoCover(),
+    val bannerImage: String? = null,
+    val startDate: RecoDate = RecoDate(),
+    val seasonYear: Int? = null,
+    val externalLinks: List<RecoLink> = emptyList(),
+    val relations: RecoRelations = RecoRelations(),
+) {
+    fun toCandidate(votes: Int) = Candidate(
+        RecoCard(
+            id, title.userPreferred ?: "#$id", format, startDate.year ?: seasonYear, episodes, averageScore, genres, tags.relevant(),
+            coverImage.large?.takeIf { it.startsWith("https://") }, bannerImage?.takeIf { it.startsWith("https://") }, coverImage.color, externalLinks.map { it.url }.toPlatformLinks(),
+        ),
+        votes,
+        isAdult,
+        relations.edges.filter { it.relationType == "PREQUEL" }.mapNotNull { it.node?.id },
+    )
+}

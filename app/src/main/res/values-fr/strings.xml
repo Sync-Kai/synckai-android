@@ -352,4 +352,34 @@
     </plurals>
     <string name="settings_sequel_notification">Prévenir des suites annoncées</string>
     <string name="settings_sequel_notification_text">Une notification silencieuse quand une série que tu regardes ou as terminée reçoit une suite. Ta liste AniList est relue une fois par jour.</string>
+    <string name="reco_title">Pour toi</string>
+    <string name="reco_find">Trouver une idée</string>
+    <string name="reco_because_rated">Parce que tu as noté %1$s ★ %2$s/10</string>
+    <string name="reco_because_watched">Parce que tu as vu %1$s</string>
+    <string name="reco_announce">Nouvelle suggestion : %1$s</string>
+    <string name="reco_announce_rated">Nouvelle suggestion : %1$s, parce que tu as noté %2$s</string>
+    <string name="reco_announce_watched">Nouvelle suggestion : %1$s, parce que tu as vu %2$s</string>
+    <string name="reco_where">Où regarder</string>
+    <string name="reco_another">Autre</string>
+    <string name="reco_another_label">Tirer une autre suggestion</string>
+    <string name="reco_dismiss">Pas intéressé</string>
+    <string name="reco_dismissed">Ne sera plus suggéré : %1$s</string>
+    <string name="reco_undo">Annuler</string>
+    <string name="reco_previous">Déjà tirées</string>
+    <string name="reco_loading">Analyse de tes goûts…</string>
+    <string name="reco_failed">Suggestions indisponibles : AniList ne répond pas.</string>
+    <string name="reco_cold_title">Note d\'abord quelques séries</string>
+    <string name="reco_cold_text">Les suggestions partent de tes séries terminées notées 7/10 ou plus.</string>
+    <string name="reco_cold_meanwhile">En attendant : les mieux notées de la saison</string>
+    <string name="reco_empty">Plus rien à suggérer</string>
+    <string name="reco_restore">Revoir les ignorées</string>
+    <string name="reco_clear_filter">Retirer le filtre</string>
+    <string name="reco_all">Tout</string>
+    <string name="reco_series">Séries</string>
+    <string name="reco_movies">Films</string>
+    <plurals name="settings_reco_restore">
+        <item quantity="one">Réafficher %1$d suggestion ignorée</item>
+        <item quantity="many">Réafficher %1$d suggestions ignorées</item>
+        <item quantity="other">Réafficher %1$d suggestions ignorées</item>
+    </plurals>
 </resources>
