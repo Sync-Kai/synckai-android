@@ -166,4 +166,11 @@ class ScreensTest {
         compose.onNodeWithText("Connecter AniList").performClick()
         assertEquals(1, opened)
     }
+
+    @Test @Config(qualifiers = "en-w411dp-h891dp-xhdpi") fun homeInEnglish() {
+        val playing = NowPlaying(Platform.PRIME, Verdict.Sure("KILL BLUE", Episode(1, 1, "Let's Go to School"), Reason.PLAYER_SCREEN), true, 136_000, 1_500_000)
+        show("home-english") { HomeScreen(playing, playing, emptyList(), granted, emptyMap(), emptyMap(), Account(), HomeActions()) }
+        compose.onNodeWithText("Now playing").assertIsDisplayed()
+        compose.onNodeWithText("Season 1, episode 1 · “Let's Go to School”").assertIsDisplayed()
+    }
 }

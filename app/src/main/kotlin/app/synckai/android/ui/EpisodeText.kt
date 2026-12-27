@@ -13,5 +13,5 @@ fun Resources.episodeText(episode: Episode?): String {
         season == null -> getString(R.string.episode_number, number)
         else -> getString(R.string.episode_season_number, season, number)
     }
-    return listOfNotNull(label, episode?.title?.let { "« $it »" }).joinToString(" · ")
+    return listOfNotNull(label, episode?.title?.let { getString(R.string.episode_title, it) }).joinToString(" · ")
 }
