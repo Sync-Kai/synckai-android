@@ -179,11 +179,13 @@ private fun Home(settings: Settings, permissions: Permissions, account: Account,
 @Composable
 private fun Help(settings: Settings, actions: SettingsActions) {
     SectionTitle(stringResource(R.string.settings_diagnostic))
-    Panel {
+    SettingsCard {
         SwitchRow(stringResource(R.string.settings_diagnostic), settings.diagnostic) { on -> actions.onChange { it.copy(diagnostic = on) } }
-        Hint(stringResource(R.string.settings_diagnostic_text))
-        SecondaryButton(onClick = actions.onShareJournal, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.settings_share_journal)) }
-        PlainButton(onClick = actions.onClearJournal, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.settings_clear_journal)) }
+        Column(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp), Arrangement.spacedBy(8.dp)) {
+            Hint(stringResource(R.string.settings_diagnostic_text))
+            SecondaryButton(onClick = actions.onShareJournal, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.settings_share_journal)) }
+            PlainButton(onClick = actions.onClearJournal, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.settings_clear_journal)) }
+        }
     }
     SectionTitle(stringResource(R.string.settings_about))
     Panel {

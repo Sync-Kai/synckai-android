@@ -82,7 +82,7 @@ private fun RowScope.Item(section: Section, selected: Boolean, count: Int, onCli
                     count.toString(),
                     style = MaterialTheme.typography.labelSmall,
                     color = Palette.OnFill,
-                    modifier = Modifier.align(Alignment.TopEnd).background(Palette.Butter, CircleShape).padding(horizontal = 5.dp).semantics { contentDescription = spoken },
+                    modifier = Modifier.align(Alignment.TopEnd).padding(top = 2.dp, end = 4.dp).background(Palette.Butter, CircleShape).padding(horizontal = 5.dp).semantics { contentDescription = spoken },
                 )
             }
         }
