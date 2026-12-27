@@ -76,7 +76,7 @@ class ForYouActions(
 /** Une suggestion à la fois, tirée d'après les notes. */
 @Composable
 fun ForYouScreen(state: RecoState, actions: ForYouActions) = Column(
-    Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp),
+    Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal = sideMargin(), vertical = 16.dp),
     Arrangement.spacedBy(16.dp),
 ) {
     BackLine(stringResource(R.string.nav_watching), stringResource(R.string.reco_title), actions.onBack)

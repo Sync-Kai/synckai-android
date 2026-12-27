@@ -9,6 +9,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -24,6 +25,8 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertLeftPositionInRootIsEqualTo
+import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.isRoot
@@ -41,6 +44,7 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.test.core.app.ApplicationProvider
+import androidx.compose.ui.unit.dp
 import app.synckai.android.core.list.AiringStatus
 import app.synckai.android.core.list.AnimePage
 import app.synckai.android.core.list.AnimeSeason
@@ -851,6 +855,41 @@ class ScreensTest {
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/settings-data.png")
         compose.onNodeWithText("Réafficher 3 suggestions ignorées").performClick()
         assertEquals(1, restored)
+    }
+
+    /** Fenêtre d'une tablette couchée, puis debout : le contenu reste lisible, au centre de ce que laisse le menu. */
+    private fun onTablet(name: String, width: Int) {
+        val profiles = listOf(profileOf(connected), profileOf(Account(), service = Tracker.MAL))
+        var section by mutableStateOf(Section.WATCHING)
+        show(name) {
+            Row {
+                SectionRail(section, 2) { section = it }
+                Box(Modifier.weight(1f)) {
+                    when (section) {
+                        Section.WATCHING -> SeriesScreen(SeriesState(listOf(frieren)), connected, SeriesSort.NEXT_EPISODE, now, SeriesActions())
+                        Section.AGENDA -> ScheduleScreen(week, listOf(Release(1, 1, 5, at(21, 9))).byDay(week, listOf(frieren), emptyMap(), zone), sunday, false, AnnouncedState(), Platform.entries.toSet(), connected, ScheduleActions())
+                        else -> SettingsScreen(Settings(), granted, emptyList(), profiles, SettingsActions())
+                    }
+                }
+            }
+        }
+        val left = MENU_WIDTH + (width.dp - MENU_WIDTH - 720.dp) / 2
+        compose.onNodeWithText("Mes séries").assertLeftPositionInRootIsEqualTo(left)
+        compose.onNodeWithText("Agenda").performClick()
+        compose.onNodeWithText("Semaine").assertLeftPositionInRootIsEqualTo(left + 2.dp)
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/$name-agenda.png")
+        compose.onNodeWithText("Réglages").performClick()
+        compose.onNodeWithText("Synchronisation", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/$name-settings.png")
+    }
+
+    @Test @Config(qualifiers = "fr-w1493dp-h934dp-land-xhdpi") fun tabletLandscape() = onTablet("tablet-landscape", 1493)
+
+    @Test @Config(qualifiers = "fr-w934dp-h1493dp-port-xhdpi") fun tabletPortrait() = onTablet("tablet-portrait", 934)
+
+    @Test @Config(qualifiers = "fr-w1493dp-h934dp-land-xhdpi") fun connectOnATablet() {
+        show("tablet-connect") { ConnectScreen {} }
+        compose.onNodeWithText("Connecter AniList").assertWidthIsEqualTo(480.dp)
     }
 
     /** Les mots des autres langues sont plus longs : seuls les titres d'animes ont le droit d'être coupés. */

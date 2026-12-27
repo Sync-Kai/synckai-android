@@ -9,20 +9,29 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
@@ -55,15 +64,28 @@ enum class Section(@get:StringRes val label: Int, @get:DrawableRes val icon: Int
 fun SectionBar(selected: Section, toCheck: Int = 0, onSelect: (Section) -> Unit) = Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 4.dp, vertical = 8.dp).selectableGroup()) {
-        Section.entries.forEach { Item(it, it == selected, if (it == Section.ACTIVITY) toCheck else 0) { onSelect(it) } }
+        Section.entries.forEach { Item(it, it == selected, if (it == Section.ACTIVITY) toCheck else 0, Modifier.weight(1f)) { onSelect(it) } }
     }
 }
 
+/** Le même menu à gauche d'un écran large, comme dans l'extension. */
 @Composable
-private fun RowScope.Item(section: Section, selected: Boolean, count: Int, onClick: () -> Unit) {
+fun SectionRail(selected: Section, toCheck: Int = 0, onSelect: (Section) -> Unit) = Row(Modifier.background(MaterialTheme.colorScheme.surface)) {
+    Column(
+        Modifier.fillMaxHeight().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Start + WindowInsetsSides.Vertical))
+            .verticalScroll(rememberScrollState()).width(MENU_WIDTH - 1.dp).padding(vertical = 8.dp).selectableGroup(),
+        Arrangement.spacedBy(8.dp),
+    ) {
+        Section.entries.forEach { Item(it, it == selected, if (it == Section.ACTIVITY) toCheck else 0, Modifier.fillMaxWidth()) { onSelect(it) } }
+    }
+    VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+}
+
+@Composable
+private fun Item(section: Section, selected: Boolean, count: Int, modifier: Modifier, onClick: () -> Unit) {
     val color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
     Column(
-        Modifier.weight(1f).heightIn(min = 56.dp).selectable(selected, role = Role.Tab, onClick = onClick),
+        modifier.heightIn(min = 56.dp).selectable(selected, role = Role.Tab, onClick = onClick),
         Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
         Alignment.CenterHorizontally,
     ) {

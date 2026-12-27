@@ -145,7 +145,7 @@ fun SeriesScreen(state: SeriesState, account: Account, sort: SeriesSort, now: Lo
     }
     LazyColumn(
         modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(horizontal = sideMargin(), vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         item {

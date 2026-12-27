@@ -107,7 +107,7 @@ fun SettingsScreen(settings: Settings, permissions: Permissions, notAnime: List<
     BackHandler(enabled = parent != null) { page = parent ?: Page.HOME }
     key(page) {
         Column(
-            modifier = Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp),
+            modifier = Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal = sideMargin(), vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(if (parent == null) 16.dp else 12.dp),
         ) {
             if (parent == null) ScreenTitle(stringResource(page.title)) else BackLine(stringResource(parent.title), stringResource(page.title)) { page = parent }

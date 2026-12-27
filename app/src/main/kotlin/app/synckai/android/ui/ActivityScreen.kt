@@ -81,7 +81,7 @@ fun ActivityScreen(activity: Activity, entries: EntryAnswers, announced: Announc
     val corrections = shown.recent.filter { it.at in correcting && !isExcluded(it) }
     LazyColumn(
         modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(horizontal = sideMargin(), vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         item { ScreenTitle(stringResource(R.string.nav_activity)) }

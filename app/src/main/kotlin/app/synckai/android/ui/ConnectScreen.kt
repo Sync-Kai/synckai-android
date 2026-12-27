@@ -45,7 +45,7 @@ import app.synckai.android.ui.theme.Palette
 /** Accueil sans compte, comme dans l'extension : un compte au choix, puis « Comment ça marche ». */
 @Composable
 fun ConnectScreen(onConnect: (Tracker) -> Unit) = Column(
-    Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp),
+    Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal = sideMargin(FORM_WIDTH, menu = false), vertical = 16.dp),
     Arrangement.spacedBy(16.dp),
 ) {
     Column(Modifier.fillMaxWidth().padding(top = 16.dp), Arrangement.spacedBy(4.dp), Alignment.CenterHorizontally) {

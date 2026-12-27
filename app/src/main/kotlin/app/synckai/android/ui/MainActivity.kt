@@ -18,10 +18,14 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -229,221 +233,228 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
     fun verdict(watched: Watched) = animes.verdictOf(watched.platform, watched.series)
     val activity = remember(finished, animes, found, session, malSession) { finished.activity(found, session.openSince, System.currentTimeMillis(), malSession.openSince, ::verdict) }
 
-    Column {
-        // La barre du bas occupe déjà la place de la navigation d'Android
-        Box(Modifier.weight(1f).consumeWindowInsets(WindowInsets.navigationBars)) {
-            val links = EntryLinks(malSession.connected, malFirst, Platform.entries.toSet() - settings.ignored, aniList = main == Tracker.ANILIST)
-            val showOrder = { id: Int, title: String ->
-                container.franchise.open(id, title)
-                // Les suites absentes de la liste, pour « + À regarder »
-                container.announced.refresh()
-            }
-            val opened = pages.lastOrNull()
-            if (opened != null) {
-                BackHandler { pages = pages.dropLast(1) }
-                val now by minuteClock()
-                val state by container.page.state.collectAsStateWithLifecycle()
-                val translation by container.translator.state.collectAsStateWithLifecycle()
-                val language = LocalConfiguration.current.locales[0].language
-                val entry = series.series?.find { it.id == opened }
-                // Relue aussi quand la série entre dans « Mes séries » ou en sort
-                LifecycleResumeEffect(opened, session.since, entry != null) {
-                    container.page.open(opened)
-                    container.series.refresh()
-                    onPauseOrDispose {}
+    val wide = isWide()
+    val toCheck = if (mainSession.connected) activity.reviews.size + series.toRate.size else 0
+    val select = { chosen: Section ->
+        section = chosen
+        forYou = false
+        pages = emptyList()
+    }
+    // Une seule place pour le contenu : tourner la tablette ne fait pas perdre la page ouverte
+    Row {
+        if (wide) SectionRail(section, toCheck, select)
+        Column(Modifier.weight(1f)) {
+            // Le menu occupe déjà la place de la navigation d'Android, ou du bord gauche
+            Box(Modifier.weight(1f).consumeWindowInsets(if (wide) WindowInsets.safeDrawing.only(WindowInsetsSides.Start) else WindowInsets.navigationBars)) {
+                val links = EntryLinks(malSession.connected, malFirst, Platform.entries.toSet() - settings.ignored, aniList = main == Tracker.ANILIST)
+                val showOrder = { id: Int, title: String ->
+                    container.franchise.open(id, title)
+                    // Les suites absentes de la liste, pour « + À regarder »
+                    container.announced.refresh()
                 }
-                AnimeScreen(
-                    state?.takeIf { it.id == opened } ?: AnimePageState(opened),
-                    entry,
-                    opened in series.busy,
-                    series.notice?.takeIf { it.title == entry?.title },
-                    now,
-                    stringResource(section.label),
-                    links,
-                    AnimeActions(
-                        onBack = { pages = pages.dropLast(1) },
-                        onRetry = { container.page.open(opened) },
-                        onAdd = { container.page.add(container.announced::plan) },
-                        onEdit = container.series::edit,
-                        onOrder = { showOrder(it.id, it.title) },
-                        onSimilar = { container.similar.open(it.id, it.title, dismissed) },
-                        onOpen = context::openPage,
-                        onTranslate = { text, accepted -> container.translator.translate(opened, text, language, accepted) },
-                        onKeepOriginal = container.translator::close,
-                    ),
-                    translation?.takeIf { it.id == opened && it.language == language },
-                )
-            } else screens.SaveableStateProvider("section") { when (section) {
-                Section.WATCHING -> if (forYou && session.connected) {
-                    BackHandler { forYou = false }
-                    LifecycleResumeEffect(session) {
-                        container.reco.open()
-                        onPauseOrDispose {}
-                    }
-                    ForYouScreen(
-                        reco,
-                        ForYouActions(
-                            onBack = { forYou = false },
-                            onFilter = container.reco::filter,
-                            onAnother = container.reco::another,
-                            onAdd = container.reco::add,
-                            onDismiss = container.reco::dismiss,
-                            onUndo = container.reco::undo,
-                            onRestore = { container.reco.restore(reopen = true) },
-                            onRetry = container.reco::open,
-                            onOpen = openEntry,
-                        ),
-                    )
-                } else {
+                val opened = pages.lastOrNull()
+                if (opened != null) {
+                    BackHandler { pages = pages.dropLast(1) }
                     val now by minuteClock()
-                    LifecycleResumeEffect(listSession.since) {
+                    val state by container.page.state.collectAsStateWithLifecycle()
+                    val translation by container.translator.state.collectAsStateWithLifecycle()
+                    val language = LocalConfiguration.current.locales[0].language
+                    val entry = series.series?.find { it.id == opened }
+                    // Relue aussi quand la série entre dans « Mes séries » ou en sort
+                    LifecycleResumeEffect(opened, session.since, entry != null) {
+                        container.page.open(opened)
                         container.series.refresh()
                         onPauseOrDispose {}
                     }
-                    SeriesScreen(
-                        series,
-                        listSession,
-                        settings.seriesSort,
+                    AnimeScreen(
+                        state?.takeIf { it.id == opened } ?: AnimePageState(opened),
+                        entry,
+                        opened in series.busy,
+                        series.notice?.takeIf { it.title == entry?.title },
                         now,
-                        SeriesActions(
-                            onEdit = container.series::edit,
-                            onRate = container.series::rate,
-                            onExclude = { it, excluded -> if (excluded) container.exclude(it.id, it.title) else container.reactivate(it.id) },
-                            onSort = { sort -> container.scope.launch { container.settingsStore.updateData { it.copy(seriesSort = sort) } } },
-                            onOrder = { showOrder(it.id, it.title) },
-                            onDetails = { if (it.id > 0) openEntry(aniListPage(it.id)) else it.malId?.let { id -> context.openPage(malPage(id)) } },
-                            onSimilar = { container.similar.open(it.id, it.title, dismissed) },
-                            onForYou = { forYou = true },
-                            onRefresh = { container.series.refresh(force = true) },
-                            onOpen = context::openPage,
-                            onSignIn = if (main == Tracker.MAL) signInMal else signIn,
-                            onNotes = container.series::openNotes,
-                            onSaveNotes = container.series::saveNotes,
-                            onCloseNotes = container.series::closeNotes,
-                            onRemove = container.series::remove,
-                        ),
-                        settings.excluded.keys,
+                        stringResource(section.label),
                         links,
-                    ) {
-                        if (!permissions.all) item { PermissionCards(permissions) }
-                        nowPlaying?.takeUnless { animes.verdictOf(it.platform, it.verdict.seriesOrNull()) == AnimeVerdict.NOT_ANIME }?.let { now ->
-                            item {
-                                NowPlayingCard(
-                                    now,
-                                    animes,
-                                    found,
-                                    NowPlayingActions(container.anime::answer, { question, choice -> container.scope.launch { container.entries.choose(question, choice) } }, container.entries::search, openEntry),
-                                )
+                        AnimeActions(
+                            onBack = { pages = pages.dropLast(1) },
+                            onRetry = { container.page.open(opened) },
+                            onAdd = { container.page.add(container.announced::plan) },
+                            onEdit = container.series::edit,
+                            onOrder = { showOrder(it.id, it.title) },
+                            onSimilar = { container.similar.open(it.id, it.title, dismissed) },
+                            onOpen = context::openPage,
+                            onTranslate = { text, accepted -> container.translator.translate(opened, text, language, accepted) },
+                            onKeepOriginal = container.translator::close,
+                        ),
+                        translation?.takeIf { it.id == opened && it.language == language },
+                    )
+                } else screens.SaveableStateProvider("section") { when (section) {
+                    Section.WATCHING -> if (forYou && session.connected) {
+                        BackHandler { forYou = false }
+                        LifecycleResumeEffect(session) {
+                            container.reco.open()
+                            onPauseOrDispose {}
+                        }
+                        ForYouScreen(
+                            reco,
+                            ForYouActions(
+                                onBack = { forYou = false },
+                                onFilter = container.reco::filter,
+                                onAnother = container.reco::another,
+                                onAdd = container.reco::add,
+                                onDismiss = container.reco::dismiss,
+                                onUndo = container.reco::undo,
+                                onRestore = { container.reco.restore(reopen = true) },
+                                onRetry = container.reco::open,
+                                onOpen = openEntry,
+                            ),
+                        )
+                    } else {
+                        val now by minuteClock()
+                        LifecycleResumeEffect(listSession.since) {
+                            container.series.refresh()
+                            onPauseOrDispose {}
+                        }
+                        SeriesScreen(
+                            series,
+                            listSession,
+                            settings.seriesSort,
+                            now,
+                            SeriesActions(
+                                onEdit = container.series::edit,
+                                onRate = container.series::rate,
+                                onExclude = { it, excluded -> if (excluded) container.exclude(it.id, it.title) else container.reactivate(it.id) },
+                                onSort = { sort -> container.scope.launch { container.settingsStore.updateData { it.copy(seriesSort = sort) } } },
+                                onOrder = { showOrder(it.id, it.title) },
+                                onDetails = { if (it.id > 0) openEntry(aniListPage(it.id)) else it.malId?.let { id -> context.openPage(malPage(id)) } },
+                                onSimilar = { container.similar.open(it.id, it.title, dismissed) },
+                                onForYou = { forYou = true },
+                                onRefresh = { container.series.refresh(force = true) },
+                                onOpen = context::openPage,
+                                onSignIn = if (main == Tracker.MAL) signInMal else signIn,
+                                onNotes = container.series::openNotes,
+                                onSaveNotes = container.series::saveNotes,
+                                onCloseNotes = container.series::closeNotes,
+                                onRemove = container.series::remove,
+                            ),
+                            settings.excluded.keys,
+                            links,
+                        ) {
+                            if (!permissions.all) item { PermissionCards(permissions) }
+                            nowPlaying?.takeUnless { animes.verdictOf(it.platform, it.verdict.seriesOrNull()) == AnimeVerdict.NOT_ANIME }?.let { now ->
+                                item {
+                                    NowPlayingCard(
+                                        now,
+                                        animes,
+                                        found,
+                                        NowPlayingActions(container.anime::answer, { question, choice -> container.scope.launch { container.entries.choose(question, choice) } }, container.entries::search, openEntry),
+                                    )
+                                }
                             }
                         }
                     }
-                }
-                Section.ACTIVITY -> {
-                    LifecycleResumeEffect(session) {
-                        container.announced.refresh()
-                        // Le format des notes du profil
-                        container.series.refresh()
-                        onPauseOrDispose {}
+                    Section.ACTIVITY -> {
+                        LifecycleResumeEffect(session) {
+                            container.announced.refresh()
+                            // Le format des notes du profil
+                            container.series.refresh()
+                            onPauseOrDispose {}
+                        }
+                        ActivityScreen(
+                            activity,
+                            found,
+                            announced,
+                            isExcluded = { verdict(it) == AnimeVerdict.NOT_ANIME },
+                            mainSession,
+                            ActivityActions(
+                                onAnime = { watched -> watched.series?.let { container.anime.answer(watched.platform, it, anime = true) } },
+                                onExclude = { watched -> watched.series?.let { container.anime.answer(watched.platform, it, anime = false) } },
+                                onIgnore = container.list::ignore,
+                                onConfirm = { watched, question, choice ->
+                                    container.scope.launch {
+                                        // La fiche d'abord : l'envoi ne doit jamais partir vers l'ancienne
+                                        container.entries.choose(question, choice)
+                                        container.list.confirm(watched)
+                                    }
+                                },
+                                onSearch = container.entries::search,
+                                onAbandon = container.list::abandon,
+                                onRetry = container.list::retry,
+                                onOpen = openEntry,
+                                onAdd = container.announced::add,
+                                onHide = container.announced::hide,
+                                onSignIn = if (main == Tracker.MAL) signInMal else signIn,
+                                onRate = container.series::rate,
+                                onIgnoreRating = container.series::ignoreScore,
+                            ),
+                            series,
+                            main,
+                        )
                     }
-                    ActivityScreen(
-                        activity,
-                        found,
-                        announced,
-                        isExcluded = { verdict(it) == AnimeVerdict.NOT_ANIME },
-                        mainSession,
-                        ActivityActions(
-                            onAnime = { watched -> watched.series?.let { container.anime.answer(watched.platform, it, anime = true) } },
-                            onExclude = { watched -> watched.series?.let { container.anime.answer(watched.platform, it, anime = false) } },
-                            onIgnore = container.list::ignore,
-                            onConfirm = { watched, question, choice ->
-                                container.scope.launch {
-                                    // La fiche d'abord : l'envoi ne doit jamais partir vers l'ancienne
-                                    container.entries.choose(question, choice)
-                                    container.list.confirm(watched)
-                                }
-                            },
-                            onSearch = container.entries::search,
-                            onAbandon = container.list::abandon,
-                            onRetry = container.list::retry,
-                            onOpen = openEntry,
-                            onAdd = container.announced::add,
-                            onHide = container.announced::hide,
-                            onSignIn = if (main == Tracker.MAL) signInMal else signIn,
-                            onRate = container.series::rate,
-                            onIgnoreRating = container.series::ignoreScore,
-                        ),
-                        series,
-                        main,
-                    )
-                }
-                Section.AGENDA -> Agenda(container, series, settings, listSession, session, if (listSession === malSession) Tracker.MAL else Tracker.ANILIST, { if (it == Tracker.MAL) signInMal() else signIn() }, openEntry)
-                Section.PROFILE -> {
-                    val now by minuteClock()
-                    LifecycleResumeEffect(session, malSession) {
-                        container.profile.refresh()
-                        container.malProfile.refresh()
-                        container.series.refresh()
-                        onPauseOrDispose {}
+                    Section.AGENDA -> Agenda(container, series, settings, listSession, session, if (listSession === malSession) Tracker.MAL else Tracker.ANILIST, { if (it == Tracker.MAL) signInMal() else signIn() }, openEntry)
+                    Section.PROFILE -> {
+                        val now by minuteClock()
+                        LifecycleResumeEffect(session, malSession) {
+                            container.profile.refresh()
+                            container.malProfile.refresh()
+                            container.series.refresh()
+                            onPauseOrDispose {}
+                        }
+                        ProfileScreen(
+                            profiles,
+                            history = finished,
+                            remaining = series.series.orEmpty().map { it.remainingMinutes(now) },
+                            today = LocalDate.now(),
+                            zone = ZoneId.systemDefault(),
+                            default = if (settings.malFirst) Tracker.MAL else Tracker.ANILIST,
+                        )
                     }
-                    ProfileScreen(
+                    Section.SETTINGS -> SettingsScreen(
+                        settings,
+                        permissions,
+                        answers.orEmpty().values.filterNot { it.anime },
                         profiles,
-                        history = finished,
-                        remaining = series.series.orEmpty().map { it.remainingMinutes(now) },
-                        today = LocalDate.now(),
-                        zone = ZoneId.systemDefault(),
-                        default = if (settings.malFirst) Tracker.MAL else Tracker.ANILIST,
+                        SettingsActions(
+                            onChange = { change -> container.scope.launch { container.settingsStore.updateData { change(it) } } },
+                            onNotification = { on ->
+                                container.scope.launch { container.settingsStore.updateData { it.copy(notification = on) } }
+                                // Android ne repose pas la question après un refus : ses réglages marchent toujours
+                                if (on && !permissions.notifications) context.startActivity(notificationSettings(context))
+                            },
+                            onSyncNotification = { on ->
+                                container.scope.launch { container.settingsStore.updateData { it.copy(syncNotification = on) } }
+                                if (on && !permissions.notifications) context.startActivity(notificationSettings(context))
+                            },
+                            onEpisodeNotification = { on ->
+                                container.scope.launch { container.settingsStore.updateData { it.copy(episodeNotification = on) } }
+                                if (on && !permissions.notifications) context.startActivity(notificationSettings(context))
+                            },
+                            onSequelNotification = { on ->
+                                container.scope.launch { container.settingsStore.updateData { it.copy(sequelNotification = on) } }
+                                if (on && !permissions.notifications) context.startActivity(notificationSettings(context))
+                            },
+                            onShowAgain = container::reactivate,
+                            onReactivate = container::reactivate,
+                            onClearHistory = { container.scope.launch { container.historyStore.updateData { emptyList() } } },
+                            onRestoreReco = { container.reco.restore(reopen = false) },
+                            onShareJournal = { context.shareText(container.journal.read().takeLast(MAX_SHARED)) },
+                            onClearJournal = container.journal::clear,
+                            onLanguage = {
+                                context.language = it
+                                // Android 13 et plus recrée l'activité lui-même
+                                if (Build.VERSION.SDK_INT < 33) host?.recreate()
+                            },
+                        ),
+                        dismissed.size,
+                        context.language,
+                        context.phoneLanguage,
                     )
+                } }
+                similar?.let { open ->
+                    SimilarSheet(open, SimilarActions({ container.similar.open(open.id, open.title, dismissed) }, openEntry) { container.similar.add(it, container.announced::plan) }, container.similar::close)
                 }
-                Section.SETTINGS -> SettingsScreen(
-                    settings,
-                    permissions,
-                    answers.orEmpty().values.filterNot { it.anime },
-                    profiles,
-                    SettingsActions(
-                        onChange = { change -> container.scope.launch { container.settingsStore.updateData { change(it) } } },
-                        onNotification = { on ->
-                            container.scope.launch { container.settingsStore.updateData { it.copy(notification = on) } }
-                            // Android ne repose pas la question après un refus : ses réglages marchent toujours
-                            if (on && !permissions.notifications) context.startActivity(notificationSettings(context))
-                        },
-                        onSyncNotification = { on ->
-                            container.scope.launch { container.settingsStore.updateData { it.copy(syncNotification = on) } }
-                            if (on && !permissions.notifications) context.startActivity(notificationSettings(context))
-                        },
-                        onEpisodeNotification = { on ->
-                            container.scope.launch { container.settingsStore.updateData { it.copy(episodeNotification = on) } }
-                            if (on && !permissions.notifications) context.startActivity(notificationSettings(context))
-                        },
-                        onSequelNotification = { on ->
-                            container.scope.launch { container.settingsStore.updateData { it.copy(sequelNotification = on) } }
-                            if (on && !permissions.notifications) context.startActivity(notificationSettings(context))
-                        },
-                        onShowAgain = container::reactivate,
-                        onReactivate = container::reactivate,
-                        onClearHistory = { container.scope.launch { container.historyStore.updateData { emptyList() } } },
-                        onRestoreReco = { container.reco.restore(reopen = false) },
-                        onShareJournal = { context.shareText(container.journal.read().takeLast(MAX_SHARED)) },
-                        onClearJournal = container.journal::clear,
-                        onLanguage = {
-                            context.language = it
-                            // Android 13 et plus recrée l'activité lui-même
-                            if (Build.VERSION.SDK_INT < 33) host?.recreate()
-                        },
-                    ),
-                    dismissed.size,
-                    context.language,
-                    context.phoneLanguage,
-                )
-            } }
-            similar?.let { open ->
-                SimilarSheet(open, SimilarActions({ container.similar.open(open.id, open.title, dismissed) }, openEntry) { container.similar.add(it, container.announced::plan) }, container.similar::close)
+                order?.let { WatchOrderSheet(it, announced, OrderActions({ container.franchise.open(it.id, it.title) }, openEntry, container.announced::add), container.franchise::close) }
             }
-            order?.let { WatchOrderSheet(it, announced, OrderActions({ container.franchise.open(it.id, it.title) }, openEntry, container.announced::add), container.franchise::close) }
-        }
-        SectionBar(section, if (mainSession.connected) activity.reviews.size + series.toRate.size else 0) {
-            section = it
-            forYou = false
-            pages = emptyList()
+            if (!wide) SectionBar(section, toCheck, select)
         }
     }
 }

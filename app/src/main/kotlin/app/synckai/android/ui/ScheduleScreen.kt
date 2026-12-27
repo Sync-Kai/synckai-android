@@ -102,7 +102,7 @@ fun ScheduleScreen(
     // Jamais mémorisée : « Semaine » à chaque ouverture, comme l'extension
     var view by rememberSaveable { mutableIntStateOf(0) }
     // Reste en place quand la semaine défile
-    Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp), Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.padding(horizontal = sideMargin()).padding(top = 16.dp, bottom = 8.dp), Arrangement.spacedBy(8.dp)) {
         ScreenTitle(stringResource(R.string.nav_schedule))
         if (account.connected) {
             Segmented(listOf(stringResource(R.string.schedule_week), stringResource(R.string.schedule_announced)), view) { view = it }
@@ -110,14 +110,15 @@ fun ScheduleScreen(
         }
     }
     when {
-        !account.connected -> Box(Modifier.padding(16.dp)) { AccountPanel(account, { actions.onSignIn(service) }, service) }
+        !account.connected -> Box(Modifier.padding(horizontal = sideMargin(), vertical = 16.dp)) { AccountPanel(account, { actions.onSignIn(service) }, service) }
         view == 0 -> Week(week, days, today, failed, followed, actions)
-        !aniList.connected -> Box(Modifier.padding(16.dp)) { AccountPanel(aniList, { actions.onSignIn(Tracker.ANILIST) }) }
+        !aniList.connected -> Box(Modifier.padding(horizontal = sideMargin(), vertical = 16.dp)) { AccountPanel(aniList, { actions.onSignIn(Tracker.ANILIST) }) }
         else -> AnnouncedList(announced, actions)
     }
 }
 
-private val padding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp)
+private val padding
+    @Composable get() = sideMargin().let { PaddingValues(start = it, end = it, top = 4.dp, bottom = 16.dp) }
 
 @Composable
 private fun Week(week: List<LocalDate>, days: List<ScheduleDay>?, today: LocalDate, failed: Boolean, followed: Set<Platform>, actions: ScheduleActions) {
@@ -139,7 +140,7 @@ private fun Week(week: List<LocalDate>, days: List<ScheduleDay>?, today: LocalDa
     var editing by remember(week) { mutableStateOf<Int?>(null) }
     Column {
         if (failed) {
-            Row(Modifier.padding(horizontal = 16.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+            Row(Modifier.padding(horizontal = sideMargin()), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                 Text(stringResource(R.string.schedule_stale), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, modifier = Modifier.weight(1f))
                 PlainButton(onClick = actions.onRetry) { Text(stringResource(R.string.action_retry)) }
             }
