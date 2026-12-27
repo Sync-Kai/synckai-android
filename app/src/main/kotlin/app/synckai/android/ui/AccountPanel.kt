@@ -74,9 +74,9 @@ fun AccountPanel(account: Account, onSignIn: () -> Unit, service: Tracker = Trac
     PrimaryButton(onClick = onSignIn, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.account_sign_in, service.label)) }
 }
 
-/** Carte d'un compte, dans Réglages › Comptes et dans Profil. */
+/** Carte d'un compte, dans Réglages › Comptes et dans Profil, qui ne propose pas de se déconnecter. */
 @Composable
-fun AccountCard(shown: ServiceProfile) = Panel {
+fun AccountCard(shown: ServiceProfile, signOut: Boolean = true) = Panel {
     val account = shown.account
     val actions = shown.actions
     val profile = shown.state.profile?.takeIf { account.connected }
@@ -108,15 +108,17 @@ fun AccountCard(shown: ServiceProfile) = Panel {
             Hint(stringResource(R.string.profile_failed, shown.service.label))
             SecondaryButton(onClick = actions.onRetry, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.action_retry)) }
         }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-            if (profile != null) SecondaryButton(onClick = { actions.onOpen(profile.page) }) {
-                Text(stringResource(R.string.profile_open), Modifier.padding(end = 8.dp))
-                SmallIcon(R.drawable.ic_external, null, 14.dp)
-            }
-            PlainButton(onClick = actions.onSignOut) {
-                SmallIcon(R.drawable.ic_logout, null, 14.dp, MaterialTheme.colorScheme.error)
-                Text(stringResource(R.string.account_sign_out), Modifier.padding(start = 8.dp), color = MaterialTheme.colorScheme.error)
+        if (profile != null || signOut) {
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                if (profile != null) SecondaryButton(onClick = { actions.onOpen(profile.page) }) {
+                    Text(stringResource(R.string.profile_open), Modifier.padding(end = 8.dp))
+                    SmallIcon(R.drawable.ic_external, null, 14.dp)
+                }
+                if (signOut) PlainButton(onClick = actions.onSignOut) {
+                    SmallIcon(R.drawable.ic_logout, null, 14.dp, MaterialTheme.colorScheme.error)
+                    Text(stringResource(R.string.account_sign_out), Modifier.padding(start = 8.dp), color = MaterialTheme.colorScheme.error)
+                }
             }
         }
     }

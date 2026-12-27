@@ -74,7 +74,8 @@ fun ProfileScreen(profiles: List<ServiceProfile>, history: List<Watched>, remain
     ScreenTitle(stringResource(R.string.nav_profile)) {
         if (open.size > 1) Box(Modifier.width(160.dp)) { Segmented(open.map { it.service.short }, open.indexOf(shown)) { chosen = open[it].service } }
     }
-    profiles.forEach { AccountCard(it) }
+    // Le bandeau suit le choix du haut ; sans compte connecté, les deux se proposent
+    (shown?.let(::listOf) ?: profiles).forEach { AccountCard(it, signOut = false) }
     if (shown != null) {
         HistoryBlock(if (shown.service == Tracker.MAL) history.map { it.onMal() } else history, today, zone)
         // Le temps à rattraper vient de « Mes séries », lue sur AniList

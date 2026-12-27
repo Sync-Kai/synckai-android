@@ -149,7 +149,8 @@ class ScreensTest {
     @Test fun theTwoAccounts() {
         var asked = 0
         val stats = ProfileStats(animes = 258, episodes = 3120, days = 54.0)
-        val aniList = profileOf(connected, ProfileState(Profile("Exemple", null, "https://anilist.co/user/Exemple", stats)))
+        var signedOut = 0
+        val aniList = profileOf(connected, ProfileState(Profile("Exemple", null, "https://anilist.co/user/Exemple", stats)), actions = ProfileActions(onSignOut = { signedOut++ }))
         show("settings-accounts") {
             Column {
                 Box(Modifier.weight(1f)) { SettingsScreen(Settings(), granted, emptyList(), listOf(aniList, profileOf(Account(), actions = ProfileActions(onSignIn = { asked++ }), service = Tracker.MAL)), SettingsActions()) }
@@ -161,6 +162,8 @@ class ScreensTest {
         listOf("Exemple · connecté", "Non connecté").forEach { compose.onNodeWithText(it).assertIsDisplayed() }
         compose.onNodeWithContentDescription("Connecter MyAnimeList").performClick()
         assertEquals(1, asked)
+        compose.onNodeWithText("Déconnecter").performClick()
+        assertEquals(1, signedOut)
         compose.onNodeWithText("Disponible quand AniList et MyAnimeList sont connectés tous les deux.").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("MAL").assertIsNotEnabled()
     }
@@ -532,9 +535,12 @@ class ScreensTest {
         val mal = profileOf(connected, ProfileState(Profile("Exemple", null, "https://myanimelist.net/profile/Exemple", ProfileStats(animes = 285, mean = 76.0, rewatched = 14))), service = Tracker.MAL)
         show("profile-mal") { ProfileScreen(listOf(aniList, mal), emptyList(), listOf(600), LocalDate.of(2026, 12, 27), ZoneId.of("Europe/Paris"), default = Tracker.MAL) }
         listOf("285", "14 revisionnages", "Depuis le début · MyAnimeList").forEach { compose.onNodeWithText(it, useUnmergedTree = true).performScrollTo().assertIsDisplayed() }
+        compose.onNodeWithText("MyAnimeList").assertExists()
+        compose.onNodeWithText("Voir mon profil").assertExists() // un seul bandeau
         compose.onNode(hasText("AniList") and hasClickAction()).performScrollTo().performClick()
         compose.onNodeWithText("284", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("14 revisionnages").assertDoesNotExist()
+        compose.onNodeWithText("MyAnimeList").assertDoesNotExist()
     }
 
     @Test fun mySeriesSignedOut() {
@@ -646,8 +652,7 @@ class ScreensTest {
         )
         val history = listOf(24, 24, 20, 3).map { day -> seen("Frieren", day, sync = ListSync(1, SyncResult.SAVED)).copy(at = at(day, 20), minutes = 24.0) }
         val opened = mutableListOf<String>()
-        var signedOut = 0
-        val actions = ProfileActions(onOpen = opened::add, onSignOut = { signedOut++ })
+        val actions = ProfileActions(onOpen = opened::add)
         show("profile") {
             Column {
                 Box(Modifier.weight(1f)) { ProfileScreen(listOf(ServiceProfile(Tracker.ANILIST, connected, ProfileState(Profile("Exemple", null, "https://anilist.co/user/Exemple", stats)), actions)), history, listOf(600, 180), sunday, zone) }
@@ -664,8 +669,7 @@ class ScreensTest {
         compose.onNodeWithText("2 épisodes").assertIsDisplayed()
         compose.onNodeWithText("Voir mon profil").performClick()
         assertEquals(listOf("https://anilist.co/user/Exemple"), opened)
-        compose.onNodeWithText("Déconnecter").performClick()
-        assertEquals(1, signedOut)
+        compose.onNodeWithText("Déconnecter").assertDoesNotExist()
     }
 
     @Test fun profileNotReadYet() {
