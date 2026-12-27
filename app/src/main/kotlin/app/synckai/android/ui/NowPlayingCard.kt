@@ -58,13 +58,15 @@ fun NowPlayingCard(now: NowPlaying, answers: AnimeAnswers, entries: EntryAnswers
             drawStopIndicator = {},
         )
     }
-    ConfidenceBadge(verdict.confidence())
+    // « Reconnu » contredirait la question qui suit
+    val asking = series != null && answers.verdictOf(now.platform, series) == AnimeVerdict.UNKNOWN
+    if (!asking) ConfidenceBadge(verdict.confidence())
     when (verdict.reason) {
         Reason.EPISODE_NEVER_SHOWN, Reason.EPISODE_ENDED -> Hint(stringResource(R.string.hint_prime_show_controls))
         Reason.NO_SERIES -> Hint(stringResource(R.string.hint_open_series_page))
         else -> Unit
     }
-    if (series != null && answers.verdictOf(now.platform, series) == AnimeVerdict.UNKNOWN) AnimeQuestion { actions.onAnswer(now.platform, series, it) }
+    if (series != null && asking) AnimeQuestion { actions.onAnswer(now.platform, series, it) }
     EntryLine(entries.of(now.platform, series, episode), actions.onSearch, actions.onChoose)
 }
 

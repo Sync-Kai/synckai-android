@@ -2,6 +2,7 @@ package app.synckai.android.ui
 
 import android.icu.text.DateIntervalFormat
 import android.icu.util.DateInterval
+import android.text.format.DateFormat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -59,10 +60,14 @@ fun formatter(pattern: String): DateTimeFormatter = DateTimeFormatter.ofPattern(
 private fun weekText(week: List<LocalDate>): String {
     val locale = LocalConfiguration.current.locales[0]
     return remember(week, locale) {
-        val pattern = if (week.first().month == week.last().month) "dMMMM" else "dMMM"
+        // Sans l'année, qu'Android ajoute en fin d'année et qui ne tient pas
+        if (week.first().month != week.last().month) {
+            val day = DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "dMMM"), locale)
+            return@remember "${week.first().format(day)} – ${week.last().format(day)}"
+        }
         // À midi : aucun changement d'heure ne change le jour
         val (from, to) = listOf(week.first(), week.last()).map { it.atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli() }
-        DateIntervalFormat.getInstance(pattern, locale).format(DateInterval(from, to))
+        DateIntervalFormat.getInstance("dMMMM", locale).format(DateInterval(from, to))
     }
 }
 
@@ -82,7 +87,8 @@ fun WeekPicker(week: List<LocalDate>, today: LocalDate, onSelect: (LocalDate) ->
             Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             Alignment.CenterVertically,
         ) {
-            SmallIcon(R.drawable.ic_calendar, null, 14.dp, MaterialTheme.colorScheme.onSurfaceVariant)
+            // Place prise par « Aujourd'hui »
+            if (today in week) SmallIcon(R.drawable.ic_calendar, null, 14.dp, MaterialTheme.colorScheme.onSurfaceVariant)
             Text(
                 label,
                 style = MaterialTheme.typography.labelLarge,

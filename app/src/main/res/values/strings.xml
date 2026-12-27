@@ -153,7 +153,7 @@
     <string name="schedule_delay_custom">set for this series</string>
     <string name="schedule_delay_for">Delay for %1$s</string>
     <string name="schedule_delay_unit">min</string>
-    <string name="schedule_delay_help">Minutes after the Japanese broadcast (%1$d to %2$d).</string>
+    <string name="schedule_delay_help">Minutes after the Japanese broadcast (%1$s to %2$s).</string>
     <string name="schedule_delay_reset">Default</string>
     <string name="schedule_delay_save">Save</string>
     <string name="announced_empty">No announced sequels for your series</string>

@@ -22,12 +22,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -48,7 +45,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
@@ -68,6 +64,7 @@ import app.synckai.android.service.AnnouncedState
 import app.synckai.android.ui.theme.Palette
 import coil3.compose.AsyncImage
 import java.net.URLEncoder
+import java.text.NumberFormat
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -264,25 +261,18 @@ private fun DelayEditor(item: ScheduledEpisode, onClose: () -> Unit, onSave: (In
     ) {
         Text(stringResource(R.string.schedule_delay_for, item.series.title), style = MaterialTheme.typography.labelLarge)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            OutlinedTextField(
-                text,
-                onValueChange = { text = it },
-                modifier = Modifier.width(112.dp),
-                isError = delay == null,
-                singleLine = true,
-                suffix = { Text(stringResource(R.string.schedule_delay_unit)) },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { if (delay != null) save(delay) }),
-            )
+            CompactField(text, { text = it }, Modifier.width(80.dp), isError = delay == null, keyboard = KeyboardType.Number, onDone = { if (delay != null) save(delay) })
+            Text(stringResource(R.string.schedule_delay_unit), style = MaterialTheme.typography.bodySmall)
             Spacer(Modifier.weight(1f))
             if (delay != null) {
                 Text("≈", style = MaterialTheme.typography.labelLarge)
                 item.series.links.firstOrNull()?.let { PlatformLogo(it.platform, 16.dp) }
-                Text(releaseTime(item.japan.plusMinutes(delay.toLong()), item.japan), style = MaterialTheme.typography.labelLarge)
+                Text(releaseTime(item.japan.plusMinutes(delay.toLong()), item.japan), style = MaterialTheme.typography.labelLarge, color = if (delay == DEFAULT_DELAY) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.secondary)
             }
         }
+        val number = NumberFormat.getInstance()
         Text(
-            stringResource(R.string.schedule_delay_help, DELAYS.first, DELAYS.last),
+            stringResource(R.string.schedule_delay_help, number.format(DELAYS.first), number.format(DELAYS.last)),
             style = MaterialTheme.typography.bodySmall,
             color = if (delay == null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -327,6 +317,6 @@ private fun AnnouncedList(state: AnnouncedState, actions: ScheduleActions) {
 fun SmallCover(url: String?, modifier: Modifier = Modifier) = AsyncImage(
     model = url,
     contentDescription = null,
-    modifier = modifier.size(32.dp, 44.dp).clip(RoundedCornerShape(6.dp)).background(MaterialTheme.colorScheme.surfaceVariant),
+    modifier = modifier.size(32.dp, 44.dp).clip(RoundedCornerShape(6.dp)).background(MaterialTheme.colorScheme.outlineVariant),
     contentScale = ContentScale.Crop,
 )

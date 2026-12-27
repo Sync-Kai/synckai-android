@@ -154,7 +154,7 @@
     <string name="schedule_delay_custom">réglé pour cette série</string>
     <string name="schedule_delay_for">Délai pour %1$s</string>
     <string name="schedule_delay_unit">min</string>
-    <string name="schedule_delay_help">Minutes après la diffusion japonaise (%1$d à %2$d).</string>
+    <string name="schedule_delay_help">Minutes après la diffusion japonaise (%1$s à %2$s).</string>
     <string name="schedule_delay_reset">Par défaut</string>
     <string name="schedule_delay_save">Enregistrer</string>
     <string name="announced_empty">Aucune suite annoncée pour tes séries</string>

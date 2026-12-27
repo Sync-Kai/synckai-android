@@ -16,9 +16,10 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -457,7 +458,8 @@ class ScreensTest {
         compose.onNodeWithContentDescription("Semaine précédente").performClick()
         compose.onNodeWithContentDescription("Semaine suivante").performClick()
         compose.onNodeWithText("Aujourd'hui").performClick()
-        compose.onNode(hasText("28", substring = true)).performClick()
+        compose.onNodeWithText("28 déc. – 3 janv.").performClick()
+        compose.onAllNodes(isRoot()).onLast().captureRoboImage("build/outputs/roborazzi/schedule-calendar.png")
         compose.onNodeWithText("décembre 2026").assertIsDisplayed()
         compose.onNodeWithText("Cette semaine").performClick()
         assertEquals(listOf(LocalDate.of(2026, 12, 21), LocalDate.of(2027, 1, 4), sunday, sunday), chosen)

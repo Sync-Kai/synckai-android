@@ -16,11 +16,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -103,24 +100,20 @@ private fun ColumnScope.Entries(watched: Watched, answer: EntryAnswer, actions: 
         }
     }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        if (proposed.isEmpty()) Hint(stringResource(R.string.review_no_candidates)) else candidates(proposed)
-        if (found != null) SectionTitle(stringResource(R.string.review_results, results.size))
-        candidates(results)
+        if (proposed.isEmpty() && results.isEmpty()) Hint(stringResource(R.string.review_no_candidates))
+        candidates(proposed)
     }
     Search({ actions.onSearch(answer, it) }) { found = it }
+    if (found != null) Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        SectionTitle(stringResource(R.string.review_results, results.size))
+        candidates(results)
+    }
     val total = chosen?.episodes
     val progress = number.trim().toIntOrNull()?.takeIf { it >= 1 && it <= (total ?: Int.MAX_VALUE) }
     val label = stringResource(R.string.review_number)
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
         Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
-        OutlinedTextField(
-            number,
-            onValueChange = { number = it },
-            modifier = Modifier.width(84.dp).semantics { contentDescription = label },
-            isError = progress == null,
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-        )
+        CompactField(number, { number = it }, Modifier.width(72.dp).semantics { contentDescription = label }, isError = progress == null, keyboard = KeyboardType.Number)
         if (total != null) Text("/ $total", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     if (progress == null) {
@@ -187,15 +180,9 @@ private fun Search(onSearch: suspend (String) -> List<EntryChoice>?, onFound: (L
             searching = false
         }
     }
-    OutlinedTextField(
-        title,
-        onValueChange = { title = it },
-        modifier = Modifier.fillMaxWidth(),
-        placeholder = { Text(stringResource(R.string.review_search)) },
-        singleLine = true,
-        trailingIcon = { RowButton(R.drawable.ic_search, stringResource(R.string.entry_search), canSearch, ::search) },
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        keyboardActions = KeyboardActions(onSearch = { if (canSearch) search() }),
-    )
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+        CompactField(title, { title = it }, Modifier.weight(1f), stringResource(R.string.review_search), action = ImeAction.Search) { if (canSearch) search() }
+        RowButton(R.drawable.ic_search, stringResource(R.string.entry_search), canSearch, ::search)
+    }
     if (failed) Text(stringResource(R.string.entry_search_failed), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error)
 }

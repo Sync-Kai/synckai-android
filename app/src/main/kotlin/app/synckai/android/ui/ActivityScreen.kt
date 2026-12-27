@@ -102,7 +102,10 @@ fun ActivityScreen(activity: Activity, entries: EntryAnswers, announced: Announc
             item { SectionTitle(stringResource(R.string.announced_sequels), color = MaterialTheme.colorScheme.secondary) }
             items(if (all) sequels else sequels.take(COLLAPSED), key = { "s${it.anime.id}" }) { AnnouncedRow(it, announced, actions.onOpen, actions.onAdd, actions.onHide) }
             val more = sequels.size - COLLAPSED
-            if (!all && more > 0) item { PlainButton(onClick = { all = true }) { Text(pluralStringResource(R.plurals.announced_more, more, more)) } }
+            if (!all && more > 0) item { PlainButton(onClick = { all = true }) {
+                Text(pluralStringResource(R.plurals.announced_more, more, more), Modifier.padding(end = 6.dp))
+                SmallIcon(R.drawable.ic_chevron_down, null, 14.dp)
+            } }
         }
         item { SectionTitle(stringResource(R.string.activity_recent)) }
         if (shown.recent.isEmpty()) item { EmptyCard(stringResource(R.string.activity_recent_empty), done = false) }
@@ -184,7 +187,7 @@ private fun RecentRow(watched: Watched, entries: EntryAnswers, excluded: Boolean
         } else {
             val label = stringResource(R.string.activity_correct_label, title)
             PlainButton(onClick = onCorrect, enabled = !correcting, modifier = Modifier.semantics { contentDescription = label }) {
-                if (correcting) Text(stringResource(R.string.activity_correcting)) else Text(stringResource(R.string.activity_correct), color = MaterialTheme.colorScheme.primary)
+                if (correcting) Text(stringResource(R.string.activity_correcting), color = MaterialTheme.colorScheme.onSurfaceVariant) else Text(stringResource(R.string.activity_correct), color = MaterialTheme.colorScheme.primary)
             }
             if (watched.series != null) RowButton(R.drawable.ic_ban, stringResource(R.string.activity_exclude_label, watched.series.orEmpty()), true) { actions.onExclude(watched) }
         }
