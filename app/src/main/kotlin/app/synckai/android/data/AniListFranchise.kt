@@ -28,7 +28,7 @@ internal fun parseListEntries(data: JsonObject): Map<Int, ListEntry>? =
 @Serializable private data class EntryPage(val media: List<EntryNode>)
 @Serializable private data class EntryNode(val id: Int, val mediaListEntry: ListEntry? = null)
 @Serializable private data class RelationPage(val media: List<RelatedMedia>)
-@Serializable private data class Relations(val edges: List<RelationEdge> = emptyList())
+@Serializable private data class RelatedList(val edges: List<RelationEdge> = emptyList())
 @Serializable private data class RelationEdge(val relationType: String? = null, val node: RelatedMedia? = null)
 @Serializable private data class RelatedTitle(val userPreferred: String? = null)
 @Serializable private data class RelatedCover(val medium: String? = null)
@@ -48,7 +48,7 @@ private data class RelatedMedia(
     val season: AnimeSeason? = null,
     val seasonYear: Int? = null,
     val externalLinks: List<RelatedLink> = emptyList(),
-    val relations: Relations = Relations(),
+    val relations: RelatedList = RelatedList(),
 ) {
     fun toEntry() = FranchiseEntry(
         id, title.userPreferred ?: "#$id", coverImage.medium?.takeIf { it.startsWith("https://") }, format, status, duration,
