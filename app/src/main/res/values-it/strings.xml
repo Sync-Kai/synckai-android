@@ -58,6 +58,7 @@
     <string name="entry_progress">Episodio %1$d</string>
     <plurals name="entry_episodes">
         <item quantity="one">%1$d episodio</item>
+        <item quantity="many">%1$d episodi</item>
         <item quantity="other">%1$d episodi</item>
     </plurals>
 
@@ -121,6 +122,7 @@
     <string name="airing_cancelled">Cancellata</string>
     <plurals name="series_time_left">
         <item quantity="one">≈ %1$s da recuperare · %2$d serie</item>
+        <item quantity="many">≈ %1$s da recuperare · %2$d serie</item>
         <item quantity="other">≈ %1$s da recuperare · %2$d serie</item>
     </plurals>
 
@@ -203,10 +205,12 @@
     <string name="review_not_anime">Non è un anime</string>
     <plurals name="announced_more">
         <item quantity="one">%1$d altro sequel annunciato</item>
+        <item quantity="many">%1$d altri sequel annunciati</item>
         <item quantity="other">%1$d altri sequel annunciati</item>
     </plurals>
     <plurals name="activity_count">
         <item quantity="one">%1$d da verificare</item>
+        <item quantity="many">%1$d da verificare</item>
         <item quantity="other">%1$d da verificare</item>
     </plurals>
 
@@ -246,6 +250,7 @@
     <string name="action_retry">Riprova</string>
     <plurals name="profile_anime_count">
         <item quantity="one">%1$s, %2$d anime</item>
+        <item quantity="many">%1$s, %2$d anime</item>
         <item quantity="other">%1$s, %2$d anime</item>
     </plurals>
 
@@ -300,6 +305,7 @@
     <string name="stats_all_time">Dall’inizio</string>
     <plurals name="settings_platforms_summary">
         <item quantity="one">%1$d su %2$d attiva</item>
+        <item quantity="many">%1$d su %2$d attive</item>
         <item quantity="other">%1$d su %2$d attive</item>
     </plurals>
     <string name="sync_channel">Episodi aggiunti alla tua lista</string>
@@ -314,10 +320,12 @@
     <string name="order_title">Ordine di visione</string>
     <plurals name="order_watched">
         <item quantity="one">%1$d / %2$d visto</item>
+        <item quantity="many">%1$d / %2$d visti</item>
         <item quantity="other">%1$d / %2$d visti</item>
     </plurals>
     <plurals name="order_watched_run">
         <item quantity="one">%1$d visto</item>
+        <item quantity="many">%1$d visti</item>
         <item quantity="other">%1$d visti</item>
     </plurals>
     <string name="order_next">Prossimo: %1$s</string>
@@ -336,6 +344,7 @@
     <string name="sequel_new_text">%1$s · sequel di %2$s</string>
     <plurals name="sequel_new">
         <item quantity="one">%1$d sequel annunciato</item>
+        <item quantity="many">%1$d sequel annunciati</item>
         <item quantity="other">%1$d sequel annunciati</item>
     </plurals>
     <string name="settings_sequel_notification">Avvisami dei sequel annunciati</string>
@@ -367,6 +376,7 @@
     <string name="reco_movies">Film</string>
     <plurals name="settings_reco_restore">
         <item quantity="one">Mostra di nuovo %1$d suggerimento scartato</item>
+        <item quantity="many">Mostra di nuovo %1$d suggerimenti scartati</item>
         <item quantity="other">Mostra di nuovo %1$d suggerimenti scartati</item>
     </plurals>
     <string name="episode_channel">Nuovi episodi</string>
@@ -375,6 +385,7 @@
     <string name="episode_new_japan">Trasmesso in Giappone</string>
     <plurals name="episode_new">
         <item quantity="one">%1$d nuovo episodio</item>
+        <item quantity="many">%1$d nuovi episodi</item>
         <item quantity="other">%1$d nuovi episodi</item>
     </plurals>
     <string name="settings_episode_notification">Avvisami dei nuovi episodi</string>
@@ -418,6 +429,7 @@
     <string name="series_removed">%1$s: rimossa dalla tua lista</string>
     <plurals name="profile_rewatched">
         <item quantity="one">%1$d rewatch</item>
+        <item quantity="many">%1$d rewatch</item>
         <item quantity="other">%1$d rewatch</item>
     </plurals>
 

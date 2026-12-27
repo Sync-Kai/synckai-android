@@ -63,6 +63,8 @@ android {
         warningsAsErrors = true
         // Les versions sont relevées volontairement, pas parce qu'une nouvelle est sortie
         disable += setOf("GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion", "OldTargetApi")
+        // « Prime Video » en portugais et « seit dem 3. Dez. » en allemand passent pour des fautes
+        disable += "Typos"
     }
 
     testOptions.unitTests.isIncludeAndroidResources = true
