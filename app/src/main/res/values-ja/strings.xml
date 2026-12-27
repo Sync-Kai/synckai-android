@@ -444,8 +444,8 @@
     <string name="page_popularity">登録数</string>
     <string name="page_favourites">お気に入り</string>
     <string name="page_all_time">全期間</string>
-    <string name="page_rank_rated">評価順 %1$d位</string>
-    <string name="page_rank_popular">人気順 %1$d位</string>
+    <string name="page_rank_rated">評価順 %1$s位</string>
+    <string name="page_rank_popular">人気順 %1$s位</string>
     <string name="page_origin">原作：%1$s</string>
     <string name="source_original">オリジナル</string>
     <string name="source_manga">漫画</string>

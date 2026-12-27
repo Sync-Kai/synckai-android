@@ -480,8 +480,8 @@
     <string name="page_popularity">Na listach</string>
     <string name="page_favourites">Ulubione</string>
     <string name="page_all_time">wszech czasów</string>
-    <string name="page_rank_rated">%1$d. miejsce wśród najlepiej ocenianych</string>
-    <string name="page_rank_popular">%1$d. miejsce wśród najpopularniejszych</string>
+    <string name="page_rank_rated">%1$s. miejsce wśród najlepiej ocenianych</string>
+    <string name="page_rank_popular">%1$s. miejsce wśród najpopularniejszych</string>
     <string name="page_origin">Pierwowzór: %1$s</string>
     <string name="source_original">oryginalna historia</string>
     <string name="source_manga">manga</string>

@@ -456,8 +456,8 @@
     <string name="page_popularity">In Listen</string>
     <string name="page_favourites">Favoriten</string>
     <string name="page_all_time">aller Zeiten</string>
-    <string name="page_rank_rated">Platz %1$d der Bestbewerteten</string>
-    <string name="page_rank_popular">Platz %1$d der Beliebtesten</string>
+    <string name="page_rank_rated">Platz %1$s der Bestbewerteten</string>
+    <string name="page_rank_popular">Platz %1$s der Beliebtesten</string>
     <string name="page_origin">Vorlage: %1$s</string>
     <string name="source_original">Originalwerk</string>
     <string name="source_manga">Manga</string>

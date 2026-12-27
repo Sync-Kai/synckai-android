@@ -55,6 +55,7 @@ import coil3.compose.AsyncImage
 private const val FEW_TAGS = 8
 private const val FEW_RELATED = 3
 private const val FEW_STAFF = 5
+private val PORTRAIT = Modifier.padding(bottom = 8.dp).size(88.dp, 124.dp)
 
 /** Note, popularité et favoris sur une ligne, puis les classements. */
 @Composable
@@ -143,7 +144,7 @@ private fun Strip(@StringRes title: Int, content: @Composable () -> Unit) = Surf
 
 @Composable
 private fun Character(character: AnimeCharacter) = Column(Modifier.width(88.dp).semantics(mergeDescendants = true) {}) {
-    Portrait(character.image)
+    Portrait(character.image, PORTRAIT)
     val small = MaterialTheme.typography.labelSmall
     Text(stringResource(if (character.main) R.string.page_role_main else R.string.page_role_supporting), style = small, color = if (character.main) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant)
     Text(character.name, style = MaterialTheme.typography.labelMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -152,7 +153,7 @@ private fun Character(character: AnimeCharacter) = Column(Modifier.width(88.dp).
 
 @Composable
 private fun Related(anime: RelatedAnime, onClick: () -> Unit) = Column(Modifier.width(88.dp).clip(MaterialTheme.shapes.small).clickable(role = Role.Button, onClick = onClick)) {
-    Portrait(anime.cover)
+    Portrait(anime.cover, PORTRAIT)
     Text(stringResource(anime.relation.label), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
     Text(anime.title, style = MaterialTheme.typography.labelMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
 }
@@ -168,7 +169,7 @@ private fun RelatedRow(anime: RelatedAnime, onClick: () -> Unit) = Row(Modifier.
 
 /** Décoratif : le nom est écrit à côté. */
 @Composable
-private fun Portrait(url: String?, modifier: Modifier = Modifier.padding(bottom = 8.dp).size(88.dp, 124.dp)) = AsyncImage(url, null, modifier.clip(RoundedCornerShape(6.dp)).background(MaterialTheme.colorScheme.surfaceVariant), contentScale = ContentScale.Crop)
+private fun Portrait(url: String?, modifier: Modifier) = AsyncImage(url, null, modifier.clip(RoundedCornerShape(6.dp)).background(MaterialTheme.colorScheme.surfaceVariant), contentScale = ContentScale.Crop)
 
 /** Écrits en anglais par AniList. */
 @OptIn(ExperimentalLayoutApi::class)
