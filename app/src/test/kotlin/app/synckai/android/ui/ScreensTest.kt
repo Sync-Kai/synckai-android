@@ -329,6 +329,7 @@ class ScreensTest {
         show("schedule-signed-out") { ScheduleScreen(emptyList(), LocalDate.of(2026, 12, 26), failed = false, Account(), onRetry = {}, onOpen = {}, onSignIn = {}) }
         compose.onNodeWithText("Connecter AniList").assertIsDisplayed()
         compose.onNodeWithText("Aucun épisode cette semaine pour tes séries en cours.").assertDoesNotExist()
+    }
 
     /** Écran plus haut que le téléphone : l'image montre tous les blocs. */
     @Test @Config(qualifiers = "fr-w411dp-h1700dp-xhdpi") fun profile() {
