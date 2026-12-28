@@ -1,5 +1,6 @@
 package app.synckai.android.ui
 
+import app.synckai.android.core.sync.ListStatus
 import app.synckai.android.data.matching
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.semantics.semantics
@@ -52,8 +53,8 @@ fun ListsScreen(state: ListsState, onOpen: (Int) -> Unit, tabs: @Composable () -
     var query by rememberSaveable { mutableStateOf("") }
     val focus = LocalFocusManager.current
     val lists = state.lists.orEmpty()
-    // Une liste a pu être supprimée ou vidée depuis
-    val open = lists.find { it.key == chosen } ?: lists.firstOrNull()
+    // « En cours » tant que rien n'est choisi. Une liste a pu être supprimée ou vidée depuis
+    val open = lists.find { it.key == chosen } ?: lists.find { it.status == ListStatus.CURRENT } ?: lists.firstOrNull()
     val shown = remember(open, query) { open?.animes.orEmpty().matching(query) }
     LazyColumn(
         modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),

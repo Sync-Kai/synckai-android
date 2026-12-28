@@ -1540,6 +1540,8 @@ class ScreensTest {
         assertEquals(listOf(2, 3), opened)
         compose.onNodeWithText("Mes séries").performClick()
         assertEquals(false, tab)
+        state = ListsState(lists.take(2) + AnimeList(ListStatus.CURRENT, animes = listOf(ListAnime(4, "One Piece"))))
+        compose.onNodeWithText("One Piece").assertIsDisplayed()
         state = ListsState(emptyList())
         compose.onNodeWithText("Tes listes sont encore vides.").assertIsDisplayed()
     }
