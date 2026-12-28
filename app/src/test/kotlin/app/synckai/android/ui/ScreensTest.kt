@@ -627,6 +627,24 @@ class ScreensTest {
         assertEquals(match, forgotten)
     }
 
+    @Test fun hiddenMembersComeBack() {
+        var settings by mutableStateOf(Settings(hidden = mapOf(5 to "Membre 2")))
+        show("settings-hidden") { SettingsScreen(settings, granted, emptyList(), emptyList(), SettingsActions(onChange = { settings = it(settings) })) }
+        compose.onNodeWithText("Affichage", useUnmergedTree = true).performScrollTo().performClick()
+        compose.onNodeWithText("Membres masqués", useUnmergedTree = true).performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Réafficher Membre 2").performClick()
+        assertEquals(emptyMap<Int, String>(), settings.hidden)
+        compose.onNodeWithText("Aucun membre masqué.").assertIsDisplayed()
+    }
+
+    @Test fun privacyPageOpens() {
+        val opened = mutableListOf<String>()
+        show("settings-help") { SettingsScreen(Settings(), granted, emptyList(), emptyList(), SettingsActions(onOpen = opened::add)) }
+        compose.onNodeWithText("Aide & à propos", useUnmergedTree = true).performScrollTo().performClick()
+        compose.onNodeWithText("Confidentialité").performScrollTo().performClick()
+        assertEquals(listOf("https://github.com/Sync-Kai/synckai-android/blob/HEAD/PRIVACY.md"), opened)
+    }
+
     @Test fun clearingTheHistoryAsksFirst() {
         var cleared = 0
         show("settings-clear") { SettingsScreen(Settings(), granted, emptyList(), emptyList(), SettingsActions(onClearHistory = { cleared++ })) }
@@ -1075,9 +1093,21 @@ class ScreensTest {
     }
 
     @Test @Config(qualifiers = "fr-w411dp-h2200dp-xhdpi") fun memberPage() {
+        val done = mutableListOf<String>()
+        var hidden by mutableStateOf(false)
         val member = Person(PersonKind.MEMBER, 5, "Membre", "https://anilist.co/user/Membre", works = listOf(PersonRole(1, "Sousou no Frieren", null, 2023)), characters = listOf(PersonLink(PersonKind.CHARACTER, 7, "Frieren")), stats = ProfileStats(animes = 258, episodes = 3120, days = 54.0))
-        show("person-member") { PersonScreen(PersonState("user/5", member), PersonKind.MEMBER, null, PersonActions()) }
+        show("person-member") { PersonScreen(PersonState("user/5", member), PersonKind.MEMBER, null, PersonActions(onOpen = { done += it }, onHide = {
+            done += "$it"
+            hidden = it
+        }), hidden = hidden) }
         listOf("Animes favoris", "Personnages favoris", "Membre AniList").forEach { compose.onNodeWithText(it).assertExists() }
+        compose.onNodeWithText("Signaler ou masquer").performScrollTo().performClick()
+        compose.onNodeWithText("Signaler Membre").assertIsDisplayed()
+        compose.onNodeWithText("Ouvrir sur AniList").performClick()
+        compose.onNodeWithText("Signaler ou masquer").performClick()
+        compose.onNodeWithText("Masquer").performClick()
+        compose.onNodeWithText("Réafficher").performClick()
+        assertEquals(listOf("https://anilist.co/user/Membre", "true", "false"), done)
     }
 
     @Test fun activityFeed() {
@@ -1187,7 +1217,7 @@ class ScreensTest {
         )
         var talk by mutableStateOf(Talk(item, replies, next = 2))
         show("activity-talk") {
-            TalkScreen(talk, now, "Activité", FeedActions(onLike = { done += "aimer" }), TalkActions(onBack = { done += "retour" }, onDraft = { talk = talk.copy(draft = it) }, onSend = { done += "publier" }, onLike = { done += "aimer ${it.id}" }, onDelete = { done += "supprimer ${it.id}" }))
+            TalkScreen(talk, now, "Activité", FeedActions(onLike = { done += "aimer" }), TalkActions(onBack = { done += "retour" }, onDraft = { talk = talk.copy(draft = it) }, onSend = { done += "publier" }, onLike = { done += "aimer ${it.id}" }, onDelete = { done += "supprimer ${it.id}" }, onHide = { done += "masquer ${it.id}" }))
         }
         compose.onNodeWithText("Publier").assertIsNotEnabled()
         compose.onNodeWithText("Écrire un commentaire").performTextInput("Bravo")
@@ -1200,7 +1230,10 @@ class ScreensTest {
         compose.onNodeWithContentDescription("Supprimer").performClick()
         compose.onNodeWithText("Supprimer ce commentaire ?").assertIsDisplayed()
         compose.onNodeWithText("Supprimer").performClick()
-        assertEquals(listOf("publier", "aimer", "aimer 1", "supprimer 2"), done)
+        compose.onNodeWithContentDescription("Signaler Moi").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Signaler Membre 2").performClick()
+        compose.onNodeWithText("Masquer").performClick()
+        assertEquals(listOf("publier", "aimer", "aimer 1", "supprimer 2", "masquer 5"), done)
         talk = Talk(item.copy(locked = true), emptyList())
         compose.onNodeWithText("Les commentaires sont fermés.").assertIsDisplayed()
         compose.onNodeWithText("Publier").assertDoesNotExist()

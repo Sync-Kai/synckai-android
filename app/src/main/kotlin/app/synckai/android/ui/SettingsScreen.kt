@@ -96,7 +96,10 @@ class SettingsActions(
     val onClearJournal: () -> Unit = {},
     /** `null` : celle du téléphone. */
     val onLanguage: (String?) -> Unit = {},
+    val onOpen: (String) -> Unit = {},
 )
+
+private const val PRIVACY_PAGE = "https://github.com/Sync-Kai/synckai-android/blob/HEAD/PRIVACY.md"
 
 /** Pages des réglages, comme dans l'extension. `parent` : où ramène la flèche. */
 private enum class Page(@StringRes val title: Int, val parent: Page? = null) {
@@ -107,6 +110,7 @@ private enum class Page(@StringRes val title: Int, val parent: Page? = null) {
     MATCHES(R.string.settings_matches_title, SYNC),
     PLATFORMS(R.string.settings_platforms, HOME),
     DISPLAY(R.string.settings_display, HOME),
+    HIDDEN(R.string.hidden_members, DISPLAY),
     PERMISSIONS(R.string.settings_permissions, HOME),
     LANGUAGE(R.string.settings_language, HOME),
     DATA(R.string.settings_data, HOME),
@@ -166,7 +170,14 @@ fun SettingsScreen(settings: Settings, permissions: Permissions, notAnime: List<
                     Hint(stringResource(R.string.settings_matches_text))
                     matches.forEach { MatchRow(it) { actions.onForget(it) } }
                 }
-                Page.DISPLAY -> Display(settings, actions.onChange)
+                Page.DISPLAY -> {
+                    Display(settings, actions.onChange)
+                    SettingsCard { SettingsRow(stringResource(R.string.hidden_members), stringResource(R.string.hidden_members_text), summary = settings.hidden.size.toString()) { page = Page.HIDDEN } }
+                }
+                Page.HIDDEN -> if (settings.hidden.isEmpty()) Panel { Hint(stringResource(R.string.hidden_members_empty)) } else Panel {
+                    Hint(stringResource(R.string.hidden_members_text))
+                    settings.hidden.forEach { (id, name) -> HiddenRow(name) { actions.onChange { it.copy(hidden = it.hidden - id) } } }
+                }
                 Page.EXCLUDED -> {
                     SectionTitle(stringResource(R.string.settings_never_synced))
                     if (notAnime.isEmpty() && settings.excluded.isEmpty()) Panel { Hint(stringResource(R.string.settings_excluded_empty)) } else Panel {
@@ -393,6 +404,7 @@ private fun Help(settings: Settings, actions: SettingsActions) {
     Panel {
         Text(stringResource(R.string.settings_version, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.titleMedium)
         Hint(stringResource(R.string.settings_affiliation))
+        SecondaryButton(onClick = { actions.onOpen(PRIVACY_PAGE) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.settings_privacy)) }
         Text(stringResource(R.string.google_translate_disclaimer), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
@@ -455,6 +467,13 @@ private fun ExcludedRow(series: String, platform: Platform?, onReactivate: () ->
     Text(series, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
     val label = stringResource(R.string.settings_show_again_label, series)
     PlainButton(onClick = onReactivate, modifier = Modifier.semantics { contentDescription = label }) { Text(stringResource(R.string.settings_show_again)) }
+}
+
+@Composable
+private fun HiddenRow(name: String, onShow: () -> Unit) = Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+    Text(name, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+    val label = stringResource(R.string.member_show_label, name)
+    PlainButton(onClick = onShow, modifier = Modifier.semantics { contentDescription = label }) { Text(stringResource(R.string.member_show)) }
 }
 
 /** N'enregistre la valeur qu'au relâchement. */

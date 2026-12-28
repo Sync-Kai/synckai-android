@@ -764,4 +764,15 @@
     <string name="staff_mangaka">Manga artist</string>
     <string name="staff_writer">Writer</string>
     <string name="staff_illustration">Illustration</string>
+    <string name="report_member">Report %1$s</string>
+    <string name="report_or_hide">Report or hide</string>
+    <string name="report_text">Reporting is done on AniList, from the page that opens. “Hide” only applies to SyncKai: this member\'s activity, comments and likes no longer appear.</string>
+    <string name="member_hide">Hide</string>
+    <string name="hidden_members">Hidden members</string>
+    <string name="hidden_members_text">Their activity, comments and likes do not appear in SyncKai.</string>
+    <string name="hidden_members_empty">No hidden member.</string>
+    <string name="member_show">Show again</string>
+    <string name="member_show_label">Show %1$s again</string>
+    <string name="talk_terms">By publishing, you accept AniList\'s terms.</string>
+    <string name="settings_privacy">Privacy</string>
 </resources>

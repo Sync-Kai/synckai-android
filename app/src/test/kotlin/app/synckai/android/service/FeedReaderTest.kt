@@ -96,6 +96,18 @@ class FeedReaderTest {
         assertNull(reader.state.value.likers)
     }
 
+    @Test fun hiddenMembers() {
+        fun member(id: Int) = PersonLink(PersonKind.MEMBER, id, "M$id")
+        fun by(id: Int, mine: Boolean = false) = item(id).copy(member = member(id), mine = mine)
+        val replies = listOf(Reply(1, 0, member(2), ""), Reply(2, 0, member(4), ""))
+        val state = FeedState(items = listOf(by(1), by(2), by(3, mine = true), item(4).copy(member = null)), talk = Talk(by(1), replies), likers = Likers(1, false, 2, listOf(member(1), member(2))))
+        val shown = state.without(setOf(2, 3))
+        assertEquals(listOf(1, 3, 4), shown.items?.map { it.id })
+        assertEquals(listOf(2), shown.talk?.replies?.map { it.id })
+        assertEquals(listOf(1), shown.likers?.members?.map { it.id })
+        assertEquals(state, state.without(emptySet()))
+    }
+
     @Test fun parsedLikers() {
         fun json(text: String) = apiJson.parseToJsonElement(text).jsonObject
         val page = parseLikers(json("""{"Page":{"pageInfo":{"hasNextPage":true},"likes":[{"id":2,"name":"B","avatar":{"medium":"https://x/a.png"}},null]}}"""))!!

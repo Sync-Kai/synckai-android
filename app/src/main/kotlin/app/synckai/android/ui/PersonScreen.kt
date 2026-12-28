@@ -1,5 +1,9 @@
 package app.synckai.android.ui
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
 import android.text.format.DateFormat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -56,11 +60,13 @@ class PersonActions(
     val onPerson: (PersonKind, Int) -> Unit = { _, _ -> },
     val onTranslate: (String, Boolean) -> Unit = { _, _ -> },
     val onKeepOriginal: () -> Unit = {},
+    /** Masquer ou réafficher ce membre, `null` pour la personne elle-même. */
+    val onHide: ((Boolean) -> Unit)? = null,
 )
 
 /** Fiche d'un personnage, d'un membre d'une équipe, d'un studio ou d'un membre d'AniList. `parent` : comme pour la fiche d'un anime. */
 @Composable
-fun PersonScreen(state: PersonState, kind: PersonKind, parent: String?, actions: PersonActions, translation: SynopsisTranslation? = null) = key(state.page) {
+fun PersonScreen(state: PersonState, kind: PersonKind, parent: String?, actions: PersonActions, translation: SynopsisTranslation? = null, hidden: Boolean = false) = key(state.page) {
     Column(
         Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal = sideMargin(), vertical = 16.dp),
         Arrangement.spacedBy(16.dp),
@@ -68,7 +74,7 @@ fun PersonScreen(state: PersonState, kind: PersonKind, parent: String?, actions:
         PageTop(parent, kind.title, actions.onBack)
         val person = state.person
         when {
-            person != null -> Content(person, actions, translation)
+            person != null -> Content(person, actions, translation, hidden)
             state.failed -> StateCard(stringResource(R.string.page_failed), actions.onRetry)
             else -> Panel { Hint(stringResource(R.string.page_loading)) }
         }
@@ -76,7 +82,7 @@ fun PersonScreen(state: PersonState, kind: PersonKind, parent: String?, actions:
 }
 
 @Composable
-private fun Content(person: Person, actions: PersonActions, translation: SynopsisTranslation?) {
+private fun Content(person: Person, actions: PersonActions, translation: SynopsisTranslation?, hidden: Boolean) {
     Identity(person)
     person.stats?.let { Tiles(it) }
     person.about?.let { Synopsis(R.string.person_about, it, translation, actions.onTranslate, actions.onKeepOriginal) }
@@ -90,6 +96,11 @@ private fun Content(person: Person, actions: PersonActions, translation: Synopsi
         Text(Tracker.ANILIST.label, Modifier.weight(1f).padding(start = 12.dp))
         SmallIcon(R.drawable.ic_external, null, 14.dp, MaterialTheme.colorScheme.onSurfaceVariant)
     }
+    val onHide = actions.onHide
+    if (person.kind != PersonKind.MEMBER || onHide == null) return
+    var reporting by rememberSaveable { mutableStateOf(false) }
+    PlainButton(onClick = { if (hidden) onHide(false) else reporting = true }, Modifier.fillMaxWidth()) { Text(stringResource(if (hidden) R.string.member_show else R.string.report_or_hide)) }
+    if (reporting) ReportDialog(person.name, { actions.onOpen(person.page) }, { onHide(true) }) { reporting = false }
 }
 
 /** Favoris d'un membre, ou de la personne sur son profil. */

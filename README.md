@@ -47,7 +47,7 @@ SyncKai has no account and no server of its own. It asks for two Android permiss
 | Notification access | Read which episode is playing, its position and its duration. |
 | Accessibility service | Read the name of the series on screen, in the five streaming apps only. It never taps for you and never reads what you type. |
 
-Your watch history stays on the phone. Titles are sent to AniList to find the right entry, and your progress goes to the accounts you connect. Their sign-in tokens are encrypted on the phone. The « Translate » button of a synopsis uses Google's ML Kit: the translation is done on the phone, but the library may send usage diagnostics to Google.
+Your watch history stays on the phone. Titles are sent to AniList to find the right entry, and your progress goes to the accounts you connect. Their sign-in tokens are encrypted on the phone. The « Translate » button of a synopsis uses Google's ML Kit: the translation is done on the phone, but the library may send usage diagnostics to Google. Details: [privacy policy](PRIVACY.md).
 
 ## Known limits
 

@@ -784,4 +784,15 @@
     <string name="staff_mangaka">Mangaka</string>
     <string name="staff_writer">Écriture</string>
     <string name="staff_illustration">Illustration</string>
+    <string name="report_member">Signaler %1$s</string>
+    <string name="report_or_hide">Signaler ou masquer</string>
+    <string name="report_text">Le signalement se fait sur AniList, depuis la page qui s\'ouvre. « Masquer » ne vaut que dans SyncKai : les activités, les commentaires et les « J\'aime » de ce membre n\'y apparaissent plus.</string>
+    <string name="member_hide">Masquer</string>
+    <string name="hidden_members">Membres masqués</string>
+    <string name="hidden_members_text">Leurs activités, commentaires et « J\'aime » n\'apparaissent pas dans SyncKai.</string>
+    <string name="hidden_members_empty">Aucun membre masqué.</string>
+    <string name="member_show">Réafficher</string>
+    <string name="member_show_label">Réafficher %1$s</string>
+    <string name="talk_terms">En publiant, tu acceptes les conditions d\'AniList.</string>
+    <string name="settings_privacy">Confidentialité</string>
 </resources>

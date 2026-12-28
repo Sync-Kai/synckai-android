@@ -194,6 +194,8 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
     var backup by remember { mutableStateOf(BackupState()) }
     val backupActions = rememberBackup(container) { backup = it }
 
+    // Sans nom, le membre est réaffiché
+    val hide: (Int, String?) -> Unit = { id, name -> container.scope.launch { container.settingsStore.updateData { it.copy(hidden = if (name == null) it.hidden - id else it.hidden + (id to name)) } } }
     val signIn = { context.openPage(container.account.signInPage().toString()) }
     val signInMal = { context.openPage(container.malAccount.signInPage().toString()) }
 
@@ -382,7 +384,8 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                         val reader = if (malOnly) container.malFeed else container.feed
                         val global = tab == ActivityTab.GLOBAL && !malOnly
                         val now by minuteClock()
-                        val feed by reader.state.collectAsStateWithLifecycle()
+                        val read by reader.state.collectAsStateWithLifecycle()
+                        val feed = read.without(settings.hidden.keys)
                         LifecycleResumeEffect(reader, tab, session.since, malSession.since) {
                             reader.open(global)
                             // Son image, que la liste ne donne pas
@@ -407,7 +410,7 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                                 KaiRefresh(shown.loading, shown.failed, actions.onRefresh) { FeedScreen(shown, now, actions, if (malOnly) stringResource(R.string.feed_mal_hint) else null, malProfile.profile?.picture) { ActivityTabs(tab, malOnly) { tab = it } } }
                             } else {
                                 BackHandler { container.feed.closeTalk() }
-                                val talks = TalkActions(container.feed::closeTalk, container.feed::draft, container.feed::send, { container.feed.like(it) }, { container.feed.openLikers(it) }, container.feed::delete, container.feed::moreReplies, context::openPage)
+                                val talks = TalkActions(container.feed::closeTalk, container.feed::draft, container.feed::send, { container.feed.like(it) }, { container.feed.openLikers(it) }, container.feed::delete, container.feed::moreReplies, context::openPage) { hide(it.id, it.name) }
                                 TalkScreen(talk, now, stringResource(R.string.nav_activity), actions, talks)
                             }
                         }
@@ -530,6 +533,7 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                                 // Android 13 et plus recrée l'activité lui-même
                                 if (Build.VERSION.SDK_INT < 33) host?.recreate()
                             },
+                            onOpen = context::openPage,
                         ),
                         dismissed.size,
                         context.language,
@@ -569,8 +573,10 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                                 onPerson = openPerson,
                                 onTranslate = { text, accepted -> container.translator.translate(opened, text, language, accepted) },
                                 onKeepOriginal = container.translator::close,
+                                onHide = person?.takeIf { it.page == opened }?.person?.takeIf { it.page != profile.profile?.page }?.let { member -> { on: Boolean -> hide(member.id, member.name.takeIf { on }) } },
                             ),
                             translated,
+                            number.toInt() in settings.hidden,
                         ) }
                         return@ListAndPage
                     }

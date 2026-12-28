@@ -1,5 +1,6 @@
 package app.synckai.android.ui
 
+import app.synckai.android.core.list.PersonLink
 import androidx.compose.foundation.background
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -54,12 +55,15 @@ class TalkActions(
     val onDelete: (Reply) -> Unit = {},
     val onMore: () -> Unit = {},
     val onOpen: (String) -> Unit = {},
+    val onHide: (PersonLink) -> Unit = {},
 )
 
 /** Commentaires d'une activité du fil. AniList n'annonce pas la longueur permise : il refuse, et le texte reste. */
 @Composable
 fun TalkScreen(talk: Talk, now: Long, parent: String, feed: FeedActions, actions: TalkActions) {
     var deleting by rememberSaveable { mutableStateOf<Int?>(null) }
+    var reported by rememberSaveable { mutableStateOf<Int?>(null) }
+    val page = "https://anilist.co/activity/${talk.item.id}"
     LazyColumn(
         modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
         contentPadding = PaddingValues(horizontal = sideMargin(), vertical = 16.dp),
@@ -70,15 +74,15 @@ fun TalkScreen(talk: Talk, now: Long, parent: String, feed: FeedActions, actions
         item { if (talk.item.locked) Hint(stringResource(R.string.talk_locked)) else Writing(talk, actions) }
         val replies = talk.replies
         if (replies?.isEmpty() == true && !talk.item.locked) item { Hint(stringResource(R.string.talk_empty)) }
-        items(replies.orEmpty(), key = { it.id }) { reply -> ReplyRow(reply, now, feed.onMember, { actions.onLikers(reply) }, { actions.onLike(reply) }) { deleting = reply.id } }
+        items(replies.orEmpty(), key = { it.id }) { reply -> ReplyRow(reply, now, feed.onMember, { actions.onLikers(reply) }, { actions.onLike(reply) }, { reported = reply.id }) { deleting = reply.id } }
         when {
             talk.failed -> item { StateCard(stringResource(R.string.entry_search_failed), actions.onMore) }
             talk.loading -> item { Hint(stringResource(R.string.talk_loading)) }
             talk.next != null -> item { SecondaryButton(onClick = actions.onMore, Modifier.fillMaxWidth()) { Text(stringResource(R.string.feed_more)) } }
         }
-        // Signaler un commentaire se fait sur AniList
-        item { PlainButton(onClick = { actions.onOpen("https://anilist.co/activity/${talk.item.id}") }) { Text(stringResource(R.string.talk_open)) } }
+        item { PlainButton(onClick = { actions.onOpen(page) }) { Text(stringResource(R.string.talk_open)) } }
     }
+    talk.replies?.find { it.id == reported }?.let { reply -> ReportDialog(reply.member.name, { actions.onOpen(page) }, { actions.onHide(reply.member) }) { reported = null } }
     talk.replies?.find { it.id == deleting }?.let { reply ->
         AlertDialog(
             onDismissRequest = { deleting = null },
@@ -115,10 +119,11 @@ private fun Writing(talk: Talk, actions: TalkActions) = Column(verticalArrangeme
         Text(stringResource(R.string.talk_public), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
         PrimaryButton(onClick = actions.onSend, enabled = talk.draft.isNotBlank() && !talk.sending) { Text(stringResource(R.string.talk_send)) }
     }
+    PlainButton(onClick = { actions.onOpen("https://anilist.co/terms") }) { Text(stringResource(R.string.talk_terms)) }
 }
 
 @Composable
-private fun ReplyRow(reply: Reply, now: Long, onMember: (Int) -> Unit, onLikers: () -> Unit, onLike: () -> Unit, onDelete: () -> Unit) = Surface(
+private fun ReplyRow(reply: Reply, now: Long, onMember: (Int) -> Unit, onLikers: () -> Unit, onLike: () -> Unit, onReport: () -> Unit, onDelete: () -> Unit) = Surface(
     Modifier.fillMaxWidth(),
     shape = MaterialTheme.shapes.medium,
     color = MaterialTheme.colorScheme.surface,
@@ -137,6 +142,7 @@ private fun ReplyRow(reply: Reply, now: Long, onMember: (Int) -> Unit, onLikers:
             LikeButton(reply.like, onLikers, onLike)
             if (!spoilers && hasSpoiler(reply.text)) PlainButton(onClick = { spoilers = true }) { Text(stringResource(R.string.talk_spoiler)) }
             if (reply.mine) RowButton(R.drawable.ic_trash, stringResource(R.string.talk_delete_button), true, 48.dp, onDelete)
+            else RowButton(R.drawable.ic_flag, stringResource(R.string.report_member, reply.member.name), true, 48.dp, onReport)
         }
     }
 }

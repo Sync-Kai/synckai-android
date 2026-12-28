@@ -41,6 +41,8 @@ data class Settings(
     val dormantDays: Int = DORMANT_DAYS,
     /** Section montrée à l'ouverture (`Section`), `null` pour « En cours ». */
     val opening: String? = null,
+    /** Membres d'AniList que la personne ne veut plus voir : nom par numéro. */
+    val hidden: Map<Int, String> = emptyMap(),
 ) {
     val autoSync get() = askBefore != Long.MAX_VALUE
     val allDelays get() = Delays(delays, platformDelays)

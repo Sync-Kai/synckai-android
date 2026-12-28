@@ -808,4 +808,15 @@
     <string name="staff_mangaka">Mangaka</string>
     <string name="staff_writer">Teksty</string>
     <string name="staff_illustration">Ilustracje</string>
+    <string name="report_member">Zgłoś: %1$s</string>
+    <string name="report_or_hide">Zgłoś lub ukryj</string>
+    <string name="report_text">Zgłoszenie wysyłasz na AniList, ze strony, która się otworzy. „Ukryj” działa tylko w SyncKai: aktywność, komentarze i polubienia tego użytkownika przestaną się pojawiać.</string>
+    <string name="member_hide">Ukryj</string>
+    <string name="hidden_members">Ukryci użytkownicy</string>
+    <string name="hidden_members_text">Ich aktywność, komentarze i polubienia nie pojawiają się w SyncKai.</string>
+    <string name="hidden_members_empty">Brak ukrytych użytkowników.</string>
+    <string name="member_show">Pokaż ponownie</string>
+    <string name="member_show_label">Pokaż ponownie: %1$s</string>
+    <string name="talk_terms">Publikując, akceptujesz regulamin AniList.</string>
+    <string name="settings_privacy">Prywatność</string>
 </resources>

@@ -15,7 +15,14 @@ import kotlinx.coroutines.launch
 private const val FRESH_MS = 2 * 60_000L
 
 /** `items` : `null` pendant la première lecture. `before` : la suite commence là, `null` à la fin. */
-data class FeedState(val global: Boolean = false, val items: List<FeedItem>? = null, val before: Long? = null, val loading: Boolean = false, val failed: Boolean = false, val talk: Talk? = null, val likers: Likers? = null)
+data class FeedState(val global: Boolean = false, val items: List<FeedItem>? = null, val before: Long? = null, val loading: Boolean = false, val failed: Boolean = false, val talk: Talk? = null, val likers: Likers? = null) {
+    /** Sans les membres masqués par la personne. */
+    fun without(hidden: Set<Int>) = if (hidden.isEmpty()) this else copy(
+        items = items?.filter { it.mine || it.member?.id !in hidden },
+        talk = talk?.copy(replies = talk.replies?.filter { it.mine || it.member.id !in hidden }),
+        likers = likers?.copy(members = likers.members?.filterNot { it.id in hidden }),
+    )
+}
 
 /** Commentaires ouverts. `replies` : `null` pendant la première lecture ; `next` : page suivante, `null` à la fin ; `draft` : gardé si l'envoi échoue. */
 data class Talk(val item: FeedItem, val replies: List<Reply>? = null, val next: Int? = null, val loading: Boolean = false, val failed: Boolean = false, val draft: String = "", val sending: Boolean = false, val notSent: Boolean = false)
