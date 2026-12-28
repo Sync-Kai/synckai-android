@@ -1,5 +1,6 @@
 package app.synckai.android.ui
 
+import androidx.compose.foundation.layout.statusBarsPadding
 import app.synckai.android.core.list.preferring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -70,6 +71,7 @@ class OrderActions(val onRetry: () -> Unit = {}, val onOpen: (String) -> Unit = 
 @Composable
 fun WatchOrderSheet(state: OrderState, announced: AnnouncedState, actions: OrderActions, onClose: () -> Unit) = ModalBottomSheet(
     onDismissRequest = onClose,
+    modifier = Modifier.statusBarsPadding(),
     sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     containerColor = MaterialTheme.colorScheme.surface,
 ) { WatchOrder(state, announced, actions) }

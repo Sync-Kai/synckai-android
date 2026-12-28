@@ -743,4 +743,7 @@
     <string name="lists_empty">Aucun anime dans cette liste.</string>
     <string name="lists_search">Chercher dans cette liste</string>
     <string name="lists_no_match">Aucun titre ne correspond dans cette liste.</string>
+    <string name="lists_change">Changer de liste</string>
+    <string name="announced_no_mal">Pas encore sur MyAnimeList</string>
+    <string name="welcome_notifications">Android te demandera ensuite si SyncKai peut envoyer des notifications : l\'épisode en cours, les nouveaux épisodes et ce qui reste à vérifier. Tu peux refuser.</string>
 </resources>

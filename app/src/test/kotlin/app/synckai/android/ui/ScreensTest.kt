@@ -1,5 +1,7 @@
 package app.synckai.android.ui
 
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.hasScrollToIndexAction
 import app.synckai.android.service.ListsState
 import app.synckai.android.core.list.AnimeList
 import app.synckai.android.core.list.ListAnime
@@ -1544,6 +1546,16 @@ class ScreensTest {
         compose.onNodeWithText("One Piece").assertIsDisplayed()
         state = ListsState(emptyList())
         compose.onNodeWithText("Tes listes sont encore vides.").assertIsDisplayed()
+    }
+
+    @Test fun changingListFromTheMiddle() {
+        val lists = listOf(AnimeList(name = "Upcoming"), AnimeList(ListStatus.CURRENT, animes = List(60) { ListAnime(it, "Anime $it") }))
+        show("lists-long") { ListsScreen(ListsState(lists), {}) {} }
+        compose.onNodeWithText("Changer de liste").assertDoesNotExist()
+        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(40)
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/lists-scrolled.png")
+        compose.onNodeWithText("Changer de liste").performClick()
+        compose.onNodeWithText("Upcoming · 0").assertIsDisplayed()
     }
 
     @Test fun openingAnAnimeFromMySeries() {

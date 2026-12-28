@@ -73,8 +73,8 @@ fun Figures(page: AnimePage) {
     )
     if (tiles.isNotEmpty()) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
         tiles.forEach { (value, label) -> Tile(value, stringResource(label), Modifier.weight(1f)) }
-        // Une case seule garde sa largeur
-        repeat(3 - tiles.size) { Spacer(Modifier.weight(1f)) }
+        // Une case seule garde sa largeur ; à deux, elles se partagent la ligne
+        if (tiles.size == 1) Spacer(Modifier.weight(2f))
     }
     if (details.rankings.isNotEmpty()) Column { details.rankings.forEach { Text(rankingText(it), style = MaterialTheme.typography.labelMedium, color = Palette.Butter) } }
 }

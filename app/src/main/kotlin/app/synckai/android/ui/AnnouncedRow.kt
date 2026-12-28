@@ -49,7 +49,7 @@ fun AnnouncedRow(item: Announced, state: AnnouncedState, onOpen: (String) -> Uni
             Text(
                 anime.title,
                 style = MaterialTheme.typography.labelLarge,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.clickable { onOpen(aniListPage(anime.id)) },
             )
@@ -61,6 +61,7 @@ fun AnnouncedRow(item: Announced, state: AnnouncedState, onOpen: (String) -> Uni
             item.status?.let {
                 Text(stringResource(R.string.announced_listed, stringResource(it.label)), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary)
             }
+            if (item.status == null && !state.canAdd(item)) Text(stringResource(R.string.announced_no_mal), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (failed) Text(stringResource(R.string.announced_not_added), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error)
         }
         if (item.status == null) {

@@ -767,4 +767,7 @@
     <string name="lists_empty">Brak anime na tej liście.</string>
     <string name="lists_search">Szukaj na tej liście</string>
     <string name="lists_no_match">Brak pasującego tytułu na tej liście.</string>
+    <string name="lists_change">Zmień listę</string>
+    <string name="announced_no_mal">Jeszcze nie ma na MyAnimeList</string>
+    <string name="welcome_notifications">Następnie Android zapyta, czy SyncKai może wysyłać powiadomienia: o oglądanym odcinku, nowych odcinkach i tym, co wymaga sprawdzenia. Możesz odmówić.</string>
 </resources>

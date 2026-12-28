@@ -353,7 +353,7 @@ private fun SeriesRow(series: Series, now: Long, busy: Boolean, excluded: Boolea
         Cover(series, Modifier.clickable { actions.onDetails(series) }.clearAndSetSemantics {})
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
             Column(Modifier.fillMaxWidth().clickable(role = Role.Button) { actions.onDetails(series) }) {
-                Text(series.title, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(series.title, style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 if (excluded) Pill(stringResource(R.string.activity_excluded)) else StatusLine(series, now)
             }
             Row(verticalAlignment = Alignment.CenterVertically) {

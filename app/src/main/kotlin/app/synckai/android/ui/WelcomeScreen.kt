@@ -31,6 +31,7 @@ fun WelcomeScreen(permissions: Permissions, onContinue: () -> Unit) = Column(
     Text(stringResource(R.string.welcome_title), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
     Text(stringResource(R.string.welcome_intro), style = MaterialTheme.typography.bodyLarge)
     PermissionCards(permissions)
+    if (!permissions.notifications) Text(stringResource(R.string.welcome_notifications), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     if (permissions.all) {
         PrimaryButton(onClick = onContinue, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.welcome_continue)) }
     } else {

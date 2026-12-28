@@ -1,5 +1,6 @@
 package app.synckai.android.ui
 
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import app.synckai.android.service.CompareState
 import androidx.compose.foundation.layout.widthIn
 import app.synckai.android.core.list.DELAYS
@@ -42,7 +43,6 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -119,13 +119,19 @@ private enum class Page(@StringRes val title: Int, val parent: Page? = null) {
 fun SettingsScreen(settings: Settings, permissions: Permissions, notAnime: List<AnimeAnswer>, profiles: List<ServiceProfile>, actions: SettingsActions, dismissed: Int = 0, language: String? = null, phoneLanguage: String = "en", from: String? = null, onBack: () -> Unit = {}, matches: List<EntryAnswer> = emptyList(), backup: BackupState = BackupState(), compare: CompareState = CompareState()) {
     var page by rememberSaveable { mutableStateOf(Page.HOME) }
     val parent = page.parent
-    BackHandler(enabled = parent != null) { page = parent ?: Page.HOME }
-    key(page) {
+    // En revenant d'une page, la précédente est là où elle avait été laissée
+    val pages = rememberSaveableStateHolder()
+    val up = {
+        pages.removeState(page.name)
+        page = parent ?: Page.HOME
+    }
+    BackHandler(enabled = parent != null, onBack = up)
+    pages.SaveableStateProvider(page.name) {
         Column(
             modifier = Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal = sideMargin(), vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(if (parent == null) 16.dp else 12.dp),
         ) {
-            if (parent == null) { if (from == null) ScreenTitle(stringResource(page.title)) else BackLine(from, stringResource(page.title), onBack) } else BackLine(stringResource(parent.title), stringResource(page.title)) { page = parent }
+            if (parent == null) { if (from == null) ScreenTitle(stringResource(page.title)) else BackLine(from, stringResource(page.title), onBack) } else BackLine(stringResource(parent.title), stringResource(page.title), up)
             when (page) {
                 Page.HOME -> Home(settings, permissions, profiles, actions, languageSummary(language, phoneLanguage)) { page = it }
                 Page.ACCOUNTS -> {

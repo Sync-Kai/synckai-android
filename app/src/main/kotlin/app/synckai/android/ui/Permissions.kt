@@ -29,10 +29,10 @@ fun PermissionCards(permissions: Permissions) {
     val context = LocalContext.current
     var asking by rememberSaveable { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        PermissionCard(stringResource(R.string.permission_playback_title), stringResource(R.string.permission_playback_text), permissions.playback) {
+        PermissionCard(stringResource(R.string.permission_playback_title), stringResource(R.string.permission_playback_text), permissions.playback, primary = true) {
             context.openPlaybackAccess()
         }
-        PermissionCard(stringResource(R.string.permission_screen_title), stringResource(R.string.permission_screen_text), permissions.screen) { asking = true }
+        PermissionCard(stringResource(R.string.permission_screen_title), stringResource(R.string.permission_screen_text), permissions.screen, primary = permissions.playback) { asking = true }
         if (!permissions.all) {
             Text(stringResource(R.string.permission_restricted_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }

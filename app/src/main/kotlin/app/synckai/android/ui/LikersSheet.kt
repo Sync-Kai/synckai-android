@@ -1,5 +1,6 @@
 package app.synckai.android.ui
 
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.foundation.layout.padding
@@ -39,6 +40,7 @@ import coil3.compose.AsyncImage
 @Composable
 fun LikersSheet(likers: Likers, onMember: (Int) -> Unit, onMore: () -> Unit, onClose: () -> Unit) = ModalBottomSheet(
     onDismissRequest = onClose,
+    modifier = Modifier.statusBarsPadding(),
     sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     containerColor = MaterialTheme.colorScheme.surface,
 ) { LikersList(likers, onMember, onMore) }

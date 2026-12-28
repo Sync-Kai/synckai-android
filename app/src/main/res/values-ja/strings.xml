@@ -698,4 +698,7 @@
     <string name="lists_empty">このリストにアニメはありません。</string>
     <string name="lists_search">このリスト内を検索</string>
     <string name="lists_no_match">このリストに該当するタイトルはありません。</string>
+    <string name="lists_change">リストを変更</string>
+    <string name="announced_no_mal">MyAnimeListにはまだありません</string>
+    <string name="welcome_notifications">次に、SyncKaiが通知を送ってよいかをAndroidが確認します。視聴中のエピソード、新しいエピソード、確認が必要なものをお知らせします。拒否することもできます。</string>
 </resources>

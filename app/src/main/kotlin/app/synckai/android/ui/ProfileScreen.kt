@@ -219,7 +219,8 @@ private class Bar(val label: String, val count: Int, val color: Color? = null, v
 
 /** Les colonnes gardent la même largeur d'une ligne à l'autre : les barres se comparent. TalkBack lit le nom et le nombre. */
 @Composable
-private fun BarRows(bars: List<Bar>) {
+private fun BarRows(bars: List<Bar>) = Column(verticalArrangement = Arrangement.spacedBy(if (bars.any { it.onClick != null }) 0.dp else 8.dp)) {
+    // Les lignes à toucher ont déjà la hauteur du doigt
     val max = bars.maxOf { it.count }.coerceAtLeast(1)
     val rated = bars.any { it.mean != null }
     bars.forEach { bar ->

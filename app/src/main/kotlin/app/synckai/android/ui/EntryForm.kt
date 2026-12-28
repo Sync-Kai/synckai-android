@@ -1,5 +1,6 @@
 package app.synckai.android.ui
 
+import androidx.compose.foundation.layout.statusBarsPadding
 import app.synckai.android.core.list.STATUS_ORDER
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.systemGestureExclusion
@@ -63,6 +64,7 @@ class EntryFormActions(val onChange: (OwnEntry) -> Unit = {}, val onSave: () -> 
 @Composable
 fun EntryFormSheet(form: SeriesForm, notice: SeriesNotice?, today: LocalDate, actions: EntryFormActions) = ModalBottomSheet(
     onDismissRequest = actions.onClose,
+    modifier = Modifier.statusBarsPadding(),
     sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     containerColor = MaterialTheme.colorScheme.surface,
 ) { EntryForm(form, notice, today, actions) }

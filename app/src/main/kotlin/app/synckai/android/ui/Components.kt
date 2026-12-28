@@ -282,7 +282,7 @@ fun ConfidenceBadge(confidence: Confidence) {
 }
 
 @Composable
-fun PermissionCard(title: String, text: String, allowed: Boolean, onAllow: () -> Unit) = Panel {
+fun PermissionCard(title: String, text: String, allowed: Boolean, primary: Boolean, onAllow: () -> Unit) = Panel {
     Text(title, style = MaterialTheme.typography.titleMedium)
     Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     if (allowed) {
@@ -291,6 +291,8 @@ fun PermissionCard(title: String, text: String, allowed: Boolean, onAllow: () ->
             Text(stringResource(R.string.permission_allowed), style = MaterialTheme.typography.labelLarge)
         }
     } else {
-        PrimaryButton(onClick = onAllow) { Text(stringResource(R.string.permission_allow)) }
+        // Un seul bouton plein par écran : la prochaine autorisation à donner
+        val label: @Composable RowScope.() -> Unit = { Text(stringResource(R.string.permission_allow)) }
+        if (primary) PrimaryButton(onClick = onAllow, content = label) else SecondaryButton(onClick = onAllow, content = label)
     }
 }

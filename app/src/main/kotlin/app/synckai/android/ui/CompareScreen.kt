@@ -207,6 +207,7 @@ private fun scoreOrDash(score: Double) = if (score == 0.0) "–" else numberText
 @Composable
 private fun Confirm(items: List<ListDiff>, source: ListSide, onCancel: () -> Unit, onConfirm: () -> Unit) = AlertDialog(
     onDismissRequest = onCancel,
+    title = items.singleOrNull()?.let { { Text(it.title, style = MaterialTheme.typography.titleLarge) } },
     text = {
         val target = source.other.tracker.label
         val isNew = { diff: ListDiff -> (if (source == ListSide.ANILIST) diff.mal else diff.aniList) == null }
@@ -214,6 +215,7 @@ private fun Confirm(items: List<ListDiff>, source: ListSide, onCancel: () -> Uni
         val changed = { difference: Difference -> items.count { !isNew(it) && difference in it.differences && (difference != Difference.SCORE || it.toCopy(source)?.score != null) } }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(pluralStringResource(R.plurals.compare_question, items.size, items.size, source.tracker.label, target), style = MaterialTheme.typography.bodyLarge)
+            items.singleOrNull()?.let { differences(it) }?.forEach { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             listOfNotNull(
                 created.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.compare_created, it, it, target) },
                 changed(Difference.PROGRESS).takeIf { it > 0 }?.let { pluralStringResource(R.plurals.compare_changed_progress, it, it) },

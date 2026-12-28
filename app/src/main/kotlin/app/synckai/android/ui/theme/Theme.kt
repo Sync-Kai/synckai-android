@@ -68,6 +68,7 @@ private val display = FontFamily(Font(R.font.mplus_rounded_extrabold, FontWeight
 private fun style(size: Int, line: Int, weight: FontWeight) = TextStyle(fontFamily = nunito, fontSize = size.sp, lineHeight = line.sp, fontWeight = weight)
 
 private val typography = Typography(
+    headlineLarge = style(28, 34, FontWeight.ExtraBold),
     headlineMedium = style(28, 34, FontWeight.ExtraBold),
     headlineSmall = style(20, 26, FontWeight.ExtraBold).copy(fontFamily = display),
     titleLarge = style(20, 26, FontWeight.ExtraBold),

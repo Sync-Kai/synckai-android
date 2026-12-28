@@ -1,5 +1,11 @@
 package app.synckai.android.ui
 
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.background
 import app.synckai.android.core.sync.ListStatus
 import app.synckai.android.data.matching
 import androidx.compose.ui.text.input.ImeAction
@@ -56,7 +62,11 @@ fun ListsScreen(state: ListsState, onOpen: (Int) -> Unit, tabs: @Composable () -
     // « En cours » tant que rien n'est choisi. Une liste a pu être supprimée ou vidée depuis
     val open = lists.find { it.key == chosen } ?: lists.find { it.status == ListStatus.CURRENT } ?: lists.firstOrNull()
     val shown = remember(open, query) { open?.animes.orEmpty().matching(query) }
+    val scroll = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    val scrolled by remember { derivedStateOf { scroll.firstVisibleItemIndex > 0 } }
     LazyColumn(
+        state = scroll,
         modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
         contentPadding = PaddingValues(horizontal = sideMargin(), vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -78,7 +88,13 @@ fun ListsScreen(state: ListsState, onOpen: (Int) -> Unit, tabs: @Composable () -
             }
         }
         if (open != null) {
-            item("name") { Text(nameOf(open), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp)) }
+            // Reste en haut d'une longue liste, avec le retour au choix des listes
+            stickyHeader("name") {
+                Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(nameOf(open), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                    if (scrolled) PlainButton(onClick = { scope.launch { scroll.animateScrollToItem(0) } }) { Text(stringResource(R.string.lists_change)) }
+                }
+            }
             if (open.animes.isEmpty()) item { Hint(stringResource(R.string.lists_empty)) } else item("search") {
                 val label = stringResource(R.string.lists_search)
                 Row(verticalAlignment = Alignment.CenterVertically) {

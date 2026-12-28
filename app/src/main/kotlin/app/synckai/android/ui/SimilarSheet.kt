@@ -1,5 +1,6 @@
 package app.synckai.android.ui
 
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -34,6 +35,7 @@ class SimilarActions(val onRetry: () -> Unit = {}, val onOpen: (String) -> Unit 
 @Composable
 fun SimilarSheet(state: SimilarState, actions: SimilarActions, onClose: () -> Unit) = ModalBottomSheet(
     onDismissRequest = onClose,
+    modifier = Modifier.statusBarsPadding(),
     sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     containerColor = MaterialTheme.colorScheme.surface,
 ) { Similar(state, actions) }
