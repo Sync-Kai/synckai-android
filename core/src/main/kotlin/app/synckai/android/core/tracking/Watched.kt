@@ -46,9 +46,9 @@ fun Verdict.confidence(): Confidence = when (this) {
     is Verdict.Unknown -> Confidence.UNKNOWN
 }
 
-/** Même titre, ou même numéro quand la plateforme n'a pas donné de titre ; jamais deux saisons différentes (« Épisode 1 »). */
+/** Même titre, ou même numéro quand la plateforme n'a pas donné de titre ; jamais deux saisons différentes (« Épisode 1 »), ni un film et un épisode. */
 internal fun Episode.isSameViewing(other: Episode?): Boolean = when {
-    other == null || (season != null && other.season != null && season != other.season) -> false
+    other == null || film != other.film || (season != null && other.season != null && season != other.season) -> false
     title != null && other.title != null -> sameText(title, other.title) && (number == null || other.number == null || number == other.number)
     else -> number != null && number == other.number
 }

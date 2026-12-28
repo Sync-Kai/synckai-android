@@ -145,7 +145,7 @@ fun episodeLabel(watched: Watched): String = LocalResources.current.episodeLabel
 fun Resources.episodeLabel(watched: Watched): String = listOfNotNull(
     watched.series ?: getString(R.string.series_unknown),
     watched.episode.season?.let { getString(R.string.season_short, it) },
-    watched.episode.number?.let { getString(R.string.episode_short, it) },
+    if (watched.episode.film) getString(R.string.format_movie) else watched.episode.number?.let { getString(R.string.episode_short, it) },
 ).joinToString(" · ")
 
 @Composable

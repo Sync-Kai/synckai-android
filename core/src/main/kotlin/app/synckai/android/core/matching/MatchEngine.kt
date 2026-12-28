@@ -24,9 +24,11 @@ data class MatchQuery(
     val minutes: Double?,
     val anime: Boolean,
     val day: Long,
+    val film: Boolean = false,
+    val year: Int? = null,
 ) {
-    constructor(platform: Platform, series: String, season: Int?, number: Int?, title: String?, minutes: Double?, anime: Boolean, day: Long) :
-        this(platform.name.lowercase(), series, season, number, title, minutes, anime, day)
+    constructor(platform: Platform, series: String, season: Int?, number: Int?, title: String?, minutes: Double?, anime: Boolean, day: Long, film: Boolean = false, year: Int? = null) :
+        this(platform.name.lowercase(), series, season, number, title, minutes, anime, day, film, year)
 }
 
 @Serializable

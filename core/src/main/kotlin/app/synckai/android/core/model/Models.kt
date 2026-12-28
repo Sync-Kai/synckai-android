@@ -15,9 +15,11 @@ enum class Platform(val packageName: String, val label: String) {
     }
 }
 
-/** Épisode tel qu'une plateforme l'écrit. `season` est absent sur Crunchyroll. */
+/** Épisode tel qu'une plateforme l'écrit. `season` est absent sur Crunchyroll. `film` : un film entier, numéro 1 de sa fiche. */
 @Serializable
-data class Episode(val season: Int?, val number: Int?, val title: String?)
+data class Episode(val season: Int?, val number: Int?, val title: String?, val film: Boolean = false)
+
+fun filmEpisode() = Episode(null, 1, null, film = true)
 
 /** Élément d'écran porteur de texte : `id` sans le préfixe du paquet. */
 data class ScreenNode(val text: String?, val description: String? = null, val id: String? = null)

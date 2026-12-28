@@ -9,6 +9,7 @@ fun Resources.episodeText(episode: Episode?): String {
     val number = episode?.number
     val season = episode?.season
     val label = when {
+        episode?.film == true -> getString(R.string.format_movie)
         number == null -> null
         season == null -> getString(R.string.episode_number, number)
         else -> getString(R.string.episode_season_number, season, number)

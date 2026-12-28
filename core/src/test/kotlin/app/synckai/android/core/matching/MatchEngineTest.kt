@@ -78,6 +78,15 @@ class MatchEngineTest {
         assertTrue("reconnus : $sure", sure >= 21)
     }
 
+    @Test fun films() {
+        fun film(platform: Platform, series: String, minutes: Double, year: Int? = null) = runBlocking {
+            MatchEngine.find(MatchQuery(platform, series, null, 1, null, minutes, anime = true, TODAY, film = true, year = year), ::answer)!!.let { Triple(it.status, it.mediaId, it.progress) }
+        }
+        assertEquals("une ONA d'un seul épisode", Triple(MatchStatus.SURE, 142455, 1), film(Platform.NETFLIX, "Bubble", 100.0, 2022))
+        assertEquals("jamais la série du même nom", Triple(MatchStatus.TO_CONFIRM, 6922, 1), film(Platform.NETFLIX, "Fate/stay night: Unlimited Blade Works", 105.0))
+        assertEquals("titre traduit, raccourci d'un mot", Triple(MatchStatus.TO_CONFIRM, 178788, 1), film(Platform.PRIME, "Demon Slayer: Kimetsu no Yaiba La Forteresse infinie I", 155.0, 2025))
+    }
+
     @Test fun seasonsOfDisney() {
         val second = find(Platform.DISNEY, "Tokyo Revengers", 2, 14)
         assertEquals(Triple(MatchStatus.SURE, 163329, 1), Triple(second.status, second.mediaId, second.progress))

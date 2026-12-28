@@ -24,6 +24,10 @@ interface PhoneEpisode {
   title: string | null;
   /** Durée de l'épisode (minutes) */
   minutes: number | null;
+  /** Un film : `number` vaut 1 */
+  film?: boolean;
+  /** Année du film, lue sur sa page */
+  year?: number | null;
   /** La plateforme ou la personne a dit que c'est un anime */
   anime: boolean;
   /** Aujourd'hui, en jours depuis 1970 : une fiche prévue plus tard ne peut pas être celle qu'on regarde */
@@ -135,7 +139,8 @@ function* laterSeason(season: number, first: AniListMedia, episode: EpisodeInfo,
   return { ...toResult({ ok: false, reason: '' }, before, episode), status: 'low' };
 }
 
-function toEpisode({ platform, series, season, number, title, minutes, anime }: PhoneEpisode): EpisodeInfo {
+function toEpisode({ platform, series, season, number, title, minutes, anime, film, year }: PhoneEpisode): EpisodeInfo {
+  const signals = { ...(minutes === null ? {} : { episodeMinutes: minutes }), ...(film ? { format: 'movie' as const } : {}), ...(year ? { seasonYear: year } : {}) };
   return {
     platform,
     episodeId: '',
@@ -149,7 +154,7 @@ function toEpisode({ platform, series, season, number, title, minutes, anime }: 
     episodeTitle: title,
     url: '',
     ...(platform === 'prime' ? { primeAnime: anime ? 'anime' : 'animation-exact-only' } : {}),
-    ...(minutes === null ? {} : { signals: { episodeMinutes: minutes } }),
+    ...(Object.keys(signals).length === 0 ? {} : { signals }),
   };
 }
 
@@ -171,13 +176,16 @@ function seriesOf({ platform, series }: PhoneEpisode, media: readonly AniListMed
 }
 
 /** Ce que l'extension prouve par la page, et que le téléphone doit prouver autrement. */
-function phoneDoubt({ platform, series, season, number, minutes, anime }: PhoneEpisode, all: readonly MediaCandidate[], target: SyncTarget): string | null {
+function phoneDoubt({ platform, series, season, number, minutes, anime, film }: PhoneEpisode, all: readonly MediaCandidate[], target: SyncTarget): string | null {
   const chosen = all.find((c) => c.id === target.mediaId);
+  // Un film ne remplit qu'une œuvre d'un seul épisode (« Bubble » est une ONA sur AniList), la seule à ce titre
+  const isWhole = (c: MediaCandidate | undefined): boolean => c?.format === 'MOVIE' || c?.episodes === 1;
+  if (film && (!isWhole(chosen) || all.some((c) => c !== chosen && isWhole(c) && c.titles.some((title) => compact(title) === compact(series))))) return 'phone.film';
   // Une fiche d'une tout autre durée (mini-épisodes) ne peut pas être celle qu'on regarde
   const candidates = all.filter((c) => c === chosen || sameDuration(minutes, c.duration ?? null));
-  if (season === null && (groupSeasons(seasonPool(candidates, series)).length > 1 || candidates.some((c) => c.id !== target.mediaId && couldHold(c, series, number)))) return 'phone.seasonUnknown';
+  if (!film && season === null && (groupSeasons(seasonPool(candidates, series)).length > 1 || candidates.some((c) => c.id !== target.mediaId && couldHold(c, series, number)))) return 'phone.seasonUnknown';
   // Deux versions du même nom (« Ranma 1/2 » de 1989 et de 2024) : le lien d'AniList met la bonne en tête, sans le prouver
-  if (all.filter((c) => SERIES_FORMATS.has(c.format ?? '') && c.titles.some((title) => compact(title) === compact(series))).length > 1) return 'phone.sameTitle';
+  if (!film && all.filter((c) => SERIES_FORMATS.has(c.format ?? '') && c.titles.some((title) => compact(title) === compact(series))).length > 1) return 'phone.sameTitle';
   // La plateforme donne la saison : un numéro au-delà de sa fiche ne se compte pas depuis le début de la série
   if (season !== null && target.reason === 'match.absoluteSplit') return 'phone.beyondSeason';
   const isGeneralist = platform !== 'crunchyroll' && platform !== 'adn' && !(platform === 'prime' && anime);

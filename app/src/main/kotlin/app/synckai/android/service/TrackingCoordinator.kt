@@ -166,5 +166,5 @@ class TrackingCoordinator(
     }
 
     private fun describe(episode: Episode): String =
-        listOfNotNull(episode.season?.let { "saison $it" }, episode.number?.let { "épisode $it" }, episode.title?.let { "« $it »" }).joinToString(", ")
+        if (episode.film) "film" else listOfNotNull(episode.season?.let { "saison $it" }, episode.number?.let { "épisode $it" }, episode.title?.let { "« $it »" }).joinToString(", ")
 }
