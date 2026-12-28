@@ -2275,7 +2275,13 @@ var engine = (function(exports) {
 		const result = gateByPlatformLink(episode, candidates, resolveTarget(episode, candidates));
 		const first = result.ok && result.target.confidence === "low" && !candidates.some(isLinked) ? collected.media.find((m) => m.id === result.target.mediaId) : void 0;
 		if (first && phone.season !== null && phone.season > 1 && titleSeasonOf(first.titles, normalizeTitle(phone.series)) === 1) return yield* laterSeason(phone.season, first, episode, collected, known);
-		const output = toResult(result, collected, episode);
+		const found = toResult(result, collected, episode);
+		const output = phone.film && !found.choices.some((choice) => choice.id === found.mediaId) ? {
+			...found,
+			mediaId: null,
+			progress: null
+		} : found;
+		if (phone.film && output.choices.length === 0) return yield* franchiseFilms(episode, output, known);
 		if (output.status === "not-found" && candidates.some((c) => ofSeries(c, episode.animeTitle))) return {
 			...output,
 			status: "low"
@@ -2314,6 +2320,29 @@ var engine = (function(exports) {
 			status: "low"
 		};
 	}
+	/**
+	* AniList ne traduit pas toujours le titre d'un film (« CHAINSAW MAN – LE FILM : L'ARC DE REZE ») : les films trouvés sous
+	* le nom de la série, avant le tiret ou les deux-points, sont proposés. Aucun n'est prouvé.
+	*/
+	function* franchiseFilms(episode, before, known) {
+		const name = episode.animeTitle.split(/\s+[–—-]\s+|\s*[:：]\s+/)[0]?.trim() ?? "";
+		if (name === "" || name === episode.animeTitle) return before;
+		const renamed = {
+			...episode,
+			animeTitle: name
+		};
+		const { choices } = toResult({
+			ok: false,
+			reason: ""
+		}, yield* collect(renamed, known), renamed);
+		return choices.length === 0 ? before : {
+			...before,
+			status: "low",
+			choices
+		};
+	}
+	/** Un film ne remplit qu'une œuvre d'un seul épisode (« Bubble » est une ONA sur AniList). */
+	var isWhole = (media) => media?.format === "MOVIE" || media?.episodes === 1;
 	function toEpisode({ platform, series, season, number, title, minutes, anime, film, year }) {
 		const signals = {
 			...minutes === null ? {} : { episodeMinutes: minutes },
@@ -2358,7 +2387,6 @@ var engine = (function(exports) {
 	/** Ce que l'extension prouve par la page, et que le téléphone doit prouver autrement. */
 	function phoneDoubt({ platform, series, season, number, minutes, anime, film }, all, target) {
 		const chosen = all.find((c) => c.id === target.mediaId);
-		const isWhole = (c) => c?.format === "MOVIE" || c?.episodes === 1;
 		if (film && (!isWhole(chosen) || all.some((c) => c !== chosen && isWhole(c) && c.titles.some((title) => compact(title) === compact(series))))) return "phone.film";
 		const candidates = all.filter((c) => c === chosen || sameDuration(minutes, c.duration ?? null));
 		if (!film && season === null && (groupSeasons(seasonPool(candidates, series)).length > 1 || candidates.some((c) => c.id !== target.mediaId && couldHold(c, series, number)))) return "phone.seasonUnknown";
@@ -2413,7 +2441,7 @@ var engine = (function(exports) {
 			const counted = m.id === target?.mediaId ? null : inSeason(m.id);
 			return [...new Set([counted, progress].filter((value) => value !== null))];
 		};
-		const choices = media.filter((m) => m.format !== "MUSIC").sort((a, b) => outside(a) - outside(b) || elsewhere(a) - elsewhere(b) || rank(a) - rank(b) || start(a) - start(b)).flatMap((m) => numbersIn(m).map((progress) => ({
+		const choices = media.filter((m) => m.format !== "MUSIC" && (signals?.format !== "movie" || isWhole(m))).sort((a, b) => outside(a) - outside(b) || elsewhere(a) - elsewhere(b) || rank(a) - rank(b) || start(a) - start(b)).flatMap((m) => numbersIn(m).map((progress) => ({
 			id: m.id,
 			title: m.displayTitle,
 			format: m.format,

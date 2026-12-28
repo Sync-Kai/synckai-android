@@ -85,6 +85,10 @@ class MatchEngineTest {
         assertEquals("une ONA d'un seul épisode", Triple(MatchStatus.SURE, 142455, 1), film(Platform.NETFLIX, "Bubble", 100.0, 2022))
         assertEquals("jamais la série du même nom", Triple(MatchStatus.TO_CONFIRM, 6922, 1), film(Platform.NETFLIX, "Fate/stay night: Unlimited Blade Works", 105.0))
         assertEquals("titre traduit, raccourci d'un mot", Triple(MatchStatus.TO_CONFIRM, 178788, 1), film(Platform.PRIME, "Demon Slayer: Kimetsu no Yaiba La Forteresse infinie I", 155.0, 2025))
+        val translated = runBlocking { MatchEngine.find(MatchQuery(Platform.CRUNCHYROLL, "Hunter x Hunter – Le film : La Dernière Mission", null, 1, null, 97.0, anime = true, TODAY, film = true), ::answer)!! }
+        assertEquals("titre traduit et inconnu d'AniList : les films de la série, à confirmer", MatchStatus.TO_CONFIRM to null, translated.status to translated.mediaId)
+        assertTrue(translated.choices.map { it.id }.containsAll(listOf(13271, 19951)))
+        assertTrue("jamais une série", translated.choices.none { it.format == "TV" })
     }
 
     @Test fun seasonsOfDisney() {

@@ -116,7 +116,10 @@ function* resolvePhone(phone: PhoneEpisode): Run {
   const result = gateByPlatformLink(episode, candidates, resolveTarget(episode, candidates));
   const first = result.ok && result.target.confidence === 'low' && !candidates.some(isLinked) ? collected.media.find((m) => m.id === result.target.mediaId) : undefined;
   if (first && phone.season !== null && phone.season > 1 && titleSeasonOf(first.titles, normalizeTitle(phone.series)) === 1) return yield* laterSeason(phone.season, first, episode, collected, known);
-  const output = toResult(result, collected, episode);
+  const found = toResult(result, collected, episode);
+  // Une série du même nom n'est pas le film
+  const output = phone.film && !found.choices.some((choice) => choice.id === found.mediaId) ? { ...found, mediaId: null, progress: null } : found;
+  if (phone.film && output.choices.length === 0) return yield* franchiseFilms(episode, output, known);
   // Série connue mais saison indécise : à la personne de choisir, sans fiche proposée
   if (output.status === 'not-found' && candidates.some((c) => ofSeries(c, episode.animeTitle))) return { ...output, status: 'low' };
   const doubt = result.ok && result.target.confidence === 'high' ? phoneDoubt(phone, candidates, result.target) : null;
@@ -138,6 +141,21 @@ function* laterSeason(season: number, first: AniListMedia, episode: EpisodeInfo,
   }
   return { ...toResult({ ok: false, reason: '' }, before, episode), status: 'low' };
 }
+
+/**
+ * AniList ne traduit pas toujours le titre d'un film (« CHAINSAW MAN – LE FILM : L'ARC DE REZE ») : les films trouvés sous
+ * le nom de la série, avant le tiret ou les deux-points, sont proposés. Aucun n'est prouvé.
+ */
+function* franchiseFilms(episode: EpisodeInfo, before: Result, known: Map<string, readonly (readonly AniListMedia[])[]>): Run {
+  const name = episode.animeTitle.split(/\s+[–—-]\s+|\s*[:：]\s+/)[0]?.trim() ?? '';
+  if (name === '' || name === episode.animeTitle) return before;
+  const renamed = { ...episode, animeTitle: name };
+  const { choices } = toResult({ ok: false, reason: '' }, yield* collect(renamed, known), renamed);
+  return choices.length === 0 ? before : { ...before, status: 'low', choices };
+}
+
+/** Un film ne remplit qu'une œuvre d'un seul épisode (« Bubble » est une ONA sur AniList). */
+const isWhole = (media: { format: string | null; episodes: number | null } | undefined): boolean => media?.format === 'MOVIE' || media?.episodes === 1;
 
 function toEpisode({ platform, series, season, number, title, minutes, anime, film, year }: PhoneEpisode): EpisodeInfo {
   const signals = { ...(minutes === null ? {} : { episodeMinutes: minutes }), ...(film ? { format: 'movie' as const } : {}), ...(year ? { seasonYear: year } : {}) };
@@ -178,8 +196,7 @@ function seriesOf({ platform, series }: PhoneEpisode, media: readonly AniListMed
 /** Ce que l'extension prouve par la page, et que le téléphone doit prouver autrement. */
 function phoneDoubt({ platform, series, season, number, minutes, anime, film }: PhoneEpisode, all: readonly MediaCandidate[], target: SyncTarget): string | null {
   const chosen = all.find((c) => c.id === target.mediaId);
-  // Un film ne remplit qu'une œuvre d'un seul épisode (« Bubble » est une ONA sur AniList), la seule à ce titre
-  const isWhole = (c: MediaCandidate | undefined): boolean => c?.format === 'MOVIE' || c?.episodes === 1;
+  // Le film doit être le seul à ce titre
   if (film && (!isWhole(chosen) || all.some((c) => c !== chosen && isWhole(c) && c.titles.some((title) => compact(title) === compact(series))))) return 'phone.film';
   // Une fiche d'une tout autre durée (mini-épisodes) ne peut pas être celle qu'on regarde
   const candidates = all.filter((c) => c === chosen || sameDuration(minutes, c.duration ?? null));
@@ -248,7 +265,7 @@ function toResult(result: ResolveResult, { candidates, media }: CollectedCandida
     return [...new Set([counted, progress].filter((value) => value !== null))];
   };
   const choices = media
-    .filter((m) => m.format !== 'MUSIC')
+    .filter((m) => m.format !== 'MUSIC' && (signals?.format !== 'movie' || isWhole(m)))
     .sort((a, b) => outside(a) - outside(b) || elsewhere(a) - elsewhere(b) || rank(a) - rank(b) || start(a) - start(b))
     .flatMap((m) => numbersIn(m).map((progress) => ({ id: m.id, title: m.displayTitle, format: m.format, episodes: m.episodes, year: m.year, progress, cover: m.coverUrl })))
     .slice(0, MAX_CHOICES);
