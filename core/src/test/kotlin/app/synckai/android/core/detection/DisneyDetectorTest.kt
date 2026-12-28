@@ -28,6 +28,9 @@ class DisneyDetectorTest {
         assertEquals(Verdict.Sure(monsters, Episode(null, 1, null, film = true, year = 2024), Reason.SERIES_PAGE), detector.onPlayback(playing, 2))
         assertEquals("une bande-annonce au même titre", Verdict.Unknown(null, Reason.NO_SERIES), detector.onPlayback(playing.copy(durationMs = 95_000), 3))
         assertEquals("durée pas encore dite", Verdict.Unknown(null, Reason.NO_SERIES), detector.onPlayback(playing.copy(durationMs = null), 4))
+        val restarted = DisneyDetector().also { it.restore(detector.trace()!!) }
+        assertEquals("après un redémarrage", monsters, sure(restarted.onPlayback(playing, 0)).series)
+        assertTrue(restarted.onPlayback(playing.copy(durationMs = 95_000), 1) is Verdict.Unknown)
         assertEquals("un autre titre", Verdict.Unknown(null, Reason.NO_SERIES), detector.onPlayback(playing.copy(title = "Avengers"), 5))
     }
 

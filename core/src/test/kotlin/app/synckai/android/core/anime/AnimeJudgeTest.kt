@@ -43,6 +43,14 @@ class AnimeJudgeTest {
         assertEquals(UNKNOWN, judge("Quiztopia, le quiz du peuple", 1, 24.0, onePiece))
     }
 
+    /** « 365 jours » sur Netflix, sans genre lisible. Disney+ écrit « Animation » : là, la question reste utile. */
+    @Test fun aFilmUnknownToAniList() {
+        assertEquals(NOT_ANIME, judgeAnime(WatchedShow(Platform.NETFLIX, "365 jours", 1, 114.0, film = true), listOf(onePiece)))
+        assertEquals(UNKNOWN, judgeAnime(WatchedShow(Platform.DISNEY, "Un film traduit", 1, 114.0, film = true), emptyList()))
+        val chihiro = CatalogEntry(listOf("Le Voyage de Chihiro"), "MOVIE", 1, 125, false, netflix)
+        assertEquals(ANIME, judgeAnime(WatchedShow(Platform.NETFLIX, "Le Voyage de Chihiro", 1, 124.9, film = true), listOf(chihiro)))
+    }
+
     @Test fun crunchyrollNeedsNoSearch() {
         assertEquals(ANIME, judge("Dorohedoro", 1, null, platform = Platform.CRUNCHYROLL))
     }

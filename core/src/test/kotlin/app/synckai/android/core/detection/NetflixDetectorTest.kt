@@ -38,6 +38,29 @@ class NetflixDetectorTest {
         assertEquals("Fool Night", sure(d.onPlayback(Playback("Autre titre", "S1 : E2 - Autre titre", true), 0)).series)
     }
 
+    private fun filmPage(title: String, vararg more: String) = listOf(ScreenNode(title, title), ScreenNode("2001"), ScreenNode(null, "CLASSÉ 10")) + more.map { ScreenNode(it, it) } + ScreenNode("Lecture", "Regarder $title") + ScreenNode("Titres similaires")
+    private val chihiro = Playback("Le Voyage de Chihiro", null, true, positionMs = 0, durationMs = 2 * 3_600_000L + 4 * 60_000 + 59_000)
+
+    /** Relevé sur le téléphone le 2026-12-28. */
+    @Test fun netflixFilm() {
+        val d = NetflixDetector()
+        assertTrue("page jamais vue", d.onPlayback(chihiro, 0) is Verdict.Unknown)
+        d.onScreen(filmPage("Le Voyage de Chihiro", "2 h 5 min"), 1)
+        val film = Verdict.Sure("Le Voyage de Chihiro", Episode(null, 1, null, film = true, year = 2001), Reason.SERIES_PAGE)
+        assertEquals(film, d.onPlayback(chihiro, 2))
+        assertTrue("une bande-annonce", d.onPlayback(chihiro.copy(durationMs = 90_000), 3) is Verdict.Unknown)
+        assertTrue("l'épisode 2 d'une série ne le suit pas", d.onPlayback(Playback("X", "E2 - X", true, durationMs = 1_400_000), 4) is Verdict.Unknown)
+        val restarted = NetflixDetector().also { it.restore(Trace(film.series, film.episode)) }
+        assertEquals("après un redémarrage", film, restarted.onPlayback(chihiro, 0))
+    }
+
+    @Test fun netflixSeriesPageIsNotAFilm() {
+        assertNull(readNetflixFilm(filmPage("DANDADAN", "2 Saisons")))
+        assertNull("la durée d'un épisode", readNetflixFilm(filmPage("DANDADAN", "2 Saisons") + listOf(ScreenNode("1. Serait-ce une romance qui commence ?"), ScreenNode("24 min"))))
+        val d = NetflixDetector(); d.onScreen(page, 0); d.onScreen(filmPage("Bubble", "1 h 40 min"), 1)
+        assertTrue("l'autre page est quittée", d.onPlayback(lycoris, 2) is Verdict.Unknown)
+    }
+
     @Test fun netflixTap() {
         val d = NetflixDetector(); d.onTap("Regarder Fool Night, il reste 23 minutes", 1_000)
         assertEquals("Fool Night", sure(d.onPlayback(lycoris, 5_000)).series)

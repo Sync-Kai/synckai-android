@@ -18,11 +18,13 @@ private const val CHAIN_WINDOW_MS = 3 * 3_600_000L
 private const val CHAIN_PERCENT = 80
 
 /**
- * Netflix : la session donne saison, numéro et titre, jamais la série. Elle vient de la page de la série, de la vignette
+ * Netflix : la session d'un film n'a que son titre, que sa page confirme.
+ * Celle d'un épisode donne saison, numéro et titre, jamais la série. Elle vient de la page de la série, de la vignette
  * touchée, ou de l'épisode précédent quand le numéro se suit.
  */
 class NetflixDetector : PlatformDetector {
     private var page: SeriesPage? = null
+    private var film: FilmPage? = null
     private var pageAt = 0L
     private var startedAt = 0L
     private var tap: Tap? = null
@@ -34,9 +36,17 @@ class NetflixDetector : PlatformDetector {
     /** `announced` : épisode encore annoncé au moment de l'appui, car la session tarde à passer au suivant. */
     private data class Tap(val title: String, val at: Long, val announced: Episode?)
 
-    override val memory: String? get() = page?.let { "« ${it.series} », ${it.episodes.size} épisode(s)" }
+    override val memory: String? get() = page?.let { "« ${it.series} », ${it.episodes.size} épisode(s)" } ?: film?.let { "film « ${it.title} », ${it.minutes} min" }
 
     override fun onScreen(nodes: List<ScreenNode>, now: Long) {
+        readNetflixFilm(nodes)?.let {
+            film = it
+            page = null
+            tap = null
+            // Une série du même nom, ou l'épisode d'avant, ne prouvent plus rien
+            if (!sameText(last?.series, it.title)) last = null
+            return
+        }
         val before = page
         val read = readNetflixPage(nodes)
         if (read == null) {
@@ -74,6 +84,10 @@ class NetflixDetector : PlatformDetector {
     }
 
     private fun decide(playback: Playback, now: Long): Verdict {
+        playingFilm(playback)?.let {
+            announced = it.episode
+            return it
+        }
         val episode = parseEpisodeLabel(playback.subtitle) ?: Episode(null, null, playback.title)
         // La session se vide entre deux lectures : l'épisode d'avant n'est plus annoncé
         if (episode.title == null) {
@@ -96,6 +110,12 @@ class NetflixDetector : PlatformDetector {
         }
         if (listed != null) return Verdict.Proposed(listed.first, listed.second, Reason.SERIES_PAGE)
         return Verdict.Unknown(episode, Reason.NO_SERIES)
+    }
+
+    private fun playingFilm(playback: Playback): Verdict.Sure? {
+        if (playback.subtitle != null) return null
+        film?.takeIf { it.isPlaying(playback.title, playback.durationMs) }?.let { return Verdict.Sure(it.title, it.episode, Reason.SERIES_PAGE) }
+        return last?.takeIf { it.episode.film && sameText(it.series, playback.title) && hasSameDuration(playback) }
     }
 
     private fun fromTap(episode: Episode, now: Long): Verdict.Sure? {
@@ -129,7 +149,7 @@ class NetflixDetector : PlatformDetector {
     }
 
     private fun follows(previous: Episode, next: Episode): Boolean =
-        previous.number != null && next.season == previous.season && next.number == previous.number + 1
+        !previous.film && previous.number != null && next.season == previous.season && next.number == previous.number + 1
 
     private fun merge(a: Episode, b: Episode) = Episode(a.season ?: b.season, a.number ?: b.number, a.title ?: b.title)
 }

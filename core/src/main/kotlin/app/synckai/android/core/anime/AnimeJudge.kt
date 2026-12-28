@@ -16,8 +16,8 @@ data class CatalogEntry(
     val links: List<String>,
 )
 
-/** Série regardée. `episode` et `minutes` sont `null` si la plateforme ne les dit pas. */
-data class WatchedShow(val platform: Platform, val series: String, val episode: Int?, val minutes: Double?)
+/** Série regardée. `episode` et `minutes` sont `null` si la plateforme ne les dit pas. `film` : un film entier. */
+data class WatchedShow(val platform: Platform, val series: String, val episode: Int?, val minutes: Double?, val film: Boolean = false)
 
 /** Marges de l'extension : une plateforme compte parfois un récapitulatif, et arrondit ou coupe les durées. */
 private const val EPISODE_TOLERANCE = 2
@@ -31,7 +31,8 @@ private const val SAME_DURATION = 0.3
 fun judgeAnime(show: WatchedShow, found: List<CatalogEntry>): AnimeVerdict {
     if (alwaysAnime(show.platform)) return AnimeVerdict.ANIME
     val sameTitle = found.filter { entry -> entry.titles.any { sameTitle(it, show.series) || sameTitle(it.replace(VERSION, ""), show.series) } }
-    if (sameTitle.isEmpty()) return AnimeVerdict.UNKNOWN
+    // Netflix ne dit pas le genre : la question se poserait à chaque film, même en prises de vues réelles
+    if (sameTitle.isEmpty()) return if (show.film && show.platform == Platform.NETFLIX) AnimeVerdict.NOT_ANIME else AnimeVerdict.UNKNOWN
     val possible = sameTitle.filterNot { contradicts(show, it) }
     return when {
         possible.isEmpty() -> AnimeVerdict.NOT_ANIME

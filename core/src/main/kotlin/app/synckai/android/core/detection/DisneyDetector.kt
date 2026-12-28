@@ -1,5 +1,6 @@
 package app.synckai.android.core.detection
 
+import app.synckai.android.core.text.sameText
 import app.synckai.android.core.model.Playback
 import app.synckai.android.core.model.Reason
 import app.synckai.android.core.model.ScreenNode
@@ -9,6 +10,8 @@ import app.synckai.android.core.text.parseEpisodeLabel
 /** Disney+ : pour un épisode, la session dit tout. Pour un film, elle n'a que le titre : la page ouverte avant dit ce que c'est. */
 class DisneyDetector : PlatformDetector {
     private var film: FilmPage? = null
+    private var last: Verdict.Sure? = null
+    private var filmMs: Long? = null
 
     override val memory: String? get() = film?.let { "film « ${it.title} », ${it.minutes} min" }
 
@@ -20,8 +23,19 @@ class DisneyDetector : PlatformDetector {
     override fun onPlayback(playback: Playback, now: Long): Verdict {
         val series = playback.title ?: return Verdict.Unknown(null, Reason.EMPTY_SESSION)
         parseEpisodeLabel(playback.subtitle)?.let { return Verdict.Sure(series, it, Reason.SESSION) }
-        film?.takeIf { it.isPlaying(series, playback.durationMs) }?.let { return Verdict.Sure(series, it.episode, Reason.SERIES_PAGE) }
-        return Verdict.Unknown(null, Reason.NO_SERIES)
+        val proven = film?.takeIf { it.isPlaying(series, playback.durationMs) }?.let { Verdict.Sure(series, it.episode, Reason.SERIES_PAGE) }
+        val known = proven ?: last?.takeIf { sameText(it.series, series) && (filmMs == null || filmMs == playback.durationMs) } ?: return Verdict.Unknown(null, Reason.NO_SERIES)
+        last = known
+        filmMs = playback.durationMs
+        return known
+    }
+
+    override fun trace(): Trace? = last?.let { Trace(it.series, it.episode) }
+
+    /** Le moteur a déjà comparé le titre et la durée. */
+    override fun restore(trace: Trace) {
+        last = Verdict.Sure(trace.series, trace.episode, Reason.SERIES_PAGE)
+        filmMs = null
     }
 }
 

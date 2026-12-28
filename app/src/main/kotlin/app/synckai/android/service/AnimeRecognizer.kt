@@ -64,7 +64,7 @@ class AnimeRecognizer(
         val key = animeKey(now.platform, series)
         val entries = found[key]
         if (entries == null) return lookUp(key, series, now)
-        val verdict = judgeAnime(WatchedShow(now.platform, series, now.verdict.episodeOrNull()?.number, now.durationMs?.let { it / 60_000.0 }), entries)
+        val verdict = judgeAnime(WatchedShow(now.platform, series, now.verdict.episodeOrNull()?.number, now.durationMs?.let { it / 60_000.0 }, now.verdict.episodeOrNull()?.film == true), entries)
         journal.log("anime", "${now.platform.label} · $series : ${entries.size} fiches AniList, $verdict")
         if (verdict != AnimeVerdict.UNKNOWN) save(AnimeAnswer(now.platform, series, verdict == AnimeVerdict.ANIME, byUser = false))
     }
