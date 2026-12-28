@@ -47,5 +47,5 @@
 - Ads may shift the position (not measured).
 - Prime Video: the duration is read on the progress bar; until it is seen, 24 minutes are assumed.
 - Films are recognised on Crunchyroll, and on Disney+, Netflix and Prime Video once their page has been open before the player (on Prime Video, once the player's controls have been shown too). A film that AniList does not know under Netflix's title is hidden (Settings › Sync › Excluded series). A film whose translated title is unknown to AniList is asked, with the films of its series as choices. Not on ADN yet.
-- Prime Video in a floating window: its session no longer says that it plays, and following resumes only after a pause and a restart in full screen (seen on the emulator on 2026-12-28, not measured on a phone).
+- Prime Video in a floating window: the episode is kept while another page of Prime Video is open behind it; back in full screen, or near the credits, the controls must be shown again.
 - Prime Video at accelerated speed: the remaining time is counted at normal speed.

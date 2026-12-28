@@ -23,6 +23,8 @@ class PrimeVideoDetector : PlatformDetector {
         private set
     private var playing = true
     private var inPlayer = false
+    /** La vidéo continue dans une fenêtre flottante, une autre page de Prime Video derrière elle : la session reste en lecture. */
+    private var floating = false
 
     /** Page ouverte, puis page d'où une lecture est partie sans que le lecteur dise l'épisode. */
     private var page: PrimePage? = null
@@ -46,6 +48,9 @@ class PrimeVideoDetector : PlatformDetector {
     }
 
     private fun onPlayerScreen(shown: PrimePlayer?, card: PrimePlayer?, left: Int?, whole: Int?, now: Long) {
+        // Revenu en plein écran sans titre à l'écran : un autre épisode a pu être lancé depuis la page
+        if (floating && shown == null) forgetPlayer()
+        floating = false
         // Le lecteur affiche un épisode : lui seul compte, jusqu'à un nouveau carton
         if (card != null || shown != null) next = card
         nextStarted = card == null && next != null
@@ -75,11 +80,8 @@ class PrimeVideoDetector : PlatformDetector {
     }
 
     private fun onOtherScreen(nodes: List<ScreenNode>, now: Long) {
-        next = null
-        nextStarted = false
-        player = null
-        remaining = null
-        durationMs = null
+        // Près du générique, ou sans temps restant, rien ne dirait que l'épisode suivant a commencé
+        if (playing && player != null && remaining != null && next == null) floating = true else forgetPlayer()
         if (isPrimePage(nodes)) pageLostAt = null else if (pageLostAt == null) pageLostAt = now
         readPrimeFilm(nodes)?.let {
             film = it
@@ -93,6 +95,15 @@ class PrimeVideoDetector : PlatformDetector {
             else proposal?.takeIf { sameText(it.series, read.series) }
         unread = null
         page = read
+    }
+
+    private fun forgetPlayer() {
+        floating = false
+        next = null
+        nextStarted = false
+        player = null
+        remaining = null
+        durationMs = null
     }
 
     /** « Reprendre » : l'épisode lancé. « Lire » : le suivant, si le bouton a changé. À confirmer dans tous les cas. */
@@ -109,6 +120,8 @@ class PrimeVideoDetector : PlatformDetector {
     private fun timeLeft(now: Long): Long? = remaining?.let { if (playing) it - (now - remainingAt) else it }
 
     override fun onPlayback(playback: Playback, now: Long): Verdict {
+        // Quitter le lecteur met la session en pause
+        if (floating && !playback.playing) forgetPlayer()
         // En pause, le temps restant ne diminue plus
         if (playback.playing != playing) {
             remaining = timeLeft(now)

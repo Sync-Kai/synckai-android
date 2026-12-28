@@ -13,7 +13,12 @@ import app.synckai.android.core.text.plainSpaces
 import kotlinx.serialization.Serializable
 
 /** Lecture en cours sur une plateforme. `positionMs` et `durationMs` seulement si la plateforme les donne. */
-data class NowPlaying(val platform: Platform, val verdict: Verdict, val playing: Boolean, val positionMs: Long?, val durationMs: Long?)
+data class NowPlaying(val platform: Platform, val verdict: Verdict, val playing: Boolean, val positionMs: Long?, val durationMs: Long?) {
+    /** Série introuvable : passer par sa page aiderait, sauf pour une bande-annonce. */
+    val needsSeriesPage: Boolean get() = verdict.reason == Reason.NO_SERIES && (durationMs == null || durationMs >= TRAILER_MS)
+}
+
+private const val TRAILER_MS = 5 * 60_000L
 
 /** Effets d'un évènement. `nextCheckMs` : rappeler `onTimer` après ce délai. */
 data class Update(

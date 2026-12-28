@@ -64,7 +64,7 @@ fun NowPlayingCard(now: NowPlaying, answers: AnimeAnswers, entries: EntryAnswers
     if (!asking) ConfidenceBadge(verdict.confidence())
     when (verdict.reason) {
         Reason.EPISODE_NEVER_SHOWN, Reason.EPISODE_ENDED -> Hint(stringResource(R.string.hint_prime_show_controls))
-        Reason.NO_SERIES -> Hint(stringResource(R.string.hint_open_series_page))
+        Reason.NO_SERIES -> if (now.needsSeriesPage) Hint(stringResource(R.string.hint_open_series_page))
         else -> Unit
     }
     if (series != null && asking) AnimeQuestion { actions.onAnswer(now.platform, series, it) }

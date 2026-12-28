@@ -948,6 +948,15 @@ class ScreensTest {
         compose.onNodeWithText("Season 1, episode 1 · “Let's Go to School”").assertIsDisplayed()
     }
 
+    /** « Bande-annonce | Zootopie 2 » : ouvrir la page de la série n'y changerait rien. */
+    @Test fun noAdviceForATrailer() {
+        fun unknown(durationMs: Long) = NowPlaying(Platform.DISNEY, Verdict.Unknown(null, Reason.NO_SERIES), true, 10_000, durationMs)
+        show("playing-trailer") {
+            Column { listOf(95_000L, 1_426_000L).forEach { NowPlayingCard(unknown(it), emptyMap(), emptyMap(), NowPlayingActions()) } }
+        }
+        compose.onAllNodesWithText("Lance l'épisode depuis la page de la série pour que SyncKai la reconnaisse.").assertCountEquals(1)
+    }
+
     /** Un film n'a pas de numéro, et son titre n'est pas répété. */
     @Test fun nowPlayingAFilm() {
         val reze = "CHAINSAW MAN – LE FILM : L'ARC DE REZE"

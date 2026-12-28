@@ -85,7 +85,27 @@ class PrimeVideoDetectorTest {
         val d = PrimeVideoDetector()
         d.onScreen(listOf(ScreenNode("High School DXD"), ScreenNode("S. 1 Ép. 1 J'ai une petite amie !"), ScreenNode("00:35"), ScreenNode("- 23:08")), 0)
         d.onScreen(listOf(ScreenNode("Autre"), ScreenNode("(3 Épisodes)")), 0)
-        assertTrue(d.onPlayback(Playback(null, null, true), 0) is Verdict.Unknown)
+        assertTrue(d.onPlayback(Playback(null, null, false), 0) is Verdict.Unknown)
+    }
+
+    /** Relevé sur le téléphone le 2026-12-28 : la session reste en lecture pendant que la page est rouverte derrière la fenêtre. */
+    @Test fun primeFloatingWindow() {
+        val s = Playback(null, null, true); val video = listOf(ScreenNode(null, "Lecteur vidéo"))
+        fun floating() = PrimeVideoDetector().also { d ->
+            d.onScreen(controls("S. 1 Ép. 6 Titre", "Il reste 20 minutes"), 0); d.onPlayback(s, 0); d.onScreen(at(6), 60_000)
+        }
+        val d = floating()
+        assertEquals(6, sure(d.onPlayback(s, 61_000)).episode.number)
+        assertEquals("le temps continue", 1_139_000L, d.remainingMs(61_000))
+        assertTrue("après la fin, plus rien n'est sûr", d.onPlayback(s, 1_300_000) is Verdict.Unknown)
+        assertEquals("lecteur fermé", Verdict.Unknown(null, Reason.OUTSIDE_PLAYER), floating().onPlayback(s.copy(playing = false), 61_000))
+        val other = floating(); other.onScreen(video, 70_000)
+        assertTrue("un autre épisode a pu être lancé", other.onPlayback(s, 71_000) is Verdict.Unknown)
+        other.onScreen(controls("S. 1 Ép. 6 Titre", "Il reste 18 minutes"), 72_000)
+        assertEquals(6, sure(other.onPlayback(s, 73_000)).episode.number)
+        val credits = PrimeVideoDetector()
+        credits.onScreen(controls("S. 1 Ép. 6 Titre", "Il reste 60 secondes") + ScreenNode("Épisode suivant: TOUGEN ANKI") + ScreenNode("S. 1 Ép. 7 Suite"), 0); credits.onScreen(at(6), 1_000)
+        assertTrue("au générique, le suivant part sans prévenir", credits.onPlayback(s, 2_000) is Verdict.Unknown)
     }
 
     /** Lecteur sans commandes : l'épisode reste connu. Retour à l'accueil : il est oublié. */
@@ -119,7 +139,7 @@ class PrimeVideoDetectorTest {
         assertTrue("jamais lancé", after(at(3)) is Verdict.Unknown)
         assertTrue("lancé depuis l'accueil", after(listOf(ScreenNode("Accueil")), portrait, at(3)) is Verdict.Unknown)
         assertTrue("autre série", after(at(1), portrait, at(3).map { if (it.text == "TOUGEN ANKI") ScreenNode("Autre") else it }) is Verdict.Unknown)
-        assertTrue("déjà reconnu à l'horizontale", after(at(1), portrait, landscape, at(1)) is Verdict.Unknown)
+        assertTrue("déjà reconnu à l'horizontale", after(at(1), portrait, landscape, at(1)) !is Verdict.Proposed)
     }
 
     @Test fun primePageWithSeasons() {
