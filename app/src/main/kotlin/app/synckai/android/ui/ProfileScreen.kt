@@ -1,5 +1,7 @@
 package app.synckai.android.ui
 
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.text.TextAutoSize
 import app.synckai.android.core.profile.Tally
 import app.synckai.android.core.list.PersonKind
 import java.util.Locale
@@ -157,7 +159,9 @@ fun Tile(value: String, label: String, modifier: Modifier) = Column(
     modifier.background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.small).padding(8.dp).semantics(mergeDescendants = true) {},
     horizontalAlignment = Alignment.CenterHorizontally,
 ) {
-    Text(value, style = MaterialTheme.typography.headlineSmall, maxLines = 1)
+    val style = MaterialTheme.typography.headlineSmall
+    // « 1 012 302 » ne tient pas dans un tiers de l'écran d'un téléphone
+    Text(value, style = style, maxLines = 1, autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = style.fontSize))
     Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
 }
 

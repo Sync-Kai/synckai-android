@@ -99,7 +99,7 @@ class SettingsActions(
     val onOpen: (String) -> Unit = {},
 )
 
-private const val PRIVACY_PAGE = "https://github.com/Sync-Kai/synckai-android/blob/HEAD/PRIVACY.md"
+internal const val PRIVACY_PAGE = "https://github.com/Sync-Kai/synckai-android/blob/HEAD/PRIVACY.md"
 
 /** Pages des réglages, comme dans l'extension. `parent` : où ramène la flèche. */
 private enum class Page(@StringRes val title: Int, val parent: Page? = null) {

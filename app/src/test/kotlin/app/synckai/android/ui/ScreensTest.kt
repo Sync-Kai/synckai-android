@@ -210,11 +210,14 @@ class ScreensTest {
 
     @Test fun connectingAnAccount() {
         val asked = mutableListOf<Tracker>()
-        show("connect") { ConnectScreen(asked::add) }
+        var privacy = false
+        show("connect") { ConnectScreen({ privacy = true }, asked::add) }
         compose.onNodeWithText("Connecter AniList").performClick()
         compose.onNodeWithText("Connecter MyAnimeList").performClick()
         assertEquals(listOf(Tracker.ANILIST, Tracker.MAL), asked)
         compose.onNodeWithText("Ta liste est à jour au générique").assertIsDisplayed()
+        compose.onNodeWithText("Confidentialité").performScrollTo().performClick()
+        assertTrue(privacy)
     }
 
     @Test fun theTwoAccounts() {

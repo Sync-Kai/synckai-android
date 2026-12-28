@@ -44,7 +44,7 @@ import app.synckai.android.ui.theme.Palette
 
 /** Accueil sans compte, comme dans l'extension : un compte au choix, puis « Comment ça marche ». */
 @Composable
-fun ConnectScreen(onConnect: (Tracker) -> Unit) = Column(
+fun ConnectScreen(onPrivacy: () -> Unit = {}, onConnect: (Tracker) -> Unit) = Column(
     Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal = sideMargin(FORM_WIDTH, menu = false), vertical = 16.dp),
     Arrangement.spacedBy(16.dp),
 ) {
@@ -74,6 +74,7 @@ fun ConnectScreen(onConnect: (Tracker) -> Unit) = Column(
         }
     }
     Text(stringResource(R.string.accounts_privacy), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+    PlainButton(onClick = onPrivacy, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.settings_privacy)) }
 }
 
 @Composable

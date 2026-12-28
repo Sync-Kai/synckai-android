@@ -210,7 +210,7 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
     val malSession = mal ?: return
     // Aucun compte, pas même expiré : rien d'autre à montrer
     if (session.since == 0L && malSession.since == 0L) {
-        ConnectScreen { if (it == Tracker.MAL) signInMal() else signIn() }
+        ConnectScreen({ context.openPage(PRIVACY_PAGE) }) { if (it == Tracker.MAL) signInMal() else signIn() }
         return
     }
     // AniList d'abord ; MyAnimeList le remplace quand il est le seul
