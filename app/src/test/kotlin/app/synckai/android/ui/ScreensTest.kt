@@ -1064,11 +1064,11 @@ class ScreensTest {
     }
 
     @Test @Config(qualifiers = "fr-w411dp-h1600dp-xhdpi") fun staffAndStudioPages() {
-        val works = listOf(PersonRole(1, "Sousou no Frieren", null, 2023, job = "Director, Storyboard (ep 1)"))
+        val works = listOf(PersonRole(1, "Sousou no Frieren", null, 2023, job = "Director, Key Animation (eps 1, 3), Title Logo Design"))
         val staff = Person(PersonKind.STAFF, 3, "Keiichirou Saitou", "https://anilist.co/staff/3", birthday = Birthday(3, 5, 1993), jobs = listOf("Director"), roles = listOf(PersonRole(1, "Bocchi", null, 2022, main = false, link = PersonLink(PersonKind.CHARACTER, 9, "Kita"))), works = works)
         var shown by mutableStateOf(staff)
         show("person-staff") { PersonScreen(PersonState("p/${shown.id}", shown), shown.kind, null, PersonActions()) }
-        listOf("Voix de", "A travaillé sur", "2023 · Réalisation, Storyboard (ep 1)", "5 mars 1993").forEach { compose.onNodeWithText(it, useUnmergedTree = true).assertExists() }
+        listOf("Voix de", "A travaillé sur", "2023 · Réalisation, Animation clé (eps 1, 3), Title Logo Design", "5 mars 1993").forEach { compose.onNodeWithText(it, useUnmergedTree = true).assertExists() }
         shown = Person(PersonKind.STUDIO, 11, "MADHOUSE", "https://anilist.co/studio/11", favourites = 5, works = works)
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/person-studio.png")
         compose.onNodeWithText("MADHOUSE").assertIsDisplayed()
