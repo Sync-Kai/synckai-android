@@ -121,7 +121,7 @@ class EntryFinder(
             return
         }
         // Une question restée sans réponse est cherchée de nouveau à chaque démarrage : AniList ou l'application ont pu changer
-        val query = MatchQuery(platform, series, episode.season, number, episode.title, minutes, anime = true, LocalDate.now().toEpochDay(), episode.film)
+        val query = MatchQuery(platform, series, episode.season, number, episode.title, minutes, anime = true, LocalDate.now().toEpochDay(), episode.film, episode.year)
         // La durée s'affine pendant la lecture : seule compte sa présence
         val key = query.copy(title = null, minutes = minutes?.let { 1.0 })
         val time = SystemClock.elapsedRealtime()
