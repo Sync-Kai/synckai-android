@@ -1,5 +1,7 @@
 package app.synckai.android.ui
 
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
@@ -116,7 +118,9 @@ private fun Item(section: Section, selected: Boolean, count: Int, modifier: Modi
         // Cinq noms sur une ligne : au-delà de 1,3, le titre de l'écran grandit à leur place
         val density = LocalDensity.current
         CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(1.3f))) {
-            Text(stringResource(section.label), style = MaterialTheme.typography.labelSmall, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            val style = MaterialTheme.typography.labelSmall
+            // « アクティビティ » est plus large que sa case : il rétrécit plutôt que d'être coupé
+            Text(stringResource(section.label), style = style, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis, autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = style.fontSize))
         }
     }
 }

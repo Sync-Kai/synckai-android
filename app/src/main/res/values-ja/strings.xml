@@ -750,4 +750,14 @@
     <string name="member_show_label">%1$sを再表示</string>
     <string name="talk_terms">公開すると、AniListの利用規約に同意したことになります。</string>
     <string name="settings_privacy">プライバシー</string>
+    <string name="staff_sub_design">サブキャラクターデザイン</string>
+    <string name="staff_logo">タイトルロゴデザイン</string>
+    <string name="staff_layout">レイアウトデザイン</string>
+    <string name="staff_costume">衣装デザイン</string>
+    <string name="staff_assistant_photography">撮影監督補佐</string>
+    <string name="staff_cg_producer">CGプロデューサー</string>
+    <string name="staff_music_producer">音楽プロデューサー</string>
+    <string name="staff_production_desk">制作デスク</string>
+    <string name="staff_supervisor">監修</string>
+    <string name="staff_assistance">協力</string>
 </resources>

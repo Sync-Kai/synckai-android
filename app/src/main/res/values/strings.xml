@@ -775,4 +775,14 @@
     <string name="member_show_label">Show %1$s again</string>
     <string name="talk_terms">By publishing, you accept AniList\'s terms.</string>
     <string name="settings_privacy">Privacy</string>
+    <string name="staff_sub_design">Sub-character design</string>
+    <string name="staff_logo">Title logo</string>
+    <string name="staff_layout">Layout design</string>
+    <string name="staff_costume">Costume design</string>
+    <string name="staff_assistant_photography">Assistant director of photography</string>
+    <string name="staff_cg_producer">CG producer</string>
+    <string name="staff_music_producer">Music producer</string>
+    <string name="staff_production_desk">Production desk</string>
+    <string name="staff_supervisor">Supervision</string>
+    <string name="staff_assistance">Assistance</string>
 </resources>

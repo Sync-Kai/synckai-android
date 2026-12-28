@@ -795,4 +795,14 @@
     <string name="member_show_label">Réafficher %1$s</string>
     <string name="talk_terms">En publiant, tu acceptes les conditions d\'AniList.</string>
     <string name="settings_privacy">Confidentialité</string>
+    <string name="staff_sub_design">Chara-design secondaire</string>
+    <string name="staff_logo">Logo du titre</string>
+    <string name="staff_layout">Conception des layouts</string>
+    <string name="staff_costume">Costumes</string>
+    <string name="staff_assistant_photography">Assistance à la photographie</string>
+    <string name="staff_cg_producer">Production 3D</string>
+    <string name="staff_music_producer">Production musicale</string>
+    <string name="staff_production_desk">Coordination de la production</string>
+    <string name="staff_supervisor">Supervision</string>
+    <string name="staff_assistance">Assistance</string>
 </resources>

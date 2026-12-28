@@ -796,4 +796,14 @@
     <string name="member_show_label">Mostrar %1$s de novo</string>
     <string name="talk_terms">Ao publicar, você aceita os termos do AniList.</string>
     <string name="settings_privacy">Privacidade</string>
+    <string name="staff_sub_design">Design de personagens secundários</string>
+    <string name="staff_logo">Logotipo do título</string>
+    <string name="staff_layout">Design de layout</string>
+    <string name="staff_costume">Figurino</string>
+    <string name="staff_assistant_photography">Assistência de fotografia</string>
+    <string name="staff_cg_producer">Produção 3D</string>
+    <string name="staff_music_producer">Produção musical</string>
+    <string name="staff_production_desk">Coordenação de produção</string>
+    <string name="staff_supervisor">Supervisão</string>
+    <string name="staff_assistance">Assistência</string>
 </resources>
