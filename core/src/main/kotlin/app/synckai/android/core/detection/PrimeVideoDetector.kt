@@ -80,8 +80,8 @@ class PrimeVideoDetector : PlatformDetector {
     }
 
     private fun onOtherScreen(nodes: List<ScreenNode>, now: Long) {
-        // Près du générique, ou sans temps restant, rien ne dirait que l'épisode suivant a commencé
-        if (playing && player != null && remaining != null && next == null) floating = true else forgetPlayer()
+        // Au générique, rien ne dirait que l'épisode suivant a commencé
+        if (playing && player != null && next == null) floating = true else forgetPlayer()
         if (isPrimePage(nodes)) pageLostAt = null else if (pageLostAt == null) pageLostAt = now
         readPrimeFilm(nodes)?.let {
             film = it
@@ -132,6 +132,8 @@ class PrimeVideoDetector : PlatformDetector {
         next?.takeIf { nextStarted }?.let { return Verdict.Proposed(it.series, it.episode, Reason.ANNOUNCED_NEXT) }
         player?.let { player ->
             if ((remainingMs(now) ?: 0) < 0) return Verdict.Unknown(null, Reason.EPISODE_ENDED)
+            // Sans temps restant lu, le suivant a pu s'enchaîner dans la fenêtre
+            if (floating && remaining == null) return Verdict.Proposed(player.series, player.episode, Reason.PLAYER_SCREEN)
             return Verdict.Sure(player.series, player.episode, Reason.PLAYER_SCREEN)
         }
         proposal?.let { return it }

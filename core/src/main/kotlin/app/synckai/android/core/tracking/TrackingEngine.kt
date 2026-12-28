@@ -110,12 +110,18 @@ class TrackingEngine {
         val result = tracker.update(verdict, playback, detector.remainingMs(now), detector.durationMs, thresholdPercent, now)
         // Prime Video laisse sa session en pause après la sortie du lecteur : plus rien n'est regardé
         val left = !playback.playing && verdict.reason == Reason.OUTSIDE_PLAYER
-        val current = if ((active || seen != null) && !left) NowPlaying(platform, verdict, playback.playing, playback.positionAt(now), playback.durationMs ?: detector.durationMs) else null
+        val current = if ((active || seen != null) && !left) NowPlaying(platform, verdict, playback.playing, positionOf(playback, detector, now), playback.durationMs ?: detector.durationMs) else null
         Update(
             current, verdict.takeIf { result.finished }, detector.takeConfirmed(),
             // Rien ne prévient qu'un lecteur suivi par l'écran a disparu
             if (seen == null) result.nextCheckMs else minOf(result.nextCheckMs ?: Long.MAX_VALUE, PLAYER_LOST_MS + 1),
         )
+    }
+
+    /** Prime Video annonce une position de 0 qui n'avance jamais : le temps restant lu à l'écran dit la vraie. */
+    private fun positionOf(playback: Playback, detector: PlatformDetector, now: Long): Long? {
+        if (playback.durationMs != null) return playback.positionAt(now)
+        return (detector.durationMs ?: return null) - (detector.remainingMs(now) ?: return null)
     }
 
     private fun channel(platform: Platform): Channel = channels.getValue(platform)

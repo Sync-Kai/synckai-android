@@ -82,7 +82,7 @@ class NowPlayingNotifier(private val app: Context) {
         .setSmallIcon(R.drawable.ic_notification)
         .setColor(context.getColor(R.color.sakura))
         .setContentTitle(content.title)
-        .setContentText(content.text)
+        .setContentText(content.text.ifEmpty { null })
         .setSubText(content.subText)
         .setOngoing(content.playing)
         .setShowWhen(false)

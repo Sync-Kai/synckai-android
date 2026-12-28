@@ -70,6 +70,15 @@ class TrackingEngineTest {
         assertEquals(Episode(1, 2, "T"), (engine.onTimer(Platform.PRIME, 67 * MINUTE).finished as Verdict.Sure).episode)
     }
 
+    /** Relevé sur le téléphone le 2026-12-28 : la barre de la carte restait à 0. */
+    @Test fun primePosition() {
+        val still = session.copy(positionMs = 0, positionAt = 1)
+        assertNull("rien de lu", engine.onPlayback(Platform.PRIME, still, 0).nowPlaying?.positionMs)
+        engine.onScreen(Platform.PRIME, controls("Barre de progression du lecteur. À 5 minutes. Il reste 15 minutes"), 0)
+        val shown = engine.onTimer(Platform.PRIME, MINUTE).nowPlaying!!
+        assertEquals(6 * MINUTE to 20 * MINUTE, shown.positionMs to shown.durationMs)
+    }
+
     /** Lecteur fermé avant que la page dise l'épisode : « Lire S. 1 Ép. 6 » après « Reprendre S. 1 Ép. 5 ». */
     @Test fun primeFinishedAfterThePlayerIsClosed() {
         fun page(button: String) = listOf(ScreenNode("High School DXD"), ScreenNode(null, "Prime Video"), ScreenNode(button), ScreenNode(null, "Back"))
