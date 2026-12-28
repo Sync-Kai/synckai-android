@@ -56,7 +56,7 @@ class CrunchyrollDetector : PlatformDetector {
         val from = last ?: return Verdict.Unknown(Episode(null, null, title), Reason.NO_SERIES)
         if (sameText(from.episode.title, title)) return from
         val start = from.episode.number
-        if (start != null && chain.isNotEmpty()) return Verdict.Proposed(from.series, Episode(null, start + chain.size, title), Reason.QUEUE_CHAIN)
+        if (start != null && !from.episode.film && chain.isNotEmpty()) return Verdict.Proposed(from.series, Episode(null, start + chain.size, title), Reason.QUEUE_CHAIN)
         return Verdict.Unknown(Episode(null, null, title), Reason.NO_SERIES)
     }
 
@@ -93,7 +93,9 @@ class CrunchyrollDetector : PlatformDetector {
 
     private fun readPlayer(nodes: List<ScreenNode>): Shown? {
         val series = nodes.find { it.id == "show_title" }?.text ?: return null
-        val episode = parseEpisodeLabel(nodes.find { it.id == "asset_title" }?.text) ?: return null
+        val label = nodes.find { it.id == "asset_title" }?.text
+        // Un film est une série d'un seul épisode, du même nom et sans « E1 » (relevé le 2026-12-28)
+        val episode = parseEpisodeLabel(label) ?: Episode(null, 1, label, film = true).takeIf { sameText(series, label) } ?: return null
         return Shown(series, episode)
     }
 }

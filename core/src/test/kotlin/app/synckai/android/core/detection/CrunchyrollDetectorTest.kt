@@ -75,4 +75,16 @@ class CrunchyrollDetectorTest {
         d.onPlayback(Playback("Autre titre", null, true), 1_000)
         assertTrue(d.onPlayback(Playback("Prologue", null, true), 86_400_000) is Verdict.Unknown)
     }
+
+    /** Relevé du 2026-12-28 : série, épisode et session ont le même titre. */
+    @Test fun crunchyrollFilm() {
+        val reze = "CHAINSAW MAN – LE FILM : L'ARC DE REZE"
+        val d = CrunchyrollDetector()
+        assertTrue(d.onPlayback(Playback(reze, null, true, "Un autre anime"), 0) is Verdict.Unknown)
+        d.onScreen(crunchyScreen(reze, reze), 1)
+        assertEquals(Verdict.Sure(reze, Episode(null, 1, reze, film = true), Reason.PLAYER_SCREEN), d.onPlayback(Playback(reze, null, true, "Un autre anime"), 2))
+        assertTrue("ce qui suit n'est pas son épisode 2", d.onPlayback(Playback("Un autre anime", null, true), 3) is Verdict.Unknown)
+        d.onScreen(crunchyScreen("Série A", "Bande-annonce"), 4)
+        assertTrue("sans numéro, un autre titre ne dit rien", d.onPlayback(Playback("Bande-annonce", null, true), 5) is Verdict.Unknown)
+    }
 }

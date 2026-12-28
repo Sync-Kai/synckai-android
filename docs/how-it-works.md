@@ -7,7 +7,7 @@ Two sources are combined, one alone is never enough except on Disney+:
 
 Example: you open the page of « Fool Night » on Netflix, then the session announces « S1 : E2 - Baie de saphir ». That episode was on the page, so the series is known for sure. At 85 % of the duration, the episode counts as finished.
 
-A film has no episode number: its session only gives a title (`FilmPage.kt`). The page open before the player says it is a film, and the length it announces must be the one being played, because a trailer often has the same title. It counts as episode 1 of its entry.
+A film has no episode number: its session only gives a title (`FilmPage.kt`). The page open before the player says it is a film, and the length it announces must be the one being played, because a trailer often has the same title. Crunchyroll is the exception: it shows a film as a series of one episode with the same name, so its player screen is enough. A film counts as episode 1 of its entry.
 
 ADN opens no media session: the series, the episode, the position and the pause are read in its player when its controls are visible, then the time spent in front of the player moves the position forward. Nothing counts while the player is out of sight.
 

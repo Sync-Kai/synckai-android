@@ -948,6 +948,15 @@ class ScreensTest {
         compose.onNodeWithText("Season 1, episode 1 · “Let's Go to School”").assertIsDisplayed()
     }
 
+    /** Un film n'a pas de numéro, et son titre n'est pas répété. */
+    @Test fun nowPlayingAFilm() {
+        val reze = "CHAINSAW MAN – LE FILM : L'ARC DE REZE"
+        val playing = NowPlaying(Platform.CRUNCHYROLL, Verdict.Sure(reze, Episode(null, 1, reze, film = true), Reason.PLAYER_SCREEN), true, 409_000, 5_940_000)
+        show("playing-film") { NowPlayingCard(playing, emptyMap(), emptyMap(), NowPlayingActions()) }
+        compose.onNodeWithText(reze).assertIsDisplayed()
+        compose.onNodeWithText("Film").assertIsDisplayed()
+    }
+
     /** « À noter » : rien ne part avant « Enregistrer la note ». */
     @Test fun ratingAFinishedSeries() {
         val finished = ToRate(3588, "Soul Eater")
