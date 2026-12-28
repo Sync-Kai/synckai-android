@@ -7,7 +7,8 @@ What to paste in the Play Console. The release track is in [play-testing.md](pla
 - App name: `SyncKai` (30 characters at most).
 - Category: Entertainment. Tags: the Console's own list. Contact e-mail: the owner's, shown publicly.
 - Privacy policy: `https://github.com/Sync-Kai/synckai-android/blob/HEAD/PRIVACY.md`
-- Images to make: icon 512 × 512, feature graphic 1024 × 500, 2 to 8 phone screenshots, and tablet screenshots. No streaming logo in the icon or the feature graphic.
+- Icon: [store/icon-512.png](store/icon-512.png). Feature graphic: [English](store/feature-en.png), [French](store/feature-fr.png).
+- Still to make: 2 to 8 phone screenshots, then tablet ones. The long side is at most twice the short side, so the images of the README are too tall.
 
 Short description: 80 characters at most. Full description: 4,000 at most.
 
