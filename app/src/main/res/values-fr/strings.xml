@@ -793,7 +793,7 @@
     <string name="hidden_members_empty">Aucun membre masqué.</string>
     <string name="member_show">Réafficher</string>
     <string name="member_show_label">Réafficher %1$s</string>
-    <string name="talk_terms">En publiant, tu acceptes les conditions d\'AniList.</string>
+    <string name="talk_terms">En publiant, tu acceptes les règles de la communauté AniList.</string>
     <string name="settings_privacy">Confidentialité</string>
     <string name="staff_sub_design">Chara-design secondaire</string>
     <string name="staff_logo">Logo du titre</string>

@@ -119,7 +119,7 @@ private fun Writing(talk: Talk, actions: TalkActions) = Column(verticalArrangeme
         Text(stringResource(R.string.talk_public), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
         PrimaryButton(onClick = actions.onSend, enabled = talk.draft.isNotBlank() && !talk.sending) { Text(stringResource(R.string.talk_send)) }
     }
-    PlainButton(onClick = { actions.onOpen("https://anilist.co/terms") }) { Text(stringResource(R.string.talk_terms)) }
+    PlainButton(onClick = { actions.onOpen("https://anilist.co/forum/thread/14") }) { Text(stringResource(R.string.talk_terms)) }
 }
 
 @Composable

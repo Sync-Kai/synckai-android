@@ -283,7 +283,7 @@ ML Kit's own list: [Android data disclosure](https://developers.google.com/ml-ki
 | Content rating | Reference or social: say **yes** to content from other users (activity, comments) |
 | Target audience | 18 and over is the simplest; 16 to 17 can be added. Never under 13 |
 | News, health, finance, government | No |
-| User-generated content | Comments are AniList's. In SyncKai: AniList's terms before publishing, « Report » on each comment and member, « Hide » a member ([rules](https://support.google.com/googleplay/android-developer/answer/9876937)) |
+| User-generated content | Comments are AniList's. In SyncKai: AniList's community guidelines before publishing, « Report » on each comment and member, « Hide » a member ([rules](https://support.google.com/googleplay/android-developer/answer/9876937)) |
 
 ## Road to production
 
