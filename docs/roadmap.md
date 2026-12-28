@@ -40,7 +40,7 @@
    33. AniList members hidden or reported (`feature/play-ready`).
 
    Not portable as they are: side panel, keyboard shortcuts, « On this page », history imports (they live in the browser).
-5. **Release**: [privacy policy](../PRIVACY.md), [listing and declarations](play-store.md), [internal testing](play-testing.md).
+5. **Release**: [privacy policy](../PRIVACY.md), listing and declarations, [internal testing](play-testing.md).
 
 ## Known limits
 
