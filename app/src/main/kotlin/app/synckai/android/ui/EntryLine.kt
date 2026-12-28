@@ -65,6 +65,9 @@ private fun EntryDialog(proposed: List<EntryChoice>, onDismiss: () -> Unit, onSe
     confirmButton = { PlainButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
 )
 
+/** « Film » dit déjà « 1 épisode ». */
+internal val EntryChoice.isFilm: Boolean get() = format == "MOVIE" && episodes == 1
+
 /** Fiches proposées, et recherche avec un autre titre : la plateforme peut en utiliser un qu'AniList ne connaît pas. */
 @Composable
 fun EntryPicker(proposed: List<EntryChoice>, onSearch: suspend (String) -> List<EntryChoice>?, onChoose: (EntryChoice, List<EntryChoice>) -> Unit) {
@@ -78,8 +81,8 @@ fun EntryPicker(proposed: List<EntryChoice>, onSearch: suspend (String) -> List<
                 val details = listOfNotNull(
                     choice.format?.let { formatText(it) },
                     choice.year?.toString(),
-                    choice.episodes?.let { pluralStringResource(R.plurals.entry_episodes, it, it) },
-                    choice.progress?.let { stringResource(R.string.entry_progress, it) },
+                    choice.episodes?.takeUnless { choice.isFilm }?.let { pluralStringResource(R.plurals.entry_episodes, it, it) },
+                    choice.progress?.takeUnless { choice.isFilm }?.let { stringResource(R.string.entry_progress, it) },
                 )
                 Text(details.joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }

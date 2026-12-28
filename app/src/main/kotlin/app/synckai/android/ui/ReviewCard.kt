@@ -152,7 +152,7 @@ private fun Candidate(choice: EntryChoice, selected: Boolean, twice: Boolean, on
             Text(choice.title, style = MaterialTheme.typography.labelMedium)
             val details = listOfNotNull(
                 choice.format?.let { formatText(it) },
-                choice.episodes?.let { stringResource(R.string.review_episodes, it) },
+                choice.episodes?.takeUnless { choice.isFilm }?.let { stringResource(R.string.review_episodes, it) },
                 choice.year?.toString(),
                 choice.progress?.takeIf { twice }?.let { stringResource(R.string.entry_progress, it) },
             )
