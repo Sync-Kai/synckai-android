@@ -43,8 +43,8 @@
 
 ## Known limits
 
-- Screens in French, and in English for Prime Video and Crunchyroll; Netflix in English still to capture. ADN is read in French only.
+- Netflix is read in the app's nine languages (captured on 2026-12-28), Prime Video and Crunchyroll in French and English, Disney+ films in the languages whose word for animation starts with « anima » and in Japanese. ADN is read in French only.
 - Ads may shift the position (not measured).
 - Prime Video: the duration is read on the progress bar; until it is seen, 24 minutes are assumed.
-- Films are recognised on Crunchyroll, and on Disney+, Netflix and Prime Video once their page has been open before the player (on Prime Video, once the player's controls have been shown too). A film that AniList does not know under Netflix's title is hidden (Settings › Sync › Excluded series). Not on ADN yet.
+- Films are recognised on Crunchyroll, and on Disney+, Netflix and Prime Video once their page has been open before the player (on Prime Video, once the player's controls have been shown too). A film that AniList does not know under Netflix's title is hidden (Settings › Sync › Excluded series). A film whose translated title is unknown to AniList is asked, with the films of its series as choices. Not on ADN yet.
 - Prime Video at accelerated speed: the remaining time is counted at normal speed.

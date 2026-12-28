@@ -39,11 +39,14 @@ class DisneyDetector : PlatformDetector {
     }
 }
 
-/** « 2024 • 26 min • Action et aventure, Animation » sous le titre en image, relevé le 2026-12-28. Une série y écrit « 16 saisons ». */
+/**
+ * Sous le titre en image, la description d'un bloc sans texte, relevée le 2026-12-28 : « 12+, Sous-titres, 2024, 26 min, Action et aventure,
+ * Animation ». Une série y écrit « 16 saisons ». Le texte affiché (« 2024 • 26 min ») est caché aux services d'accessibilité.
+ */
 internal fun readDisneyFilm(nodes: List<ScreenNode>): FilmPage? {
-    val parts = nodes.find { it.id == "detailPageMetadataTextView" }?.text?.split('•')?.map { it.trim() } ?: return null
+    val parts = nodes.find { it.id == "detailPageMetadataRoot" }?.description?.split(',')?.map { it.trim() } ?: return null
     val title = nodes.find { it.id == "detailLogoImage" }?.description?.trim()?.ifEmpty { null } ?: return null
-    val minutes = parts.firstNotNullOfOrNull(::filmMinutes) ?: return null
-    if (nodes.any { it.id == "seasonPickerText" || it.id == "detailEpisodeRoot" } || !isAnimated(parts.last())) return null
-    return FilmPage(title, minutes, parts.first().toIntOrNull())
+    val at = parts.indexOfFirst { filmMinutes(it) != null }
+    if (at < 0 || nodes.any { it.id == "seasonPickerText" || it.id == "detailEpisodeRoot" } || parts.drop(at + 1).none(::isAnimated)) return null
+    return FilmPage(title, filmMinutes(parts[at]) ?: return null, parts.firstOrNull { it.matches(YEAR) }?.toInt())
 }

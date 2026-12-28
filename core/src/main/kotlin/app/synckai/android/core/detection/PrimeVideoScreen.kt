@@ -16,7 +16,6 @@ private val NEXT_CARD = Regex("""^(?:Épisode suivant|Next up)\s*:\s*(.+)$""")
 private val CLOCK = Regex("""^(-?)\s*(?:(\d+):)?(\d+):(\d{2})$""")
 
 private val ANIME_GENRE = setOf("Anime", "アニメ")
-private val YEAR = Regex("""^(?:19|20)\d{2}$""")
 
 /** Épisode affiché dans le lecteur, et secondes avant la fin si elles sont visibles. */
 internal data class PrimePlayer(val series: String, val episode: Episode, val remaining: Int?)

@@ -1,5 +1,6 @@
 package app.synckai.android.core.detection
 
+import app.synckai.android.core.text.titleKey
 import app.synckai.android.core.model.Episode
 import app.synckai.android.core.model.ScreenNode
 import app.synckai.android.core.text.parseEpisodeLabel
@@ -7,7 +8,11 @@ import app.synckai.android.core.text.parseListRow
 
 private val CARD = Regex("""^Regarder (.+?)(?:, il reste .+)?$""")
 private val INFO = Regex("""^Afficher les infos pour (.+)$""")
-private val YEAR = Regex("""^(?:19|20)\d{2}$""")
+
+/** Premier bouton de la barre du bas, dans les langues de l'application, relevé le 2026-12-28. */
+private val HOME = listOf("Accueil", "Home", "Startseite", "Inicio", "Início", "Strona główna", "ホーム").map(::titleKey).toSet()
+/** shortcut: onglet connu en français et en anglais ; ailleurs, l'ouvrir fait oublier la page. À relever s'il manque des épisodes. */
+private val SIMILAR = setOf("Titres similaires", "More Like This")
 
 /** Titre nommé par une vignette : « Regarder Fool Night, il reste 23 minutes ». Une série sur l'accueil, un épisode sur la page d'une série. */
 internal fun netflixCardTitle(description: String?): String? =
@@ -18,11 +23,11 @@ internal fun netflixRows(nodes: List<ScreenNode>): List<Episode> = nodes.mapNotN
 
 /**
  * Accueil ou recherche : la barre du bas et des vignettes, ni liste d'épisodes ni onglets d'une page de série.
- * Sans la barre, c'est le lecteur : la page dont il vient reste valable au retour sur la liste.
+ * Les vignettes n'ont que leur titre depuis la version 9.96. Sans la barre, c'est le lecteur : la page dont il vient reste valable au retour sur la liste.
  */
 internal fun leavesNetflixPage(nodes: List<ScreenNode>): Boolean =
-    netflixRows(nodes).isEmpty() && nodes.none { it.text == "Titres similaires" } && nodes.any { it.text == "Accueil" } &&
-        nodes.any { netflixCardTitle(it.description) != null }
+    netflixRows(nodes).isEmpty() && nodes.none { it.text in SIMILAR || it.description in SIMILAR } &&
+        nodes.any { node -> node.text?.let(::titleKey) in HOME } && nodes.any { it.id == "BackgroundImage" || netflixCardTitle(it.description) != null }
 
 /**
  * Page d'un film, relevée le 2026-12-28 : « Le Voyage de Chihiro », « 2001 », « 2 h 5 min ». Une série y écrit « 2 Saisons ».

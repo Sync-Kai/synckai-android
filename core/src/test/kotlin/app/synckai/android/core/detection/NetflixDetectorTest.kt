@@ -170,6 +170,27 @@ class NetflixDetectorTest {
         assertFalse("autre série", d.memory!!.contains("Sword"))
     }
 
+    /** Relevé le 2026-12-28, version 9.96 : une vignette n'a plus que son titre, et la barre du bas est aussi sur la page d'une série. */
+    @Test fun netflixHomeInEveryLanguage() {
+        val card = ScreenNode(null, "Emily in Paris", "BackgroundImage")
+        for (home in listOf("Accueil", "Home", "Startseite", "Inicio", "Início", "Strona główna", "ホ\uFEFFー\uFEFFム")) {
+            assertTrue(home, leavesNetflixPage(listOf(ScreenNode(home, home), card)))
+            assertFalse("page d'une série", leavesNetflixPage(listOf(ScreenNode(home, home), ScreenNode("1. Début"), card)))
+        }
+        assertFalse("titres similaires d'une série", leavesNetflixPage(listOf(ScreenNode("Home", "Home"), ScreenNode(null, "More Like This"), card)))
+    }
+
+    /** Page et session relevées en anglais le 2026-12-28. */
+    @Test fun netflixInEnglish() {
+        val love = "That's How Love Starts, Ya Know!"
+        val d = NetflixDetector()
+        d.onScreen(listOf(ScreenNode("DAN DA DAN", "DAN DA DAN"), ScreenNode("2025"), ScreenNode(null, "RATED 16"), ScreenNode("2 Seasons", "2 Seasons"), ScreenNode("Resume", "Resume $love"),
+            ScreenNode("Download S1:E1"), ScreenNode(null, "More Like This"), ScreenNode("Season 1", "Season 1"), ScreenNode("1. $love"), ScreenNode("24m"), ScreenNode("Home", "Home")), 0)
+        assertEquals(Verdict.Sure("DAN DA DAN", Episode(1, 1, love), Reason.SERIES_PAGE), d.onPlayback(Playback(love, "S1:E1 - $love", true), 1))
+        d.onScreen(listOf(ScreenNode("Spirited Away", "Spirited Away"), ScreenNode("2001"), ScreenNode(null, "RATED 9"), ScreenNode("2h 5m", "2 hours 5 minutes"), ScreenNode("Play", "Play Spirited Away"), ScreenNode("Home", "Home")), 2)
+        assertTrue(sure(d.onPlayback(Playback("Spirited Away", null, true, durationMs = 7_500_000), 3)).episode.film)
+    }
+
     /** Saison en cours de chargement : des vignettes d'épisodes sans leur ligne ne sont pas l'accueil. */
     @Test fun netflixEpisodeCardsAreNotTheHome() {
         val d = NetflixDetector(); d.onScreen(netflixPage("Sword Art Online", "1. Le monde de l'épée"), 0); d.onScreen(alicization, 1_000)
