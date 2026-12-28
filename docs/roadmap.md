@@ -37,9 +37,10 @@
    30. Whole entry edited from the anime page (`feature/edit-entry`).
    31. AniList custom lists, browsed and ticked (`feature/custom-lists`).
    32. Films (`feature/films`).
+   33. AniList members hidden or reported (`feature/play-ready`).
 
    Not portable as they are: side panel, keyboard shortcuts, « On this page », history imports (they live in the browser).
-5. **Release**: privacy policy, accessibility declaration, Google Play.
+5. **Release**: [privacy policy](../PRIVACY.md), [listing and declarations](play-store.md), [internal testing](play-testing.md).
 
 ## Known limits
 

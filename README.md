@@ -51,7 +51,7 @@ Your watch history stays on the phone. Titles are sent to AniList to find the ri
 
 ## Known limits
 
-- The streaming app must be in a language SyncKai can read: French for all five, English for Prime Video and Crunchyroll for now.
+- The streaming app must be in a language SyncKai can read: SyncKai's nine languages for Netflix, French and English for Prime Video and Crunchyroll, French for Disney+ and ADN. Details in the [roadmap](docs/roadmap.md#known-limits).
 - Except on Disney+, the name of the series has to appear on screen once, on its page or in the player. Without it, the episode is not saved.
 
 ## Try it
@@ -69,7 +69,7 @@ The details of the detection, the matching and each screen are in [docs/how-it-w
 | `:core` | Pure Kotlin, no Android. `detection/` holds one detector per platform, `tracking/` decides when an episode is finished, `matching/` runs the engine that finds the AniList entry, `sync/` decides what is written to the list, `list/` holds the rules of « Mes séries », `profile/` those of the profile statistics. |
 | `:app` | Services, storage (DataStore) and Compose screens. |
 
-The screens read by the detectors were captured in French on a real phone (all platforms) and in English on an emulator (Prime Video and Crunchyroll). Netflix pages are read in French only, and Disney+ in English was never observed. Another language stays unknown until its screens are captured.
+The screens read by the detectors were captured in French on a real phone (all platforms), in SyncKai's nine languages for Netflix, and in English on an emulator (Prime Video and Crunchyroll). Disney+ in English was never observed. Another language stays unknown until its screens are captured.
 
 ### Build
 
