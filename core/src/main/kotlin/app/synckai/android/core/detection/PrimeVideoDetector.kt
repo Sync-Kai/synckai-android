@@ -27,6 +27,8 @@ class PrimeVideoDetector : PlatformDetector {
     /** Page ouverte, puis page d'où une lecture est partie sans que le lecteur dise l'épisode. */
     private var page: PrimePage? = null
     private var pageLostAt: Long? = null
+    /** Dernière page de film ouverte. */
+    private var film: FilmPage? = null
     private var unread: PrimePage? = null
     private var proposal: Verdict.Proposed? = null
 
@@ -34,11 +36,11 @@ class PrimeVideoDetector : PlatformDetector {
     private var next: PrimePlayer? = null
     private var nextStarted = false
 
-    override val memory: String? get() = player?.let { p -> "lecteur « ${p.series} »" + remaining?.let { ", reste ${it / 60_000} min" }.orEmpty() } ?: page?.let { "page « ${it.series} »" }
+    override val memory: String? get() = player?.let { p -> "lecteur « ${p.series} »" + remaining?.let { ", reste ${it / 60_000} min" }.orEmpty() } ?: page?.let { "page « ${it.series} »" } ?: film?.let { "film « ${it.title} », ${it.minutes} min" }
 
     override fun onScreen(nodes: List<ScreenNode>, now: Long) {
         if (isPrimeTransition(nodes)) return
-        val shown = readPrimePlayer(nodes)
+        val shown = readPrimePlayer(nodes) ?: film?.let { readPrimeFilmPlayer(nodes, it) }
         inPlayer = shown != null || isPrimePlayer(nodes)
         if (inPlayer) onPlayerScreen(shown, readPrimeNextCard(nodes), readRemaining(nodes), readDuration(nodes), now) else onOtherScreen(nodes, now)
     }
@@ -79,7 +81,12 @@ class PrimeVideoDetector : PlatformDetector {
         remaining = null
         durationMs = null
         if (isPrimePage(nodes)) pageLostAt = null else if (pageLostAt == null) pageLostAt = now
+        readPrimeFilm(nodes)?.let {
+            film = it
+            animeSeries = it.title
+        }
         val read = readPrimePage(nodes) ?: return
+        film = null
         if (nodes.any { it.text?.trim() == "Anime" }) animeSeries = read.series
         val before = unread
         proposal = if (before != null && sameText(before.series, read.series)) propose(before, read)

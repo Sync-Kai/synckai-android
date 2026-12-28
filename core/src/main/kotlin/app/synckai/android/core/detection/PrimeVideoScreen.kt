@@ -1,5 +1,6 @@
 package app.synckai.android.core.detection
 
+import app.synckai.android.core.text.sameText
 import app.synckai.android.core.model.Episode
 import app.synckai.android.core.model.ScreenNode
 import app.synckai.android.core.text.parseEpisodeLabel
@@ -13,6 +14,9 @@ private val XRAY = Regex("""^ Season (\d+) Episode (\d+)(?: (.+))?$""")
 private val AMOUNT = Regex("""(?:(\d+) (?:heure|hour)s?)?\D*(?:(\d+) minutes?)?\D*(?:(\d+) seconde?s?)?""")
 private val NEXT_CARD = Regex("""^(?:Épisode suivant|Next up)\s*:\s*(.+)$""")
 private val CLOCK = Regex("""^(-?)\s*(?:(\d+):)?(\d+):(\d{2})$""")
+
+private val ANIME_GENRE = setOf("Anime", "アニメ")
+private val YEAR = Regex("""^(?:19|20)\d{2}$""")
 
 /** Épisode affiché dans le lecteur, et secondes avant la fin si elles sont visibles. */
 internal data class PrimePlayer(val series: String, val episode: Episode, val remaining: Int?)
@@ -75,6 +79,27 @@ internal fun readPrimePage(nodes: List<ScreenNode>): PrimePage? {
     val (verb, label, number) = BUTTON.find(nodes[buttonAt].text.orEmpty().trim())?.destructured ?: return null
     val episode = if (label.isEmpty()) Episode(null, number.toIntOrNull(), null) else parseEpisodeLabel(label) ?: return null
     return PrimePage(title, episode, resumes = verb == "Reprendre" || verb == "Resume")
+}
+
+/** Page d'un film du genre « Anime », relevée le 2026-12-28 : « Lecture », puis le genre, « Sortie », « 2022 », « Durée », « 1 h 40 min ». */
+internal fun readPrimeFilm(nodes: List<ScreenNode>): FilmPage? {
+    val texts = visibleTexts(nodes)
+    if (nodes.none { it.description == "Back" } || texts.any { it.matches(BUTTON) || it.matches(EPISODE_COUNT) || parseListRow(it) != null }) return null
+    val genreAt = nodes.indexOfFirst { it.text?.trim() in ANIME_GENRE }
+    if (genreAt < 0) return null
+    val logoAt = nodes.subList(0, genreAt).indexOfLast { it.description == "Prime Video" }
+    val title = nodes.getOrNull(logoAt - 1)?.let { it.text ?: it.description }?.trim()?.ifEmpty { null } ?: return null
+    val details = visibleTexts(nodes.drop(genreAt))
+    val minutes = details.firstNotNullOfOrNull(::filmMinutes) ?: return null
+    return FilmPage(title, minutes, details.firstOrNull { it.matches(YEAR) }?.toInt())
+}
+
+/** Le lecteur d'un film n'a que son titre, sans « S. 1 Ép. 1 » : en haut des commandes, ou dans X-Ray à la verticale. */
+internal fun readPrimeFilmPlayer(nodes: List<ScreenNode>, film: FilmPage): PrimePlayer? {
+    if (!isPrimePlayer(nodes) || visibleTexts(nodes).any { parseEpisodeLabel(it) != null }) return null
+    val title = nodes.find { sameText(it.text, film.title) && (it.description == null || it.description == it.text) }?.text ?: return null
+    if (!film.isPlaying(title, readDuration(nodes)?.times(1000L))) return null
+    return PrimePlayer(film.title, film.episode, readRemaining(nodes))
 }
 
 /**

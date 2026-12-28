@@ -29,6 +29,47 @@ class PrimeVideoDetectorTest {
         assertNull(readPrime(listOf(ScreenNode("High School DXD"), ScreenNode("S. 1 Ép. 3 Titre"))))
     }
 
+    /** Relevé le 2026-12-28 : la page annonce 1 h 40, le lecteur compte 1 h 45. */
+    private fun jujutsu(vararg button: String) = listOf(ScreenNode("JUJUTSU KAISEN 0"), ScreenNode(null, "Prime Video"), ScreenNode(null, "Inclus avec Amazon Prime"), ScreenNode("Inclus avec Amazon Prime")) +
+        button.map { ScreenNode(it) } + listOf("Télécharger", "16+", "Anime", "Action", "Fantastique", "Sortie", "2022", "Durée", "1 h 40 min", "Détails", "Contenu associé").map { ScreenNode(it) } +
+        listOf(ScreenNode(null, "Jujutsu Kaisen: Saison 1. Prime Video"), ScreenNode(null, "Rechercher"), ScreenNode(null, "Back"))
+    private fun filmBar(left: String) = ScreenNode(null, "Barre de progression du lecteur. À 29 secondes. Il reste $left")
+
+    @Test fun primeFilm() {
+        val whole = "1 heure, 45 minutes, 5 secondes"
+        val vertical = listOf(ScreenNode(null, "Lecteur vidéo"), filmBar(whole), ScreenNode("X-Ray"), ScreenNode("En cours de lecture"), ScreenNode("JUJUTSU KAISEN 0", "JUJUTSU KAISEN 0"))
+        val horizontal = listOf(ScreenNode(null, "Lecteur vidéo"), ScreenNode("JUJUTSU KAISEN 0"), ScreenNode("00:34"), ScreenNode("- 1:44:29"), filmBar(whole), ScreenNode("X-Ray"))
+        val film = Verdict.Sure("JUJUTSU KAISEN 0", Episode(null, 1, null, film = true, year = 2022), Reason.PLAYER_SCREEN)
+        val s = Playback(null, null, true)
+        for (screen in listOf(vertical, horizontal)) for (page in listOf(jujutsu("Lecture"), jujutsu("Reprendre", "1 h 44 min restante(s)"))) {
+            val d = PrimeVideoDetector()
+            d.onScreen(screen, 0)
+            assertTrue("page jamais vue", d.onPlayback(s, 0) is Verdict.Unknown)
+            d.onScreen(page, 1_000)
+            assertEquals("JUJUTSU KAISEN 0", d.animeSeries)
+            d.onScreen(listOf(ScreenNode(null, "Lecteur vidéo")), 2_000)
+            assertTrue("commandes pas encore lues", d.onPlayback(s, 2_000) is Verdict.Unknown)
+            d.onScreen(screen, 3_000)
+            assertEquals(film, d.onPlayback(s, 3_000))
+            assertTrue(d.remainingMs(3_000)!! in 6_200_000..6_310_000)
+            d.onScreen(listOf(ScreenNode(null, "Lecteur vidéo")), 60_000)
+            assertEquals("commandes cachées", film, d.onPlayback(s, 60_000))
+            d.onScreen(page, 61_000)
+            assertTrue("lecteur quitté", d.onPlayback(s.copy(playing = false), 61_000) is Verdict.Unknown)
+        }
+    }
+
+    @Test fun primeTrailerAndOthersAreNotTheFilm() {
+        val d = PrimeVideoDetector(); val s = Playback(null, null, true)
+        d.onScreen(jujutsu("Lecture"), 0)
+        d.onScreen(listOf(ScreenNode(null, "Lecteur vidéo"), ScreenNode("JUJUTSU KAISEN 0"), filmBar("1 minute, 31 secondes")), 1_000)
+        assertTrue("bande-annonce", d.onPlayback(s, 1_000) is Verdict.Unknown)
+        d.onScreen(listOf(ScreenNode(null, "Lecteur vidéo"), ScreenNode("Autre film"), filmBar("1 heure, 45 minutes, 5 secondes")), 2_000)
+        assertTrue("autre titre", d.onPlayback(s, 2_000) is Verdict.Unknown)
+        assertNull("un film d'un autre genre", readPrimeFilm(jujutsu("Lecture").filter { it.text != "Anime" }))
+        assertNull("une série", readPrimeFilm(tougen + ScreenNode("1 h 40 min")))
+    }
+
     @Test fun prime() {
         val d = PrimeVideoDetector(); val s = Playback(null, null, true)
         val page = listOf(ScreenNode("High School DXD"), ScreenNode(null, "Prime Video"), ScreenNode("Reprendre S. 1 Ép. 1"), ScreenNode("High School DxD"), ScreenNode("(12 Épisodes)"), ScreenNode("1. J'ai une petite amie !"), ScreenNode(null, "Back"))

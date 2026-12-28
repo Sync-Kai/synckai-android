@@ -8,9 +8,9 @@ import kotlin.math.abs
 internal data class FilmPage(val title: String, val minutes: Int, val year: Int?) {
     val episode get() = Episode(null, 1, null, film = true, year = year)
 
-    /** Une bande-annonce ou un bonus porte souvent le titre du film : seule la durée prouve que c'est lui. */
+    /** Une bande-annonce ou un bonus porte souvent le titre du film : seule la durée prouve que c'est lui. Prime Video compte 5 % de plus que sa page, publicités comprises. */
     fun isPlaying(title: String?, durationMs: Long?): Boolean =
-        durationMs != null && sameText(this.title, title) && abs(durationMs / 60_000.0 - minutes) <= maxOf(2.0, minutes * 0.05)
+        durationMs != null && sameText(this.title, title) && abs(durationMs / 60_000.0 - minutes) <= maxOf(2.0, minutes * 0.1)
 }
 
 // « 26 min », « 3 h 8 min », « 1h 44m »
