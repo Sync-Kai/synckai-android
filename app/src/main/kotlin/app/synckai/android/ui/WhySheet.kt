@@ -97,7 +97,8 @@ internal fun Why(question: Question, answer: EntryAnswer?, threshold: Int, onOpe
     Step(if (!question.finished) Proof.MISSING else if (deduced) Proof.DOUBTFUL else Proof.CHECKED, stringResource(R.string.why_end), when {
         !question.finished -> stringResource(R.string.why_end_stopped, percent ?: 0, time, threshold)
         deduced -> stringResource(R.string.why_deduced)
-        percent == null -> stringResource(R.string.why_end_counted, time)
+        // Compté avec un seuil plus bas que celui d'aujourd'hui : le citer se contredirait
+        percent == null || percent < threshold -> stringResource(R.string.why_end_counted, time)
         percent >= 100 -> stringResource(R.string.why_end_over, time)
         else -> stringResource(R.string.why_end_seen, percent, time, threshold)
     })

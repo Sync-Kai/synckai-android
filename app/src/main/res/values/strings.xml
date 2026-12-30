@@ -1357,7 +1357,7 @@
     <string name="pulse_step_back">Come back here: the warning goes away if the episode was recognized</string>
     <string name="pulse_films">Were they movies? Kai does not always recognize them: ignore this warning.</string>
     <string name="pulse_sent">Last sent: %1$s</string>
-    <string name="pulse_never_sent">Nothing sent yet</string>
+    <string name="pulse_never_sent">No episode sent yet</string>
     <string name="pulse_reconnect">Connect again</string>
     <string name="activity_unfinished">Not finished</string>
     <string name="activity_stopped_at">Stopped at %1$d%%</string>

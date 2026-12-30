@@ -1390,7 +1390,7 @@
     <string name="pulse_step_back">Torna qui: l\'avviso scompare se l\'episodio è stato riconosciuto</string>
     <string name="pulse_films">Erano film? Kai non sempre li riconosce: ignora questo avviso.</string>
     <string name="pulse_sent">Ultimo invio: %1$s</string>
-    <string name="pulse_never_sent">Ancora nessun invio</string>
+    <string name="pulse_never_sent">Ancora nessun episodio inviato</string>
     <string name="pulse_reconnect">Ricollegati</string>
     <string name="activity_unfinished">Non finiti</string>
     <string name="activity_stopped_at">Interrotto al %1$d%%</string>

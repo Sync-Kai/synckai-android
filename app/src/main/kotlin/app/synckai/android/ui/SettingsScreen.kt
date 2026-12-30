@@ -143,12 +143,15 @@ internal enum class Page(@StringRes val title: Int, val parent: Page? = null) {
 @Composable
 fun SettingsScreen(settings: Settings, permissions: Permissions, notAnime: List<AnimeAnswer>, profiles: List<ServiceProfile>, actions: SettingsActions, dismissed: Int = 0, language: String? = null, phoneLanguage: String = "en", from: String? = null, onBack: () -> Unit = {}, matches: List<EntryAnswer> = emptyList(), backup: BackupState = BackupState(), compare: CompareState = CompareState(), pulse: PulseReport = PulseReport(), autoCopy: AutoCopyState = AutoCopyState()) {
     var page by rememberSaveable { mutableStateOf(Page.HOME) }
-    val parent = page.parent
+    // Ouverte depuis le pouls de Kai, une page y ramène
+    var fromPulse by rememberSaveable { mutableStateOf(false) }
+    val parent = if (fromPulse) Page.PULSE else page.parent
     // En revenant d'une page, la précédente est là où elle avait été laissée
     val pages = rememberSaveableStateHolder()
     val up = {
         pages.removeState(page.name)
         page = parent ?: Page.HOME
+        fromPulse = false
     }
     BackHandler(enabled = parent != null, onBack = up)
     var query by rememberSaveable { mutableStateOf("") }
@@ -241,7 +244,10 @@ fun SettingsScreen(settings: Settings, permissions: Permissions, notAnime: List<
                     PlatformChoices(settings, actions.onChange)
                 }
                 Page.PERMISSIONS -> PermissionCards(permissions)
-                Page.PULSE -> PulsePage(pulse, settings, permissions, profiles) { page = it }
+                Page.PULSE -> PulsePage(pulse, settings, permissions, profiles) {
+                    page = it
+                    fromPulse = true
+                }
                 Page.LANGUAGE -> {
                     LanguagePage(language, phoneLanguage) {
                         // Des mots de l'ancienne langue ne trouveraient plus rien au retour

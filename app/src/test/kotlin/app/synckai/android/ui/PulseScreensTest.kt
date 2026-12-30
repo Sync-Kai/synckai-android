@@ -91,6 +91,10 @@ class PulseScreensTest {
         compose.onNodeWithText("ADN").assertDoesNotExist()
         compose.onNodeWithText("Autorisations").performClick()
         compose.onNodeWithText("Lecture de l'écran").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Retour à Le pouls de Kai").performClick()
+        compose.onNodeWithText("Quelque chose bloque").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Retour à Réglages").performClick()
+        compose.onNodeWithText("Comptes", useUnmergedTree = true).assertIsDisplayed()
     }
 
     @Test fun pulseWhenAllIsWell() {
@@ -102,7 +106,7 @@ class PulseScreensTest {
         compose.onNodeWithText("Le pouls de Kai", useUnmergedTree = true).performScrollTo().performClick()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/settings-pulse-fine.png")
         compose.onNodeWithText("Rien ne bloque").assertIsDisplayed()
-        compose.onNodeWithText("Rien envoyé pour l'instant").assertIsDisplayed()
+        compose.onNodeWithText("Aucun épisode envoyé pour l'instant").assertIsDisplayed()
         signedOut = true
         compose.onNodeWithText("Reconnecte-toi").assertIsDisplayed()
         compose.onNodeWithText("Quelque chose bloque").assertIsDisplayed()

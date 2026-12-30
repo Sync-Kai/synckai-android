@@ -1389,7 +1389,7 @@
     <string name="pulse_step_back">Reviens ici : l\'avertissement disparaît si l\'épisode a été reconnu</string>
     <string name="pulse_films">C\'étaient des films ? Kai ne les reconnaît pas toujours : ignore cet avertissement.</string>
     <string name="pulse_sent">Dernier envoi : %1$s</string>
-    <string name="pulse_never_sent">Rien envoyé pour l\'instant</string>
+    <string name="pulse_never_sent">Aucun épisode envoyé pour l\'instant</string>
     <string name="pulse_reconnect">Reconnecte-toi</string>
     <string name="activity_unfinished">Pas terminés</string>
     <string name="activity_stopped_at">Arrêté à %1$d\u00a0%%</string>

@@ -1355,7 +1355,7 @@
     <string name="pulse_step_back">Komm hierher zurück: Der Hinweis verschwindet, wenn die Folge erkannt wurde</string>
     <string name="pulse_films">Waren es Filme? Kai erkennt sie nicht immer: Ignoriere diesen Hinweis.</string>
     <string name="pulse_sent">Zuletzt gesendet: %1$s</string>
-    <string name="pulse_never_sent">Noch nichts gesendet</string>
+    <string name="pulse_never_sent">Noch keine Folge gesendet</string>
     <string name="pulse_reconnect">Verbinde dich erneut</string>
     <string name="activity_unfinished">Nicht beendet</string>
     <string name="activity_stopped_at">Angehalten bei %1$d\u00a0%%</string>

@@ -1320,7 +1320,7 @@
     <string name="pulse_step_back">ここに戻る：認識できていれば警告は消えます</string>
     <string name="pulse_films">映画でしたか？Kaiは映画を認識できないことがあります。その場合は無視してください。</string>
     <string name="pulse_sent">最後の送信：%1$s</string>
-    <string name="pulse_never_sent">まだ送信していません</string>
+    <string name="pulse_never_sent">まだエピソードを送信していません</string>
     <string name="pulse_reconnect">再連携してください</string>
     <string name="activity_unfinished">見終えていません</string>
     <string name="activity_stopped_at">%1$d%%で停止</string>

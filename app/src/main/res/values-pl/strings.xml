@@ -1425,7 +1425,7 @@
     <string name="pulse_step_back">Wróć tutaj: ostrzeżenie zniknie, jeśli odcinek został rozpoznany</string>
     <string name="pulse_films">To były filmy? Kai nie zawsze je rozpoznaje: zignoruj to ostrzeżenie.</string>
     <string name="pulse_sent">Ostatnio wysłano: %1$s</string>
-    <string name="pulse_never_sent">Nic jeszcze nie wysłano</string>
+    <string name="pulse_never_sent">Nie wysłano jeszcze żadnego odcinka</string>
     <string name="pulse_reconnect">Połącz się ponownie</string>
     <string name="activity_unfinished">Nieukończone</string>
     <string name="activity_stopped_at">Zatrzymano na %1$d%%</string>
