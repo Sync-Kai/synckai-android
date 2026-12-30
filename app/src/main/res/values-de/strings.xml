@@ -820,6 +820,10 @@
         <item quantity="one">%1$d Folge offen</item>
         <item quantity="other">%1$d Folgen offen</item>
     </plurals>
+    <plurals name="widget_to_see_short">
+        <item quantity="one">%1$d Folge</item>
+        <item quantity="other">%1$d Folgen</item>
+    </plurals>
     <plurals name="widget_releases">
         <item quantity="one">%1$d Folge</item>
         <item quantity="other">%1$d Folgen</item>

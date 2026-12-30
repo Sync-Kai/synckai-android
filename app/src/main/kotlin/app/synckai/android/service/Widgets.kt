@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.os.Bundle
+import android.widget.RemoteViews
 import androidx.datastore.core.DataStore
 import app.synckai.android.AppContainer
 import app.synckai.android.container
@@ -19,6 +20,7 @@ import app.synckai.android.core.list.widgetPlan
 import app.synckai.android.data.inLanguage
 import app.synckai.android.ui.WidgetContent
 import app.synckai.android.ui.WidgetSize
+import app.synckai.android.ui.widgetSizes
 import app.synckai.android.ui.widgetViews
 import coil3.imageLoader
 import coil3.request.ImageRequest
@@ -115,8 +117,11 @@ class Widgets(private val app: Context, private val container: AppContainer, pri
         }
         var index = 0
         for (id in placed) {
-            val size = manager.getAppWidgetOptions(id).place()
-            manager.updateAppWidget(id, widgetViews(context, size, if (size.large) 0 else index++, content, now, zone, ::cover))
+            val (portrait, landscape) = manager.getAppWidgetOptions(id).sizes()
+            val rank = if (portrait.large) 0 else index++
+            suspend fun views(size: WidgetSize) = widgetViews(context, size, rank, content, now, zone, ::cover)
+            // L'écran d'accueil choisit selon son sens, sans rappeler SyncKai quand il tourne. Deux dessins restent loin de la limite de poids d'Android
+            manager.updateAppWidget(id, RemoteViews(views(landscape), views(portrait)))
         }
         // Sans réveiller le téléphone : un écran éteint n'a pas besoin d'être à l'heure
         if (content is WidgetContent.Ready) app.getSystemService(AlarmManager::class.java).set(
@@ -126,10 +131,11 @@ class Widgets(private val app: Context, private val container: AppContainer, pri
         )
     }
 
-    /** Taille en portrait ; celle du moyen quand l'écran d'accueil ne la dit pas. */
-    private fun Bundle.place() = WidgetSize(
-        getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH).takeIf { it > 0 } ?: 320,
-        getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT).takeIf { it > 0 } ?: 160,
+    private fun Bundle.sizes() = widgetSizes(
+        minWidth = getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH),
+        maxWidth = getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH),
+        minHeight = getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT),
+        maxHeight = getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT),
     )
 
     private suspend fun cover(url: String, width: Int, height: Int, radius: Int): Bitmap? {

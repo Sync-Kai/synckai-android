@@ -822,6 +822,10 @@
         <item quantity="one">%1$d episode to watch</item>
         <item quantity="other">%1$d episodes to watch</item>
     </plurals>
+    <plurals name="widget_to_see_short">
+        <item quantity="one">%1$d ep.</item>
+        <item quantity="other">%1$d ep.</item>
+    </plurals>
     <plurals name="widget_releases">
         <item quantity="one">%1$d episode</item>
         <item quantity="other">%1$d episodes</item>

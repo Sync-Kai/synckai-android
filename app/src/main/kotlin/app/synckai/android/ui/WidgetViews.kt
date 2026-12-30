@@ -34,9 +34,19 @@ private const val ROW = 68
 private const val COVER_RATIO = 84f / 119
 
 /** Place donnée au widget, en dp. */
-data class WidgetSize(val width: Int, val height: Int) {
+data class WidgetSize(val width: Int, val height: Int, val large: Boolean = width >= SMALL_WIDTH && height >= LARGE_HEIGHT) {
     val small get() = width < SMALL_WIDTH
-    val large get() = !small && height >= LARGE_HEIGHT
+}
+
+/**
+ * Place en portrait, puis en paysage, d'après les bornes d'Android : la plus petite largeur va avec la plus grande hauteur, et
+ * l'inverse. Celle du moyen quand l'écran d'accueil ne dit rien (0).
+ */
+fun widgetSizes(minWidth: Int, maxWidth: Int, minHeight: Int, maxHeight: Int): Pair<WidgetSize, WidgetSize> {
+    val portrait = WidgetSize(minWidth.takeIf { it > 0 } ?: 320, maxHeight.takeIf { it > 0 } ?: 160)
+    val landscape = WidgetSize(maxWidth.takeIf { it > 0 } ?: portrait.width, minHeight.takeIf { it > 0 } ?: portrait.height)
+    // Un grand le reste une fois couché, tant que deux rangées y tiennent
+    return portrait to if (portrait.large && landscape.height >= LARGE_HEADER + 2 * ROW) landscape.copy(large = true) else landscape
 }
 
 /** Sans plan, ce qu'il y a à dire à la place. */
@@ -154,7 +164,9 @@ private class WidgetPainter(private val context: Context, private val size: Widg
             cover(card, 36.px, 51.px, 6)
             setTextViewText(R.id.widget_title, card.series.title)
             setTextViewText(R.id.widget_episode, context.getString(R.string.episode_number, card.episode))
-            setTextViewText(R.id.widget_when, context.resources.getQuantityString(R.plurals.widget_to_see, card.toSee, card.toSee))
+            // Court : la place est pour le titre
+            setTextViewText(R.id.widget_when, context.resources.getQuantityString(R.plurals.widget_to_see_short, card.toSee, card.toSee))
+            setContentDescription(R.id.widget_when, context.resources.getQuantityString(R.plurals.widget_to_see, card.toSee, card.toSee))
             setTextColor(R.id.widget_when, mint)
             setOnClickPendingIntent(R.id.widget_row, open(card.series.id))
         })

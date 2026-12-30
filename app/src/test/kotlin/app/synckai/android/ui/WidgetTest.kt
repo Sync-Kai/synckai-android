@@ -121,8 +121,31 @@ class WidgetTest {
 
     /** Sans sortie de la semaine, le grand montre ce qui reste à voir. */
     @Test fun aWeekWithoutRelease() {
-        assertEquals(listOf("Rien aujourd'hui", "Railgun", "Épisode 8", "5 épisodes à voir"), show("large-quiet", large, at(20, 10)).texts())
+        assertEquals(listOf("Rien aujourd'hui", "Railgun", "Épisode 8", "5 ép."), show("large-quiet", large, at(20, 10)).texts())
         assertEquals(listOf("Rien aujourd'hui", "Aucune sortie dans les sept prochains jours."), show("large-empty", large, at(20, 10), plan(at(20, 10), emptyList())).texts())
+    }
+
+    /** Couché, le grand widget est plus large et plus bas : moins de rangées, jamais coupées. */
+    @Test fun bothWays() {
+        val (portrait, landscape) = widgetSizes(minWidth = 480, maxWidth = 760, minHeight = 233, maxHeight = 340)
+        assertEquals(WidgetSize(480, 340, large = true) to WidgetSize(760, 233, large = true), portrait to landscape)
+        val late = listOf(rail, rail.copy(id = 4, title = "Ranma 1/2 (2024)", progress = 5, updatedAt = 8), rail.copy(id = 5, title = "Sakamoto Days", progress = 3, updatedAt = 7))
+        val rows = listOf("Railgun", "Épisode 8", "5 ép.", "Ranma 1/2 (2024)", "Épisode 6", "7 ép.", "Sakamoto Days", "Épisode 4", "9 ép.")
+        val upright = show("large-portrait", portrait, at(20, 10), plan(at(20, 10), late))
+        assertEquals(listOf("Rien aujourd'hui") + rows, upright.texts())
+        assertEquals(true, upright.isWhole())
+        val lying = show("large-landscape", landscape, at(20, 10), plan(at(20, 10), late))
+        assertEquals(listOf("Rien aujourd'hui") + rows.take(6), lying.texts())
+        assertEquals(true, lying.isWhole())
+        // Un lecteur d'écran dit le texte complet
+        assertEquals("5 épisodes à voir", lying.findViewById<View>(R.id.widget_when).contentDescription)
+    }
+
+    @Test fun sizesOfTheOthers() {
+        // Couché sur un téléphone, une seule rangée tiendrait : le moyen dit mieux
+        assertEquals(WidgetSize(640, 180, large = false), widgetSizes(358, 640, 180, 340).second)
+        assertEquals(medium to WidgetSize(640, 110), widgetSizes(358, 640, 110, 160))
+        assertEquals(WidgetSize(320, 160) to WidgetSize(320, 160), widgetSizes(0, 0, 0, 0))
     }
 
     @Test fun withoutAnAccount() {

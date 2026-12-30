@@ -872,6 +872,12 @@
         <item quantity="many">%1$d odcinków do obejrzenia</item>
         <item quantity="other">%1$d odcinka do obejrzenia</item>
     </plurals>
+    <plurals name="widget_to_see_short">
+        <item quantity="one">%1$d odc.</item>
+        <item quantity="few">%1$d odc.</item>
+        <item quantity="many">%1$d odc.</item>
+        <item quantity="other">%1$d odc.</item>
+    </plurals>
     <plurals name="widget_releases">
         <item quantity="one">%1$d premiera</item>
         <item quantity="few">%1$d premiery</item>

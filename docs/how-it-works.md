@@ -67,7 +67,7 @@ The button beside the time left in « My series » suggests what to watch in 25 
 
 ### Widget
 
-One widget, three layouts chosen from the space it is given (`ui/WidgetViews.kt`): small (one series), medium (the next episode, with « Watch » once it is out) and large (the seven days). What it shows is decided in `core/list/WidgetPlan.kt`, at the times of the schedule: what came out in the last 24 hours, what comes out today, then the series to catch up on and the following days. Several small or medium widgets each show another series. In the hour before an episode, Kai looks over the card and the remaining time counts down by itself.
+One widget, three layouts chosen from the space it is given (`ui/WidgetViews.kt`): small (one series), medium (the next episode, with « Watch » once it is out) and large (the seven days). What it shows is decided in `core/list/WidgetPlan.kt`, at the times of the schedule: what came out in the last 24 hours, what comes out today, then the series to catch up on and the following days. Several small or medium widgets each show another series. It is drawn for both orientations at once, and the home screen picks the one it needs. In the hour before an episode, Kai looks over the card and the remaining time counts down by itself.
 
 It is drawn again when something changes in SyncKai, when an episode is due (an alarm that does not wake the phone) and every hour by `AlertJob`, which reads the list and AniList's calendar again when they are older than three hours (`service/Widgets.kt`). Nothing is read for it when no widget is placed.
 

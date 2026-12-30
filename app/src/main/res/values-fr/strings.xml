@@ -845,6 +845,11 @@
         <item quantity="many">%1$d épisodes à voir</item>
         <item quantity="other">%1$d épisodes à voir</item>
     </plurals>
+    <plurals name="widget_to_see_short">
+        <item quantity="one">%1$d ép.</item>
+        <item quantity="many">%1$d ép.</item>
+        <item quantity="other">%1$d ép.</item>
+    </plurals>
     <plurals name="widget_releases">
         <item quantity="one">%1$d sortie</item>
         <item quantity="many">%1$d sorties</item>
