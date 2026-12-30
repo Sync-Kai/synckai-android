@@ -64,6 +64,9 @@ data class SeriesCache(val session: Long = 0, val viewer: Viewer? = null, val se
 /** Résultat d'une action, à dire à la personne. `done` et `missed` : le service à jour et celui qui n'a pas suivi (`OTHER_FAILED`), ou dont le commentaire, différent, est gardé (`OTHER_KEPT`). */
 data class SeriesNotice(val title: String, val result: Result, val done: String = "", val missed: String = "") {
     enum class Result { SAVED, COMPLETED, PAUSED, DROPPED, RATED, UNCHANGED, EDITED, NOTED, REMOVED, FAILED, OTHER_FAILED, OTHER_KEPT }
+
+    /** Tout s'est bien passé : il n'y a rien à faire ni à relire. */
+    val isDone get() = result !in setOf(Result.UNCHANGED, Result.FAILED, Result.OTHER_FAILED, Result.OTHER_KEPT)
 }
 
 /** Commentaire ouvert dans l'éditeur. `text` : `null` pendant la lecture ; `draft` : ce que la personne avait écrit, si l'envoi a échoué ; `onAniList` : celui d'AniList, quel que soit le compte par défaut. */
@@ -128,6 +131,8 @@ class SeriesList(
     private val journal: Journal,
     private val online: StateFlow<Boolean> = MutableStateFlow(true),
     private val hold: Long = HOLD_MS,
+    /** Durée d'un « enregistré ». Un échec, lui, reste jusqu'à la prochaine action. */
+    private val shownFor: Long = 2 * HOLD_MS,
 ) {
     private val aniList = Shelf(aniListService, aniListStore)
     private val mal = Shelf(malService, malStore)
@@ -460,6 +465,10 @@ class SeriesList(
             else -> SeriesNotice(series.title, result ?: SeriesNotice.Result.FAILED)
         }
         shown.update { it.copy(busy = it.busy - series.id, notice = notice) }
+        if (notice?.isDone == true) scope.launch {
+            delay(shownFor)
+            shown.update { if (it.notice === notice) it.copy(notice = null) else it }
+        }
         return result
     }
 

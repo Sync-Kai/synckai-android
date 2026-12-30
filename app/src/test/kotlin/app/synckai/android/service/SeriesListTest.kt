@@ -95,7 +95,7 @@ class SeriesListTest {
 
     private val online = MutableStateFlow(true)
 
-    private fun open(first: FakeService = aniList, hold: Long = 4_000, kept: SeriesCache = SeriesCache()) = SeriesList(scope, MemoryStore(SeriesCache()), MemoryStore(kept), settings, first, mal, Journal(ApplicationProvider.getApplicationContext()) { false }, online, hold).also { it.refresh() }
+    private fun open(first: FakeService = aniList, hold: Long = 4_000, kept: SeriesCache = SeriesCache(), shownFor: Long = 10_000) = SeriesList(scope, MemoryStore(SeriesCache()), MemoryStore(kept), settings, first, mal, Journal(ApplicationProvider.getApplicationContext()) { false }, online, hold, shownFor).also { it.refresh() }
 
     private fun SeriesList.wait(condition: (SeriesState) -> Boolean): SeriesState = runBlocking { withTimeout(5_000) { state.first(condition) } }
     private fun SeriesList.read() = wait { it.series != null }.series.orEmpty()
@@ -424,6 +424,22 @@ class SeriesListTest {
         assertEquals("notée ailleurs entre-temps", 8.0, aniList.rated[1])
         aniList.down = true
         assertEquals(false, list.fillScore(ToRate(1, "Un"), 5.0))
+    }
+
+    @Test fun whatWasSavedIsSaidForAMomentOnly() {
+        val list = open(shownFor = 1_000)
+        list.edit(list.read().last(), ListEdit.Status(ListStatus.PAUSED))
+        assertEquals(SeriesNotice.Result.PAUSED, list.wait { it.notice != null }.notice?.result)
+        list.wait { it.notice == null }
+    }
+
+    @Test fun aFailureStaysUntilTheNextAction() {
+        val list = open(shownFor = 0)
+        aniList.down = true
+        list.edit(list.read().first(), ListEdit.Step(1))
+        list.wait { it.notice != null }
+        Thread.sleep(200)
+        assertEquals(SeriesNotice.Result.OTHER_FAILED, list.state.value.notice?.result)
     }
 
     @Test fun ratesInTheCurrentFormatOfTheProfile() {
