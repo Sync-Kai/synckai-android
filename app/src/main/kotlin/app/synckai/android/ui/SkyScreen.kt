@@ -52,14 +52,15 @@ import app.synckai.android.R
 import app.synckai.android.core.profile.Constellation
 import app.synckai.android.core.profile.YearEntry
 import app.synckai.android.core.profile.sky
-import app.synckai.android.ui.theme.Palette
+import app.synckai.android.ui.theme.NIGHT
+import app.synckai.android.ui.theme.colors
 import kotlin.random.Random
 import kotlinx.coroutines.launch
 
-private val NIGHT = listOf(Color(0xFF120F2B), Color(0xFF241A4D), Color(0xFF16131F))
+private val DUSK = listOf(Color(0xFF120F2B), Color(0xFF241A4D), Color(0xFF16131F))
 private val CYAN = Color(0xFF7FE9FF)
 private val PEACH = Color(0xFFFFB59A)
-private val STARS = listOf(Palette.Butter, CYAN, Palette.Sakura, Palette.Mint, Palette.Lavender, PEACH)
+private val STARS = listOf(NIGHT.butter, CYAN, NIGHT.sakura, NIGHT.mint, NIGHT.lavender, PEACH)
 private val TOUCH = 48.dp
 private const val DUST = 140
 
@@ -76,9 +77,15 @@ fun SkyCard(actions: YearActions, onAnime: (Int) -> Unit) {
     }
 }
 
-/** Une constellation par genre ; toucher une étoile montre son anime. */
+/** Une constellation par genre ; toucher une étoile montre son anime. Toujours la nuit, même avec le thème clair. */
 @Composable
-internal fun SkyPage(sky: List<Constellation>, onShare: (ImageBitmap) -> Unit, onAnime: (Int) -> Unit, onClose: () -> Unit) = Column(Modifier.fillMaxSize().background(NIGHT.last()).safeDrawingPadding()) {
+internal fun SkyPage(sky: List<Constellation>, onShare: (ImageBitmap) -> Unit, onAnime: (Int) -> Unit, onClose: () -> Unit) = MaterialTheme(colorScheme = colors) {
+    PageBars(light = false)
+    Surface(Modifier.fillMaxSize(), color = DUSK.last()) { Night(sky, onShare, onAnime, onClose) }
+}
+
+@Composable
+private fun Night(sky: List<Constellation>, onShare: (ImageBitmap) -> Unit, onAnime: (Int) -> Unit, onClose: () -> Unit) = Column(Modifier.fillMaxSize().safeDrawingPadding()) {
     val scope = rememberCoroutineScope()
     val layer = rememberGraphicsLayer()
     var chosen by rememberSaveable { mutableStateOf<Int?>(null) }
@@ -93,7 +100,7 @@ internal fun SkyPage(sky: List<Constellation>, onShare: (ImageBitmap) -> Unit, o
         Column(Modifier.verticalScroll(rememberScrollState()).drawWithContent {
             layer.record { this@drawWithContent.drawContent() }
             drawLayer(layer)
-        }.background(Brush.verticalGradient(NIGHT)).drawBehind {
+        }.background(Brush.verticalGradient(DUSK)).drawBehind {
             val random = Random(DUST)
             repeat(DUST) { drawCircle(Color.White, (0.6f + random.nextFloat()) * density, Offset(random.nextFloat() * size.width, random.nextFloat() * size.height), alpha = 0.2f + 0.4f * random.nextFloat()) }
         }.padding(16.dp), Arrangement.spacedBy(16.dp)) {
@@ -104,8 +111,8 @@ internal fun SkyPage(sky: List<Constellation>, onShare: (ImageBitmap) -> Unit, o
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Kai(KaiFace.HAPPY, Modifier.size(24.dp))
-                Text(stringResource(R.string.app_name), style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
+                Kai(KaiFace.HAPPY, Modifier.size(24.dp), night = true)
+                Text(stringResource(R.string.app_name), style = MaterialTheme.typography.labelMedium, color = NIGHT.muted)
             }
         }
     }
@@ -136,7 +143,7 @@ private fun Drawn(constellation: Constellation, color: Color, chosen: Int?, modi
             val on = star.anime.id == chosen
             Box(
                 Modifier.offset(TOUCH / 4 + width * star.x - TOUCH / 2, TOUCH / 4 + height * star.y - TOUCH / 2).size(TOUCH).clip(CircleShape)
-                    .then(if (on) Modifier.border(2.dp, Palette.Ink, CircleShape) else Modifier)
+                    .then(if (on) Modifier.border(2.dp, NIGHT.ink, CircleShape) else Modifier)
                     .clickable(role = Role.Button) { onChoose(star.anime.id) }.semantics {
                         contentDescription = star.anime.title
                         selected = on
@@ -152,7 +159,7 @@ private fun Chosen(anime: YearEntry, onOpen: () -> Unit) = Surface(onOpen, Modif
         SmallCover(anime.cover)
         Column(Modifier.weight(1f)) {
             Text(anime.title, style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (anime.score > 0) Text(stringResource(R.string.year_score, numberText(anime.score)), style = MaterialTheme.typography.bodySmall, color = Palette.Butter)
+            if (anime.score > 0) Text(stringResource(R.string.year_score, numberText(anime.score)), style = MaterialTheme.typography.bodySmall, color = NIGHT.butter)
             Text(anime.genres.map { genreText(it) }.joinToString(", "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }

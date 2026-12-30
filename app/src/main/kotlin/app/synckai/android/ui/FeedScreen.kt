@@ -1,5 +1,6 @@
 package app.synckai.android.ui
 
+import app.synckai.android.ui.theme.Palette
 import app.synckai.android.core.list.readableReply
 import app.synckai.android.core.list.hasSpoiler
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -139,7 +140,7 @@ internal fun LikeButton(like: Like, onLikers: () -> Unit, onLike: () -> Unit) = 
     if (like.mine) R.drawable.ic_heart_full else R.drawable.ic_heart,
     like.count,
     stringResource(R.string.feed_like),
-    if (like.mine) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+    if (like.mine) Palette.Sakura else MaterialTheme.colorScheme.onSurfaceVariant,
     Modifier.combinedClickable(
         role = Role.Switch,
         onLongClickLabel = stringResource(R.string.feed_likers_show).takeIf { like.count > 0 },

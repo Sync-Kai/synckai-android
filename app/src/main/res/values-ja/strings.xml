@@ -1290,4 +1290,9 @@ MyAnimeListだけの場合は、SyncKaiが見つけた新しいエピソード�
     </plurals>
     <string name="series_back">%2$sを第%1$d話まで戻しました</string>
     <string name="news_74">ベルから、投稿やメッセージをSyncKaiで開けます。いいねとコメントも見られます</string>
+    <string name="settings_theme">テーマ</string>
+    <string name="settings_theme_dark">ダーク</string>
+    <string name="settings_theme_light">ライト</string>
+    <string name="settings_theme_phone">端末の設定に合わせる</string>
+    <string name="news_75">ライトテーマ：設定 › 表示 › テーマで、ダーク、ライト、端末の設定から選べます</string>
 </resources>

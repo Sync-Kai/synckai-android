@@ -1,5 +1,6 @@
 package app.synckai.android.ui
 
+import app.synckai.android.data.ThemeChoice
 import app.synckai.android.service.DuoState
 import app.synckai.android.core.list.Closeness
 import app.synckai.android.core.list.Duo
@@ -239,8 +240,8 @@ class ScreensTest {
         return layouts.single().isLineEllipsized(0)
     }
 
-    private fun show(name: String, content: @Composable () -> Unit) {
-        compose.setContent { SyncKaiTheme { Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background, content = content) } }
+    private fun show(name: String, light: Boolean = false, content: @Composable () -> Unit) {
+        compose.setContent { SyncKaiTheme(light) { Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background, content = content) } }
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/$name.png")
     }
 
@@ -715,7 +716,10 @@ class ScreensTest {
         compose.onNodeWithText("Affichage", useUnmergedTree = true).performScrollTo().performClick()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/settings-display.png")
         compose.onNodeWithText("En cours").assertIsSelected()
-        compose.onNodeWithText("Agenda").performClick().assertIsSelected()
+        compose.onNodeWithText("Agenda").performScrollTo().performClick().assertIsSelected()
+        compose.onNodeWithText("Sombre").performScrollTo().assertIsSelected()
+        compose.onNodeWithText("Clair").performClick().assertIsSelected()
+        assertEquals(ThemeChoice.LIGHT, settings.theme)
         compose.onNodeWithText("Bouclier anti-spoiler").performScrollTo().assertIsOn().performClick()
         assertFalse(settings.spoilerShield)
         compose.onNodeWithText("Jamais").performScrollTo().performClick()
@@ -861,6 +865,23 @@ class ScreensTest {
         assertEquals(1, edits.size)
         compose.onNodeWithText("Confirmer").performClick()
         assertEquals(1 to ListEdit.Status(ListStatus.DROPPED), edits.last())
+    }
+
+    @Test fun lightTheme() {
+        var page by mutableIntStateOf(0)
+        show("light-series", light = true) {
+            when (page) {
+                0 -> SeriesScreen(SeriesState(listOf(frieren, frieren.copy(id = 2, title = "Haikyuu!!", progress = 28))), connected, SeriesSort.TITLE, now, SeriesActions())
+                1 -> SettingsScreen(Settings(), granted, emptyList(), listOf(profileOf(connected)), SettingsActions())
+                2 -> ForYouScreen(RecoState(loading = false, current = suggestion, genres = listOf("Action", "Drama")), ForYouActions())
+                3 -> Column { KaiFace.entries.chunked(4).forEach { row -> Row { row.forEach { Kai(it, Modifier.size(88.dp)) } } } }
+                else -> Column { Costume.entries.take(24).chunked(4).forEach { row -> Row { row.forEach { DressedKai(it, Modifier.size(88.dp)) } } } }
+            }
+        }
+        listOf("settings", "for-you", "kai", "costumes").forEachIndexed { index, name ->
+            page = index + 1
+            compose.onRoot().captureRoboImage("build/outputs/roborazzi/light-$name.png")
+        }
     }
 
     @Test fun swipingASeries() {

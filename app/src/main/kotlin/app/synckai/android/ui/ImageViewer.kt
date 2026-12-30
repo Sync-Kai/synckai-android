@@ -54,6 +54,7 @@ fun Enlargeable(url: String?, @StringRes label: Int, title: String, modifier: Mo
 /** Image entière sur tout l'écran : deux doigts ou un double appui la grossissent, un appui la ferme. */
 @Composable
 private fun ImageViewer(url: String, title: String, onClose: () -> Unit) = Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+    PageBars()
     var zoom by remember { mutableStateOf(Zoom()) }
     var image by remember { mutableStateOf(Size.Zero) }
     var failed by remember { mutableStateOf(false) }

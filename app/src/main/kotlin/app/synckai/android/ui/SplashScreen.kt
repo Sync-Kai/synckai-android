@@ -1,5 +1,6 @@
 package app.synckai.android.ui
 
+import app.synckai.android.ui.theme.NIGHT
 import app.synckai.android.ui.theme.Palette
 import android.content.Context
 import android.provider.Settings
@@ -54,7 +55,7 @@ internal class Eye(data: String, val width: Float = 9.5f, val color: Color = EYE
     val shape = path(data)
 }
 
-private val CHEEKS = Eye("M43,87H47M81,87H85", 6.5f, Palette.Sakura)
+private val CHEEKS = Eye("M43,87H47M81,87H85", 6.5f, NIGHT.sakura)
 
 /** Expressions du logo « casque » (kai-pause, kai-repos, kai-ravi, kai-synchro, kai-erreur, et le clin d'œil fait des deux dernières), puis ses humeurs, dans un carré de 128. `around` ne cligne pas. */
 internal enum class KaiFace(vararg val eyes: Eye, val around: List<Eye> = emptyList()) {
@@ -72,7 +73,7 @@ internal enum class KaiFace(vararg val eyes: Eye, val around: List<Eye> = emptyL
     THINKING(around = listOf(Eye("M43,77H43.01M64,69H64.01M85,60H85.01", 16f))),
 
     /** Endormi pour de bon : il est tard. */
-    DREAMING(Eye("M41,72H57"), Eye("M71,72H87"), around = listOf(Eye("M99,41H107L99,51H107", 4f, Palette.Lavender), Eye("M110,20H120L110,32H120", 4.5f, Palette.Lavender))),
+    DREAMING(Eye("M41,72H57"), Eye("M71,72H87"), around = listOf(Eye("M99,41H107L99,51H107", 4f, NIGHT.lavender), Eye("M110,20H120L110,32H120", 4.5f, NIGHT.lavender))),
 
     /** À fond : plusieurs épisodes d'affilée. */
     DRIVEN(Eye("M50,72V80M78,72V80", 12f), Eye("M41,57L57,63M87,57L71,63", 7f)),
@@ -80,7 +81,7 @@ internal enum class KaiFace(vararg val eyes: Eye, val around: List<Eye> = emptyL
     GRUMPY(Eye("M42,65L57,73M86,65L71,73")),
     MEH(Eye("M42,71H57"), Eye("M78,62V78", 12f)),
     CONTENT(Eye("M50,60V75M78,60V75", 12f), around = listOf(CHEEKS)),
-    PARTY(Eye("M39,75Q47.5,54 56,75"), Eye("M72,75Q80.5,54 89,75"), around = listOf(Eye("M12.0,16.0L18.6,18.4L15.5,26.9L8.9,24.5ZM110.0,104.0L116.1,107.5L111.6,115.3L105.5,111.8Z", 2f, Palette.Butter, filled = true), Eye("M34.0,10.0L40.3,7.0L44.1,15.2L37.8,18.2ZM92.0,116.0L97.4,111.5L103.1,118.4L97.8,122.9Z", 2f, Palette.Mint, filled = true), Eye("M105.0,14.0L110.7,18.0L105.6,25.4L99.8,21.4ZM10.0,106.0L16.8,104.2L19.1,112.9L12.3,114.7Z", 2f, Palette.Sakura, filled = true), Eye("M114.0,38.0L120.9,39.2L119.3,48.1L112.4,46.9ZM30.0,116.0L36.8,117.8L34.4,126.5L27.7,124.7Z", 2f, Palette.Lavender, filled = true))),
+    PARTY(Eye("M39,75Q47.5,54 56,75"), Eye("M72,75Q80.5,54 89,75"), around = listOf(Eye("M12.0,16.0L18.6,18.4L15.5,26.9L8.9,24.5ZM110.0,104.0L116.1,107.5L111.6,115.3L105.5,111.8Z", 2f, NIGHT.butter, filled = true), Eye("M34.0,10.0L40.3,7.0L44.1,15.2L37.8,18.2ZM92.0,116.0L97.4,111.5L103.1,118.4L97.8,122.9Z", 2f, NIGHT.mint, filled = true), Eye("M105.0,14.0L110.7,18.0L105.6,25.4L99.8,21.4ZM10.0,106.0L16.8,104.2L19.1,112.9L12.3,114.7Z", 2f, NIGHT.sakura, filled = true), Eye("M114.0,38.0L120.9,39.2L119.3,48.1L112.4,46.9ZM30.0,116.0L36.8,117.8L34.4,126.5L27.7,124.7Z", 2f, NIGHT.lavender, filled = true))),
     CALM(Eye("M41,67Q49,79 57,67"), Eye("M71,67Q79,79 87,67")),
     STARS(Eye("M48,57Q50,68 60,70Q50,72 48,83Q46,72 36,70Q46,68 48,57ZM80,57Q82,68 92,70Q82,72 80,83Q78,72 68,70Q78,68 80,57Z", 3f, filled = true)),
     PUMPKIN(Eye("M37,78L49,59L60,78ZM68,78L79,59L91,78Z", 5f, Color(0xFFFF9A4D), filled = true)),
@@ -103,9 +104,11 @@ private fun stroke(width: Float) = Stroke(width, cap = StrokeCap.Round, join = S
 private fun DrawScope.inViewport(draw: DrawScope.() -> Unit) = scale(size.width / VIEWPORT, Offset.Zero, draw)
 
 /** `open` : 1 les yeux ouverts, 0 fermés. `dressed` : 1 costume mis, 0 sans. */
-private fun DrawScope.kai(face: KaiFace?, open: Float, costume: Painter?, dressed: Float) {
+private fun DrawScope.kai(face: KaiFace?, open: Float, costume: Painter?, dressed: Float, visor: Boolean) {
     fun head(draw: DrawScope.() -> Unit) = scale(1f - ROOM * dressed, Offset(size.width / 2, size.height)) { inViewport(draw) }
     head {
+        // Sur un fond clair, une visière sombre : ses yeux restent visibles, avec ou sans costume
+        if (visor) drawPath(HELMET, NIGHT.ground)
         drawPath(HELMET, GRADIENT, style = stroke(12f))
         drawPath(PLAY, GRADIENT)
         drawPath(PLAY, GRADIENT, style = stroke(5f))
@@ -122,10 +125,10 @@ private fun DrawScope.kai(face: KaiFace?, open: Float, costume: Painter?, dresse
     }
 }
 
-/** `face` : `null` quand le costume a la sienne. */
+/** `face` : `null` quand le costume a la sienne. `night` : posé sur un fond sombre, même avec le thème clair. */
 @Composable
-internal fun Kai(face: KaiFace?, modifier: Modifier = Modifier, costume: Painter? = null, dressed: () -> Float = { if (costume == null) 0f else 1f }, open: () -> Float = { 1f }) =
-    Canvas(modifier) { kai(face, open(), costume, dressed()) }
+internal fun Kai(face: KaiFace?, modifier: Modifier = Modifier, costume: Painter? = null, dressed: () -> Float = { if (costume == null) 0f else 1f }, night: Boolean = false, open: () -> Float = { 1f }) =
+    Canvas(modifier) { kai(face, open(), costume, dressed(), Palette.light && !night) }
 
 internal const val BLINK_MS = 90
 
@@ -173,13 +176,13 @@ fun SplashScreen(today: LocalDate = LocalDate.now(), @DrawableRes outfit: Int? =
         done()
     }
     Box(
-        Modifier.fillMaxSize().graphicsLayer { alpha = shown.value }.background(MaterialTheme.colorScheme.background).pointerInput(Unit) { detectTapGestures { done() } },
+        Modifier.fillMaxSize().graphicsLayer { alpha = shown.value }.background(NIGHT.ground).pointerInput(Unit) { detectTapGestures { done() } },
         Alignment.Center,
     ) {
         Kai(face, Modifier.size(160.dp).graphicsLayer {
             scaleX = size.value
             scaleY = size.value
-        }, costume, { dressed.value }) { open.value }
+        }, costume, { dressed.value }, night = true) { open.value }
     }
 }
 

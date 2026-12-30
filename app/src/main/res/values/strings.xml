@@ -1327,4 +1327,9 @@ In “For you” › “My list”
     </plurals>
     <string name="series_back">Back to episode %1$d of %2$s</string>
     <string name="news_74">From the bell, a post or a message opens in SyncKai, with its likes and comments</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_phone">Same as the phone</string>
+    <string name="news_75">A light theme: Settings › Display › Theme, dark, light or same as the phone</string>
 </resources>

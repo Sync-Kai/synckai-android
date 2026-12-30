@@ -1360,4 +1360,9 @@ In «Per te» › «La mia lista»
     </plurals>
     <string name="series_back">Ritorno all\'episodio %1$d di %2$s</string>
     <string name="news_74">Dalla campanella, un post o un messaggio si apre in SyncKai, con i «Mi piace» e i commenti</string>
+    <string name="settings_theme">Tema</string>
+    <string name="settings_theme_dark">Scuro</string>
+    <string name="settings_theme_light">Chiaro</string>
+    <string name="settings_theme_phone">Come il telefono</string>
+    <string name="news_75">Un tema chiaro: Impostazioni › Visualizzazione › Tema, scuro, chiaro o come il telefono</string>
 </resources>

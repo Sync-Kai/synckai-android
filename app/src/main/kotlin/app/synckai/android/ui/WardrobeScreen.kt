@@ -171,6 +171,7 @@ fun WardrobeCard(actions: WardrobeActions) {
 
 @Composable
 private fun WardrobeDialog(actions: WardrobeActions, seen: Set<String>?, onClose: () -> Unit) = Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+    PageBars()
     var attempt by remember { mutableIntStateOf(0) }
     var list by remember { mutableStateOf<List<YearEntry>?>(null) }
     var failed by remember { mutableStateOf(false) }

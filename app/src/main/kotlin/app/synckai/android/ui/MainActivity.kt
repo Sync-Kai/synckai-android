@@ -1,5 +1,7 @@
 package app.synckai.android.ui
 
+import androidx.compose.foundation.isSystemInDarkTheme
+import app.synckai.android.data.ThemeChoice
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -126,8 +128,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // Un changement de langue recrée l'activité : les catégories de notifications suivent
         container.nameChannels()
-        val bars = SystemBarStyle.dark(Color.Transparent.toArgb())
-        enableEdgeToEdge(bars, bars)
+        styleBars(light = false)
         // Une notification ou un retour de connexion mène droit au but
         val direct = intent.hasExtra(SECTION) || intent.hasExtra(ANIME) || intent.hasExtra(SHORTCUT) || intent.data != null
         if (savedInstanceState == null) open(intent)
@@ -135,18 +136,30 @@ class MainActivity : ComponentActivity() {
         // Sans le fondu de sortie d'Android : notre logo est déjà dessiné dessous, à la même place
         if (animated && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) splashScreen.setOnExitAnimationListener { it.remove() }
         setContent {
-            SyncKaiTheme {
+            val settings = container.settings.collectAsStateWithLifecycle().value
+            val theme = settings?.theme ?: ThemeChoice.DARK
+            val light = theme == ThemeChoice.LIGHT || (theme == ThemeChoice.PHONE && !isSystemInDarkTheme())
+            var starting by rememberSaveable { mutableStateOf(animated) }
+            // Le démarrage reste sombre
+            LaunchedEffect(light, starting) { styleBars(light && !starting) }
+            SyncKaiTheme(light) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     AppContent(container, requested, requestedShortcut, requestedAnime) {
                         requested = null
                         requestedShortcut = null
                         requestedAnime = null
                     }
-                    var starting by rememberSaveable { mutableStateOf(animated) }
-                    if (starting) SplashScreen(outfit = outfitNamed(container.settings.collectAsStateWithLifecycle().value?.outfit)) { starting = false }
+                    if (starting) SplashScreen(outfit = outfitNamed(settings?.outfit)) { starting = false }
                 }
             }
         }
+    }
+
+    /** Icônes foncées des barres d'Android sur un fond clair. */
+    private fun styleBars(light: Boolean) {
+        val clear = Color.Transparent.toArgb()
+        val bars = if (light) SystemBarStyle.light(clear, clear) else SystemBarStyle.dark(clear)
+        enableEdgeToEdge(bars, bars)
     }
 
     override fun onNewIntent(intent: Intent) {

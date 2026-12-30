@@ -1,5 +1,6 @@
 package app.synckai.android.ui
 
+import app.synckai.android.data.ThemeChoice
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import app.synckai.android.service.CompareState
 import androidx.compose.foundation.layout.widthIn
@@ -261,7 +262,7 @@ private fun Home(settings: Settings, permissions: Permissions, profiles: List<Se
         val active = Platform.entries.count { it !in settings.ignored }
         SettingsRow(stringResource(Page.PLATFORMS.title), pluralStringResource(R.plurals.settings_platforms_summary, active, active, Platform.entries.size), R.drawable.ic_monitor, Palette.Mint) { onOpen(Page.PLATFORMS) }
         RowDivider()
-        SettingsRow(stringResource(Page.DISPLAY.title), listOf(R.string.settings_opening, R.string.series_dormant).map { stringResource(it) }.joinToString(" · "), R.drawable.ic_list, Palette.Lavender) { onOpen(Page.DISPLAY) }
+        SettingsRow(stringResource(Page.DISPLAY.title), listOf(R.string.settings_theme, R.string.settings_opening).map { stringResource(it) }.joinToString(" · "), R.drawable.ic_list, Palette.Lavender) { onOpen(Page.DISPLAY) }
         RowDivider()
         val allowed = permissions.all
         SettingsRow(
@@ -317,6 +318,13 @@ private val DORMANT_CHOICES = listOf(30, 60, 90, 0)
 
 @Composable
 private fun Display(settings: Settings, onChange: ((Settings) -> Settings) -> Unit) {
+    SectionTitle(stringResource(R.string.settings_theme))
+    SettingsCard {
+        Column(Modifier.padding(4.dp).selectableGroup()) {
+            for ((theme, label) in listOf(ThemeChoice.DARK to R.string.settings_theme_dark, ThemeChoice.LIGHT to R.string.settings_theme_light, ThemeChoice.PHONE to R.string.settings_theme_phone))
+                ChoiceRow(stringResource(label), null, settings.theme == theme) { onChange { it.copy(theme = theme) } }
+        }
+    }
     SectionTitle(stringResource(R.string.settings_opening))
     SettingsCard {
         Column(Modifier.padding(4.dp).selectableGroup()) {

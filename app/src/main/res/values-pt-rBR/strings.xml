@@ -1360,4 +1360,9 @@ Em “Para você” › “Minha lista”
     </plurals>
     <string name="series_back">De volta ao episódio %1$d de %2$s</string>
     <string name="news_74">Pelo sino, uma publicação ou mensagem abre no SyncKai, com as curtidas e os comentários</string>
+    <string name="settings_theme">Tema</string>
+    <string name="settings_theme_dark">Escuro</string>
+    <string name="settings_theme_light">Claro</string>
+    <string name="settings_theme_phone">Igual ao celular</string>
+    <string name="news_75">Um tema claro: Configurações › Exibição › Tema, escuro, claro ou igual ao celular</string>
 </resources>

@@ -11,6 +11,9 @@ import kotlinx.serialization.Serializable
 /** « Mes listes » : une ligne par anime, ses affiches en grille, ou une mosaïque serrée. */
 enum class ListFormat { ROWS, COVERS, MOSAIC }
 
+/** `PHONE` : comme les réglages d'Android. */
+enum class ThemeChoice { DARK, LIGHT, PHONE }
+
 /** `ignored` plutôt que « suivies » : une plateforme ajoutée plus tard est suivie d'office. */
 @Serializable
 data class Settings(
@@ -59,6 +62,7 @@ data class Settings(
     /** Commentaires d'un épisode pas encore vu : cachés jusqu'à ce qu'on les touche. */
     val spoilerShield: Boolean = true,
     val listFormat: ListFormat = ListFormat.ROWS,
+    val theme: ThemeChoice = ThemeChoice.DARK,
 ) {
     val autoSync get() = askBefore != Long.MAX_VALUE
     val allDelays get() = Delays(delays, platformDelays)

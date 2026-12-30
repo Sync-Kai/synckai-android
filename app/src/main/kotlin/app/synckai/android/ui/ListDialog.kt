@@ -1,5 +1,10 @@
 package app.synckai.android.ui
 
+import app.synckai.android.ui.theme.Palette
+import androidx.core.view.WindowCompat
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.runtime.SideEffect
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -49,9 +54,17 @@ internal fun ProfileEntry(title: String, text: String, face: KaiFace, onClick: (
     }
 }
 
+/** Heure et batterie d'une page en plein écran, foncées sur un fond clair. */
+@Composable
+internal fun PageBars(light: Boolean = Palette.light) {
+    val view = LocalView.current
+    SideEffect { (view.parent as? DialogWindowProvider)?.window?.let { WindowCompat.getInsetsController(it, view).isAppearanceLightStatusBars = light } }
+}
+
 /** Page en plein écran, dont `content` attend la liste. `load` : `null` en cas d'échec. */
 @Composable
 internal fun ListDialog(@StringRes title: Int, load: suspend () -> List<YearEntry>?, onClose: () -> Unit, content: @Composable (List<YearEntry>) -> Unit) = Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+    PageBars()
     var attempt by remember { mutableIntStateOf(0) }
     var list by remember { mutableStateOf<List<YearEntry>?>(null) }
     var failed by remember { mutableStateOf(false) }

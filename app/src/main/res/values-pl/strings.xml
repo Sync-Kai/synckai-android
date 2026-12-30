@@ -1395,4 +1395,9 @@ W „Dla ciebie” › „Moja lista”
     </plurals>
     <string name="series_back">Powrót do odcinka %1$d serii %2$s</string>
     <string name="news_74">Z dzwonka wpis lub wiadomość otwiera się w SyncKai, z polubieniami i komentarzami</string>
+    <string name="settings_theme">Motyw</string>
+    <string name="settings_theme_dark">Ciemny</string>
+    <string name="settings_theme_light">Jasny</string>
+    <string name="settings_theme_phone">Jak w telefonie</string>
+    <string name="news_75">Jasny motyw: Ustawienia › Wyświetlanie › Motyw, ciemny, jasny albo jak w telefonie</string>
 </resources>

@@ -34,7 +34,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -52,7 +51,6 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -65,8 +63,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.window.DialogWindowProvider
-import androidx.core.view.WindowCompat
 import app.synckai.android.R
 import app.synckai.android.core.kai.costumeOf
 import app.synckai.android.core.profile.YearEntry
@@ -74,7 +70,7 @@ import app.synckai.android.core.profile.YearReview
 import app.synckai.android.core.profile.review
 import app.synckai.android.core.profile.reviewYear
 import app.synckai.android.core.tracking.Watched
-import app.synckai.android.ui.theme.Palette
+import app.synckai.android.ui.theme.NIGHT
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -119,11 +115,8 @@ fun YearCard(today: LocalDate, history: List<Watched>, zone: ZoneId, actions: Ye
 
 @Composable
 private fun YearDialog(year: Int, history: List<Watched>, zone: ZoneId, actions: YearActions, onClose: () -> Unit) = Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-    val view = LocalView.current
-    SideEffect {
-        // Heure et batterie en foncé : le ciel est clair
-        (view.parent as? DialogWindowProvider)?.window?.let { WindowCompat.getInsetsController(it, view).isAppearanceLightStatusBars = true }
-    }
+    // Le ciel est clair, quel que soit le thème
+    PageBars(light = true)
     var attempt by remember { mutableIntStateOf(0) }
     var review by remember { mutableStateOf<YearReview?>(null) }
     var failed by remember { mutableStateOf(false) }
@@ -219,7 +212,7 @@ private fun ColumnScope.NoSeries(year: Int) {
 }
 
 /** Les yeux de Kai sont faits pour un fond sombre. */
-private fun Modifier.dark() = background(Palette.Ground, RoundedCornerShape(36.dp)).padding(20.dp)
+private fun Modifier.dark() = background(NIGHT.ground, RoundedCornerShape(36.dp)).padding(20.dp)
 
 @Composable
 private fun ColumnScope.Count(review: YearReview) {
@@ -263,7 +256,7 @@ private fun ColumnScope.Best(anime: YearEntry) {
 @Composable
 private fun ColumnScope.Summary(review: YearReview) {
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Kai(KaiFace.HAPPY, Modifier.size(40.dp).background(Palette.Ground, RoundedCornerShape(10.dp)).padding(5.dp))
+        Kai(KaiFace.HAPPY, Modifier.size(40.dp).background(NIGHT.ground, RoundedCornerShape(10.dp)).padding(5.dp), night = true)
         Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
         Text(review.year.toString(), style = big(28))
     }

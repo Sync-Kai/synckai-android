@@ -1,5 +1,10 @@
 package app.synckai.android.ui.theme
 
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
@@ -16,45 +21,73 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import app.synckai.android.R
 
-/** Couleurs du thème « Kotatsu » de l'extension (src/ui/theme.css). */
+/** Couleurs d'un thème. */
+internal class Tones(
+    val ground: Color, val surface: Color, val raised: Color, val line: Color, val field: Color, val ink: Color, val muted: Color,
+    /** Bouton plein. */
+    val fill: Color,
+    val onFill: Color,
+    /** Liens et choix en cours. */
+    val accent: Color,
+    val sakura: Color, val lavender: Color, val butter: Color, val mint: Color, val danger: Color,
+)
+
+/** Thème « Kotatsu » de l'extension (src/ui/theme.css). Aussi pour ce qui reste sombre : le démarrage, « Ton ciel ». */
+internal val NIGHT = Tones(
+    ground = Color(0xFF16131F), surface = Color(0xFF211C2E), raised = Color(0xFF2C2640), line = Color(0xFF3D3554), field = Color(0xFF7A7098), ink = Color(0xFFF4EFFA), muted = Color(0xFFB3A9C9),
+    fill = Color(0xFFFF8FB8), onFill = Color(0xFF1A0F1C), accent = Color(0xFFB9A4FF),
+    sakura = Color(0xFFFF8FB8), lavender = Color(0xFFB9A4FF), butter = Color(0xFFFFD37A), mint = Color(0xFF7EE0C3), danger = Color(0xFFFF8A8A),
+)
+
+/** Thème clair : crème et encre brune, comme le matin du site. Les accents sont foncés pour rester lisibles (4,5 pour 1 au moins). */
+internal val DAY = Tones(
+    ground = Color(0xFFFBF3E2), surface = Color.White, raised = Color(0xFFF3EADA), line = Color(0xFFE4DCCB), field = Color(0xFF8D7F6C), ink = Color(0xFF33220F), muted = Color(0xFF6B5A45),
+    fill = Color(0xFF4A2F14), onFill = Color.White, accent = Color(0xFFA83D68),
+    sakura = Color(0xFFA83D68), lavender = Color(0xFF6A4AB5), butter = Color(0xFF825400), mint = Color(0xFF14684F), danger = Color(0xFFB3261E),
+)
+
+/** Couleurs du thème affiché, à lire au moment de dessiner. */
 object Palette {
-    val Ground = Color(0xFF16131F)
-    val Surface = Color(0xFF211C2E)
-    val Raised = Color(0xFF2C2640)
-    val Line = Color(0xFF3D3554)
-    val Field = Color(0xFF7A7098)
-    val Ink = Color(0xFFF4EFFA)
-    val Muted = Color(0xFFB3A9C9)
-    val Sakura = Color(0xFFFF8FB8)
-    val Lavender = Color(0xFFB9A4FF)
-    val Butter = Color(0xFFFFD37A)
-    val Mint = Color(0xFF7EE0C3)
-    val Danger = Color(0xFFFF8A8A)
-    val OnFill = Color(0xFF1A0F1C)
+    var light by mutableStateOf(false)
+        internal set
+    private val now get() = if (light) DAY else NIGHT
+    val Raised get() = now.raised
+    val Line get() = now.line
+    val Field get() = now.field
+    val Muted get() = now.muted
+    val Sakura get() = now.sakura
+    val Lavender get() = now.lavender
+    val Butter get() = now.butter
+    val Mint get() = now.mint
+    val Danger get() = now.danger
+    val OnFill get() = now.onFill
 }
 
-internal val colors = darkColorScheme(
-    primary = Palette.Sakura,
-    onPrimary = Palette.OnFill,
-    secondary = Palette.Lavender,
-    onSecondary = Palette.OnFill,
-    background = Palette.Ground,
-    onBackground = Palette.Ink,
-    surface = Palette.Surface,
-    onSurface = Palette.Ink,
-    surfaceVariant = Palette.Raised,
-    onSurfaceVariant = Palette.Muted,
-    secondaryContainer = Palette.Raised,
-    onSecondaryContainer = Palette.Ink,
-    surfaceContainerLow = Palette.Surface,
-    surfaceContainer = Palette.Surface,
-    surfaceContainerHigh = Palette.Raised,
-    surfaceContainerHighest = Palette.Raised,
-    outline = Palette.Field,
-    outlineVariant = Palette.Line,
-    error = Palette.Danger,
-    onError = Palette.OnFill,
+private fun Tones.on(base: ColorScheme) = base.copy(
+    primary = fill,
+    onPrimary = onFill,
+    secondary = accent,
+    onSecondary = onFill,
+    background = ground,
+    onBackground = ink,
+    surface = surface,
+    onSurface = ink,
+    surfaceVariant = raised,
+    onSurfaceVariant = muted,
+    secondaryContainer = raised,
+    onSecondaryContainer = ink,
+    surfaceContainerLow = surface,
+    surfaceContainer = surface,
+    surfaceContainerHigh = raised,
+    surfaceContainerHighest = raised,
+    outline = field,
+    outlineVariant = line,
+    error = danger,
+    onError = onFill,
 )
+
+internal val colors = NIGHT.on(darkColorScheme())
+internal val dayColors = DAY.on(lightColorScheme())
 
 private val nunito = FontFamily(
     Font(R.font.nunito_semibold, FontWeight.SemiBold),
@@ -89,7 +122,9 @@ private val shapes = Shapes(
     extraLarge = RoundedCornerShape(20.dp),
 )
 
-/** Un seul thème, sombre, comme l'extension. */
+/** Sombre comme l'extension, sauf si la personne choisit le thème clair. */
 @Composable
-fun SyncKaiTheme(content: @Composable () -> Unit) =
-    MaterialTheme(colorScheme = colors, typography = typography, shapes = shapes, content = content)
+fun SyncKaiTheme(light: Boolean = false, content: @Composable () -> Unit) {
+    Palette.light = light
+    MaterialTheme(colorScheme = if (light) dayColors else colors, typography = typography, shapes = shapes, content = content)
+}

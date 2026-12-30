@@ -1325,4 +1325,9 @@ In „Für dich“ › „Meine Liste“
     </plurals>
     <string name="series_back">Zurück zu Folge %1$d von %2$s</string>
     <string name="news_74">Aus der Glocke öffnen sich ein Beitrag oder eine Nachricht in SyncKai, mit „Gefällt mir“ und Kommentaren</string>
+    <string name="settings_theme">Design</string>
+    <string name="settings_theme_dark">Dunkel</string>
+    <string name="settings_theme_light">Hell</string>
+    <string name="settings_theme_phone">Wie das Telefon</string>
+    <string name="news_75">Ein helles Design: Einstellungen › Anzeige › Design, dunkel, hell oder wie das Telefon</string>
 </resources>

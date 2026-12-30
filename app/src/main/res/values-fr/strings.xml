@@ -1359,4 +1359,9 @@ Dans « Pour toi » › « Ma liste »
     </plurals>
     <string name="series_back">Retour à l\'épisode %1$d de %2$s</string>
     <string name="news_74">Depuis la cloche, un statut ou un message s\'ouvre dans SyncKai, avec ses « J\'aime » et ses commentaires</string>
+    <string name="settings_theme">Thème</string>
+    <string name="settings_theme_dark">Sombre</string>
+    <string name="settings_theme_light">Clair</string>
+    <string name="settings_theme_phone">Comme le téléphone</string>
+    <string name="news_75">Un thème clair : Réglages › Affichage › Thème, sombre, clair ou comme le téléphone</string>
 </resources>
