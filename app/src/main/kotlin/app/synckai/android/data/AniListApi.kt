@@ -31,8 +31,8 @@ sealed interface ApiReply {
     data object Failed : ApiReply
 }
 
-/** Seul accès au réseau de l'application. Le jeton ne part que vers AniList et n'est jamais noté. */
-class AniListApi {
+/** Seul accès au réseau de l'application. Le jeton ne part que vers AniList et n'est jamais noté. `titles` : langue des titres choisie dans l'app, `null` pour celle du compte. */
+class AniListApi(private val titles: () -> TitleLanguage? = { null }) {
     private val pause = MutableStateFlow(0L)
 
     /** Date de fin de la pause demandée par AniList, 0 s'il n'en a pas demandé. Passée, elle ne compte plus : `secondsLeft`. */
@@ -42,14 +42,20 @@ class AniListApi {
     @Volatile var wroteAt = 0L
         private set
 
+    /** Ce qui a été lu avant n'est plus bon : la langue des titres a changé. */
+    fun expire() {
+        wroteAt = System.currentTimeMillis()
+    }
+
     suspend fun query(query: String, token: String? = null, variables: JsonObjectBuilder.() -> Unit = {}): ApiReply = withContext(Dispatchers.IO) {
         if (secondsLeft(pause.value, System.currentTimeMillis()) > 0) return@withContext ApiReply.Failed
+        val language = titles()
         val body = buildJsonObject {
-            put("query", query)
+            put("query", language?.let(query::titledIn) ?: query)
             putJsonObject("variables", variables)
         }
         try {
-            send(body.toString(), token)
+            send(body.toString(), token).let { if (language != null && it is ApiReply.Data) ApiReply.Data(it.data.withUsualTitles()) else it }
         } catch (_: IOException) {
             ApiReply.Failed
         } finally {

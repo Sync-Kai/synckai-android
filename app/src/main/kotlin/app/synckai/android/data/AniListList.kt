@@ -1,5 +1,6 @@
 package app.synckai.android.data
 
+import app.synckai.android.core.profile.AccountChoices
 import app.synckai.android.core.list.Likeable
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.putJsonObject
@@ -61,6 +62,10 @@ data class ListMedia(val episodes: Int? = null, val mediaListEntry: ListEntry? =
 class AniListList(private val api: AniListApi) {
     /** Une écriture relit l'entrée puis la remplace : une seule à la fois, sinon un épisode terminé et un « + » se perdraient. */
     val writing = Mutex()
+
+    suspend fun choices(token: String): ApiReply = api.query(CHOICES, token)
+
+    suspend fun choose(token: String, before: AccountChoices, after: AccountChoices): ApiReply = api.query(CHOOSE, token) { changes(before, after) }
 
     suspend fun viewer(token: String): ApiReply = api.query(VIEWER, token)
 

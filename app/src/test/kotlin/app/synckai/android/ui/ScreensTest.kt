@@ -1,5 +1,9 @@
 package app.synckai.android.ui
 
+import app.synckai.android.service.ChoicesState
+import app.synckai.android.data.TitleLanguage
+import app.synckai.android.core.profile.NoticeGroup
+import app.synckai.android.core.profile.AccountChoices
 import app.synckai.android.core.profile.VoicedRole
 import app.synckai.android.core.profile.AnimeCast
 import app.synckai.android.core.list.Gap
@@ -3296,6 +3300,41 @@ class ScreensTest {
         compose.onNodeWithText("One Piece").assertIsDisplayed()
         state = ListsState(emptyList())
         compose.onNodeWithText("Tes listes sont encore vides.").assertIsDisplayed()
+    }
+
+    @Test @Config(qualifiers = "fr-w411dp-h1100dp-xhdpi") fun theAniListAccount() {
+        var state by mutableStateOf(ChoicesState(AccountChoices(mapOf(ListStatus.CURRENT to false, ListStatus.PLANNING to true), NoticeGroup.entries.flatMap { it.types }.associateWith { it != "THREAD_LIKE" && it != "ACTIVITY_LIKE" && it != "ACTIVITY_REPLY_LIKE" && it != "THREAD_COMMENT_LIKE" }, false)))
+        var opened = 0
+        val actions = ChoicesActions({ opened++ }, { change -> state = ChoicesState(change(state.choices!!), undo = state.choices) }) { state = ChoicesState(state.undo) }
+        show("account-home") { SettingsScreen(Settings(), granted, emptyList(), listOf(profileOf(connected), profileOf(Account(), service = Tracker.MAL)), SettingsActions(choices = actions), choices = state) }
+        compose.onNodeWithText("Comptes").performClick()
+        compose.onNodeWithText("Activité, cloche et messages").performClick()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/account-choices.png")
+        assertEquals(1, opened)
+        compose.onNodeWithText("Tes épisodes vus sont publiés, ta liste se met à jour.").assertIsDisplayed()
+        compose.onNodeWithText("En cours").performClick()
+        compose.onNodeWithText("Tes épisodes vus restent discrets, ta liste se met à jour.").assertIsDisplayed()
+        compose.onNodeWithText("Annuler").performClick()
+        compose.onNodeWithText("Annuler").assertDoesNotExist()
+        compose.onNodeWithText("J'aime").performClick()
+        assertTrue(state.choices!!.rings(NoticeGroup.LIKES))
+        compose.onNodeWithText("Mes abonnements").performClick()
+        assertTrue(state.choices!!.followedOnly)
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/account-saved.png")
+        state = ChoicesState(state.choices, refused = true)
+        compose.onNodeWithText("AniList n'a pas enregistré ce choix. Réessaie.").assertIsDisplayed()
+        state = ChoicesState(failed = true)
+        compose.onNodeWithText("Réessayer").performClick()
+        assertEquals(2, opened)
+    }
+
+    @Test @Config(qualifiers = "fr-w411dp-h1100dp-xhdpi") fun theLanguageOfTitles() {
+        var settings by mutableStateOf(Settings())
+        show("titles-home") { SettingsScreen(settings, granted, emptyList(), emptyList(), SettingsActions(onChange = { settings = it(settings) })) }
+        compose.onNodeWithText("Affichage").performClick()
+        compose.onNodeWithText("Anglais").performScrollTo().performClick()
+        assertEquals(TitleLanguage.ENGLISH, settings.titles)
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/titles.png")
     }
 
     @Test @Config(qualifiers = "fr-w411dp-h1400dp-xhdpi") fun fillingOldSeries() {

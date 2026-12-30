@@ -1,5 +1,7 @@
 package app.synckai.android.ui
 
+import app.synckai.android.service.ChoicesState
+import app.synckai.android.data.TitleLanguage
 import app.synckai.android.core.list.WidgetPlan
 import app.synckai.android.core.matching.from
 import androidx.compose.runtime.rememberCoroutineScope
@@ -100,6 +102,7 @@ class SettingsActions(
     val onClearHistory: () -> Unit = {},
     val backup: BackupActions = BackupActions(),
     val compare: CompareActions = CompareActions(),
+    val choices: ChoicesActions = ChoicesActions(),
     val onRestoreReco: () -> Unit = {},
     val onShareJournal: () -> Unit = {},
     val onClearJournal: () -> Unit = {},
@@ -123,6 +126,7 @@ internal const val PRIVACY_PAGE = "https://github.com/Sync-Kai/synckai-android/b
 internal enum class Page(@StringRes val title: Int, val parent: Page? = null) {
     HOME(R.string.settings_title),
     ACCOUNTS(R.string.settings_accounts, HOME),
+    ANILIST(R.string.choices_title, ACCOUNTS),
     SYNC(R.string.settings_sync, HOME),
     EXCLUDED(R.string.settings_not_anime, SYNC),
     MATCHES(R.string.settings_matches_title, SYNC),
@@ -141,7 +145,7 @@ internal enum class Page(@StringRes val title: Int, val parent: Page? = null) {
 
 /** `from` : la section d'où l'on vient. */
 @Composable
-fun SettingsScreen(settings: Settings, permissions: Permissions, notAnime: List<AnimeAnswer>, profiles: List<ServiceProfile>, actions: SettingsActions, dismissed: Int = 0, language: String? = null, phoneLanguage: String = "en", from: String? = null, onBack: () -> Unit = {}, matches: List<EntryAnswer> = emptyList(), backup: BackupState = BackupState(), compare: CompareState = CompareState(), pulse: PulseReport = PulseReport(), autoCopy: AutoCopyState = AutoCopyState()) {
+fun SettingsScreen(settings: Settings, permissions: Permissions, notAnime: List<AnimeAnswer>, profiles: List<ServiceProfile>, actions: SettingsActions, dismissed: Int = 0, language: String? = null, phoneLanguage: String = "en", from: String? = null, onBack: () -> Unit = {}, matches: List<EntryAnswer> = emptyList(), backup: BackupState = BackupState(), compare: CompareState = CompareState(), pulse: PulseReport = PulseReport(), autoCopy: AutoCopyState = AutoCopyState(), choices: ChoicesState = ChoicesState()) {
     var page by rememberSaveable { mutableStateOf(Page.HOME) }
     // Ouverte depuis le pouls de Kai, une page y ramène
     var fromPulse by rememberSaveable { mutableStateOf(false) }
@@ -181,7 +185,10 @@ fun SettingsScreen(settings: Settings, permissions: Permissions, notAnime: List<
                 }
                 Page.ACCOUNTS -> {
                     SectionTitle(stringResource(R.string.accounts_lists))
-                    profiles.forEach { AccountCard(it) }
+                    profiles.forEach {
+                        AccountCard(it)
+                        if (it.service == Tracker.ANILIST && it.account.connected) SettingsCard { SettingsRow(stringResource(R.string.choices_title), stringResource(R.string.choices_text)) { page = Page.ANILIST } }
+                    }
                     val both = profiles.all { it.account.connected }
                     SectionTitle(stringResource(R.string.accounts_both))
                     Panel {
@@ -192,6 +199,7 @@ fun SettingsScreen(settings: Settings, permissions: Permissions, notAnime: List<
                     }
                     Text(stringResource(R.string.accounts_privacy), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
+                Page.ANILIST -> ChoicesPage(choices, actions.choices)
                 Page.SYNC -> {
                     SettingsCard {
                         SwitchRow(stringResource(R.string.settings_auto_sync), settings.autoSync, stringResource(if (settings.autoSync) R.string.settings_auto_sync_on else R.string.settings_auto_sync_off)) { on -> actions.onChange { it.withAutoSync(on, System.currentTimeMillis()) } }
@@ -395,6 +403,15 @@ private fun Display(settings: Settings, onChange: ((Settings) -> Settings) -> Un
         Column(Modifier.padding(4.dp).selectableGroup()) {
             for ((theme, label) in listOf(ThemeChoice.DARK to R.string.settings_theme_dark, ThemeChoice.LIGHT to R.string.settings_theme_light, ThemeChoice.PHONE to R.string.settings_theme_phone))
                 ChoiceRow(stringResource(label), null, settings.theme == theme) { onChange { it.copy(theme = theme) } }
+        }
+    }
+    SectionTitle(stringResource(R.string.titles_title))
+    SettingsCard {
+        Column(Modifier.padding(4.dp).selectableGroup()) {
+            // Le même anime dans chaque langue : l'exemple dit mieux que le nom ce qu'on verra
+            for ((titles, label, example) in listOf(Triple(null, R.string.titles_account, null), Triple(TitleLanguage.ROMAJI, R.string.titles_romaji, "Sousou no Frieren"), Triple(TitleLanguage.ENGLISH, R.string.titles_english, "Frieren: Beyond Journey’s End"), Triple(TitleLanguage.JAPANESE, R.string.titles_japanese, "葬送のフリーレン")))
+                ChoiceRow(stringResource(label), example, settings.titles == titles) { onChange { it.copy(titles = titles) } }
+            Box(Modifier.padding(8.dp)) { Hint(stringResource(R.string.titles_text)) }
         }
     }
     SectionTitle(stringResource(R.string.settings_opening))

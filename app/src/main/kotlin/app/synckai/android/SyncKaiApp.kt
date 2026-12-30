@@ -1,5 +1,7 @@
 package app.synckai.android
 
+import app.synckai.android.service.ChoicesKeeper
+import app.synckai.android.service.AniListChoices
 import app.synckai.android.data.parseCast
 import app.synckai.android.core.profile.AnimeCast
 import kotlinx.coroutines.async
@@ -149,7 +151,7 @@ class AppContainer(context: Context) {
     val leftStore = jsonStore(context, "left.json", ListSerializer(Watched.serializer()), emptyList())
     val tracking = TrackingCoordinator(scope, settings, historyStore, jsonStore(context, "playing.json", ListSerializer(Remembered.serializer()), emptyList()), journal, pulseStore, leftStore)
     val network = NetworkWatcher(context)
-    private val api = AniListApi()
+    private val api = AniListApi { settings.value?.titles }
     val aniListPause = api.pausedUntil
     private val catalog = AniListCatalog(api)
     val anime = AnimeRecognizer(
@@ -261,9 +263,19 @@ class AppContainer(context: Context) {
             person.clear()
             hearts.clear()
             origins.clear()
+            choices.clear()
             // Gagnée avec la liste du compte précédent. Sans compte avant, elle vient d'une copie : nouveau téléphone
             if (previous != 0L) settingsStore.updateData { it.copy(outfit = null, seenOutfits = null) }
             guessStore.updateData { GuessGame() }
+        } }
+        // Les titres déjà lus sont dans l'ancienne langue
+        scope.launch { settings.filterNotNull().map { it.titles }.distinctUntilChanged().drop(1).collect {
+            api.expire()
+            kept.clear()
+            page.clear()
+            lists.expire()
+            series.expire().join()
+            series.refresh(force = true)
         } }
         scope.launch { malAccount.account.filterNotNull().map { it.since }.distinctUntilChanged().drop(1).collect {
             malFeed.clear()
@@ -287,6 +299,7 @@ class AppContainer(context: Context) {
     val franchise = FranchiseReader(scope, account, listApi, journal)
     val profile = ProfileReader(scope, account.account) { aniListProfile(it, account, listApi, journal) }
     private val pageSource = AniListPages(account, listApi)
+    val choices = ChoicesKeeper(scope, AniListChoices(account, listApi))
 
     /** « Profil » montre les favoris. */
     val hearts = HeartKeeper(scope, pageSource) { profile.refresh(force = true) }

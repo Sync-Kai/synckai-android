@@ -273,6 +273,7 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
     }
 
     val comparison by container.compare.state.collectAsStateWithLifecycle()
+    val accountChoices by container.choices.state.collectAsStateWithLifecycle()
     var backup by remember { mutableStateOf(BackupState()) }
     val backupActions = rememberBackup(container) { backup = it }
     val autoCopy by container.autoCopy.state.collectAsStateWithLifecycle()
@@ -819,6 +820,7 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
                                 container.scope.launch { container.settingsStore.updateData { it.copy(sequelNotification = on) } }
                                 if (on && !permissions.notifications) context.startActivity(notificationSettings(context))
                             },
+                            choices = ChoicesActions(container.choices::open, container.choices::change, container.choices::undo),
                             onShowAgain = container::reactivate,
                             onReactivate = container::reactivate,
                             onForget = container.entries::forget,
@@ -858,6 +860,7 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
                         comparison,
                         pulse = pulseReport(container, finished, found, animes, session, malSession, settings.askBefore),
                         autoCopy = autoCopy,
+                        choices = accountChoices,
                     )
                 } } }) { beside ->
                     if (peeked != null) {

@@ -68,6 +68,8 @@ data class Settings(
     /** Séries terminées dont la personne ne sait plus la note, ou la date. */
     val unknownScores: Set<Int> = emptySet(),
     val unknownDates: Set<Int> = emptySet(),
+    /** Langue des titres, `null` : celle du compte AniList. */
+    val titles: TitleLanguage? = null,
     val listSort: ListSort = ListSort.SCORE,
     /** « À voir en premier » : animes gardés en haut de « À regarder », par numéro AniList, ou MyAnimeList en négatif. Rien n'en est écrit sur leurs sites. */
     val pinned: Set<Int> = emptySet(),
