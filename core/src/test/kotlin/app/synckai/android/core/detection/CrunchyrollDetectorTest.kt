@@ -87,4 +87,73 @@ class CrunchyrollDetectorTest {
         d.onScreen(crunchyScreen("Série A", "Bande-annonce"), 4)
         assertTrue("sans numéro, un autre titre ne dit rien", d.onPlayback(Playback("Bande-annonce", null, true), 5) is Verdict.Unknown)
     }
+
+    private val slime = "Moi, quand je me réincarne en Slime"
+    private fun PlatformDetector.untitled(position: Long, at: Long, duration: Long = 1_440_000) =
+        onPlayback(Playback(null, null, true, positionMs = position, positionAt = at, durationMs = duration), at)
+    private fun downloaded(label: String, at: Long = 1_000) = CrunchyrollDetector().also { d ->
+        d.onSession()
+        assertEquals(Reason.EMPTY_SESSION, d.untitled(0, 0).reason)
+        d.onScreen(crunchyScreen(slime, label), at)
+    }
+
+    /** Relevé du 2026-12-30 : la session d'un épisode téléchargé n'a ni titre ni série, le lecteur s'ouvre à la verticale. */
+    @Test fun crunchyrollDownloadedEpisode() {
+        val d = downloaded("E2 - Le donjon évolue")
+        val second = Verdict.Sure(slime, Episode(null, 2, "Le donjon évolue"), Reason.PLAYER_SCREEN)
+        assertEquals(second, d.untitled(1_000, 1_000))
+        // Plein écran, commandes masquées : aucun texte
+        d.onScreen(listOf(ScreenNode(null, "Lecteur vidéo", "player_artwork_image")), 60_000)
+        assertEquals(second, d.untitled(60_000, 60_000))
+        assertNull("sans titre, rien ne le retrouverait après un redémarrage", d.trace())
+    }
+
+    /** « Épisode suivant » : même session, position à 0, puis le titre change à l'écran. */
+    @Test fun crunchyrollNextDownloadedEpisode() {
+        val d = downloaded("E2 - Le donjon évolue")
+        d.untitled(900_000, 900_000)
+        assertEquals("en plein écran, rien ne dit lequel", Reason.EMPTY_SESSION, d.untitled(0, 901_000).reason)
+        d.onScreen(crunchyScreen(slime, "E2 - Le donjon évolue"), 901_200)
+        assertEquals("l'écran n'a pas encore changé", Reason.EMPTY_SESSION, d.untitled(200, 901_200).reason)
+        d.onScreen(crunchyScreen(slime, "E3 - Autre titre"), 902_000)
+        assertEquals(3, sure(d.untitled(1_000, 902_000)).episode.number)
+    }
+
+    /** Revenu au début du même épisode. */
+    @Test fun crunchyrollDownloadedEpisodeFromTheStart() {
+        val d = downloaded("E2 - Le donjon évolue")
+        d.untitled(900_000, 900_000)
+        d.untitled(0, 901_000)
+        d.onScreen(crunchyScreen(slime, "E2 - Le donjon évolue"), 910_000)
+        assertEquals(2, sure(d.untitled(9_000, 910_000)).episode.number)
+    }
+
+    /** Une autre session reprend où l'épisode avait été laissé : l'écran d'avant ne prouve rien. */
+    @Test fun crunchyrollAnotherDownloadedEpisode() {
+        val d = downloaded("E2 - Le donjon évolue")
+        d.untitled(100_000, 100_000)
+        d.onSession()
+        assertEquals(Reason.EMPTY_SESSION, d.untitled(291_000, 200_000).reason)
+        val other = downloaded("E2 - Le donjon évolue")
+        other.untitled(100_000, 100_000)
+        assertEquals("une autre durée", Reason.EMPTY_SESSION, other.untitled(101_000, 101_000, 1_430_000).reason)
+    }
+
+    /** Un épisode diffusé, puis un téléchargé : ni la file ni l'écran du premier ne servent au second. */
+    @Test fun crunchyrollDownloadedAfterStreamed() {
+        val d = chain("Yuno Grinberryall", "La lame des dépourvus")
+        d.onSession()
+        assertEquals(Reason.EMPTY_SESSION, d.untitled(0, 0).reason)
+        d.onScreen(crunchyScreen(slime, "E2 - Le donjon évolue"), 1_000)
+        assertEquals(2, sure(d.untitled(1_000, 1_000)).episode.number)
+        assertTrue(d.onPlayback(Playback("Partenaires", null, true), 2_000) is Verdict.Unknown)
+    }
+
+    /** Le titre d'une diffusion arrive parfois après sa session : la file n'est pas perdue. */
+    @Test fun crunchyrollLateTitleKeepsTheChain() {
+        val d = chain("Yuno Grinberryall", "La lame des dépourvus")
+        d.onPlayback(Playback("La lame des dépourvus", null, true, "Partenaires"), 0)
+        d.untitled(0, 1_000)
+        assertEquals(Reason.QUEUE_CHAIN, d.onPlayback(Playback("Partenaires", null, true), 2_000).reason)
+    }
 }

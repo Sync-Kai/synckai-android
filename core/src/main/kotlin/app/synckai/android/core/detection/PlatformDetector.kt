@@ -19,6 +19,9 @@ interface PlatformDetector {
 
     fun onScreen(nodes: List<ScreenNode>, now: Long)
 
+    /** Une session s'ouvre : ce qui valait pour la précédente peut ne plus valoir. */
+    fun onSession() = Unit
+
     fun onTap(description: String?, now: Long) = Unit
 
     fun onPlayback(playback: Playback, now: Long): Verdict

@@ -73,6 +73,7 @@ class TrackingEngine {
 
     fun onPlayback(platform: Platform, playback: Playback, now: Long): Update {
         channel(platform).run {
+            if (!active) detector.onSession()
             this.playback = playback
             active = true
             remembered?.let { before ->

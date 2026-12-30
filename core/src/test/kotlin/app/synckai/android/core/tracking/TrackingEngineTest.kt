@@ -223,4 +223,21 @@ class TrackingEngineTest {
         assertNull(update.finished)
         assertNull(update.nowPlaying)
     }
+
+    /** Épisode téléchargé, sans titre : terminé une fois, et jamais à la place de celui ouvert ensuite près de sa fin. */
+    @Test fun downloadedEpisodeIsFinished() {
+        fun untitled(position: Long, at: Long) = Playback(null, null, true, null, position, at, durationMs = 24 * MINUTE)
+        fun screen(label: String) = listOf(ScreenNode("Slime", null, "show_title"), ScreenNode(label, null, "asset_title"))
+        val e = TrackingEngine()
+        e.onPlayback(Platform.CRUNCHYROLL, untitled(0, 0), 0)
+        e.onScreen(Platform.CRUNCHYROLL, screen("E2 - Le donjon évolue"), 1_000)
+        assertNull("à mi-chemin", e.onTimer(Platform.CRUNCHYROLL, 12 * MINUTE).finished)
+        e.onStopped(Platform.CRUNCHYROLL, 12 * MINUTE)
+        // Une autre session reprend à 95 %, avant que l'écran soit relu
+        assertNull(e.onPlayback(Platform.CRUNCHYROLL, untitled(23 * MINUTE, 13 * MINUTE), 13 * MINUTE).finished)
+        e.onScreen(Platform.CRUNCHYROLL, screen("E3 - Autre titre"), 13 * MINUTE + 1_000)
+        val finished = e.onTimer(Platform.CRUNCHYROLL, 13 * MINUTE + 12_000).finished
+        assertEquals(3, (finished as Verdict.Sure).episode.number)
+        assertNull("une seule fois", e.onTimer(Platform.CRUNCHYROLL, 13 * MINUTE + 13_000).finished)
+    }
 }

@@ -83,6 +83,10 @@ class PlaybackListenerService : NotificationListenerService() {
     private fun read(controller: MediaController): Playback? {
         val state = controller.playbackState?.takeIf { it.state in ACTIVE } ?: return null
         val metadata = controller.metadata
+        // Épisode téléchargé de Crunchyroll : le nom des champs seulement, jamais leur contenu
+        if (metadata != null && metadata.getText(MediaMetadata.METADATA_KEY_TITLE) == null) {
+            container.journal.log("${controller.packageName} sans titre", "Session sans titre · champs : ${metadata.keySet().sorted().joinToString(", ")}")
+        }
         return Playback(
             title = metadata?.getText(MediaMetadata.METADATA_KEY_TITLE)?.toString(),
             subtitle = metadata?.getText(MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE)?.toString(),

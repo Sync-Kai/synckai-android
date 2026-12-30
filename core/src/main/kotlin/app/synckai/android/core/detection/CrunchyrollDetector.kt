@@ -12,6 +12,9 @@ import app.synckai.android.core.text.sameText
  * Crunchyroll : la session donne le titre de l'épisode, l'écran du lecteur à la verticale donne la série et le numéro.
  * En plein écran, ni l'un ni l'autre : tant que chaque titre est celui que la file annonçait, l'épisode est déduit du
  * dernier reconnu, à confirmer car la file peut changer de saison ou de série.
+ *
+ * Un épisode téléchargé a une session sans titre : seul l'écran lu pendant cette lecture le nomme, et il ne vaut plus
+ * dès que la lecture repart de zéro, change de durée ou de session.
  */
 class CrunchyrollDetector : PlatformDetector {
     private var shown: Shown? = null
@@ -21,16 +24,33 @@ class CrunchyrollDetector : PlatformDetector {
     /** Titres enchaînés depuis `last`. */
     private val chain = ArrayList<String>()
     private val confirmed = ArrayList<Verdict.Sure>()
+    /** Lecture sans titre en cours, et l'épisode lu à l'écran depuis qu'elle a commencé. */
+    private var untitled: Playback? = null
+    private var untitledPosition = 0L
+    private var downloaded: Shown? = null
+    /** Épisode quitté par « Épisode suivant » : l'écran le montre encore un instant. */
+    private var left: Shown? = null
+    private var leftAt = 0L
 
     override val memory: String? get() = shown?.let { "« ${it.series} », épisode ${it.episode.number}" }
 
     override fun onScreen(nodes: List<ScreenNode>, now: Long) {
-        shown = readPlayer(nodes) ?: return
+        val read = readPlayer(nodes) ?: return
+        shown = read
+        if (untitled != null && (read != left || now - leftAt >= STALE_MS)) downloaded = read
+    }
+
+    override fun onSession() {
+        untitled = null
+        downloaded = null
+        left = null
     }
 
     override fun onPlayback(playback: Playback, now: Long): Verdict {
+        if (playback.title == null) return followUntitled(playback, now)
+        onSession()
         followQueue(playback)
-        val verdict = decide(playback)
+        val verdict = decide(playback.title)
         if (verdict is Verdict.Sure) {
             checkChain(verdict)
             last = verdict
@@ -50,8 +70,29 @@ class CrunchyrollDetector : PlatformDetector {
 
     override fun takeConfirmed(): List<Verdict.Sure> = confirmed.toList().also { confirmed.clear() }
 
-    private fun decide(playback: Playback): Verdict {
-        val title = playback.title ?: return Verdict.Unknown(null, Reason.EMPTY_SESSION)
+    private fun followUntitled(playback: Playback, now: Long): Verdict {
+        val position = playback.positionAt(now) ?: 0
+        val before = untitled
+        if (before != null) {
+            val otherDuration = before.durationMs != null && playback.durationMs != null && before.durationMs != playback.durationMs
+            if (otherDuration || (position < START_MS && position + 1_000 < untitledPosition)) {
+                left = downloaded ?: left
+                leftAt = now
+                downloaded = null
+            }
+        }
+        untitled = playback
+        untitledPosition = position
+        val seen = downloaded ?: return Verdict.Unknown(null, Reason.EMPTY_SESSION)
+        // La file de l'épisode diffusé d'avant ne mène pas à celui-ci
+        chain.clear()
+        last = null
+        current = null
+        queued = null
+        return Verdict.Sure(seen.series, seen.episode, Reason.PLAYER_SCREEN)
+    }
+
+    private fun decide(title: String): Verdict {
         shown?.takeIf { sameText(it.episode.title, title) }?.let { return Verdict.Sure(it.series, it.episode.copy(title = title), Reason.PLAYER_SCREEN) }
         val from = last ?: return Verdict.Unknown(Episode(null, null, title), Reason.NO_SERIES)
         if (sameText(from.episode.title, title)) return from
@@ -87,6 +128,11 @@ class CrunchyrollDetector : PlatformDetector {
             }
         }
         chain.clear()
+    }
+
+    private companion object {
+        const val START_MS = 5_000L
+        const val STALE_MS = 5_000L
     }
 
     private data class Shown(val series: String, val episode: Episode)
