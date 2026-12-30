@@ -1,5 +1,6 @@
 package app.synckai.android.ui
 
+import android.provider.Settings as AndroidSettings
 import app.synckai.android.service.UpdateStep
 import app.synckai.android.service.ChoicesState
 import app.synckai.android.data.TitleLanguage
@@ -298,6 +299,18 @@ class ScreensTest {
         // Le consentement passe avant les réglages d'Android
         compose.onNodeWithText("Autoriser").performScrollTo().performClick()
         compose.onNodeWithText("J'accepte").assertIsDisplayed()
+    }
+
+    /** Une autorisation déjà donnée garde son raccourci, sans repasser par le consentement. */
+    @Test fun openingAGrantedPermission() {
+        show("permissions-granted") { Column(Modifier.padding(16.dp)) { PermissionCards(granted) } }
+        compose.onNodeWithText("Autoriser").assertDoesNotExist()
+        val app = shadowOf(ApplicationProvider.getApplicationContext<android.app.Application>())
+        for ((title, action) in listOf("Suivi de la lecture" to AndroidSettings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS, "Lecture de l'écran" to AndroidSettings.ACTION_ACCESSIBILITY_SETTINGS)) {
+            compose.onNodeWithContentDescription("Ouvrir les réglages, $title").performClick()
+            assertEquals(action, app.nextStartedActivity.action)
+        }
+        compose.onNodeWithText("J'accepte").assertDoesNotExist()
     }
 
     @Test fun aCopyFromTheWelcomePage() {

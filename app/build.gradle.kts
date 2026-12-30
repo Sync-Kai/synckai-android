@@ -15,7 +15,7 @@ android {
         targetSdk = 36
         // Google Play refuse deux fois le même numéro : celui du build sur GitHub monte tout seul
         versionCode = 1000 + (providers.environmentVariable("GITHUB_RUN_NUMBER").orNull?.toInt() ?: 0)
-        versionName = "0.88.0"
+        versionName = "0.88.1"
         // Le nom vu dans Android ; celui écrit dans les écrans reste app_name
         manifestPlaceholders["label"] = "@string/app_name"
     }

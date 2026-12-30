@@ -1597,4 +1597,5 @@
     <string name="update_restart_long">再起動して更新</string>
     <string name="update_downloading">新しいバージョンをダウンロード中…</string>
     <string name="news_88">アプリ内でSyncKaiを更新：使っている間に新しいバージョンをダウンロードし、「再起動」でインストールします\nヘルプと情報：断った場合も、ボタンはここに残ります</string>
+    <string name="permission_open">設定を開く</string>
 </resources>

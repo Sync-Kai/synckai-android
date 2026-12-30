@@ -1744,4 +1744,5 @@
     <string name="update_restart_long">Uruchom ponownie, aby zaktualizować</string>
     <string name="update_downloading">Nowa wersja jest pobierana…</string>
     <string name="news_88">SyncKai aktualizuje się z aplikacji: nowa wersja pobiera się, gdy z niej korzystasz, a „Uruchom ponownie” ją instaluje\nPomoc i informacje: przycisk tam zostaje, jeśli odmówisz</string>
+    <string name="permission_open">Otwórz ustawienia</string>
 </resources>

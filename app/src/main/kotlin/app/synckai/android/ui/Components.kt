@@ -394,13 +394,16 @@ fun ConfidenceBadge(confidence: Confidence) {
 }
 
 @Composable
-fun PermissionCard(title: String, text: String, allowed: Boolean, primary: Boolean, onAllow: () -> Unit) = Panel {
+fun PermissionCard(title: String, text: String, allowed: Boolean, primary: Boolean, onOpen: () -> Unit, onAllow: () -> Unit = onOpen) = Panel {
     Text(title, style = MaterialTheme.typography.titleMedium)
     Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     if (allowed) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Box(Modifier.size(8.dp).background(Palette.Mint, CircleShape))
-            Text(stringResource(R.string.permission_allowed), style = MaterialTheme.typography.labelLarge)
+            Text(stringResource(R.string.permission_allowed), Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
+            // Pour la retirer ou la vérifier ; deux cartes, deux noms pour un lecteur d'écran
+            val open = stringResource(R.string.permission_open)
+            SecondaryButton(onClick = onOpen, modifier = Modifier.semantics { contentDescription = "$open, $title" }) { Text(open) }
         }
     } else {
         // Un seul bouton plein par écran : la prochaine autorisation à donner

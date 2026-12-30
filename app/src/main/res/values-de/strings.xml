@@ -1646,4 +1646,5 @@
     <string name="update_restart_long">Zum Aktualisieren neu starten</string>
     <string name="update_downloading">Die neue Version wird heruntergeladen…</string>
     <string name="news_88">SyncKai aktualisiert sich in der App: Die neue Version lädt, während du sie nutzt, dann installiert „Neu starten“ sie\nHilfe &amp; Info: Der Knopf bleibt dort, wenn du Nein gesagt hast</string>
+    <string name="permission_open">Einstellungen öffnen</string>
 </resources>

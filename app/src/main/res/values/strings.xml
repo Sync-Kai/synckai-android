@@ -1648,4 +1648,5 @@
     <string name="update_restart_long">Restart to update</string>
     <string name="update_downloading">The new version is downloading…</string>
     <string name="news_88">SyncKai updates from the app: the new version downloads while you use it, then « Restart » installs it\nHelp &amp; about: the button stays there if you said no</string>
+    <string name="permission_open">Open settings</string>
 </resources>

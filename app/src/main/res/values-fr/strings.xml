@@ -1695,4 +1695,5 @@
     <string name="update_restart_long">Redémarrer pour mettre à jour</string>
     <string name="update_downloading">La nouvelle version se télécharge…</string>
     <string name="news_88">SyncKai se met à jour depuis l\'app : la nouvelle version se télécharge pendant que tu l\'utilises, puis « Redémarrer » l\'installe\nAide &amp; à propos : le bouton y reste si tu as dit non</string>
+    <string name="permission_open">Ouvrir les réglages</string>
 </resources>
