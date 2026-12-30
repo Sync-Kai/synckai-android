@@ -832,4 +832,6 @@
     <string name="image_open">Pokaż obraz: %1$s</string>
     <string name="banner_open">Pokaż baner: %1$s</string>
     <string name="image_failed">Nie udało się wczytać obrazu</string>
+    <string name="schedule_manga">Pokaż jako stronę mangi</string>
+    <string name="schedule_list">Pokaż jako listę</string>
 </resources>

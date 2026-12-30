@@ -29,7 +29,7 @@ class AniListListTest {
 
     @Test fun readsTheSeriesInProgress() {
         val entry = """{"status":"CURRENT","progress":5,"score":0,"updatedAt":1798340000,"media":{"id":1,"episodes":28,"duration":24,"status":"RELEASING","title":{"userPreferred":"Frieren"},
-            "coverImage":{"large":"https://s4.anilist.co/a.jpg"},"nextAiringEpisode":{"episode":7,"airingAt":1798350000},
+            "coverImage":{"extraLarge":"https://s4.anilist.co/a.jpg"},"nextAiringEpisode":{"episode":7,"airingAt":1798350000},
             "externalLinks":[{"url":"https://www.netflix.com/title/1"},{"url":"https://animationdigitalnetwork.fr/video/frieren"},{"url":"https://evil.example/crunchyroll.com"},{"url":"http://www.crunchyroll.com/frieren"},{"url":null}]}}"""
         val bare = """{"status":"REPEATING","progress":null,"media":{"id":2,"episodes":null,"status":"NEW","title":{"userPreferred":null},"coverImage":null,"nextAiringEpisode":null}}"""
         val expected = Series(

@@ -1,5 +1,6 @@
 package app.synckai.android.ui
 
+import app.synckai.android.core.list.panels
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
@@ -104,10 +105,14 @@ fun ScheduleScreen(
 ) {
     // Jamais mémorisée : « Semaine » à chaque ouverture, comme l'extension
     var view by rememberSaveable { mutableIntStateOf(0) }
+    // À l'essai : la liste reste la vue de départ
+    var manga by rememberSaveable { mutableStateOf(false) }
     KaiRefresh(if (view == 0) loading else announced.loading, if (view == 0) failed else announced.failed, { actions.onRefresh(view == 1) }.takeIf { account.connected }) { Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
         // Reste en place quand la semaine défile
         Column(Modifier.padding(horizontal = sideMargin()).padding(top = 16.dp, bottom = 8.dp), Arrangement.spacedBy(8.dp)) {
-            ScreenTitle(stringResource(R.string.nav_schedule))
+            ScreenTitle(stringResource(R.string.nav_schedule)) {
+                if (account.connected && view == 0) RowButton(if (manga) R.drawable.ic_list else R.drawable.ic_panels, stringResource(if (manga) R.string.schedule_list else R.string.schedule_manga), true, 48.dp) { manga = !manga }
+            }
             if (account.connected) {
                 Segmented(listOf(stringResource(R.string.schedule_week), stringResource(R.string.schedule_announced)), view) { view = it }
                 if (view == 0) WeekPicker(week, today, actions.onWeek)
@@ -115,7 +120,7 @@ fun ScheduleScreen(
         }
         when {
             !account.connected -> Box(Modifier.padding(horizontal = sideMargin(), vertical = 16.dp)) { AccountPanel(account, { actions.onSignIn(service) }, service) }
-            view == 0 -> Week(week, days, today, failed, followed, actions)
+            view == 0 -> Week(week, days, today, failed, manga, followed, actions)
             else -> AnnouncedList(announced, actions)
         }
     } }
@@ -125,7 +130,7 @@ private val padding
     @Composable get() = sideMargin().let { PaddingValues(start = it, end = it, top = 4.dp, bottom = 16.dp) }
 
 @Composable
-private fun Week(week: List<LocalDate>, days: List<ScheduleDay>?, today: LocalDate, failed: Boolean, followed: Set<Platform>, actions: ScheduleActions) {
+private fun Week(week: List<LocalDate>, days: List<ScheduleDay>?, today: LocalDate, failed: Boolean, manga: Boolean, followed: Set<Platform>, actions: ScheduleActions) {
     val empty = days != null && days.all { it.episodes.isEmpty() }
     if (days == null || empty) {
         // Se laisse tirer comme une liste
@@ -141,7 +146,10 @@ private fun Week(week: List<LocalDate>, days: List<ScheduleDay>?, today: LocalDa
     }
     // Une fois par semaine affichée : aujourd'hui, ou le premier jour d'une autre semaine
     val list = rememberLazyListState()
-    LaunchedEffect(week) { list.scrollToItem(week.indexOf(today).coerceAtLeast(0)) }
+    LaunchedEffect(week, manga) { list.scrollToItem(if (manga) 0 else week.indexOf(today).coerceAtLeast(0)) }
+    // Sous la planche, le reste de la semaine
+    val panels = if (manga) days.panels() else emptyList()
+    val rows = if (manga) days.map { day -> day.copy(episodes = day.episodes - panels.toSet()) }.filter { it.episodes.isNotEmpty() } else days
     var editing by remember(week) { mutableStateOf<Int?>(null) }
     Column {
         if (failed) {
@@ -151,7 +159,8 @@ private fun Week(week: List<LocalDate>, days: List<ScheduleDay>?, today: LocalDa
             }
         }
         LazyColumn(Modifier.fillMaxSize(), list, padding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            items(days, key = { it.date.toEpochDay() }) { day ->
+            if (manga) item(key = "planche") { MangaBoard(panels, today) { actions.onOpen(aniListPage(it.series.id)) } }
+            items(rows, key = { it.date.toEpochDay() }) { day ->
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     DayHeading(day, today)
                     if (day.episodes.isNotEmpty()) RowCard(day.episodes, ScheduledEpisode::id) { item ->
@@ -236,7 +245,7 @@ private fun dayFormatter() = when (LocalConfiguration.current.locales[0].languag
 }
 
 @Composable
-private fun clock() = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(LocalConfiguration.current.locales[0])
+internal fun clock() = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(LocalConfiguration.current.locales[0])
 
 /** Sortie un autre jour que la diffusion : « dim. 00:30 ». */
 @Composable

@@ -54,6 +54,15 @@ fun List<Release>.byDay(week: List<LocalDate>, series: List<Series>, delays: Del
     return week.map { ScheduleDay(it, episodes[it].orEmpty()) }
 }
 
+/** Cases d'une planche de manga : au-delà, elles deviennent illisibles. */
+const val PANELS = 5
+
+/** Sorties de la planche : les premières à voir, ou les premières tout court d'une semaine toute vue. */
+fun List<ScheduleDay>.panels(): List<ScheduledEpisode> {
+    val all = flatMap { it.episodes }
+    return all.filterNot { it.seen }.ifEmpty { all }.take(PANELS)
+}
+
 private fun Release.scheduled(series: Series, delays: Delays, zone: ZoneId): ScheduledEpisode {
     val minutes = series.delay(delays)
     return ScheduledEpisode(id, series, episode, at.local(zone), minutes?.let { (at + it * 60_000L).local(zone) }, delays.series[series.id], series.usualDelay(delays) ?: DEFAULT_DELAY)

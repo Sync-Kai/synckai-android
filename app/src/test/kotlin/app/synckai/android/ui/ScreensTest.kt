@@ -818,6 +818,28 @@ class ScreensTest {
         SectionBar(Section.AGENDA) {}
     }
 
+    /** Cinq cases, le reste de la semaine dessous, et retour à la liste. */
+    @Test @Config(qualifiers = "fr-w411dp-h1400dp-xhdpi") fun scheduleAsAMangaPage() {
+        val opened = mutableListOf<String>()
+        val series = List(7) { Series(it + 1, listOf("Frieren", "Dungeon Meshi", "Tensei Shitara Slime Datta Ken 4th Season", "Isekai Nonbiri Nouka", "Dandadan", "Déjà vue", "Oshi no Ko")[it], progress = if (it == 5) 9 else 1, links = frieren.links) }
+        var count by mutableStateOf(7)
+        show("schedule-manga") { Agenda(series.take(count).mapIndexed { index, it -> Release(it.id, it.id, 5, at(21 + index, 9)) }.byDay(week, series, Delays(), zone), actions = ScheduleActions(onOpen = opened::add)) }
+        compose.onNodeWithContentDescription("Afficher en planche de manga").performClick()
+        compose.onNodeWithText("Lundi 21").assertDoesNotExist()
+        listOf("Lun. 10:00 · Ép. 5", "Ven. 10:00 · Ép. 5").forEach { compose.onNodeWithText(it, useUnmergedTree = true).assertIsDisplayed() }
+        // La vue et la septième sont sous la planche, à leur jour
+        listOf("Samedi 26", "Dimanche 27", "Déjà vue", "Oshi no Ko").forEach { compose.onNodeWithText(it, useUnmergedTree = true).performScrollTo().assertIsDisplayed() }
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/schedule-manga-page.png")
+        compose.onNodeWithText("Dungeon Meshi", useUnmergedTree = true).performScrollTo().performClick()
+        assertEquals(listOf(aniListPage(2)), opened)
+        for (episodes in 1..4) {
+            count = episodes
+            compose.onRoot().captureRoboImage("build/outputs/roborazzi/schedule-manga-$episodes.png")
+        }
+        compose.onNodeWithContentDescription("Afficher en liste").performClick()
+        compose.onNodeWithText("Lundi 21").assertIsDisplayed()
+    }
+
     /** L'écran de l'extension, montré par le propriétaire : tous les jours, « Aucun épisode » sur la ligne d'un jour vide. */
     @Test @Config(qualifiers = "fr-w411dp-h1100dp-xhdpi") fun scheduleOfTheWeek() {
         val slime = Series(2, "Tensei Shitara Slime Datta Ken 4th Season", progress = 8, links = frieren.links.drop(1))

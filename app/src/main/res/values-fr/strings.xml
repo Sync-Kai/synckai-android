@@ -808,4 +808,6 @@
     <string name="image_open">Voir l\'image : %1$s</string>
     <string name="banner_open">Voir la bannière : %1$s</string>
     <string name="image_failed">L\'image n\'a pas pu être chargée</string>
+    <string name="schedule_manga">Afficher en planche de manga</string>
+    <string name="schedule_list">Afficher en liste</string>
 </resources>

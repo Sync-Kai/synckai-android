@@ -44,6 +44,15 @@ class ScheduleTest {
         assertEquals(listOf(listOf(7), emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), listOf(8)), days.map { day -> day.episodes.map { it.episode } })
     }
 
+    @Test fun fivePanelsAtMostAndNothingSeen() {
+        val releases = (1..8).map { Release(it, 1, it, at(20 + minOf(it, 7), 9)) }.toTypedArray()
+        // Vu jusqu'au 5
+        assertEquals(listOf(6, 7, 8), days(*releases).panels().map { it.episode })
+        assertEquals(PANELS, days(*(6..14).map { Release(it, 1, it, at(22, it)) }.toTypedArray()).panels().size)
+        // Semaine toute vue
+        assertEquals(listOf(1, 2), days(*releases.copyOf(2).requireNoNulls()).panels().map { it.episode })
+    }
+
     @Test fun everyEpisodeOfADayInOrder() {
         val releases = arrayOf(Release(3, 2, 6, at(26, 18)), Release(5, 1, 8, at(26, 17)), Release(4, 1, 7, at(26, 17)), Release(4, 1, 7, at(26, 17)), Release(9, 77, 1, at(26, 9)))
         // La sortie rendue deux fois n'apparaît qu'une fois ; la série 77 n'est plus dans la liste

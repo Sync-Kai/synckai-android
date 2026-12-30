@@ -786,4 +786,6 @@
     <string name="image_open">Bild ansehen: %1$s</string>
     <string name="banner_open">Banner ansehen: %1$s</string>
     <string name="image_failed">Das Bild konnte nicht geladen werden</string>
+    <string name="schedule_manga">Als Mangaseite anzeigen</string>
+    <string name="schedule_list">Als Liste anzeigen</string>
 </resources>
