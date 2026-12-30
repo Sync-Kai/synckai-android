@@ -73,7 +73,7 @@ class MalApi {
 }
 
 private fun parseObject(body: String): JsonObject? = try {
-    apiJson.parseToJsonElement(body) as? JsonObject
+    (apiJson.parseToJsonElement(body) as? JsonObject)?.withoutAdultImages()
 } catch (_: SerializationException) {
     null
 }

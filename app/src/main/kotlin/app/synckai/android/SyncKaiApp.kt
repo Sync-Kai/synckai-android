@@ -58,7 +58,11 @@ import app.synckai.android.data.AniListCatalog
 import app.synckai.android.data.AniListList
 import app.synckai.android.data.AnimeAnswer
 import app.synckai.android.data.Journal
+import app.synckai.android.data.HiddenImage
 import app.synckai.android.data.KeptAnswers
+import app.synckai.android.data.forgetOldCovers
+import coil3.ImageLoader
+import coil3.SingletonImageLoader
 import app.synckai.android.data.jsonStore
 import app.synckai.android.data.MalAccount
 import app.synckai.android.data.MalApi
@@ -116,7 +120,7 @@ import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import java.io.File
 
-class SyncKaiApp : Application() {
+class SyncKaiApp : Application(), SingletonImageLoader.Factory {
     val container: AppContainer by lazy { AppContainer(this) }
 
     override fun onCreate() {
@@ -130,6 +134,8 @@ class SyncKaiApp : Application() {
         container.widgets.start()
         AlertJob.schedule(this)
     }
+
+    override fun newImageLoader(context: Context): ImageLoader = ImageLoader.Builder(context).components { add(HiddenImage) }.build()
 }
 
 private const val YEAR_FRESH_MS = 10 * 60_000L
@@ -137,6 +143,10 @@ private const val CAST_PAGE = 50
 
 /** Objets partagés par l'interface et les deux services, qui vivent dans le même processus. */
 class AppContainer(context: Context) {
+    init {
+        forgetOldCovers(context)
+    }
+
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     /** « Devine l'anime » du jour et la série en cours. */
     val guessStore = jsonStore(context, "guess.json", GuessGame.serializer(), GuessGame())

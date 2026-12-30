@@ -47,9 +47,9 @@ private const val NOTES = "mutation(\$id:Int!,\$notes:String){SaveMediaListEntry
 private const val REMOVE = "mutation(\$id:Int!){DeleteMediaListEntry(id:\$id){deleted}}"
 private const val VIEWER = "{Viewer{id mediaListOptions{scoreFormat}}}"
 private const val WATCHING = "query(\$user:Int!){MediaListCollection(userId:\$user,type:ANIME,status_in:[CURRENT,REPEATING]){lists{entries{" +
-    "status progress score updatedAt media{id idMal episodes duration status title{userPreferred}coverImage{extraLarge color}nextAiringEpisode{episode airingAt}externalLinks{url}}}}}}"
+    "status progress score updatedAt media{id idMal isAdult episodes duration status title{userPreferred}coverImage{extraLarge color}nextAiringEpisode{episode airingAt}externalLinks{url}}}}}}"
 private const val COMPARED = "query(\$user:Int!){MediaListCollection(userId:\$user,type:ANIME){lists{entries{" +
-    "status progress repeat score media{id idMal episodes title{userPreferred}coverImage{medium}}}}}}"
+    "status progress repeat score media{id idMal isAdult episodes title{userPreferred}coverImage{medium}}}}}}"
 private const val BY_MAL = "query(\$ids:[Int]){Page(perPage:50){media(idMal_in:\$ids,type:ANIME){id idMal episodes duration status nextAiringEpisode{episode airingAt}externalLinks{url}}}}"
 private const val RELEASES = "query(\$ids:[Int],\$from:Int,\$to:Int,\$page:Int){Page(page:\$page,perPage:50){pageInfo{hasNextPage}" +
     "airingSchedules(mediaId_in:\$ids,airingAt_greater:\$from,airingAt_lesser:\$to,sort:TIME){id mediaId episode airingAt}}}"

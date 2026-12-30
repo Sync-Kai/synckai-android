@@ -8,7 +8,7 @@ import app.synckai.android.core.sync.ListStatus
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 
-private const val RELEASE = "id idMal type format status title{userPreferred}coverImage{medium}startDate{year month day}season seasonYear"
+private const val RELEASE = "id idMal isAdult type format status title{userPreferred}coverImage{medium}startDate{year month day}season seasonYear"
 internal const val WHOLE_LIST = "query(\$user:Int!){MediaListCollection(userId:\$user,type:ANIME){lists{entries{status media{$RELEASE}}}}}"
 internal const val SEQUELS = "query(\$ids:[Int]){Page(perPage:50){media(id_in:\$ids,type:ANIME){title{userPreferred}relations{edges{relationType node{$RELEASE}}}}}}"
 internal const val BY_MAL_SEQUELS = "query(\$ids:[Int]){Page(perPage:50){media(idMal_in:\$ids,type:ANIME){$RELEASE relations{edges{relationType node{$RELEASE}}}}}}"

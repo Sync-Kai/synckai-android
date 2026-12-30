@@ -1,5 +1,8 @@
 package app.synckai.android.ui
 
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.foundation.Image
 import android.provider.Settings as AndroidSettings
 import app.synckai.android.service.UpdateStep
 import app.synckai.android.service.ChoicesState
@@ -311,6 +314,15 @@ class ScreensTest {
             assertEquals(action, app.nextStartedActivity.action)
         }
         compose.onNodeWithText("J'accepte").assertDoesNotExist()
+    }
+
+    /** Entière, puis recadrée comme dans une liste, un rond et une bannière. */
+    @Test fun theDrawingOfAHiddenImage() = show("cover-hidden") {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            for (size in listOf(DpSize(140.dp, 200.dp), DpSize(44.dp, 62.dp), DpSize(44.dp, 44.dp), DpSize(300.dp, 72.dp))) {
+                Image(painterResource(R.drawable.cover_hidden), null, Modifier.size(size), contentScale = ContentScale.Crop)
+            }
+        }
     }
 
     @Test fun aCopyFromTheWelcomePage() {

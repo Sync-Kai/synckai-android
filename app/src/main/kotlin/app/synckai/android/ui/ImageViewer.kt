@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import app.synckai.android.R
+import app.synckai.android.data.HIDDEN_IMAGE
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 
@@ -44,7 +45,8 @@ private const val MAX_ZOOM = 6f
 
 /** Image qui s'ouvre en grand quand on la touche. Sans adresse, `content` reste décoratif. */
 @Composable
-fun Enlargeable(url: String?, @StringRes label: Int, title: String, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+fun Enlargeable(address: String?, @StringRes label: Int, title: String, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val url = address.takeIf { it != HIDDEN_IMAGE }
     var open by rememberSaveable { mutableStateOf(false) }
     val spoken = stringResource(label, title)
     Box(if (url == null) modifier else modifier.clickable(role = Role.Button) { open = true }.semantics { contentDescription = spoken }) { content() }

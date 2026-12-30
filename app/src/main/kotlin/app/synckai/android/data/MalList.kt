@@ -47,11 +47,11 @@ private const val MAL_WRITTEN_DATES = "?fields=my_list_status%7Bstart_date,finis
 private val MAL_DATES = setOf("start_date", "finish_date")
 private const val MAL_COMMENTS = "?fields=my_list_status%7Bcomments%7D"
 /** Une page suffit pour une liste « en cours ». Sans `nsfw`, MyAnimeList tait certaines séries. */
-private const val MAL_WATCHING = "/users/@me/animelist?status=watching&sort=list_updated_at&limit=1000&nsfw=true&fields=list_status,num_episodes,main_picture,status"
+private const val MAL_WATCHING = "/users/@me/animelist?status=watching&sort=list_updated_at&limit=1000&nsfw=true&fields=list_status,num_episodes,main_picture,nsfw,rating,status"
 /** Liste complète, page par page. */
-private const val MAL_ALL = "/users/@me/animelist?limit=1000&nsfw=true&fields=list_status%7Bstatus,score,num_episodes_watched,is_rewatching,num_times_rewatched%7D,num_episodes,main_picture,alternative_titles"
+private const val MAL_ALL = "/users/@me/animelist?limit=1000&nsfw=true&fields=list_status%7Bstatus,score,num_episodes_watched,is_rewatching,num_times_rewatched%7D,num_episodes,main_picture,nsfw,rating,alternative_titles"
 /** Derniers changements, tous statuts. Autant qu'une page d'AniList, pour ne lui faire qu'une demande. */
-private const val MAL_LATEST = "/users/@me/animelist?sort=list_updated_at&limit=50&nsfw=true&fields=list_status,main_picture"
+private const val MAL_LATEST = "/users/@me/animelist?sort=list_updated_at&limit=50&nsfw=true&fields=list_status,main_picture,nsfw,rating"
 private const val CATALOG_PAGE = 50
 /** La série n'a pas de fiche sur MyAnimeList. */
 private const val NO_ID = 0

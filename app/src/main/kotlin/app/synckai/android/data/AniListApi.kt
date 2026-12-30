@@ -96,7 +96,7 @@ internal fun parseReply(status: Int, body: String, signedIn: Boolean): ApiReply 
     }
     return when {
         signedIn && (status == HttpURLConnection.HTTP_UNAUTHORIZED || reply.errors.any { it.message.contains("invalid token", ignoreCase = true) }) -> ApiReply.InvalidToken
-        status == HttpURLConnection.HTTP_OK && reply.errors.isEmpty() && reply.data != null -> ApiReply.Data(reply.data)
+        status == HttpURLConnection.HTTP_OK && reply.errors.isEmpty() && reply.data != null -> ApiReply.Data(reply.data.withoutAdultImages())
         else -> ApiReply.Failed
     }
 }

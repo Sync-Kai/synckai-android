@@ -14,7 +14,7 @@ internal const val YEAR_LIST = "query(\$user:Int!){MediaListCollection(userId:\$
     "media{id isAdult episodes duration genres tags{name rank}title{userPreferred}coverImage{large}}}}}}"
 
 /** Voix japonaises et studio des séries terminées. Dix personnages par anime : au-delà, ce sont des passages. */
-internal const val YEAR_CAST = "query(\$ids:[Int]){Page(perPage:50){media(id_in:\$ids,type:ANIME){id studios(isMain:true){nodes{name isAnimationStudio}}" +
+internal const val YEAR_CAST = "query(\$ids:[Int]){Page(perPage:50){media(id_in:\$ids,type:ANIME){id isAdult studios(isMain:true){nodes{name isAnimationStudio}}" +
     "characters(sort:[ROLE,RELEVANCE,ID],perPage:10){edges{node{name{full}image{medium}}voiceActors(language:JAPANESE,sort:[RELEVANCE,ID]){id name{full}image{large}}}}}}}"
 
 internal fun parseCast(data: JsonObject): List<AnimeCast>? = data.read("Page", CastPage.serializer())?.media?.map { media ->

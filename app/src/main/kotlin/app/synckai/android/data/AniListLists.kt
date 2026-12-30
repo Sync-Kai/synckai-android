@@ -12,7 +12,7 @@ import kotlinx.serialization.json.booleanOrNull
 import java.text.Collator
 
 internal const val OWN_LISTS = "query(\$user:Int!){MediaListCollection(userId:\$user,type:ANIME){user{mediaListOptions{animeList{customLists}}}" +
-    "lists{name isCustomList status entries{progress score(format:POINT_10_DECIMAL)createdAt completedAt{year}media{id episodes duration format averageScore genres startDate{year} title{userPreferred english}coverImage{medium}}}}}}"
+    "lists{name isCustomList status entries{progress score(format:POINT_10_DECIMAL)createdAt completedAt{year}media{id isAdult episodes duration format averageScore genres startDate{year} title{userPreferred english}coverImage{medium}}}}}}"
 
 /** Listes de la personne, par statut et personnalisées. `null` si la réponse n'a pas la forme attendue. */
 internal fun parseOwnLists(data: JsonObject): List<AnimeList>? = data.read("MediaListCollection", OwnCollection.serializer())?.let { all ->

@@ -12,7 +12,7 @@ import kotlinx.serialization.json.JsonObject
 /** Fiches par page : la limite d'AniList. */
 const val FRANCHISE_PER_PAGE = 50
 
-private const val NODE = "id type format status duration title{userPreferred}coverImage{medium}startDate{year month day}season seasonYear externalLinks{url}"
+private const val NODE = "id isAdult type format status duration title{userPreferred}coverImage{medium}startDate{year month day}season seasonYear externalLinks{url}"
 internal const val FRANCHISE = "query(\$ids:[Int]){Page(perPage:$FRANCHISE_PER_PAGE){media(id_in:\$ids,type:ANIME){$NODE relations{edges{relationType node{$NODE}}}}}}"
 internal const val LIST_ENTRIES = "query(\$ids:[Int]){Page(perPage:$FRANCHISE_PER_PAGE){media(id_in:\$ids,type:ANIME){id mediaListEntry{status progress}}}}"
 

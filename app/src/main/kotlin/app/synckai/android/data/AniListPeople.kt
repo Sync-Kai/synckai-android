@@ -105,7 +105,8 @@ private data class RawPerson(
         siteUrl.aniListPage(kind, id),
         name.native?.takeIf { it.isNotBlank() && it != name.full },
         name.alternative.map { it.trim() }.filter { it.isNotEmpty() }.distinct().take(MAX_NAMES),
-        image.large.image(),
+        // Un personnage qui ne vient que de titres pour adultes
+        if (media.edges.isNotEmpty() && media.edges.all { it.node?.isAdult == true }) HIDDEN_IMAGE else image.large.image(),
         favourites?.takeIf { it > 0 },
         isFavourite == true,
         dateOfBirth.run { if (month in 1..12 && day in 1..31) Birthday(month!!, day!!, year) else null },

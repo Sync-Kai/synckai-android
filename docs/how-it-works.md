@@ -49,6 +49,10 @@ Settings › Kai's pulse (`ui/PulsePage.kt`) tells when a platform is no longer 
 
 « Mes séries » shows the entries in progress on the default account (Settings › Accounts), or on the only connected one (`SeriesList`, one `ListService` per account). For a MyAnimeList list, AniList's public API gives the entry, the next episode and the platforms from the MyAnimeList ids; a series it does not know keeps its MyAnimeList id, negated. MyAnimeList does not return the rewatches with the series in progress, so they are missing from that list, as in the extension. The screen follows the extension's rules (`core/list/`): next episode, sorting, −/+, status and score in the format of the profile. An entry is read again just before each change. The last list is kept on the phone until the sign-out; the covers come from the image server of the service.
 
+### Images of adult titles
+
+Titles that AniList marks `isAdult` (or lists as Hentai), and those MyAnimeList rates `rx` or `black`, stay in the lists and are followed like the others, but their images never show: a neutral drawing of Kai takes the place of the cover and of their characters, and the banner is left out. It is done once, on every answer of both services (`data/AdultImages.kt`), so it holds for every screen, the widget and the copies kept on the phone. Every query that asks for a cover must also ask for the rating (`AdultImagesTest`).
+
 ### For you
 
 « Pour toi », opened from « En cours », draws one suggestion at a time (`core/list/Recommendations.kt`, the extension's rules): AniList's community recommendations for the best rated series of the person, weighted by their scores and their usual genres, without what is already in the list, adult entries or the sequels of unwatched series. With too few series watched, the best rated of the season stand in. The batch is built once a day and kept on the phone; nothing is written to the list unless « + À regarder » is pressed.
