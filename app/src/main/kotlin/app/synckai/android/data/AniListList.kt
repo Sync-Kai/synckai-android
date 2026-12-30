@@ -184,6 +184,31 @@ class AniListList(private val api: AniListApi) {
         put("page", page)
     }
 
+    suspend fun followers(token: String, userId: Int, page: Int): ApiReply = api.query(FOLLOWERS, token) {
+        put("me", userId)
+        put("page", page)
+    }
+
+    suspend fun members(token: String?, text: String, page: Int): ApiReply = api.query(FIND_MEMBERS, token) {
+        put("text", text)
+        put("page", page)
+    }
+
+    suspend fun bond(token: String, member: Int): ApiReply = api.query(BOND, token) { put("id", member) }
+
+    suspend fun toggleFollow(token: String, member: Int): ApiReply = api.query(FOLLOW, token) { put("id", member) }
+
+    suspend fun chat(token: String, me: Int, them: Int): ApiReply = api.query(CHAT, token) {
+        put("me", me)
+        put("them", them)
+    }
+
+    suspend fun sendMessage(token: String, member: Int, text: String, private: Boolean): ApiReply = api.query(SEND_MESSAGE, token) {
+        put("id", member)
+        put("text", text)
+        put("private", private)
+    }
+
     /** Listes de la personne et d'un membre. */
     suspend fun both(token: String, me: Int, them: Int): ApiReply = api.query(BOTH_LISTS, token) {
         put("me", me)

@@ -63,7 +63,7 @@ import java.time.ZoneId
 
 /** « Tout sur un écran » : le compte et ses nombres, puis des rubriques à déplier. `remaining` : minutes à rattraper de chaque série en cours. */
 @Composable
-fun ProfileScreen(profiles: List<ServiceProfile>, history: List<Watched>, remaining: List<Int>, today: LocalDate, zone: ZoneId, default: Tracker = Tracker.ANILIST, onAnime: (Int) -> Unit = {}, onPerson: (PersonKind, Int) -> Unit = { _, _ -> }, year: YearActions? = null, wardrobe: WardrobeActions? = null, guess: GuessActions? = null) = Column(
+fun ProfileScreen(profiles: List<ServiceProfile>, history: List<Watched>, remaining: List<Int>, today: LocalDate, zone: ZoneId, default: Tracker = Tracker.ANILIST, onAnime: (Int) -> Unit = {}, onPerson: (PersonKind, Int) -> Unit = { _, _ -> }, year: YearActions? = null, wardrobe: WardrobeActions? = null, guess: GuessActions? = null, onMembers: (() -> Unit)? = null) = Column(
     modifier = Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal = profileMargin(), vertical = 16.dp),
     verticalArrangement = Arrangement.spacedBy(12.dp),
 ) {
@@ -89,6 +89,7 @@ fun ProfileScreen(profiles: List<ServiceProfile>, history: List<Watched>, remain
     ProfileLayout(
         listOf(activity) + statsParts(profile?.stats, profile?.favourites, onAnime, onPerson),
         foot = {
+            if (onMembers != null && own) MembersEntry(onMembers)
             if (year != null && own) Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), Arrangement.spacedBy(8.dp)) {
                 YearCard(today, history, zone, year, Modifier.weight(1f).fillMaxHeight())
                 SkyCard(year, Modifier.weight(1f).fillMaxHeight(), onAnime)

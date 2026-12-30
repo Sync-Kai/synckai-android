@@ -74,6 +74,11 @@ class DuoReader(private val scope: CoroutineScope, private val source: DuoSource
         if (shown.value.members == null && !shown.value.loading) read(1)
     }
 
+    /** Suivre quelqu'un, ou ne plus le suivre : la liste sera relue. */
+    fun forget() {
+        session = null
+    }
+
     /** La suite des personnes suivies, ou une nouvelle lecture après un échec. */
     fun more() {
         val now = shown.value

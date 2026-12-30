@@ -121,7 +121,7 @@ private val MANGA_ACTIONS = mapOf(
 @Serializable internal data class FeedMedia(val id: Int, val type: String? = null, val isAdult: Boolean? = null, val episodes: Int? = null, val title: RoleTitle = RoleTitle(), val coverImage: RoleImage = RoleImage(), val mediaListEntry: ListEntry? = null)
 
 @Serializable
-internal data class RawActivity(val id: Int = 0, val createdAt: Long? = null, val status: String? = null, val progress: String? = null, val user: RawMember? = null, val media: FeedMedia? = null, val likeCount: Int = 0, val isLiked: Boolean = false, val replyCount: Int = 0, val isLocked: Boolean = false, val text: String? = null, val isPrivate: Boolean = false) {
+internal data class RawActivity(val id: Int = 0, val createdAt: Long? = null, val status: String? = null, val progress: String? = null, val user: RawMember? = null, val media: FeedMedia? = null, val likeCount: Int = 0, val isLiked: Boolean = false, val replyCount: Int = 0, val isLocked: Boolean = false, val text: String? = null, val isPrivate: Boolean = false, val recipientId: Int? = null) {
     fun toItem(me: Int?): FeedItem? {
         if (user != null && createdAt != null && !text.isNullOrBlank())
             return FeedItem(id, createdAt * 1000, user.toLink(), FeedAction.STATUS, null, 0, "", null, user.id == me, Like(likeCount, isLiked), replyCount, isLocked, text = text, private = isPrivate)

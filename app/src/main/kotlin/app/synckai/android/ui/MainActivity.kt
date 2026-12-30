@@ -1,5 +1,6 @@
 package app.synckai.android.ui
 
+import app.synckai.android.core.list.FeedItem
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.foundation.layout.offset
@@ -325,6 +326,7 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
     var section by rememberSaveable { mutableStateOf(home) }
     var forYou by rememberSaveable { mutableStateOf(false) }
     var duo by rememberSaveable { mutableStateOf(false) }
+    var people by rememberSaveable { mutableStateOf(false) }
     var myLists by rememberSaveable { mutableStateOf(false) }
     var plan by rememberSaveable { mutableStateOf(false) }
     var chosenService by rememberSaveable { mutableStateOf<Tracker?>(null) }
@@ -403,8 +405,18 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
         container.feed.closeTalk()
         forYou = false
         duo = false
+        people = false
         previewed = null
         pages = emptyList()
+    }
+    // Une activité et ses commentaires, dans l'onglet du fil
+    val openTalk = { item: FeedItem ->
+        section = Section.ACTIVITY
+        tab = ActivityTab.FOLLOWING
+        forYou = false
+        duo = false
+        pages = emptyList()
+        container.feed.openTalk(item)
     }
     val openSettings = {
         if (section != Section.SETTINGS) beforeSettings = section
@@ -434,14 +446,7 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
             container.bell::more,
             { closing { openFromList(aniListPage(it)) } },
             { closing { openFromList(personPage(PersonKind.MEMBER, it)) } },
-            { item -> closing {
-                section = Section.ACTIVITY
-                tab = ActivityTab.FOLLOWING
-                forYou = false
-                duo = false
-                pages = emptyList()
-                container.feed.openTalk(item)
-            } },
+            { item -> closing { openTalk(item) } },
             { closing { context.openPage(it) } },
         ))
     }
@@ -653,7 +658,12 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
                         )
                     }
                     Section.AGENDA -> Agenda(container, series, settings, listSession, if (listSession === malSession) Tracker.MAL else Tracker.ANILIST, { if (it == Tracker.MAL) signInMal() else signIn() }, openFromList)
-                    Section.PROFILE -> {
+                    Section.PROFILE -> if (people && session.connected) {
+                        val found by container.members.state.collectAsStateWithLifecycle()
+                        BackHandler { people = false }
+                        LaunchedEffect(session, found.items == null) { container.members.open() }
+                        MembersScreen(found, MembersActions({ people = false }, container.members::choose, container.members::type, container.members::more) { openFromList(personPage(PersonKind.MEMBER, it.id)) })
+                    } else {
                         val now by minuteClock()
                         LifecycleResumeEffect(session, malSession) {
                             container.profile.refresh()
@@ -687,6 +697,7 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
                                     onSeen = { names -> container.scope.launch { container.settingsStore.updateData { it.copy(seenOutfits = names) } } },
                                 ),
                                 guess = GuessActions(container::readYear, game, { change -> container.scope.launch { container.guessStore.updateData { change(it) } } }) { openFromList(aniListPage(it)) },
+                                onMembers = { people = true },
                             )
                         }
                     }
@@ -776,6 +787,22 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
                         val load = { container.person.open(kind, number.toInt(), opened) }
                         LaunchedEffect(opened) { load() }
                         val person by container.person.state.collectAsStateWithLifecycle()
+                        // Son propre profil n'a ni abonnement ni message
+                        val someone = person?.takeIf { it.page == opened }?.person?.takeIf { kind == PersonKind.MEMBER && it.page != profile.profile?.page }
+                        val met by container.member.state.collectAsStateWithLifecycle()
+                        val bond = met?.takeIf { it.id == number.toInt() }
+                        if (someone != null && session.connected) LifecycleResumeEffect(opened, session.since) {
+                            container.member.open(someone.id)
+                            onPauseOrDispose {}
+                        }
+                        val chat = bond?.chat
+                        if (someone != null && chat != null && session.connected) {
+                            BackHandler { container.member.closeChat() }
+                            screens.SaveableStateProvider(pageKey(pages) + "-chat") {
+                                ChatScreen(someone.name, someone.page, chat, now, ChatActions(container.member::closeChat, container.member::draft, container.member::keepPrivate, container.member::send, container.member::readChat, openTalk, context::openPage))
+                            }
+                            return@ListAndPage
+                        }
                         screens.SaveableStateProvider(pageKey(pages)) { PersonScreen(
                             person?.takeIf { it.page == opened } ?: PersonState(opened, container.person.recent(opened)),
                             kind,
@@ -788,10 +815,12 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
                                 onPerson = openPerson,
                                 onTranslate = { text, accepted -> container.translator.translate(opened, text, language, accepted) },
                                 onKeepOriginal = container.translator::close,
-                                onHide = person?.takeIf { it.page == opened }?.person?.takeIf { it.page != profile.profile?.page }?.let { member -> { on: Boolean -> hide(member.id, member.name.takeIf { on }) } },
+                                bond = BondActions(container.member::follow, { container.member.open(number.toInt()) }, container.member::openChat).takeIf { someone != null && session.connected },
+                                onHide = someone?.let { member -> { on: Boolean -> hide(member.id, member.name.takeIf { on }) } },
                             ),
                             translated,
                             number.toInt() in settings.hidden,
+                            bond,
                         ) }
                         return@ListAndPage
                     }

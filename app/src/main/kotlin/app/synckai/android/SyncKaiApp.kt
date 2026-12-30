@@ -1,5 +1,8 @@
 package app.synckai.android
 
+import app.synckai.android.service.MembersReader
+import app.synckai.android.service.MemberReader
+import app.synckai.android.service.AniListMembers
 import app.synckai.android.service.AniListDuo
 import app.synckai.android.service.AutoCopy
 import app.synckai.android.service.AutoCopyState
@@ -232,6 +235,8 @@ class AppContainer(context: Context) {
             feed.clear()
             bell.clear()
             page.clear()
+            member.clear()
+            members.clear()
             // Gagnée avec la liste du compte précédent. Sans compte avant, elle vient d'une copie : nouveau téléphone
             if (previous != 0L) settingsStore.updateData { it.copy(outfit = null, seenOutfits = null) }
             guessStore.updateData { GuessGame() }
@@ -249,6 +254,12 @@ class AppContainer(context: Context) {
     val similar = SimilarReader(scope, account, listApi, journal)
     val reco = RecoReader(scope, jsonStore(context, "reco.json", RecoCache.serializer(), RecoCache()), account, listApi, journal, announced::plan)
     val duo = DuoReader(scope, AniListDuo(account, listApi, feedSource::me))
+    private val memberSource = AniListMembers(account, listApi, feedSource::me)
+    val members = MembersReader(scope, memberSource)
+    val member = MemberReader(scope, memberSource) {
+        duo.forget()
+        members.clear()
+    }
     val franchise = FranchiseReader(scope, account, listApi, journal)
     val profile = ProfileReader(scope, account.account) { aniListProfile(it, account, listApi, journal) }
     val malProfile = ProfileReader(scope, malAccount.account, malList::profile)

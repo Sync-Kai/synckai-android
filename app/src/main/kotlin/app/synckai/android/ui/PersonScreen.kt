@@ -1,5 +1,6 @@
 package app.synckai.android.ui
 
+import app.synckai.android.service.MemberState
 import androidx.compose.ui.res.pluralStringResource
 import app.synckai.android.core.sync.ListStatus
 import app.synckai.android.core.list.Voice
@@ -67,11 +68,13 @@ class PersonActions(
     val onKeepOriginal: () -> Unit = {},
     /** Masquer ou réafficher ce membre, `null` pour la personne elle-même. */
     val onHide: ((Boolean) -> Unit)? = null,
+    /** Suivre ce membre et lui écrire ; `null` pour la personne elle-même, ou sans compte. */
+    val bond: BondActions? = null,
 )
 
 /** Fiche d'un personnage, d'un membre d'une équipe, d'un studio ou d'un membre d'AniList. `parent` : comme pour la fiche d'un anime. */
 @Composable
-fun PersonScreen(state: PersonState, kind: PersonKind, parent: String?, actions: PersonActions, translation: SynopsisTranslation? = null, hidden: Boolean = false) = key(state.page) {
+fun PersonScreen(state: PersonState, kind: PersonKind, parent: String?, actions: PersonActions, translation: SynopsisTranslation? = null, hidden: Boolean = false, bond: MemberState? = null) = key(state.page) {
     Column(
         Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal = if (kind == PersonKind.MEMBER) profileMargin() else sideMargin(), vertical = 16.dp),
         Arrangement.spacedBy(16.dp),
@@ -79,7 +82,7 @@ fun PersonScreen(state: PersonState, kind: PersonKind, parent: String?, actions:
         PageTop(parent, kind.title, actions.onBack)
         val person = state.person
         when {
-            person != null -> Content(person, state.voice, actions, translation, hidden)
+            person != null -> Content(person, state.voice, actions, translation, hidden, bond)
             state.failed -> StateCard(stringResource(R.string.page_failed), actions.onRetry)
             else -> KaiLoading(stringResource(R.string.page_loading))
         }
@@ -87,8 +90,8 @@ fun PersonScreen(state: PersonState, kind: PersonKind, parent: String?, actions:
 }
 
 @Composable
-private fun Content(person: Person, voice: Voice?, actions: PersonActions, translation: SynopsisTranslation?, hidden: Boolean) {
-    if (person.kind == PersonKind.MEMBER) return Member(person, actions, hidden)
+private fun Content(person: Person, voice: Voice?, actions: PersonActions, translation: SynopsisTranslation?, hidden: Boolean, bond: MemberState?) {
+    if (person.kind == PersonKind.MEMBER) return Member(person, actions, hidden, bond)
     Identity(person)
     voice?.let { Heard(it, person.kind == PersonKind.CHARACTER, actions) }
     person.about?.let { Synopsis(R.string.person_about, it, translation, actions.onTranslate, actions.onKeepOriginal) }
@@ -104,10 +107,11 @@ private fun Content(person: Person, voice: Voice?, actions: PersonActions, trans
 
 /** Le profil d'un membre, avec les mêmes rubriques que le sien. */
 @Composable
-private fun Member(person: Person, actions: PersonActions, hidden: Boolean) = ProfileLayout(statsParts(person.stats, person, actions.onAnime, actions.onPerson), foot = {
+private fun Member(person: Person, actions: PersonActions, hidden: Boolean, bond: MemberState?) = ProfileLayout(statsParts(person.stats, person, actions.onAnime, actions.onPerson), foot = {
     actions.onHide?.let { Hiding(person, hidden, { actions.onOpen(person.page) }, it) }
 }) {
     ProfileHead(person.name, person.picture, person.banner, Tracker.ANILIST, stringResource(R.string.series_open_title_on, person.name, Tracker.ANILIST.label), person.stats, { actions.onOpen(person.page) })
+    actions.bond?.let { BondRow(person.name, bond, it) }
 }
 
 @Composable

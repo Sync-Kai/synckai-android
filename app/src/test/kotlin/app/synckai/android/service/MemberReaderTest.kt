@@ -1,0 +1,109 @@
+package app.synckai.android.service
+
+import app.synckai.android.core.list.Bond
+import app.synckai.android.core.list.FeedAction
+import app.synckai.android.core.list.FeedItem
+import app.synckai.android.core.list.LikerPage
+import app.synckai.android.core.list.PersonKind
+import app.synckai.android.core.list.PersonLink
+import app.synckai.android.data.parseBond
+import app.synckai.android.data.parseChat
+import app.synckai.android.data.parseMembers
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class MemberReaderTest {
+    private var bond: Bond? = Bond(following = false)
+    private var arrives = true
+    private var followed = 0
+    private val done = mutableListOf<String>()
+    private val someone = PersonLink(PersonKind.MEMBER, 5, "Membre")
+    private fun message(id: Int, text: String) = FeedItem(id, id * 1000L, someone, FeedAction.STATUS, null, 0, "", null, true, text = text, private = true)
+    private val source = object : MemberSource {
+        override suspend fun bond(member: Int): Bond? = bond
+        override suspend fun toggle(member: Int): Bond? {
+            done += "bascule"
+            if (!arrives) return null
+            return bond!!.copy(following = !bond!!.following).also { bond = it }
+        }
+        override suspend fun chat(member: Int): List<FeedItem>? = listOf(message(1, "Salut"))
+        override suspend fun send(member: Int, text: String, private: Boolean): FeedItem? {
+            done += "$text, $private"
+            return message(2, text).takeIf { arrives }
+        }
+        override suspend fun members(kind: Members, text: String, page: Int): LikerPage? = LikerPage(listOf(someone.copy(id = page)), page == 1).also { done += "$kind $page" }
+    }
+    private val scope = CoroutineScope(Dispatchers.Unconfined)
+    private val reader = MemberReader(scope, source) { followed++ }
+    private fun json(text: String): JsonObject = Json.parseToJsonElement(text).jsonObject
+
+    @Test fun followingNeverDoesTheOpposite() {
+        reader.open(5)
+        reader.follow(true)
+        assertEquals(true to 1, reader.state.value?.bond?.following to followed)
+        // Suivi entre-temps sur le site : rien à inverser
+        reader.follow(true)
+        assertEquals(listOf("bascule"), done)
+        reader.follow(false)
+        assertFalse(reader.state.value!!.bond!!.following)
+        assertEquals(3, followed)
+    }
+
+    @Test fun aFailureOrAPendingRequestChangesNothing() {
+        reader.open(5)
+        arrives = false
+        reader.follow(true)
+        assertEquals(false to true, reader.state.value.let { it?.bond?.following to it?.failed })
+        bond = Bond(following = false, requested = true)
+        reader.follow(true)
+        assertEquals("la demande n'est pas annulée", listOf("bascule"), done)
+        assertTrue(reader.state.value!!.bond!!.requested)
+        assertEquals(0, followed)
+    }
+
+    @Test fun aMessageIsPrivateAndKeptWhenItFails() {
+        reader.open(5)
+        reader.openChat()
+        reader.draft("  ")
+        reader.send()
+        reader.draft("Bonjour")
+        arrives = false
+        reader.send()
+        val chat = reader.state.value!!.chat!!
+        assertEquals("Bonjour" to true, chat.draft to chat.notSent)
+        arrives = true
+        reader.keepPrivate(false)
+        reader.send()
+        assertEquals(listOf("Bonjour, true", "Bonjour, false"), done)
+        assertEquals("" to listOf(2, 1), reader.state.value!!.chat!!.let { it.draft to it.items?.map { item -> item.id } })
+        reader.open(6)
+        assertNull("rien d'un autre membre", reader.state.value!!.chat)
+    }
+
+    @Test fun theListsOfMembers() {
+        val members = MembersReader(scope, source)
+        members.open()
+        members.open()
+        members.more()
+        assertEquals(listOf(1, 2) to null, members.state.value.let { state -> state.items?.map { it.id } to state.next })
+        members.choose(Members.FOLLOWERS)
+        assertEquals(listOf("FOLLOWED 1", "FOLLOWED 2", "FOLLOWERS 1"), done)
+    }
+
+    @Test fun answersOfAniList() {
+        assertEquals(Bond(following = true), parseBond(json("""{"User":{"isFollowing":true,"isFollower":null}}""")))
+        assertEquals(Bond(following = false, requested = true), parseBond(json("""{"ToggleFollow":{"isFollowing":false,"isFollowRequested":true}}""")))
+        assertEquals(listOf(7) to false, parseMembers(json("""{"Page":{"members":[{"id":7,"name":"Membre"},null]}}"""))?.let { page -> page.items.map { it.id } to page.more })
+        fun written(id: Int, from: Int, to: Int) = """{"id":$id,"createdAt":$id,"text":"Texte $id","isPrivate":true,"recipientId":$to,"user":{"id":$from,"name":"Membre"}}"""
+        val chat = parseChat(json("""{"sent":{"activities":[${written(3, 1, 5)},${written(1, 1, 5)}]},"received":{"activities":[${written(2, 5, 1)},${written(4, 9, 1)},{}]}}"""), 1, 5)
+        assertEquals("sans le message d'un autre", listOf(3 to true, 2 to false, 1 to true), chat?.map { it.id to it.mine })
+    }
+}

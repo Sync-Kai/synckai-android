@@ -1,5 +1,9 @@
 package app.synckai.android.ui
 
+import app.synckai.android.service.MembersState
+import app.synckai.android.service.MemberState
+import app.synckai.android.service.Chat
+import app.synckai.android.core.list.Bond
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.isSelectable
 import app.synckai.android.core.matching.pick
@@ -1419,14 +1423,14 @@ class ScreensTest {
         val profile = Profile("Exemple", null, "https://anilist.co/user/Exemple", stats, favourites)
         ProfileScreen(
             listOf(profileOf(connected, ProfileState(profile)), profileOf(connected, ProfileState(profile), service = Tracker.MAL)), emptyList(), listOf(600, 180), sunday, zone,
-            year = YearActions({ null }) {}, wardrobe = WardrobeActions({ dressing }, "PIRATES", null, {}, {}), guess = GuessActions({ emptyList() }, GuessGame(), {}, {}),
+            year = YearActions({ null }) {}, wardrobe = WardrobeActions({ dressing }, "PIRATES", null, {}, {}), guess = GuessActions({ emptyList() }, GuessGame(), {}, {}), onMembers = {},
         )
     }
 
     /** Tout tient sur un écran : la dernière entrée est visible sans défiler, même en 891 dp de haut. */
     @Test fun theWholeProfileOnOneScreen() {
         show("profile-full") { Column { Box(Modifier.weight(1f)) { FullProfile() }; SectionBar(Section.PROFILE) {} } }
-        listOf("Favoris", "Ton ciel", "Ton année en animes").forEach { compose.onNodeWithText(it).assertIsDisplayed() }
+        listOf("Favoris", "Membres", "Ton ciel", "Ton année en animes").forEach { compose.onNodeWithText(it).assertIsDisplayed() }
         compose.onNodeWithContentDescription("Ta garde-robe").assertIsDisplayed()
         unfold("Favoris")
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/profile-full-favourites.png")
@@ -1863,6 +1867,62 @@ class ScreensTest {
         compose.onNodeWithText("Masquer").performClick()
         compose.onNodeWithText("Réafficher").performClick()
         assertEquals(listOf("https://anilist.co/user/Membre", "true", "false"), done)
+    }
+
+    @Test @Config(qualifiers = "fr-w411dp-h1100dp-xhdpi") fun followAMember() {
+        val done = mutableListOf<String>()
+        var bond by mutableStateOf(MemberState(5))
+        val member = Person(PersonKind.MEMBER, 5, "Membre", "https://anilist.co/user/Membre", stats = ProfileStats(animes = 258, episodes = 3120, days = 54.0))
+        val actions = PersonActions(bond = BondActions({ done += "$it" }, { done += "relu" }) { done += "message" }, onHide = {})
+        show("member-follow") { PersonScreen(PersonState("user/5", member), PersonKind.MEMBER, null, actions, bond = bond) }
+        compose.onNodeWithText("Suivre").assertIsNotEnabled()
+        bond = MemberState(5, failed = true)
+        compose.onNodeWithText("Suivre").performClick()
+        bond = MemberState(5, Bond(following = false, follower = true))
+        compose.onNodeWithText("Te suit").assertIsDisplayed()
+        compose.onNodeWithText("Suivre").performClick()
+        bond = MemberState(5, Bond(following = true))
+        compose.onNodeWithText("Suivi").performClick()
+        compose.onNodeWithText("Ne plus suivre Membre ?").assertIsDisplayed()
+        compose.onNodeWithText("Annuler").performClick()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/member-followed.png")
+        compose.onNodeWithText("Suivi").performClick()
+        compose.onNodeWithText("Ne plus suivre").performClick()
+        bond = MemberState(5, Bond(following = false, requested = true))
+        compose.onNodeWithText("Demande envoyée").assertIsNotEnabled()
+        compose.onNodeWithText("Message").performClick()
+        assertEquals(listOf("relu", "true", "false", "message"), done)
+    }
+
+    @Test fun messagesWithAMember() {
+        val done = mutableListOf<String>()
+        val member = PersonLink(PersonKind.MEMBER, 5, "Membre")
+        fun message(id: Int, minutes: Long, text: String, mine: Boolean, private: Boolean = true, replies: Int = 0) = FeedItem(id, now - minutes * 60_000, member, FeedAction.STATUS, null, 0, "", null, mine, text = text, private = private, replies = replies)
+        var chat by mutableStateOf(Chat(listOf(message(2, 5, "Tu as vu le dernier épisode ?", true), message(1, 3000, "Salut !", false, private = false, replies = 2)), draft = "Coucou"))
+        show("member-chat") { ChatScreen("Membre", "https://anilist.co/user/Membre", chat, now, ChatActions(onPrivate = { chat = chat.copy(private = it) }, onSend = { done += "envoi" }, onTalk = { done += "message ${it.id}" })) }
+        compose.onNodeWithText("Vous deux seulement pouvez le lire sur AniList.").assertIsDisplayed()
+        compose.onNodeWithText("Envoyer").performClick()
+        compose.onNodeWithText("Salut !").performClick()
+        compose.onNodeWithText("Privé").performClick()
+        compose.onNodeWithText("Tout le monde peut le lire sur son profil AniList.").assertIsDisplayed()
+        chat = chat.copy(notSent = true)
+        compose.onNodeWithText("AniList n'a pas confirmé.", substring = true).assertIsDisplayed()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/member-chat-not-sent.png")
+        assertEquals(listOf("envoi", "message 1"), done)
+    }
+
+    @Test fun followedAndFollowers() {
+        val done = mutableListOf<String>()
+        var state by mutableStateOf(MembersState(items = List(4) { PersonLink(PersonKind.MEMBER, it, "Membre $it") }, next = 2))
+        show("members") { MembersScreen(state, MembersActions(onKind = { state = MembersState(it, items = emptyList()) }, onType = { state = state.copy(text = it) }, onMore = { done += "suite" }) { done += it.name }) }
+        compose.onNodeWithText("Membre 2").performClick()
+        compose.onNodeWithText("Voir plus").performClick()
+        compose.onNodeWithText("Abonnés").performClick()
+        compose.onNodeWithText("Personne ne te suit encore.").assertIsDisplayed()
+        state = MembersState(text = "zzz", items = emptyList())
+        compose.onNodeWithText("Aucun membre ne porte ce nom.").assertIsDisplayed()
+        compose.onNodeWithText("Abonnés").assertDoesNotExist()
+        assertEquals(listOf("Membre 2", "suite"), done)
     }
 
     @Test fun activityFeed() {
