@@ -245,6 +245,11 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
     var section by rememberSaveable { mutableStateOf(home) }
     var forYou by rememberSaveable { mutableStateOf(false) }
     var myLists by rememberSaveable { mutableStateOf(false) }
+    var chosenService by rememberSaveable { mutableStateOf<Tracker?>(null) }
+    // « Mes listes » s'ouvre sur le compte par défaut, puis garde le service choisi
+    val bothConnected = session.connected && malSession.connected
+    val listsService = if (bothConnected) chosenService ?: (if (malFirst) Tracker.MAL else Tracker.ANILIST) else main
+    val listsReader = if (listsService == Tracker.MAL) container.malLists else container.lists
     // Où ramène le retour des réglages
     var beforeSettings by rememberSaveable { mutableStateOf(home) }
     var tab by rememberSaveable { mutableStateOf(ActivityTab.SYNCKAI) }
@@ -324,15 +329,21 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                                 onOpen = openFromList,
                             ),
                         )
-                    } else if (myLists && session.connected) {
-                        val lists by container.lists.state.collectAsStateWithLifecycle()
-                        LifecycleResumeEffect(session.since) {
-                            container.lists.refresh()
+                    } else if (myLists && mainSession.connected) {
+                        val since = (if (listsService == Tracker.MAL) malSession else session).since
+                        val lists by listsReader.state.collectAsStateWithLifecycle()
+                        LifecycleResumeEffect(listsReader, since) {
+                            listsReader.refresh()
                             onPauseOrDispose {}
                         }
-                        KaiRefresh(lists.loading, lists.failed, { container.lists.refresh(force = true) }) {
+                        KaiRefresh(lists.loading, lists.failed, { listsReader.refresh(force = true) }) {
                             // La liste choisie, le texte cherché et la position restent en changeant de section
-                            screens.SaveableStateProvider("lists-${session.since}") { ListsScreen(lists, { openFromList(aniListPage(it)) }) { WatchingTabs(true) { myLists = it } } }
+                            screens.SaveableStateProvider("lists-$listsService-$since") {
+                                val openListed: (Int) -> Unit = { id ->
+                                    if (id > 0) openFromList(aniListPage(id)) else container.scope.launch { container.malList.mediaId(-id)?.let { openFromList(aniListPage(it)) } ?: context.openPage(malPage(-id)) }
+                                }
+                                ListsScreen(lists, openListed) { ListsTabs(listsService, bothConnected, { chosenService = it }) { myLists = it } }
+                            }
                         }
                     } else {
                         val now by minuteClock()
@@ -364,7 +375,7 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                                 links,
                                 settings.dormantDays,
                             ) {
-                                if (session.connected) item { WatchingTabs(false) { myLists = it } }
+                                if (mainSession.connected) item { WatchingTabs(false) { myLists = it } }
                                 if (!permissions.all) item { PermissionCards(permissions) }
                                 nowPlaying?.takeUnless { animes.verdictOf(it.platform, it.verdict.seriesOrNull()) == AnimeVerdict.NOT_ANIME }?.let { now ->
                                     item {
@@ -590,8 +601,9 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                             container.page.open(openedAnime)
                             container.series.refresh()
                             container.lists.expire()
+                            container.malLists.expire()
                             // Restée visible à côté, sur une tablette
-                            if (beside && myLists && section == Section.WATCHING) container.lists.refresh()
+                            if (beside && myLists && section == Section.WATCHING) listsReader.refresh()
                         }
                         changed = busy
                     }

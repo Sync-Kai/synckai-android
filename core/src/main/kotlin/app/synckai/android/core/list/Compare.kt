@@ -5,7 +5,7 @@ import app.synckai.android.core.sync.ListEntry
 import app.synckai.android.core.sync.ListUpdate
 
 /** Série d'une des deux listes complètes. `mediaId` : sa fiche AniList, inconnue pour une entrée de MyAnimeList. La note de `entry` est celle du service : format du profil AniList, ou entier de MyAnimeList. */
-data class Listed(val malId: Int?, val title: String, val cover: String?, val entry: ListEntry, val mediaId: Int? = null, val episodes: Int? = null)
+data class Listed(val malId: Int?, val title: String, val cover: String?, val entry: ListEntry, val mediaId: Int? = null, val episodes: Int? = null, val english: String? = null)
 
 /** Service de référence : ses valeurs sont écrites sur l'autre. */
 enum class ListSide { ANILIST, MAL }

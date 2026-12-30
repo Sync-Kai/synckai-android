@@ -1,5 +1,9 @@
 package app.synckai.android.data
 
+import java.text.Collator
+import app.synckai.android.core.list.arranged
+import app.synckai.android.core.list.ListAnime
+import app.synckai.android.core.list.AnimeList
 import app.synckai.android.core.list.toIso
 import app.synckai.android.core.list.OwnEntry
 import app.synckai.android.core.list.PartialDate
@@ -45,7 +49,7 @@ private const val MAL_COMMENTS = "?fields=my_list_status%7Bcomments%7D"
 /** Une page suffit pour une liste « en cours ». Sans `nsfw`, MyAnimeList tait certaines séries. */
 private const val MAL_WATCHING = "/users/@me/animelist?status=watching&sort=list_updated_at&limit=1000&nsfw=true&fields=list_status,num_episodes,main_picture,status"
 /** Liste complète, page par page. */
-private const val MAL_ALL = "/users/@me/animelist?limit=1000&nsfw=true&fields=list_status%7Bstatus,score,num_episodes_watched,is_rewatching,num_times_rewatched%7D,num_episodes,main_picture"
+private const val MAL_ALL = "/users/@me/animelist?limit=1000&nsfw=true&fields=list_status%7Bstatus,score,num_episodes_watched,is_rewatching,num_times_rewatched%7D,num_episodes,main_picture,alternative_titles"
 /** Derniers changements, tous statuts. Autant qu'une page d'AniList, pour ne lui faire qu'une demande. */
 private const val MAL_LATEST = "/users/@me/animelist?sort=list_updated_at&limit=50&nsfw=true&fields=list_status,main_picture"
 private const val CATALOG_PAGE = 50
@@ -153,6 +157,13 @@ class MalList(val account: MalAccount, private val api: MalApi, private val cata
             if ((page["paging"] as? JsonObject)?.get("next") == null || items.isEmpty()) return listed.distinctBy { it.malId }
         }
     }
+
+    /** Une liste par statut. AniList n'est pas interrogé : `id` est le numéro MyAnimeList, en négatif. */
+    suspend fun lists(session: Account): List<AnimeList>? = all(session)?.byStatus()
+
+    /** La fiche AniList d'une série, demandée seulement à son ouverture. `null` : inconnue, ou AniList ne répond pas. */
+    suspend fun mediaId(malId: Int): Int? = ids.entries.find { it.value == malId }?.key
+        ?: (catalog.byMal(listOf(malId)) as? ApiReply.Data)?.let { parseByMal(it.data) }?.firstOrNull { it.malId == malId }?.id?.also { ids[it] = malId }
 
     /** Copie une entrée d'AniList, si celle d'ici est toujours celle de la comparaison et si la fiche convient. */
     suspend fun copy(session: Account, diff: ListDiff, copy: ListCopy): CopyResult = writing.withLock {
@@ -280,8 +291,12 @@ internal fun parseMalLatest(data: JsonObject): List<FeedItem>? = data.read("data
 
 /** `null` si une entrée est illisible : dans le doute, rien n'est comparé. */
 internal fun parseMalListed(data: JsonObject): List<Listed>? = data.read("data", ListSerializer(MalListed.serializer()))?.map {
-    Listed(it.node.id, it.node.title, it.node.cover, it.entry.toEntry() ?: return null, episodes = it.node.episodes.takeIf { count -> count > 0 })
+    Listed(it.node.id, it.node.title, it.node.cover, it.entry.toEntry() ?: return null, episodes = it.node.episodes.takeIf { count -> count > 0 }, english = it.node.titles?.en?.ifBlank { null })
 }
+
+internal fun List<Listed>.byStatus(): List<AnimeList> = groupBy { it.entry.status }.map { (status, listed) ->
+    AnimeList(status, animes = listed.mapNotNull { one -> one.malId?.let { ListAnime(-it, one.title, one.cover, one.entry.progress, one.episodes, one.entry.score, one.english) } })
+}.arranged(emptyList(), Collator.getInstance()::compare)
 
 /** Ce que MyAnimeList ne dit pas vient de la fiche publique d'AniList ; titre, image et progression restent les siens. */
 internal fun Series.with(known: Series?): Series = if (known == null) this else known.copy(
@@ -302,10 +317,11 @@ private val MAL_AIRING = mapOf(
     "not_yet_aired" to AiringStatus.NOT_YET_RELEASED,
 )
 
+@Serializable private data class MalTitles(val en: String? = null)
 @Serializable private data class MalPicture(val medium: String? = null, val large: String? = null)
 
 @Serializable
-private data class MalNode(val id: Int, val title: String, @SerialName("num_episodes") val episodes: Int = 0, @SerialName("main_picture") val picture: MalPicture? = null, val status: String? = null) {
+private data class MalNode(val id: Int, val title: String, @SerialName("num_episodes") val episodes: Int = 0, @SerialName("main_picture") val picture: MalPicture? = null, val status: String? = null, @SerialName("alternative_titles") val titles: MalTitles? = null) {
     val cover get() = picture?.let { it.large ?: it.medium }?.takeIf { it.startsWith("https://") }
 }
 

@@ -1602,6 +1602,18 @@ class ScreensTest {
         compose.onNodeWithText("Tes listes sont encore vides.").assertIsDisplayed()
     }
 
+    @Test fun choosingTheServiceOfMyLists() {
+        var service by mutableStateOf(Tracker.ANILIST)
+        var both by mutableStateOf(true)
+        show("lists-mal") { ListsScreen(ListsState(listOf(AnimeList(ListStatus.CURRENT, animes = listOf(ListAnime(-21, "One Piece", null, 1180, null, 8.0))))), {}) { ListsTabs(service, both, { service = it }) {} } }
+        compose.onNodeWithText("MyAnimeList").performClick()
+        assertEquals(Tracker.MAL, service)
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/lists-mal.png")
+        both = false
+        compose.onNodeWithText("MyAnimeList").assertDoesNotExist()
+        compose.onNodeWithText("Mes listes").assertIsDisplayed()
+    }
+
     @Test fun changingListFromTheMiddle() {
         val lists = listOf(AnimeList(name = "Upcoming"), AnimeList(ListStatus.CURRENT, animes = List(60) { ListAnime(it, "Anime $it") }))
         show("lists-long") { ListsScreen(ListsState(lists), {}) {} }

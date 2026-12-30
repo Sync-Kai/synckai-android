@@ -15,7 +15,7 @@ private const val FRESH_MS = 90_000L
 /** `lists` : `null` tant que rien n'a été lu avec ce compte. */
 data class ListsState(val lists: List<AnimeList>? = null, val loading: Boolean = false, val failed: Boolean = false)
 
-/** « Mes listes » : toutes les listes AniList de la personne, gardées en mémoire seulement. */
+/** « Mes listes » : toutes les listes de la personne sur un service, gardées en mémoire seulement. */
 class ListsReader(private val scope: CoroutineScope, private val account: StateFlow<Account?>, private val load: suspend (Account) -> List<AnimeList>?) {
     private val shown = MutableStateFlow(ListsState())
     private var readAt = 0L

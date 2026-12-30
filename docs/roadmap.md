@@ -38,6 +38,7 @@
    31. AniList custom lists, browsed and ticked (`feature/custom-lists`).
    32. Films (`feature/films`).
    33. AniList members hidden or reported (`feature/play-ready`).
+   34. « My lists » from MyAnimeList (`feature/mal-lists`).
 
    Not portable as they are: side panel, keyboard shortcuts, « On this page », history imports (they live in the browser).
 5. **Release**: [privacy policy](../PRIVACY.md), listing and declarations, [internal testing](play-testing.md).

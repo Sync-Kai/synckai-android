@@ -143,6 +143,7 @@ class AppContainer(context: Context) {
         journal,
     )
     val lists = ListsReader(scope, account.account, aniListService::lists)
+    val malLists = ListsReader(scope, malAccount.account, malList::lists)
     val schedule = ReleaseSchedule(scope, listApi, journal)
     val syncNotifier = SyncNotifier(context, this)
     val nowPlayingNotifier = NowPlayingNotifier(context)

@@ -1,5 +1,6 @@
 package app.synckai.android.data
 
+import app.synckai.android.core.list.ListAnime
 import app.synckai.android.core.list.OwnEntry
 import app.synckai.android.core.list.PartialDate
 import app.synckai.android.core.list.AnimePage
@@ -116,9 +117,17 @@ class MalListTest {
         assertNull("réponse inattendue", parseMalLatest(json("""{"error":"x"}""")))
     }
 
+    @Test fun arrangesTheListsByStatus() {
+        fun listed(id: Int, status: ListStatus, score: Double = 0.0) = Listed(id, "T$id", null, ListEntry(status, 2, 0, score), episodes = 12, english = "E$id")
+        val lists = listOf(listed(1, ListStatus.COMPLETED, 7.0), listed(2, ListStatus.CURRENT), listed(3, ListStatus.COMPLETED, 9.0)).byStatus()
+        assertEquals(listOf(ListStatus.CURRENT to listOf(-2), ListStatus.COMPLETED to listOf(-3, -1)), lists.map { list -> list.status to list.animes.map { it.id } })
+        assertEquals(ListAnime(-3, "T3", null, 2, 12, 9.0, "E3"), lists.last().animes.first())
+    }
+
     @Test fun readsTheWholeList() {
         val page = """{"data":[{"node":{"id":1,"title":"X","num_episodes":12,"main_picture":{"medium":"https://x/m.jpg"}},"list_status":{"status":"completed","score":8,"num_episodes_watched":3,"is_rewatching":true,"num_times_rewatched":2}}],"paging":{}}"""
         assertEquals(listOf(Listed(1, "X", "https://x/m.jpg", ListEntry(ListStatus.REPEATING, 3, 2, 8.0), episodes = 12)), parseMalListed(json(page)))
+        assertEquals("Y", parseMalListed(json(page.replace("\"title\":\"X\"", "\"title\":\"X\",\"alternative_titles\":{\"en\":\"Y\"}")))!!.single().english)
         assertNull("statut inconnu : rien n'est comparé", parseMalListed(json(page.replace("completed", "new"))))
         assertNull(parseMalListed(json("""{"error":"x"}""")))
     }

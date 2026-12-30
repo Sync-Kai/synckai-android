@@ -51,7 +51,14 @@ import app.synckai.android.service.ListsState
 @Composable
 fun WatchingTabs(lists: Boolean, onSelect: (Boolean) -> Unit) = Segmented(listOf(stringResource(R.string.series_title), stringResource(R.string.lists_title)), if (lists) 1 else 0) { onSelect(it == 1) }
 
-/** Les listes AniList de la personne : les siennes d'abord, puis une par statut. */
+/** Les mêmes onglets, puis le service dont les listes sont montrées, quand les deux comptes sont connectés. */
+@Composable
+fun ListsTabs(shown: Tracker, both: Boolean, onService: (Tracker) -> Unit, onSelect: (Boolean) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    WatchingTabs(true, onSelect)
+    if (both) Segmented(Tracker.entries.map { it.label }, shown.ordinal) { onService(Tracker.entries[it]) }
+}
+
+/** Les listes de la personne : les siennes d'abord, qui n'existent que sur AniList, puis une par statut. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ListsScreen(state: ListsState, onOpen: (Int) -> Unit, tabs: @Composable () -> Unit) {
