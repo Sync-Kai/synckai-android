@@ -1,5 +1,6 @@
 package app.synckai.android.service
 
+import app.synckai.android.core.list.FeedAction
 import app.synckai.android.core.list.BellItem
 import app.synckai.android.core.list.BellKind
 import app.synckai.android.core.list.BellPage
@@ -98,16 +99,22 @@ class BellReaderTest {
             """{"id":8,"type":"STAFF_SUBMISSION_UPDATE","createdAt":43}""",
             """{"id":9,"type":"AIRING","createdAt":42,"episode":1,"media":{"id":5,"type":"ANIME","isAdult":true}}""",
             """{"id":10,"type":"ACTIVITY_LIKE","createdAt":41,"user":null}""",
+            """{"id":11,"type":"ACTIVITY_LIKE","createdAt":40,"activityId":72,$user,"activity":{"id":72,"createdAt":39,"text":"Fini !","likeCount":3,"user":{"id":5,"name":"Moi"}}}""",
+            """{"id":12,"type":"ACTIVITY_MESSAGE","createdAt":39,"activityId":73,$user,"message":{"id":73,"createdAt":38,"text":"Salut","isPrivate":true,$user}}""",
+            """{"id":13,"type":"ACTIVITY_LIKE","createdAt":38,"activityId":74,$user,"activity":{"id":74,"createdAt":37,"status":"completed","user":{"id":5,"name":"Moi"},"media":{"id":9,"type":"MANGA"}}}""",
             "{}", "null",
         )
         val page = parseNotifications(json("""{"Page":{"pageInfo":{"hasNextPage":true},"notifications":[${notices.joinToString()}]}}"""), 5)!!
         val items = page.items.associateBy { it.id }
         assertTrue(page.more)
-        assertEquals("ni adulte, ni sans auteur, ni vide", (1..8).toList(), page.items.map { it.id })
+        assertEquals("ni adulte, ni sans auteur, ni vide", (1..8) + (11..13), page.items.map { it.id })
         assertEquals(BellItem(1, BellKind.EPISODE, 50_000, anime = 2, title = "T", cover = "https://x/2.jpg", episode = 7, page = "https://anilist.co/anime/2"), items[1])
         assertEquals("un manga s'ouvre sur le site", null to "https://anilist.co/manga/9", items.getValue(2).let { it.anime to it.page })
         assertEquals("l'activité s'ouvre ici", 70, items.getValue(3).talk?.id)
-        assertEquals("un message libre, sur le site", null to "https://anilist.co/activity/71", items.getValue(4).let { it.talk to it.page })
+        assertEquals("une activité illisible, sur le site", null to "https://anilist.co/activity/71", items.getValue(4).let { it.talk to it.page })
+        assertEquals("un statut s'ouvre ici", listOf(FeedAction.STATUS, "Fini !", 3, true), items.getValue(11).talk?.let { listOf(it.action, it.text, it.like.count, it.mine) })
+        assertEquals("un message aussi", listOf("Salut", "Ami", true), items.getValue(12).talk?.let { listOf(it.text, it.member?.name, it.private) })
+        assertEquals("un manga terminé n'est pas un anime", null to "https://anilist.co/activity/74", items.getValue(13).let { it.talk to it.page })
         assertEquals("Ami" to null, items.getValue(5).let { it.member?.name to it.page })
         assertEquals("https://anilist.co/forum/thread/3/comment/8", items.getValue(6).page)
         assertEquals("D" to null, items.getValue(7).let { it.title to it.page })

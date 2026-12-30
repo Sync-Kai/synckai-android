@@ -1,5 +1,6 @@
 package app.synckai.android.ui
 
+import androidx.compose.foundation.layout.Spacer
 import app.synckai.android.ui.theme.Palette
 import app.synckai.android.core.list.PersonLink
 import androidx.compose.foundation.background
@@ -64,6 +65,8 @@ class TalkActions(
 fun TalkScreen(talk: Talk, now: Long, parent: String, feed: FeedActions, actions: TalkActions, shield: Boolean = true) {
     var deleting by rememberSaveable { mutableStateOf<Int?>(null) }
     var reported by rememberSaveable { mutableStateOf<Int?>(null) }
+    var reporting by rememberSaveable { mutableStateOf(false) }
+    val author = talk.item.member.takeIf { talk.item.text != null && !talk.item.mine }
     val page = "https://anilist.co/activity/${talk.item.id}"
     LazyColumn(
         modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
@@ -72,6 +75,12 @@ fun TalkScreen(talk: Talk, now: Long, parent: String, feed: FeedActions, actions
     ) {
         item { BackLine(parent, stringResource(R.string.feed_comments), actions.onBack) }
         item { FeedRow(talk.item, now, feed, onTalk = null) }
+        if (author != null) item {
+            PlainButton(onClick = { reporting = true }) {
+                SmallIcon(R.drawable.ic_flag, null, 16.dp, MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.report_member, author.name), modifier = Modifier.padding(start = 8.dp))
+            }
+        }
         item { if (talk.item.locked) Hint(stringResource(R.string.talk_locked)) else Writing(talk, actions) }
         val replies = talk.replies
         val shielded = shield && talk.item.ahead
@@ -85,6 +94,7 @@ fun TalkScreen(talk: Talk, now: Long, parent: String, feed: FeedActions, actions
         }
         item { PlainButton(onClick = { actions.onOpen(page) }) { Text(stringResource(R.string.talk_open)) } }
     }
+    if (reporting && author != null) ReportDialog(author.name, { actions.onOpen(page) }, { actions.onHide(author) }) { reporting = false }
     talk.replies?.find { it.id == reported }?.let { reply -> ReportDialog(reply.member.name, { actions.onOpen(page) }, { actions.onHide(reply.member) }) { reported = null } }
     talk.replies?.find { it.id == deleting }?.let { reply ->
         AlertDialog(
@@ -119,7 +129,8 @@ private fun Writing(talk: Talk, actions: TalkActions) = Column(verticalArrangeme
     )
     if (talk.notSent) Text(stringResource(R.string.talk_not_sent), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-        Text(stringResource(R.string.talk_public), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+        // Une réponse à un message privé ne se voit pas par tous
+        if (talk.item.private) Spacer(Modifier.weight(1f)) else Text(stringResource(R.string.talk_public), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
         PrimaryButton(onClick = actions.onSend, enabled = talk.draft.isNotBlank() && !talk.sending) { Text(stringResource(R.string.talk_send)) }
     }
     PlainButton(onClick = { actions.onOpen("https://anilist.co/forum/thread/14") }) { Text(stringResource(R.string.talk_terms)) }

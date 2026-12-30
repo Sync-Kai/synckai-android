@@ -1324,4 +1324,5 @@ In „Für dich“ › „Meine Liste“
         <item quantity="other">Anhand der %1$d Serien, die ihr beide bewertet habt.</item>
     </plurals>
     <string name="series_back">Zurück zu Folge %1$d von %2$s</string>
+    <string name="news_74">Aus der Glocke öffnen sich ein Beitrag oder eine Nachricht in SyncKai, mit „Gefällt mir“ und Kommentaren</string>
 </resources>

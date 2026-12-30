@@ -1394,4 +1394,5 @@ W „Dla ciebie” › „Moja lista”
         <item quantity="other">Na podstawie %1$d serii ocenionych przez was oboje.</item>
     </plurals>
     <string name="series_back">Powrót do odcinka %1$d serii %2$s</string>
+    <string name="news_74">Z dzwonka wpis lub wiadomość otwiera się w SyncKai, z polubieniami i komentarzami</string>
 </resources>

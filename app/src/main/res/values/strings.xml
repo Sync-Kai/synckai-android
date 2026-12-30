@@ -1326,4 +1326,5 @@ In “For you” › “My list”
         <item quantity="other">From the %1$d series that you both rated.</item>
     </plurals>
     <string name="series_back">Back to episode %1$d of %2$s</string>
+    <string name="news_74">From the bell, a post or a message opens in SyncKai, with its likes and comments</string>
 </resources>

@@ -1358,4 +1358,5 @@ Dans « Pour toi » › « Ma liste »
         <item quantity="other">D\'après les %1$d séries notées par vous deux.</item>
     </plurals>
     <string name="series_back">Retour à l\'épisode %1$d de %2$s</string>
+    <string name="news_74">Depuis la cloche, un statut ou un message s\'ouvre dans SyncKai, avec ses « J\'aime » et ses commentaires</string>
 </resources>

@@ -1289,4 +1289,5 @@ MyAnimeListだけの場合は、SyncKaiが見つけた新しいエピソード�
         <item quantity="other">ふたりとも評価した%1$d作品から計算しました。</item>
     </plurals>
     <string name="series_back">%2$sを第%1$d話まで戻しました</string>
+    <string name="news_74">ベルから、投稿やメッセージをSyncKaiで開けます。いいねとコメントも見られます</string>
 </resources>

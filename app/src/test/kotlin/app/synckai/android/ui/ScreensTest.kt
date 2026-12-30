@@ -1772,6 +1772,22 @@ class ScreensTest {
         compose.onNodeWithText("Quelle fin, █████ !").assertExists()
     }
 
+    @Test fun aStatusAndAMessage() {
+        val milo = PersonLink(PersonKind.MEMBER, 4, "Milo")
+        val status = FeedItem(1, now - 60_000, milo.copy(name = "Moi"), FeedAction.STATUS, null, 0, "", null, mine = true, like = Like(3), replies = 1, text = "Fini Frieren, ~!elle pleure!~ quelle série !")
+        var item by mutableStateOf(status)
+        val done = mutableListOf<String>()
+        show("activity-status") { TalkScreen(Talk(item, listOf(Reply(1, now - 50_000, milo, "Oui !"))), now, "Activité", FeedActions(), TalkActions(onOpen = { done += it }, onHide = { done += it.name })) }
+        compose.onNodeWithText("Signaler Milo").assertDoesNotExist()
+        compose.onNodeWithText("Montrer le spoiler").performClick()
+        compose.onNodeWithText("Fini Frieren, elle pleure quelle série !").assertIsDisplayed()
+        compose.onNodeWithText("Publié sous ton nom sur AniList, visible par tous.").assertIsDisplayed()
+        item = status.copy(id = 2, member = milo, mine = false, text = "Salut !", private = true)
+        compose.onNodeWithText("Salut !").assertIsDisplayed()
+        compose.onNodeWithText("Publié sous ton nom sur AniList, visible par tous.").assertDoesNotExist()
+        compose.onNodeWithText("Signaler Milo").assertIsDisplayed()
+    }
+
     @Test @Config(qualifiers = "fr-w411dp-h1400dp-xhdpi") fun notifications() {
         val done = mutableListOf<String>()
         val someone = PersonLink(PersonKind.MEMBER, 4, "Milo")

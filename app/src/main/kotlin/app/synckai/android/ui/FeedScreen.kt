@@ -1,5 +1,11 @@
 package app.synckai.android.ui
 
+import app.synckai.android.core.list.readableReply
+import app.synckai.android.core.list.hasSpoiler
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.foundation.combinedClickable
@@ -103,7 +109,8 @@ internal fun FeedRow(item: FeedItem, now: Long, actions: FeedActions, picture: S
             Text(if (member == null || item.mine) stringResource(R.string.feed_you) else member.name, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             Text(agoText(now - item.at, LocalConfiguration.current.locales[0]), style = MaterialTheme.typography.labelSmall, color = muted)
         }
-        Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable(role = Role.Button) { actions.onAnime(item.anime) }.padding(vertical = 4.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+        if (item.text != null) FreeText(item.id, item.text)
+        else Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable(role = Role.Button) { actions.onAnime(item.anime) }.padding(vertical = 4.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             SmallCover(item.cover, anime = item.anime, title = item.title)
             Column(Modifier.weight(1f)) {
                 Text(actionText(item), style = MaterialTheme.typography.bodySmall, color = muted)
@@ -115,6 +122,14 @@ internal fun FeedRow(item: FeedItem, now: Long, actions: FeedActions, picture: S
             if (onTalk != null) CountButton(R.drawable.ic_comment, item.replies, stringResource(R.string.feed_comments), muted, Modifier.clickable(role = Role.Button, onClick = onTalk))
         }
     }
+}
+
+/** Texte d'un membre : un spoiler reste caché jusqu'à ce qu'on le demande. */
+@Composable
+private fun FreeText(id: Int, text: String) {
+    var spoilers by rememberSaveable(id) { mutableStateOf(false) }
+    Text(readableReply(text, spoilers), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 4.dp))
+    if (!spoilers && hasSpoiler(text)) PlainButton(onClick = { spoilers = true }) { Text(stringResource(R.string.talk_spoiler)) }
 }
 
 /** Un appui long montre qui aime, s'il y a quelqu'un. */
@@ -149,6 +164,8 @@ private fun actionText(item: FeedItem): String {
     // « 5 - 7 » chez AniList
     val episodes = item.episodes?.replace(" - ", "–")
     return when (item.action) {
+        // Son texte prend cette place
+        FeedAction.STATUS -> ""
         FeedAction.WATCHED -> if (episodes == null) stringResource(R.string.nav_watching) else stringResource(if ('–' in episodes) R.string.feed_watched_many else R.string.feed_watched, episodes)
         FeedAction.REWATCHED_EPISODE -> if (episodes == null) stringResource(R.string.feed_rewatched) else stringResource(if ('–' in episodes) R.string.feed_rewatched_many else R.string.feed_rewatched_episode, episodes)
         FeedAction.COMPLETED -> stringResource(R.string.feed_completed)

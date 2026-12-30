@@ -68,6 +68,7 @@
    61. "You know this voice": on a character or a voice actor, their other roles in the series the person watched (`feature/voice`).
    62. "Guess the anime", one blurred cover a day, and "Your sky", the finished series as constellations by genre, both from the Profile (`feature/guess`).
    63. "Together": the anime planned by both the person and someone they follow on AniList, and how close their scores are, from "For you" › "My list" (`feature/duo`).
+   64. A status or a message opened from the bell, with its likes and comments, instead of the website (`feature/status`).
 
    Not portable as they are: side panel, keyboard shortcuts, « On this page », history imports (they live in the browser).
 5. **Release**: [privacy policy](../PRIVACY.md), listing and declarations, [internal testing](play-testing.md).

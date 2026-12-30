@@ -21,8 +21,8 @@ internal val NOTIFICATIONS = "query(\$page:Int,\$reset:Boolean){Page(page:\$page
     listOf("RelatedMediaAddition", "MediaDataChange", "MediaMerge").joinToString("") { "... on ${it}Notification{id type createdAt $MEDIA}" } +
     "... on MediaDeletionNotification{id type createdAt deletedMediaTitle}" +
     listOf("Following", "FollowRequest", "FollowRequestAccepted").joinToString("") { "... on ${it}Notification{id type createdAt $USER}" } +
-    "... on ActivityMessageNotification{id type createdAt activityId $USER}" +
-    listOf("Mention", "Reply", "ReplySubscribed", "Like", "ReplyLike").joinToString("") { "... on Activity${it}Notification{id type createdAt activityId $USER activity$ACTIVITY}" } +
+    "... on ActivityMessageNotification{id type createdAt activityId $USER message{$MESSAGE}}" +
+    listOf("Mention", "Reply", "ReplySubscribed", "Like", "ReplyLike").joinToString("") { "... on Activity${it}Notification{id type createdAt activityId $USER activity$ANY_ACTIVITY}" } +
     listOf("Mention", "Reply", "Subscribed", "Like").joinToString("") { "... on ThreadComment${it}Notification{id type createdAt commentId $USER thread{id}}" } +
     "... on ThreadLikeNotification{id type createdAt threadId $USER}" +
     listOf("Media", "Staff", "Character").joinToString("") { "... on ${it}SubmissionUpdateNotification{id type createdAt}" } + "}}}"
@@ -73,6 +73,7 @@ private data class RawNotice(
     val user: RawMember? = null,
     val activityId: Int? = null,
     val activity: RawActivity? = null,
+    val message: RawActivity? = null,
     val commentId: Int? = null,
     val threadId: Int? = null,
     val thread: RawThread? = null,
@@ -92,7 +93,7 @@ private data class RawNotice(
         }
         return BellItem(
             id, kind, createdAt * 1000, user?.toLink(), media?.id?.takeIf { media.type == "ANIME" }, media?.title?.userPreferred ?: deletedMediaTitle,
-            media?.coverImage?.medium.image(), episode, page, activity?.toItem(me),
+            media?.coverImage?.medium.image(), episode, page, (activity ?: message)?.toItem(me),
         )
     }
 }

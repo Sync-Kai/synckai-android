@@ -1359,4 +1359,5 @@ Em “Para você” › “Minha lista”
         <item quantity="other">Com base nas %1$d séries avaliadas pelos dois.</item>
     </plurals>
     <string name="series_back">De volta ao episódio %1$d de %2$s</string>
+    <string name="news_74">Pelo sino, uma publicação ou mensagem abre no SyncKai, com as curtidas e os comentários</string>
 </resources>

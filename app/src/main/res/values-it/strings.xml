@@ -1359,4 +1359,5 @@ In «Per te» › «La mia lista»
         <item quantity="other">In base alle %1$d serie votate da entrambi.</item>
     </plurals>
     <string name="series_back">Ritorno all\'episodio %1$d di %2$s</string>
+    <string name="news_74">Dalla campanella, un post o un messaggio si apre in SyncKai, con i «Mi piace» e i commenti</string>
 </resources>

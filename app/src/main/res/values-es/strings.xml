@@ -1359,4 +1359,5 @@ En «Para ti» › «Mi lista»
         <item quantity="other">Según las %1$d series que habéis puntuado los dos.</item>
     </plurals>
     <string name="series_back">De vuelta al episodio %1$d de %2$s</string>
+    <string name="news_74">Desde la campana, una publicación o un mensaje se abre en SyncKai, con sus «Me gusta» y comentarios</string>
 </resources>
