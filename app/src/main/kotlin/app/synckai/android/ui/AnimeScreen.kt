@@ -2,17 +2,19 @@ package app.synckai.android.ui
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.relocation.BringIntoViewRequester
@@ -25,28 +27,30 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import app.synckai.android.R
 import app.synckai.android.core.list.AiringStatus
 import app.synckai.android.core.list.AnimePage
 import app.synckai.android.core.list.Badge
@@ -54,14 +58,15 @@ import app.synckai.android.core.list.ListEdit
 import app.synckai.android.core.list.PersonKind
 import app.synckai.android.core.list.Series
 import app.synckai.android.data.malPage
-import app.synckai.android.R
 import app.synckai.android.service.AnimePageState
 import app.synckai.android.service.SeriesNotice
 import app.synckai.android.service.SynopsisTranslation
 import app.synckai.android.service.TranslationStep
+import app.synckai.android.ui.theme.CoverTheme
 import app.synckai.android.ui.theme.Palette
 
 private const val FOLDED_LINES = 5
+private val COVER = DpSize(100.dp, 142.dp)
 
 fun aniListPage(id: Int) = "https://anilist.co/anime/$id"
 
@@ -87,16 +92,19 @@ class AnimeActions(
 
 /** Fiche d'un anime, d'après la carte « En lecture » de l'extension. `series` : son entrée dans « Mes séries », `parent` : l'écran d'où l'on vient, `null` quand la fiche est à côté de lui. */
 @Composable
-fun AnimeScreen(state: AnimePageState, series: Series?, busy: Boolean, notice: SeriesNotice?, now: Long, parent: String?, links: EntryLinks, actions: AnimeActions, translation: SynopsisTranslation? = null) = key(state.id) {
+fun AnimeScreen(state: AnimePageState, series: Series?, busy: Boolean, notice: SeriesNotice?, now: Long, parent: String?, links: EntryLinks, actions: AnimeActions, translation: SynopsisTranslation? = null) = key(state.id) { CoverTheme(state.page?.color) {
+    // Affiche de la liste d'où l'on vient, déjà chargée
+    val flight = LocalCoverFlight.current
+    val known = remember { flight?.known(state.id) }
     Column(
-        Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal = sideMargin(), vertical = 16.dp),
+        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal = sideMargin(), vertical = 16.dp),
         Arrangement.spacedBy(16.dp),
     ) {
         PageTop(parent, R.string.page_title, actions.onBack)
         val page = state.page
         when {
             page != null -> {
-                Heading(page, now, actions.onPerson)
+                Heading(page, known, now, actions.onPerson)
                 YourList(state, page, series, busy, notice, links, actions)
                 Watch(page, actions.onOpen)
                 page.synopsis?.let { Synopsis(R.string.page_synopsis, it, translation, actions.onTranslate, actions.onKeepOriginal) }
@@ -104,10 +112,11 @@ fun AnimeScreen(state: AnimePageState, series: Series?, busy: Boolean, notice: S
                 More(page, links, actions)
             }
             state.failed -> StateCard(stringResource(R.string.page_failed), actions.onRetry)
+            known != null -> LoadingHeading(state.id, known)
             else -> Panel { Hint(stringResource(R.string.page_loading)) }
         }
     }
-}
+} }
 
 /** Retour vers `parent`, ou « Fermer » quand la fiche est à côté de la liste. */
 @Composable
@@ -121,12 +130,16 @@ fun PageTop(parent: String?, @StringRes title: Int, onBack: () -> Unit) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Heading(page: AnimePage, now: Long, onPerson: (PersonKind, Int) -> Unit) = Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+private fun Heading(page: AnimePage, known: String?, now: Long, onPerson: (PersonKind, Int) -> Unit) = Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
     Column {
         Enlargeable(page.banner, R.string.banner_open, page.title) { Banner(page.banner, page.color) }
         Column(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp), Arrangement.spacedBy(12.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Enlargeable(page.cover, R.string.image_open, page.title, Modifier.raised(36.dp).size(100.dp, 142.dp).clip(RoundedCornerShape(6.dp))) { Portrait(page.cover, Modifier.fillMaxSize()) }
+                Enlargeable(page.cover, R.string.image_open, page.title, Modifier.raised(36.dp).size(COVER).perch(page.id, page.cover, page = true).clip(RoundedCornerShape(6.dp))) {
+                    Portrait(known ?: page.cover, Modifier.fillMaxSize())
+                    // La grande se pose sur la petite, sans blanc entre les deux
+                    if (known != null) AsyncImage(page.cover, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                }
                 Column(Modifier.weight(1f).padding(top = 8.dp), Arrangement.spacedBy(4.dp)) {
                     Text(page.title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
                     val small = MaterialTheme.typography.bodySmall
@@ -156,6 +169,18 @@ private fun Heading(page: AnimePage, now: Long, onPerson: (PersonKind, Int) -> U
             }
             if (page.genres.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { page.genres.forEach { Pill(genreText(it)) } }
             Figures(page)
+        }
+    }
+}
+
+/** Même place pour l'affiche que dans `Heading` : elle ne bouge plus quand la fiche arrive. */
+@Composable
+private fun LoadingHeading(anime: Int, cover: String) = Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+    Column {
+        Banner(null, null)
+        Row(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp), Arrangement.spacedBy(12.dp)) {
+            Portrait(cover, Modifier.raised(36.dp).size(COVER).perch(anime, cover, page = true))
+            Box(Modifier.weight(1f).padding(top = 8.dp)) { Hint(stringResource(R.string.page_loading)) }
         }
     }
 }

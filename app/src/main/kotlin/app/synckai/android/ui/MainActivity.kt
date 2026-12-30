@@ -223,16 +223,24 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
     var pages by rememberSaveable { mutableStateOf(emptyList<String>()) }
     // La liste et chaque fiche gardent leur place pendant qu'une autre fiche est ouverte
     val screens = rememberSaveableStateHolder()
+    val flight = remember { CoverFlight() }
+    // Sur une tablette, la liste reste à côté de la fiche : rien ne vole
+    val alone = !twoPanes()
     fun open(address: String, before: List<String>) {
         val page = ANILIST_PAGE.find(address)?.groupValues?.get(1)
         if (page == null) context.openPage(address) else {
             container.similar.close()
             container.franchise.close()
             if (page != pages.lastOrNull()) {
+                if (alone && before.isEmpty()) flight.depart(page.animeId(), fromPage = false)
                 pages = before + page
                 screens.removeState(pageKey(pages))
             }
         }
+    }
+    val back = {
+        if (alone && pages.size == 1) flight.depart(pages.single().animeId(), fromPage = true)
+        pages = pages.dropLast(1)
     }
     val openEntry = { page: String -> open(page, pages) }
     // Depuis la liste, restée visible à côté : la fiche ouverte est remplacée
@@ -304,7 +312,7 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                 }
                 val opened = pages.lastOrNull()
                 val openedAnime = opened?.animeId()
-                ListAndPage(opened != null, openedAnime, list = { screens.SaveableStateProvider("section") { when (section) {
+                ListAndPage(opened != null, openedAnime, flight, list = { screens.SaveableStateProvider("section") { when (section) {
                     Section.SEARCH -> {
                         val search by container.search.state.collectAsStateWithLifecycle()
                         SearchScreen(search, LocalDate.now().year, SearchActions(container.search::type, container.search::now, container.search::filter, container.search::more, openFromList))
@@ -557,7 +565,7 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                     )
                 } } }) { beside ->
                     if (opened == null) return@ListAndPage
-                    BackHandler { pages = pages.dropLast(1) }
+                    BackHandler(onBack = back)
                     val now by minuteClock()
                     // Ouverte depuis une autre fiche : « retour » y revient
                     val previous = pages.getOrNull(pages.lastIndex - 1)?.let { page -> (page.animeId()?.let { container.page.recent(it)?.title } ?: container.person.recent(page)?.name) ?: stringResource(R.string.page_title) }
@@ -577,7 +585,7 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                             kind,
                             parent,
                             PersonActions(
-                                onBack = { pages = pages.dropLast(1) },
+                                onBack = back,
                                 onRetry = load,
                                 onOpen = context::openPage,
                                 onAnime = { openEntry(aniListPage(it)) },
@@ -622,7 +630,7 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                         parent,
                         links,
                         AnimeActions(
-                            onBack = { pages = pages.dropLast(1) },
+                            onBack = back,
                             onRetry = { container.page.open(openedAnime) },
                             onAdd = { container.page.add(container.announced::plan) },
                             onEdit = container.series::edit,

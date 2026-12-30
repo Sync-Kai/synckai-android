@@ -44,7 +44,7 @@ fun AnnouncedRow(item: Announced, state: AnnouncedState, onOpen: (String) -> Uni
             .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.medium).padding(start = 12.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        SmallCover(anime.cover)
+        SmallCover(anime.cover, anime = anime.id)
         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
             Text(
                 anime.title,

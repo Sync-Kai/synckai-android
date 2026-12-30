@@ -44,7 +44,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.core.graphics.toColorInt
 import app.synckai.android.R
 import app.synckai.android.core.list.PlatformLink
 import app.synckai.android.core.list.RecoCard
@@ -54,11 +53,11 @@ import app.synckai.android.core.list.RecoItem
 import app.synckai.android.core.list.RecoReason
 import app.synckai.android.service.RecoState
 import app.synckai.android.ui.theme.Palette
+import app.synckai.android.ui.theme.coverColor
 import coil3.compose.AsyncImage
 import java.text.NumberFormat
 
 private const val MAX_GENRES = 8
-private val HEX = Regex("#[0-9a-fA-F]{6}")
 
 /** Actions de « Pour toi ». */
 class ForYouActions(
@@ -144,7 +143,7 @@ private fun Suggestion(item: RecoItem, state: RecoState, actions: ForYouActions)
 private fun Details(card: RecoCard, spoken: String, reason: RecoReason?, state: RecoState, actions: ForYouActions) = Column(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp), Arrangement.spacedBy(12.dp)) {
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         // Décorative : le titre est écrit à côté
-        AsyncImage(card.cover, null, Modifier.raised(36.dp).size(84.dp, 118.dp).clip(RoundedCornerShape(6.dp)).background(MaterialTheme.colorScheme.surfaceVariant), contentScale = ContentScale.Crop)
+        AsyncImage(card.cover, null, Modifier.raised(36.dp).size(84.dp, 118.dp).perch(card.id, card.cover).clip(RoundedCornerShape(6.dp)).background(MaterialTheme.colorScheme.surfaceVariant), contentScale = ContentScale.Crop)
         Column(Modifier.weight(1f).padding(top = 8.dp), Arrangement.spacedBy(4.dp)) {
             Text(
                 card.title,
@@ -178,7 +177,7 @@ fun Modifier.raised(by: Dp) = layout { measurable, constraints ->
 /** Bannière d'AniList, ou la couleur dominante de l'affiche. */
 @Composable
 fun Banner(image: String?, color: String?) = Box(
-    Modifier.fillMaxWidth().height(72.dp).background(color?.takeIf(HEX::matches)?.let { Color(it.toColorInt()) } ?: Palette.Raised),
+    Modifier.fillMaxWidth().height(72.dp).background(coverColor(color) ?: Palette.Raised),
 ) {
     if (image != null) AsyncImage(image, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, MaterialTheme.colorScheme.surface))))
@@ -263,7 +262,7 @@ private fun Previous(items: List<RecoItem>, onOpen: (String) -> Unit) {
             Arrangement.spacedBy(12.dp),
             Alignment.CenterVertically,
         ) {
-            SmallCover(card.cover)
+            SmallCover(card.cover, anime = card.id)
             Text(card.title, style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         }
     }

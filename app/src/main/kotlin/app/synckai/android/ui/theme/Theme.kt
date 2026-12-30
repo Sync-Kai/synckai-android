@@ -33,7 +33,7 @@ object Palette {
     val OnFill = Color(0xFF1A0F1C)
 }
 
-private val colors = darkColorScheme(
+internal val colors = darkColorScheme(
     primary = Palette.Sakura,
     onPrimary = Palette.OnFill,
     secondary = Palette.Lavender,

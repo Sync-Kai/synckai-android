@@ -65,6 +65,8 @@ Touching an anime, on any screen, opens its page in the app (`ui/AnimeScreen.kt`
 
 « My lists », beside « My series », browses those custom lists, then one list per status, with a search by title in the open one, « Watching » at first (`ui/ListsScreen.kt`, `service/ListsReader.kt`). They are read when the tab opens and kept in memory only. With both accounts, the person picks AniList or MyAnimeList, starting on the default account. MyAnimeList has no custom lists; the AniList page of one of its entries is only looked up when it is opened (`MalList.mediaId`). An entry unknown to AniList opens on MyAnimeList.
 
+The page takes the dominant colour of its cover, as AniList gives it (`ui/theme/PageColors.kt`): only the hue of the backgrounds, borders and secondary texts changes, never their lightness, so the contrasts of the charter hold. A grey or unknown colour changes nothing. On a phone, the touched cover flies from the list to the page and back (`ui/CoverFlight.kt`); it stays in place while the page loads. Nothing flies when the list stays beside the page, when the same series is on the screen twice, or when animations are off in Android.
+
 Characters, voices, staff, studios and AniList members open the same way (`ui/PersonScreen.kt`). On these pages, touching the cover, the banner or the portrait opens it full screen (`ui/ImageViewer.kt`): pinch or double tap to zoom, tap or Back to close.
 
 ### Search

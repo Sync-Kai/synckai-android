@@ -103,7 +103,7 @@ internal fun FeedRow(item: FeedItem, now: Long, actions: FeedActions, picture: S
             Text(agoText(now - item.at, LocalConfiguration.current.locales[0]), style = MaterialTheme.typography.labelSmall, color = muted)
         }
         Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable(role = Role.Button) { actions.onAnime(item.anime) }.padding(vertical = 4.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-            SmallCover(item.cover)
+            SmallCover(item.cover, anime = item.anime)
             Column(Modifier.weight(1f)) {
                 Text(actionText(item), style = MaterialTheme.typography.bodySmall, color = muted)
                 Text(item.title, style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)

@@ -1357,6 +1357,48 @@ class ScreensTest {
         compose.onNodeWithText("Dungeon Meshi").assertIsDisplayed()
     }
 
+    /** L'affiche rejoint sa place dans la fiche, puis revient dans la liste. */
+    @Test @Config(qualifiers = "fr-w411dp-h891dp-xhdpi") fun theCoverFliesToThePageAndBack() {
+        val flight = CoverFlight()
+        var opened by mutableStateOf<Int?>(null)
+        var page by mutableStateOf<AnimePage?>(null)
+        val cover = "https://example.test/cover.jpg"
+        val listed = frieren.copy(cover = cover)
+        var list by mutableStateOf(listOf(listed, frieren.copy(id = 2, title = "Dungeon Meshi", cover = cover)))
+        show("cover-flight") {
+            ListAndPage(opened != null, opened, flight, list = { SeriesScreen(SeriesState(list), connected, SeriesSort.NEXT_EPISODE, now, SeriesActions()) }) {
+                AnimeScreen(AnimePageState(1, page), null, false, null, now, "En cours", EntryLinks(), AnimeActions())
+            }
+        }
+        compose.mainClock.autoAdvance = false
+        fun fly(fromPage: Boolean) {
+            compose.runOnIdle {
+                flight.depart(1, fromPage)
+                opened = if (fromPage) null else 1
+            }
+            compose.mainClock.advanceTimeBy(200)
+            assertEquals(!fromPage, flight.flying?.toPage)
+            assertTrue(flight.progress > 0f && flight.progress < 1f)
+        }
+        fly(fromPage = false)
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/cover-flight-midway.png")
+        compose.mainClock.advanceTimeBy(500)
+        assertNull(flight.flying)
+        // Fiche encore en route : l'affiche de la liste est déjà à sa place
+        compose.onNodeWithText("Chargement", substring = true).assertIsDisplayed()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/cover-flight-loading.png")
+        page = frierenPage.copy(cover = "https://example.test/large.jpg")
+        compose.mainClock.advanceTimeBy(100)
+        fly(fromPage = true)
+        compose.mainClock.advanceTimeBy(500)
+        assertNull(flight.flying)
+        // Deux affiches de la même série : on ne sait pas laquelle a été touchée
+        list = listOf(listed, listed.copy(id = 1, title = "Frieren bis"))
+        compose.mainClock.advanceTimeBy(100)
+        compose.runOnIdle { flight.depart(1, fromPage = false) }
+        assertNull(flight.flying)
+    }
+
     @Test @Config(qualifiers = "fr-w1493dp-h934dp-land-xhdpi") fun pageBesideTheList() = listAndPage("tablet-panes", beside = true)
 
     @Test @Config(qualifiers = "fr-w934dp-h1493dp-port-xhdpi") fun pageInsteadOfTheList() = listAndPage("tablet-page", beside = false)

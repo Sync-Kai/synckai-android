@@ -185,7 +185,7 @@ private fun DayHeading(day: ScheduleDay, today: LocalDate) = Row(
 @Composable
 private fun EpisodeRow(item: ScheduledEpisode, followed: Set<Platform>, actions: ScheduleActions, editing: Boolean, onEdit: (Boolean) -> Unit) = Column(Modifier.highlighted(item.series.id).padding(vertical = 12.dp)) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        SmallCover(item.series.cover, Modifier.alpha(if (item.seen) 0.5f else 1f))
+        SmallCover(item.series.cover, Modifier.alpha(if (item.seen) 0.5f else 1f), item.series.id)
         Column(Modifier.weight(1f).padding(start = 12.dp).clickable(role = Role.Button) { actions.onOpen(aniListPage(item.series.id)) }, Arrangement.spacedBy(2.dp)) {
             val color = if (item.seen) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
             Row {
@@ -338,11 +338,11 @@ private fun AnnouncedList(state: AnnouncedState, actions: ScheduleActions) {
     }
 }
 
-/** Décorative : le titre est écrit à côté. */
+/** Décorative : le titre est écrit à côté. `anime` : celui dont la fiche s'ouvre d'ici. */
 @Composable
-fun SmallCover(url: String?, modifier: Modifier = Modifier) = AsyncImage(
+fun SmallCover(url: String?, modifier: Modifier = Modifier, anime: Int? = null) = AsyncImage(
     model = url,
     contentDescription = null,
-    modifier = modifier.size(32.dp, 44.dp).clip(RoundedCornerShape(6.dp)).background(MaterialTheme.colorScheme.outlineVariant),
+    modifier = modifier.size(32.dp, 44.dp).perch(anime, url).clip(RoundedCornerShape(6.dp)).background(MaterialTheme.colorScheme.outlineVariant),
     contentScale = ContentScale.Crop,
 )
