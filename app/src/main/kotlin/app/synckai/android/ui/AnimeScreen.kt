@@ -1,5 +1,10 @@
 package app.synckai.android.ui
 
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.Animatable
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -68,6 +73,7 @@ import app.synckai.android.ui.theme.Palette
 import coil3.compose.AsyncImage
 
 private const val FOLDED_LINES = 5
+private const val FADE_MS = 250
 private val COVER = DpSize(100.dp, 142.dp)
 
 fun aniListPage(id: Int) = "https://anilist.co/anime/$id"
@@ -94,31 +100,45 @@ class AnimeActions(
 
 /** Fiche d'un anime, d'après la carte « En lecture » de l'extension. `series` : son entrée dans « Mes séries », `parent` : l'écran d'où l'on vient, `null` quand la fiche est à côté de lui. */
 @Composable
-fun AnimeScreen(state: AnimePageState, series: Series?, busy: Boolean, notice: SeriesNotice?, now: Long, parent: String?, links: EntryLinks, actions: AnimeActions, translation: SynopsisTranslation? = null) = key(state.id) { CoverTheme(state.page?.color) {
+fun AnimeScreen(state: AnimePageState, series: Series?, busy: Boolean, notice: SeriesNotice?, now: Long, parent: String?, links: EntryLinks, actions: AnimeActions, translation: SynopsisTranslation? = null) = key(state.id) {
     // Affiche de la liste d'où l'on vient, déjà chargée
     val flight = LocalCoverFlight.current
     val known = remember { flight?.known(state.id) }
-    Column(
-        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal = sideMargin(), vertical = 16.dp),
-        Arrangement.spacedBy(16.dp),
-    ) {
-        PageTop(parent, R.string.page_title, actions.onBack)
-        val page = state.page
-        when {
-            page != null -> {
-                Heading(page, known, now, actions.onPerson)
-                YourList(state, page, series, busy, notice, links, actions)
-                Watch(page, actions.onOpen)
-                page.synopsis?.let { Synopsis(R.string.page_synopsis, it, translation, actions.onTranslate, actions.onKeepOriginal) }
-                Details(page.details, actions)
-                More(page, links, actions)
+    val fade = remember { Animatable(if (state.page == null) 0f else 1f) }
+    // Lue pendant le vol, elle attend l'atterrissage : la composer d'un coup le ferait sauter
+    val waiting by remember { derivedStateOf { fade.value < 1f } }
+    val page = state.page.takeIf { !waiting || flight?.flying == null }
+    LaunchedEffect(page != null) { if (page != null) fade.animateTo(1f, tween(FADE_MS)) }
+    Box {
+        // Reste dessous pendant le fondu : l'affiche, à la même place, ne pâlit pas
+        if (waiting) PageColumn(known?.color, parent, actions.onBack) {
+            when {
+                state.failed -> StateCard(stringResource(R.string.page_failed), actions.onRetry)
+                known != null -> LoadingHeading(state.id, known)
+                else -> Panel { Hint(stringResource(R.string.page_loading)) }
             }
-            state.failed -> StateCard(stringResource(R.string.page_failed), actions.onRetry)
-            known != null -> LoadingHeading(state.id, known)
-            else -> Panel { Hint(stringResource(R.string.page_loading)) }
+        }
+        if (page != null) PageColumn(page.color, parent, actions.onBack, Modifier.graphicsLayer { alpha = fade.value }) {
+            Heading(page, known?.cover, now, actions.onPerson)
+            YourList(state, page, series, busy, notice, links, actions)
+            Watch(page, actions.onOpen)
+            page.synopsis?.let { Synopsis(R.string.page_synopsis, it, translation, actions.onTranslate, actions.onKeepOriginal) }
+            Details(page.details, actions)
+            More(page, links, actions)
         }
     }
-} }
+}
+
+@Composable
+private fun PageColumn(color: String?, parent: String?, onBack: () -> Unit, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) = CoverTheme(color) {
+    Column(
+        modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal = sideMargin(), vertical = 16.dp),
+        Arrangement.spacedBy(16.dp),
+    ) {
+        PageTop(parent, R.string.page_title, onBack)
+        content()
+    }
+}
 
 /** Retour vers `parent`, ou « Fermer » quand la fiche est à côté de la liste. */
 @Composable
@@ -140,7 +160,7 @@ private fun Heading(page: AnimePage, known: String?, now: Long, onPerson: (Perso
                 Enlargeable(page.cover, R.string.image_open, page.title, Modifier.raised(36.dp).size(COVER).perch(page.id, page.cover, page = true).clip(RoundedCornerShape(6.dp))) {
                     Portrait(known ?: page.cover, Modifier.fillMaxSize())
                     // La grande se pose sur la petite, sans blanc entre les deux
-                    if (known != null) AsyncImage(page.cover, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                    if (known != null) AsyncImage(fadingIn(page.cover), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                 }
                 Column(Modifier.weight(1f).padding(top = 8.dp), Arrangement.spacedBy(4.dp)) {
                     Text(page.title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
@@ -177,11 +197,11 @@ private fun Heading(page: AnimePage, known: String?, now: Long, onPerson: (Perso
 
 /** Même place pour l'affiche que dans `Heading` : elle ne bouge plus quand la fiche arrive. */
 @Composable
-private fun LoadingHeading(anime: Int, cover: String) = Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+private fun LoadingHeading(anime: Int, known: Perch) = Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
     Column {
-        Banner(null, null)
+        Banner(null, known.color)
         Row(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp), Arrangement.spacedBy(12.dp)) {
-            Portrait(cover, Modifier.raised(36.dp).size(COVER).perch(anime, cover, page = true))
+            Portrait(known.cover, Modifier.raised(36.dp).size(COVER).perch(anime, known.cover, page = true))
             Box(Modifier.weight(1f).padding(top = 8.dp)) { Hint(stringResource(R.string.page_loading)) }
         }
     }

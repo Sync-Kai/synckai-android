@@ -1385,7 +1385,7 @@ class ScreensTest {
         var opened by mutableStateOf<Int?>(null)
         var page by mutableStateOf<AnimePage?>(null)
         val cover = "https://example.test/cover.jpg"
-        val listed = frieren.copy(cover = cover)
+        val listed = frieren.copy(cover = cover, color = "#5078e4")
         var list by mutableStateOf(listOf(listed, frieren.copy(id = 2, title = "Dungeon Meshi", cover = cover)))
         show("cover-flight") {
             ListAndPage(opened != null, opened, flight, list = { SeriesScreen(SeriesState(list), connected, SeriesSort.NEXT_EPISODE, now, SeriesActions()) }) {
@@ -1409,6 +1409,11 @@ class ScreensTest {
         }
         fly(fromPage = false)
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/cover-flight-midway.png")
+        // Lue avant l'atterrissage : elle l'attend
+        page = frierenPage
+        wait(32)
+        compose.onNodeWithText("Synopsis").assertDoesNotExist()
+        page = null
         wait(500)
         assertNull(flight.flying)
         // Fiche encore en route : l'affiche de la liste est déjà à sa place
@@ -1416,6 +1421,10 @@ class ScreensTest {
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/cover-flight-loading.png")
         page = frierenPage.copy(cover = "https://example.test/large.jpg")
         wait(100)
+        // En fondu, par-dessus la fiche en attente
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/cover-flight-fade.png")
+        wait(300)
+        compose.onNodeWithText("Chargement", substring = true).assertDoesNotExist()
         fly(fromPage = true)
         wait(500)
         assertNull(flight.flying)

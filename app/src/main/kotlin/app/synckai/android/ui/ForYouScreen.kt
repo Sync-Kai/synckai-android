@@ -1,5 +1,8 @@
 package app.synckai.android.ui
 
+import coil3.request.crossfade
+import coil3.request.ImageRequest
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -143,7 +146,7 @@ private fun Suggestion(item: RecoItem, state: RecoState, actions: ForYouActions)
 private fun Details(card: RecoCard, spoken: String, reason: RecoReason?, state: RecoState, actions: ForYouActions) = Column(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp), Arrangement.spacedBy(12.dp)) {
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         // Décorative : le titre est écrit à côté
-        AsyncImage(card.cover, null, Modifier.raised(36.dp).size(84.dp, 118.dp).perch(card.id, card.cover).clip(RoundedCornerShape(6.dp)).background(MaterialTheme.colorScheme.surfaceVariant), contentScale = ContentScale.Crop)
+        AsyncImage(card.cover, null, Modifier.raised(36.dp).size(84.dp, 118.dp).perch(card.id, card.cover, color = card.color).clip(RoundedCornerShape(6.dp)).background(MaterialTheme.colorScheme.surfaceVariant), contentScale = ContentScale.Crop)
         Column(Modifier.weight(1f).padding(top = 8.dp), Arrangement.spacedBy(4.dp)) {
             Text(
                 card.title,
@@ -174,12 +177,16 @@ fun Modifier.raised(by: Dp) = layout { measurable, constraints ->
     layout(placed.width, placed.height - up) { placed.place(0, -up) }
 }
 
+/** Image venue du réseau : en fondu plutôt que d'un coup. Déjà en mémoire, elle est là tout de suite. */
+@Composable
+fun fadingIn(url: String?): ImageRequest = ImageRequest.Builder(LocalContext.current).data(url).crossfade(true).build()
+
 /** Bannière d'AniList, ou la couleur dominante de l'affiche. */
 @Composable
 fun Banner(image: String?, color: String?) = Box(
     Modifier.fillMaxWidth().height(72.dp).background(coverColor(color) ?: Palette.Raised),
 ) {
-    if (image != null) AsyncImage(image, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+    if (image != null) AsyncImage(fadingIn(image), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, MaterialTheme.colorScheme.surface))))
 }
 

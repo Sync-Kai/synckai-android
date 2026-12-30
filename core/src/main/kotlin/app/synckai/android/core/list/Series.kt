@@ -36,6 +36,8 @@ data class Series(
     val links: List<PlatformLink> = emptyList(),
     /** Fiche sur MyAnimeList, si elle existe. */
     val malId: Int? = null,
+    /** Couleur dominante de l'affiche, selon AniList. */
+    val color: String? = null,
 )
 
 /** Où en est la série : mêmes règles que l'extension (`shared/watching.ts`). */

@@ -45,7 +45,7 @@ private const val NOTES = "mutation(\$id:Int!,\$notes:String){SaveMediaListEntry
 private const val REMOVE = "mutation(\$id:Int!){DeleteMediaListEntry(id:\$id){deleted}}"
 private const val VIEWER = "{Viewer{id mediaListOptions{scoreFormat}}}"
 private const val WATCHING = "query(\$user:Int!){MediaListCollection(userId:\$user,type:ANIME,status_in:[CURRENT,REPEATING]){lists{entries{" +
-    "status progress score updatedAt media{id idMal episodes duration status title{userPreferred}coverImage{extraLarge}nextAiringEpisode{episode airingAt}externalLinks{url}}}}}}"
+    "status progress score updatedAt media{id idMal episodes duration status title{userPreferred}coverImage{extraLarge color}nextAiringEpisode{episode airingAt}externalLinks{url}}}}}}"
 private const val COMPARED = "query(\$user:Int!){MediaListCollection(userId:\$user,type:ANIME){lists{entries{" +
     "status progress repeat score media{id idMal episodes title{userPreferred}coverImage{medium}}}}}}"
 private const val BY_MAL = "query(\$ids:[Int]){Page(perPage:50){media(idMal_in:\$ids,type:ANIME){id idMal episodes duration status nextAiringEpisode{episode airingAt}externalLinks{url}}}}"
@@ -277,7 +277,7 @@ internal fun parseCompared(data: JsonObject): List<Listed>? =
 @Serializable private data class Collection(val lists: List<ListedGroup> = emptyList())
 @Serializable private data class ListedGroup(val entries: List<ListedEntry> = emptyList())
 @Serializable private data class ListedTitle(val userPreferred: String? = null)
-@Serializable private data class ListedCover(val extraLarge: String? = null)
+@Serializable private data class ListedCover(val extraLarge: String? = null, val color: String? = null)
 @Serializable private data class ListedAiring(val episode: Int, val airingAt: Long)
 @Serializable private data class ListedLink(val url: String? = null)
 
@@ -303,6 +303,7 @@ private data class ListedMedia(
         airing = status,
         links = externalLinks.map { it.url }.toPlatformLinks(),
         malId = idMal,
+        color = coverImage.color,
     )
 }
 

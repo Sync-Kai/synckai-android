@@ -40,7 +40,7 @@ private const val FLIGHT_MS = 320
 private const val WAIT_FRAMES = 3
 
 /** Affiche posée à l'écran. `page` : celle de la fiche, sinon celle d'une liste. */
-internal class Perch(val anime: Int, val cover: String, val page: Boolean) {
+internal class Perch(val anime: Int, val cover: String, val page: Boolean, val color: String? = null) {
     var at: LayoutCoordinates? = null
 
     /** Sa place dans la fenêtre, `null` si plus de la moitié est hors de l'écran. */
@@ -57,7 +57,7 @@ internal class Flying(val anime: Int, val cover: String, val from: Rect, val toP
 /** L'affiche touchée dans une liste rejoint sa place dans la fiche, et y revient. Un seul écran existe à la fois : c'est une copie qui vole. */
 class CoverFlight {
     internal val perches = mutableSetOf<Perch>()
-    private val covers = HashMap<Int, String>()
+    private val covers = HashMap<Int, Perch>()
     internal var flying by mutableStateOf<Flying?>(null)
     internal var progress by mutableFloatStateOf(1f)
 
@@ -67,14 +67,14 @@ class CoverFlight {
         progress = 1f
         val perches = perches.filter { it.anime == anime && it.page == fromPage }
         val perch = perches.firstOrNull() ?: return
-        if (!fromPage) covers[perch.anime] = perch.cover
+        if (!fromPage) covers[perch.anime] = perch
         val from = perch.takeIf { perches.size == 1 }?.bounds() ?: return
         progress = 0f
         flying = Flying(perch.anime, perch.cover, from, !fromPage)
     }
 
-    /** Affiche déjà vue dans une liste : montrée dans la fiche avant la grande. */
-    fun known(anime: Int) = covers[anime]
+    /** Affiche déjà vue dans une liste, avec sa couleur si la liste la donne : la fiche s'ouvre avec elles. */
+    internal fun known(anime: Int) = covers[anime]
 
     internal fun landing(flying: Flying) = perches.singleOrNull { it.anime == flying.anime && it.page == flying.toPage }?.bounds()
 
@@ -88,10 +88,10 @@ internal val LocalCoverFlight = staticCompositionLocalOf<CoverFlight?> { null }
 
 /** Affiche d'où part, ou bien où arrive, celle qui vole. */
 @Composable
-internal fun Modifier.perch(anime: Int?, cover: String?, page: Boolean = false): Modifier {
+internal fun Modifier.perch(anime: Int?, cover: String?, page: Boolean = false, color: String? = null): Modifier {
     val flight = LocalCoverFlight.current
     if (flight == null || anime == null || cover == null) return this
-    val perch = remember(anime, cover, page) { Perch(anime, cover, page) }
+    val perch = remember(anime, cover, page, color) { Perch(anime, cover, page, color) }
     DisposableEffect(flight, perch) {
         flight.perches += perch
         onDispose { flight.perches -= perch }
