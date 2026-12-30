@@ -110,7 +110,7 @@ private fun FriendRow(friend: Friend, seen: Int?, onClick: () -> Unit) = Row(
     val ahead = friend.ahead(seen)
     FaceStack(listOf(friend.member))
     Text(friend.member.name, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-    Text(friendText(friend, seen), style = MaterialTheme.typography.labelMedium, color = if (ahead) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.End, modifier = Modifier.weight(1f, fill = false))
+    Text(friendText(friend, seen), style = MaterialTheme.typography.labelMedium, color = if (ahead) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
     // La colonne reste droite, notée ou non
     Text(friend.score?.takeUnless { ahead }?.let { "★ " + numberText(it) }.orEmpty(), style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.End, maxLines = 1, modifier = Modifier.widthIn(min = 44.dp))
 }
@@ -142,7 +142,7 @@ internal fun TalksCard(talks: Talks, seen: Int?, now: Long, shield: Boolean, mor
     Unfolding(open, { open = !open }, {
         SmallIcon(R.drawable.ic_comment, null, 20.dp, MaterialTheme.colorScheme.secondary)
         Text(stringResource(R.string.talks_title), style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
-        if (last == null || talks.episodes.size > 1) Text(numberText(talks.episodes.size + talks.others.size), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (last == null || talks.episodes.size > 1) Text(numberText(talks.episodes.size + talks.others.size) + if (more) "+" else "", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }, first) {
         var all by rememberSaveable { mutableStateOf(false) }
         val episodes = talks.episodes.filterNot { it == last }

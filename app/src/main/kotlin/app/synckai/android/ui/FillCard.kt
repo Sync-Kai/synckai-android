@@ -189,6 +189,7 @@ private fun AskScore(anime: ListAnime, enabled: Boolean, onSkip: () -> Unit, onS
 @Composable
 private fun AskYear(anime: ListAnime, enabled: Boolean, onSkip: () -> Unit, onYear: (Int, String) -> Unit) {
     var early by rememberSaveable { mutableStateOf(false) }
+    var chosen by rememberSaveable { mutableStateOf<Int?>(null) }
     val now = remember { LocalDate.now().year }
     val years = ((anime.year ?: FIRST_YEAR).coerceAtMost(now)..now).toList()
     Asked(anime, anime.year?.let { stringResource(R.string.fill_released, it.toString()) }.orEmpty(), stringResource(R.string.fill_year)) { BlinkingKai(KaiFace.CALM, Modifier.size(56.dp)) }
@@ -196,9 +197,12 @@ private fun AskYear(anime: ListAnime, enabled: Boolean, onSkip: () -> Unit, onYe
         val cut = !early && years.size > YEARS + 1
         if (cut) ChoiceChip(stringResource(R.string.fill_before), false, Role.Button) { early = true }
         (if (cut) years.takeLast(YEARS) else years).forEach { year ->
-            val text = stringResource(R.string.fill_finished, year.toString())
-            ChoiceChip(year.toString(), false, Role.Button) { if (enabled) onYear(year, text) }
+            ChoiceChip(year.toString(), year == chosen) { chosen = year }
         }
     }
-    Row(Modifier.fillMaxWidth(), Arrangement.End) { PlainButton(onClick = onSkip, enabled = enabled) { Text(stringResource(R.string.fill_skip)) } }
+    val text = stringResource(R.string.fill_finished, chosen.toString())
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp, Alignment.End), Alignment.CenterVertically) {
+        PlainButton(onClick = onSkip, enabled = enabled) { Text(stringResource(R.string.fill_skip)) }
+        PrimaryButton(enabled = enabled && chosen != null, onClick = { chosen?.let { onYear(it, text) } }) { Text(stringResource(R.string.schedule_delay_save)) }
+    }
 }

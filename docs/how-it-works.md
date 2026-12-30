@@ -93,7 +93,7 @@ A list can be sorted (score, date added, length, AniList score, title) and filte
 
 Settings, Accounts, « Activity, bell and messages » (`service/ChoicesKeeper.kt`, `ui/ChoicesPage.kt`) changes the AniList account itself: which list changes are published, which notifications ring, who can send a message. Nothing is written without a press; the account is read again just before, whole lists are sent so that nothing is erased, and each press can be undone. « Language of titles » (Settings, Display) stays in the app: queries ask for that title beside the usual one (`data/AniListChoices.kt`), and series recognition still reads every title.
 
-« To complete », in Activity (`ui/FillCard.kt`), offers the completed series without a score, or without an end date on AniList, five at a time. A score or a date already there is never replaced, on either account, and the end year is only written on AniList. What the person does not remember is set aside in the settings.
+« To complete », in Activity (`ui/FillCard.kt`), offers the completed series without a score, or without an end date on AniList, five at a time. A score or a date already there is never replaced, on either account, and the end year is only written on AniList. Neither is sent before « Save ». What the person does not remember is set aside in the settings.
 
 A series being watched but left aside for more than three weeks, with episodes to see, has a « Where was I? » block at the top of its page (`core/list/Resume.kt`, `ui/ResumeBlock.kt`): its last two episodes, with the titles and dates of the ones SyncKai saw, the next one, and a button to the platform of the last episode. It leaves once an episode is watched.
 
