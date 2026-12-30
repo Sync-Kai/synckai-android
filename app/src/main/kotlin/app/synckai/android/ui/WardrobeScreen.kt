@@ -173,7 +173,7 @@ private fun WardrobeDialog(actions: WardrobeActions, onClose: () -> Unit) = Dial
     var list by remember { mutableStateOf<List<YearEntry>?>(null) }
     var failed by remember { mutableStateOf(false) }
     // Ce qui était déjà montré à l'ouverture : les nouveautés restent marquées jusqu'à la fermeture, même si l'écran tourne
-    val seen = rememberSaveable { actions.seen?.let { ArrayList(it) } }
+    val seen by rememberSaveable { mutableStateOf(actions.seen?.let { ArrayList(it) }) }
     LaunchedEffect(attempt) {
         failed = false
         list = actions.load()
