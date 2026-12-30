@@ -806,4 +806,24 @@
         <item quantity="one">%1$d episode is waiting for the network. It will be sent as soon as it\'s back.</item>
         <item quantity="other">%1$d episodes are waiting for the network. They will be sent as soon as it\'s back.</item>
     </plurals>
+    <string name="widget_description">Your next episodes, without opening SyncKai</string>
+    <string name="widget_tonight">Tonight at %1$s</string>
+    <string name="widget_today">Today at %1$s</string>
+    <string name="widget_tomorrow">Tomorrow at %1$s</string>
+    <string name="widget_day">%1$s at %2$s</string>
+    <string name="widget_in">In %1$s</string>
+    <string name="widget_available">Available</string>
+    <string name="widget_watch">Watch</string>
+    <string name="widget_quiet">Nothing today</string>
+    <string name="widget_next">Next: %1$s, episode %2$d · %3$s</string>
+    <string name="widget_no_release">No episode in the next seven days.</string>
+    <string name="widget_connect">Connect an account to see your next episodes.</string>
+    <plurals name="widget_to_see">
+        <item quantity="one">%1$d episode to watch</item>
+        <item quantity="other">%1$d episodes to watch</item>
+    </plurals>
+    <plurals name="widget_releases">
+        <item quantity="one">%1$d episode</item>
+        <item quantity="other">%1$d episodes</item>
+    </plurals>
 </resources>

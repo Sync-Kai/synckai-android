@@ -1,5 +1,7 @@
 package app.synckai.android
 
+import app.synckai.android.service.WidgetCache
+import app.synckai.android.service.Widgets
 import app.synckai.android.service.ListsReader
 import app.synckai.android.service.MalFeedSource
 import app.synckai.android.data.restoredFrom
@@ -88,6 +90,7 @@ class SyncKaiApp : Application() {
         container.nowPlayingNotifier.start(container)
         container.syncNotifier.start()
         container.sendWhenBackOnline()
+        container.widgets.start()
         AlertJob.schedule(this)
     }
 }
@@ -161,6 +164,7 @@ class AppContainer(context: Context) {
         val found = find(plain)
         if (plain == text || found == null || page > 1) found else found.copy(items = (found.items + find(text)?.items.orEmpty()).distinctBy { it.id })
     }
+    val widgets = Widgets(context, this, jsonStore(context, "widget.json", WidgetCache.serializer(), WidgetCache()))
     val feed = FeedReader(scope, source = AniListFeedSource(account, listApi))
     val malFeed = FeedReader(scope, source = MalFeedSource(malList))
 
@@ -179,7 +183,8 @@ class AppContainer(context: Context) {
     val malProfile = ProfileReader(scope, malAccount.account, malList::profile)
     val list = ListSyncer(scope, historyStore, entries.answers, animes, settings, aniListService, malService, journal) { service, session, watched, entry, toRate ->
         val onAniList = service === aniListService
-        series.expire()
+        series.expire().join()
+        scope.launch { widgets.refresh() }
         if (onAniList && toRate) series.askScore(session, ToRate(entry.id, entry.title, entry.cover))
         // Une seule notification par épisode : celle d'AniList quand les deux comptes sont connectés
         if (onAniList || account.account.value?.connected != true) syncNotifier.saved(watched, entry, toRate && onAniList && settings.value?.ratingPrompt != false, service.name)
@@ -220,6 +225,7 @@ class AppContainer(context: Context) {
     fun nameChannels() {
         nowPlayingNotifier.nameChannels()
         syncNotifier.nameChannels()
+        scope.launch { widgets.draw() }
     }
 
     /** « Ne plus synchroniser », depuis « Mes séries ». */

@@ -1,6 +1,7 @@
 package app.synckai.android.core.list
 
 import app.synckai.android.core.model.Platform
+import kotlinx.serialization.Serializable
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
@@ -10,6 +11,7 @@ import java.time.ZoneId
 import java.time.temporal.TemporalAdjusters
 
 /** Diffusion d'un épisode au Japon, selon AniList. `at` en ms. */
+@Serializable
 data class Release(val id: Int, val seriesId: Int, val episode: Int, val at: Long)
 
 /** Heures locales du téléphone. `estimate` : sortie estimée sur la plateforme, `null` si aucune n'est connue ; `delay` : réglé par la personne pour cette série, en minutes ; `usual` : celui de sa plateforme. */
@@ -74,7 +76,7 @@ private fun Series.delay(delays: Delays): Int? = delays.series[id] ?: usualDelay
 private fun Series.usualDelay(delays: Delays): Int? = links.firstOrNull()?.let { delays.platforms[it.platform] ?: DEFAULT_DELAY }
 
 /** Heure de l'alerte : celle de l'Agenda, ou la diffusion japonaise sans estimation. */
-private fun Series.alertDelay(delays: Delays) = (delay(delays) ?: 0) * 60_000L
+internal fun Series.alertDelay(delays: Delays) = (delay(delays) ?: 0) * 60_000L
 
 /** Diffusions japonaises à lire pour trouver les alertes tombées entre `after` et `now`. */
 fun List<Series>.alertWindow(delays: Delays, after: Long, now: Long): LongRange {

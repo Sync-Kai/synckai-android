@@ -779,4 +779,22 @@
     <plurals name="offline_episodes">
         <item quantity="other">%1$d話が通信待ちです。通信が戻るとすぐに送信されます。</item>
     </plurals>
+    <string name="widget_description">SyncKaiを開かずに次のエピソードを確認</string>
+    <string name="widget_tonight">今夜 %1$s</string>
+    <string name="widget_today">今日 %1$s</string>
+    <string name="widget_tomorrow">明日 %1$s</string>
+    <string name="widget_day">%1$s %2$s</string>
+    <string name="widget_in">あと%1$s</string>
+    <string name="widget_available">配信中</string>
+    <string name="widget_watch">見る</string>
+    <string name="widget_quiet">今日はなし</string>
+    <string name="widget_next">次回：%1$s 第%2$d話 · %3$s</string>
+    <string name="widget_no_release">今後7日間の配信予定はありません。</string>
+    <string name="widget_connect">アカウントを連携すると、次のエピソードが表示されます。</string>
+    <plurals name="widget_to_see">
+        <item quantity="other">未視聴 %1$d話</item>
+    </plurals>
+    <plurals name="widget_releases">
+        <item quantity="other">%1$d話</item>
+    </plurals>
 </resources>

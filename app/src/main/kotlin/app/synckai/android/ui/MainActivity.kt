@@ -99,6 +99,9 @@ class MainActivity : ComponentActivity() {
     /** Section demandée par une notification, jusqu'à son ouverture. */
     private var requested by mutableStateOf<Section?>(null)
 
+    /** Fiche demandée par le widget, jusqu'à son ouverture. */
+    private var requestedAnime by mutableStateOf<Int?>(null)
+
     override fun attachBaseContext(base: Context) = super.attachBaseContext(base.inLanguage())
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -108,7 +111,7 @@ class MainActivity : ComponentActivity() {
         val bars = SystemBarStyle.dark(Color.Transparent.toArgb())
         enableEdgeToEdge(bars, bars)
         // Une notification ou un retour de connexion mène droit au but
-        val direct = intent.hasExtra(SECTION) || intent.data != null
+        val direct = intent.hasExtra(SECTION) || intent.hasExtra(ANIME) || intent.data != null
         if (savedInstanceState == null) open(intent)
         val animated = savedInstanceState == null && !direct && hasAnimations()
         // Sans le fondu de sortie d'Android : notre logo est déjà dessiné dessous, à la même place
@@ -116,7 +119,10 @@ class MainActivity : ComponentActivity() {
         setContent {
             SyncKaiTheme {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    AppContent(container, requested) { requested = null }
+                    AppContent(container, requested, requestedAnime) {
+                        requested = null
+                        requestedAnime = null
+                    }
                     var starting by rememberSaveable { mutableStateOf(animated) }
                     if (starting) SplashScreen { starting = false }
                 }
@@ -131,6 +137,7 @@ class MainActivity : ComponentActivity() {
 
     private fun open(intent: Intent) {
         requested = Section.entries.find { it.name == intent.getStringExtra(SECTION) }
+        requestedAnime = intent.getIntExtra(ANIME, 0).takeIf { it > 0 }
         signInWith(intent)
     }
 
@@ -148,11 +155,14 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         const val SECTION = "section"
+
+        /** Numéro d'une fiche AniList. */
+        const val ANIME = "anime"
     }
 }
 
 @Composable
-private fun AppContent(container: AppContainer, requested: Section?, onOpened: () -> Unit) {
+private fun AppContent(container: AppContainer, requested: Section?, requestedAnime: Int?, onOpened: () -> Unit) {
     val context = LocalContext.current
     val host = LocalActivity.current
     val settings = container.settings.collectAsStateWithLifecycle().value ?: return
@@ -273,6 +283,12 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
             container.feed.closeTalk()
             pages = emptyList()
             section = requested
+            onOpened()
+        }
+    }
+    LaunchedEffect(requestedAnime) {
+        if (requestedAnime != null) {
+            openFromList(aniListPage(requestedAnime))
             onOpened()
         }
     }

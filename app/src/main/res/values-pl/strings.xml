@@ -854,4 +854,28 @@
         <item quantity="many">%1$d odcinków czeka na sieć. Zostaną wysłane, gdy tylko wróci.</item>
         <item quantity="other">%1$d odcinka czeka na sieć. Zostaną wysłane, gdy tylko wróci.</item>
     </plurals>
+    <string name="widget_description">Twoje następne odcinki bez otwierania SyncKai</string>
+    <string name="widget_tonight">Dziś wieczorem o %1$s</string>
+    <string name="widget_today">Dziś o %1$s</string>
+    <string name="widget_tomorrow">Jutro o %1$s</string>
+    <string name="widget_day">%1$s o %2$s</string>
+    <string name="widget_in">Za %1$s</string>
+    <string name="widget_available">Dostępny</string>
+    <string name="widget_watch">Oglądaj</string>
+    <string name="widget_quiet">Dziś nic</string>
+    <string name="widget_next">Następna premiera: %1$s, odcinek %2$d · %3$s</string>
+    <string name="widget_no_release">Brak premier w ciągu najbliższych siedmiu dni.</string>
+    <string name="widget_connect">Połącz konto, żeby widzieć swoje następne odcinki.</string>
+    <plurals name="widget_to_see">
+        <item quantity="one">%1$d odcinek do obejrzenia</item>
+        <item quantity="few">%1$d odcinki do obejrzenia</item>
+        <item quantity="many">%1$d odcinków do obejrzenia</item>
+        <item quantity="other">%1$d odcinka do obejrzenia</item>
+    </plurals>
+    <plurals name="widget_releases">
+        <item quantity="one">%1$d premiera</item>
+        <item quantity="few">%1$d premiery</item>
+        <item quantity="many">%1$d premier</item>
+        <item quantity="other">%1$d premiery</item>
+    </plurals>
 </resources>

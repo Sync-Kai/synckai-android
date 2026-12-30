@@ -1,5 +1,6 @@
 package app.synckai.android.service
 
+import kotlinx.coroutines.Job
 import app.synckai.android.core.list.update
 import app.synckai.android.core.list.OwnEntry
 import androidx.datastore.core.DataStore
@@ -118,7 +119,7 @@ class SeriesList(
         val shelf = chosen()
         val cache = shelf.session?.let { (if (shelf === mal) onMal else onAniList).of(shelf.service.key(it)) }
         now.copy(
-            series = cache?.series?.takeIf { cache.at > 0 }?.with(cache.waiting)?.preferred(),
+            series = cache?.takeIf { it.at > 0 }?.listed(),
             format = cache?.viewer?.mediaListOptions?.scoreFormat ?: now.format,
             // Une série terminée est à noter sur AniList, d'où vient sa fiche
             toRate = aniList.session?.let { onAniList.of(aniListService.key(it)).toRate }.orEmpty(),
@@ -132,9 +133,9 @@ class SeriesList(
     }
 
     /** Ce que la personne a ajouté sans réseau se voit déjà. */
-    private fun List<Series>.with(waiting: List<WaitingStep>) = map { series ->
+    private fun SeriesCache.listed() = series.map { series ->
         waiting.find { it.series.id == series.id }?.let { series.copy(progress = it.series.progress + it.delta, updatedAt = it.at) } ?: series
-    }
+    }.preferred()
 
     private fun List<Series>.preferred() = settings.value?.preferred?.let { first -> map { it.copy(links = it.links.preferring(first)) } } ?: this
 
@@ -160,14 +161,12 @@ class SeriesList(
         val shelf = chosen()
         val session = shelf.session ?: return null
         val cache = shelf.cache(session)
-        if (System.currentTimeMillis() - cache.at in 0 until maxAge) return cache.series.preferred()
-        return if (load(shelf, session)) shelf.cache(session).series.preferred() else null
+        if (System.currentTimeMillis() - cache.at in 0 until maxAge) return cache.listed()
+        return if (load(shelf, session)) shelf.cache(session).listed() else null
     }
 
     /** Un épisode terminé vient de partir : les listes lues ne sont plus à jour. */
-    fun expire() {
-        scope.launch { for (shelf in listOf(aniList, mal)) shelf.store.updateData { if (it.at > 0) it.copy(at = 1) else it } }
-    }
+    fun expire(): Job = scope.launch { for (shelf in listOf(aniList, mal)) shelf.store.updateData { if (it.at > 0) it.copy(at = 1) else it } }
 
     private suspend fun load(shelf: Shelf, session: Account, fresh: Boolean = false): Boolean {
         val service = shelf.service

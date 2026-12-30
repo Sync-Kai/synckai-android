@@ -61,6 +61,12 @@ The Internet access serves AniList and, once its account is connected, MyAnimeLi
 
 The same job looks every hour for the new episodes of the entries in progress (`service/EpisodeAlerts.kt`), at the times of the schedule: up to 24 hours back, 2 hours on the first run. The progress is read again before a notification, so that an episode seen elsewhere is not announced. Android may delay the job when the phone sleeps.
 
+### Widget
+
+One widget, three layouts chosen from the space it is given (`ui/WidgetViews.kt`): small (one series), medium (the next episode, with « Watch » once it is out) and large (the seven days). What it shows is decided in `core/list/WidgetPlan.kt`, at the times of the schedule: what came out in the last 24 hours, what comes out today, then the series to catch up on and the following days. Several small or medium widgets each show another series. In the hour before an episode, Kai looks over the card and the remaining time counts down by itself.
+
+It is drawn again when something changes in SyncKai, when an episode is due (an alarm that does not wake the phone) and every hour by `AlertJob`, which reads the list and AniList's calendar again when they are older than three hours (`service/Widgets.kt`). Nothing is read for it when no widget is placed.
+
 ### Anime page
 
 Touching an anime, on any screen, opens its page in the app (`ui/AnimeScreen.kt`): cover, dates, episodes, genres, studio, AniList score, the entry of the list (−/+ for an entry of « My series », « + Plan to watch » for an absent one), where to watch, synopsis, watch order and similar series. The page is read from AniList each time it opens (`service/AnimePageReader.kt`), without an account too, and is not kept. With MyAnimeList alone, the entry, its score, dates and comment come from there (`MalList.fill`), and « + Plan to watch » writes there. The synopsis only exists in English; the phone translates it on demand (ML Kit). The person's own comment is shown and edited there. « Edit » opens the rest of the entry (`ui/EntryForm.kt`): status, episodes, score, dates, rewatches and removal. Nothing is sent before « Save »; the entry is read again first, only what changed is written (`core/list/OwnEntry.kt`), then carried over to the other account from its own entry. With AniList, the form also ticks the person's custom lists; AniList replaces the whole selection, so the current one is read again and only the ticks the person changed move (`core/list/AnimeLists.kt`).

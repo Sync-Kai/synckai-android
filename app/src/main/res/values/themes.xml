@@ -2,6 +2,14 @@
 <resources>
     <color name="ground">#16131F</color>
     <color name="sakura">#FF8FB8</color>
+    <!-- Widget : les autres couleurs de ui/theme/Theme.kt, que Compose ne lui donne pas -->
+    <color name="widget_surface">#211C2E</color>
+    <color name="widget_line">#3D3554</color>
+    <color name="widget_ink">#F4EFFA</color>
+    <color name="widget_muted">#B3A9C9</color>
+    <color name="widget_lavender">#B9A4FF</color>
+    <color name="widget_mint">#7EE0C3</color>
+    <color name="widget_on_fill">#1A0F1C</color>
 
     <style name="Theme.SyncKai" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/ground</item>

@@ -829,4 +829,26 @@
         <item quantity="many">%1$d episodi attendono la rete. Verranno inviati appena torna.</item>
         <item quantity="other">%1$d episodi attendono la rete. Verranno inviati appena torna.</item>
     </plurals>
+    <string name="widget_description">I tuoi prossimi episodi, senza aprire SyncKai</string>
+    <string name="widget_tonight">Stasera alle %1$s</string>
+    <string name="widget_today">Oggi alle %1$s</string>
+    <string name="widget_tomorrow">Domani alle %1$s</string>
+    <string name="widget_day">%1$s alle %2$s</string>
+    <string name="widget_in">Tra %1$s</string>
+    <string name="widget_available">Disponibile</string>
+    <string name="widget_watch">Guarda</string>
+    <string name="widget_quiet">Niente oggi</string>
+    <string name="widget_next">Prossima uscita: %1$s, episodio %2$d · %3$s</string>
+    <string name="widget_no_release">Nessuna uscita nei prossimi sette giorni.</string>
+    <string name="widget_connect">Collega un account per vedere i tuoi prossimi episodi.</string>
+    <plurals name="widget_to_see">
+        <item quantity="one">%1$d episodio da vedere</item>
+        <item quantity="many">%1$d episodi da vedere</item>
+        <item quantity="other">%1$d episodi da vedere</item>
+    </plurals>
+    <plurals name="widget_releases">
+        <item quantity="one">%1$d uscita</item>
+        <item quantity="many">%1$d uscite</item>
+        <item quantity="other">%1$d uscite</item>
+    </plurals>
 </resources>

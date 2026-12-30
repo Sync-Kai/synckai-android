@@ -804,4 +804,24 @@
         <item quantity="one">%1$d Folge wartet auf das Netz. Sie wird gesendet, sobald es zurück ist.</item>
         <item quantity="other">%1$d Folgen warten auf das Netz. Sie werden gesendet, sobald es zurück ist.</item>
     </plurals>
+    <string name="widget_description">Deine nächsten Folgen, ohne SyncKai zu öffnen</string>
+    <string name="widget_tonight">Heute Abend um %1$s</string>
+    <string name="widget_today">Heute um %1$s</string>
+    <string name="widget_tomorrow">Morgen um %1$s</string>
+    <string name="widget_day">%1$s um %2$s</string>
+    <string name="widget_in">In %1$s</string>
+    <string name="widget_available">Verfügbar</string>
+    <string name="widget_watch">Ansehen</string>
+    <string name="widget_quiet">Heute nichts</string>
+    <string name="widget_next">Als Nächstes: %1$s, Folge %2$d · %3$s</string>
+    <string name="widget_no_release">Keine Folge in den nächsten sieben Tagen.</string>
+    <string name="widget_connect">Verbinde ein Konto, um deine nächsten Folgen zu sehen.</string>
+    <plurals name="widget_to_see">
+        <item quantity="one">%1$d Folge offen</item>
+        <item quantity="other">%1$d Folgen offen</item>
+    </plurals>
+    <plurals name="widget_releases">
+        <item quantity="one">%1$d Folge</item>
+        <item quantity="other">%1$d Folgen</item>
+    </plurals>
 </resources>

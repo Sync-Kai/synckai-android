@@ -31,6 +31,7 @@ Example: you finish episode 14 of « Tokyo Revengers » season 2 on Disney+. Ani
 - **Automatic sync** to AniList and MyAnimeList, together or separately. SyncKai never guesses: when in doubt it asks once and remembers your answer.
 - **Watching**: your series in progress, the next episode, progress, status, score and comment.
 - **Schedule**: the week's episodes and the announced sequels, with a notification when a new one comes out.
+- **Home screen widget**: the next episode, what is left to catch up on or the whole week, depending on its size.
 - **Activity**: what SyncKai saved, what is left to check, and AniList's feed with likes and comments.
 - **Search** by title or filters, anime pages, characters, voices, staff, studios and members.
 - **For you**: suggestions picked from the series you rated best, watch orders and similar series.

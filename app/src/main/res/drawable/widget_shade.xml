@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Le titre reste lisible sur une affiche claire -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <gradient android:angle="90" android:startColor="#F516131F" android:centerColor="#CC16131F" android:endColor="#0016131F" />
+    <corners android:bottomLeftRadius="24dp" android:bottomRightRadius="24dp" />
+</shape>
