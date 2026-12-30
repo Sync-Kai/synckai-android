@@ -1275,4 +1275,24 @@ Nur mit MyAnimeList zeigt die Glocke neue Folgen und Fortsetzungen, die SyncKai 
         <item quantity="one">Schon %1$d Folge lang gehört.</item>
         <item quantity="other">Schon %1$d Folgen lang gehört.</item>
     </plurals>
+    <string name="guess_title">Errate den Anime</string>
+    <string name="guess_open">Einer pro Tag, aus deinen beendeten Anime</string>
+    <string name="guess_tomorrow">Gefunden! Morgen kommt der nächste</string>
+    <string name="guess_streak">Tage in Folge: %1$d</string>
+    <string name="guess_none">Beende noch ein paar Anime: Das Spiel braucht vier verschiedene.</string>
+    <string name="guess_ask">Du hast ihn beendet. Welcher ist es?</string>
+    <string name="guess_wrong">Der nicht. Versuch es noch mal oder nimm einen Tipp.</string>
+    <string name="guess_won">Gut gemacht!</string>
+    <string name="guess_won_score">Gut gemacht! Du hast ihm %1$s von 10 gegeben.</string>
+    <string name="guess_hint">Weniger unscharf</string>
+    <string name="guess_no_hint">Keine Tipps mehr</string>
+    <string name="guess_blurred">Unscharfes Cover</string>
+    <string name="guess_cover">Cover</string>
+    <string name="sky_title">Dein Himmel</string>
+    <string name="sky_open">Deine beendeten Anime als Sternbilder</string>
+    <string name="sky_hint">Jedes Sternbild ist ein Genre. Je größer der Stern, desto besser deine Wertung. Tippe einen an.</string>
+    <string name="sky_empty">Dein Himmel leuchtet auf, sobald du ein paar Anime beendet hast.</string>
+    <string name="news_72">„Errate den Anime“: jeden Tag ein unscharfes Cover aus deinen beendeten Anime
+„Dein Himmel“: deine beendeten Anime als Sternbilder, eines pro Genre
+Beides im Profil, mit AniList</string>
 </resources>

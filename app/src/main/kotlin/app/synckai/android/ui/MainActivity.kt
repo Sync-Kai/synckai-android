@@ -1,5 +1,6 @@
 package app.synckai.android.ui
 
+import app.synckai.android.core.profile.GuessGame
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.ImageBitmap
@@ -591,6 +592,7 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
                             container.series.refresh(force = true)
                         }
                         KaiRefresh(profile.loading || malProfile.loading || series.loading, profile.failed || malProfile.failed || series.failed, readAll.takeIf { profiles.any { it.account.connected } }) {
+                            val game by container.guessStore.data.collectAsStateWithLifecycle(GuessGame())
                             ProfileScreen(
                                 profiles,
                                 history = finished,
@@ -608,6 +610,7 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
                                     onWear = { outfit -> container.scope.launch { container.settingsStore.updateData { it.copy(outfit = outfit) } } },
                                     onSeen = { names -> container.scope.launch { container.settingsStore.updateData { it.copy(seenOutfits = names) } } },
                                 ),
+                                guess = GuessActions(container::readYear, game, { change -> container.scope.launch { container.guessStore.updateData { change(it) } } }) { openFromList(aniListPage(it)) },
                             )
                         }
                     }

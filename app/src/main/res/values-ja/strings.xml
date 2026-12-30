@@ -1242,4 +1242,24 @@ MyAnimeListだけの場合は、SyncKaiが見つけた新しいエピソード�
     <plurals name="voice_heard">
         <item quantity="other">すでに%1$d話で聞いています。</item>
     </plurals>
+    <string name="guess_title">アニメ当てクイズ</string>
+    <string name="guess_open">1日1問、見終えたアニメから出題</string>
+    <string name="guess_tomorrow">正解！また明日</string>
+    <string name="guess_streak">連続正解：%1$d日</string>
+    <string name="guess_none">もう少しアニメを見終えてください。4作品必要です。</string>
+    <string name="guess_ask">見終えた作品です。どれでしょう？</string>
+    <string name="guess_wrong">残念！もう一度選ぶか、ヒントを見てください。</string>
+    <string name="guess_won">正解！</string>
+    <string name="guess_won_score">正解！あなたの評価は10点中%1$s点でした。</string>
+    <string name="guess_hint">ぼかしを弱める</string>
+    <string name="guess_no_hint">ヒントはもうありません</string>
+    <string name="guess_blurred">ぼかしたカバー</string>
+    <string name="guess_cover">カバー</string>
+    <string name="sky_title">あなたの星空</string>
+    <string name="sky_open">見終えたアニメを星座にしました</string>
+    <string name="sky_hint">星座はジャンルごと。星が大きいほど高評価です。タップしてみてください。</string>
+    <string name="sky_empty">アニメを見終えると、星が灯ります。</string>
+    <string name="news_72">「アニメ当てクイズ」：見終えたアニメのぼかしたカバーを毎日1問
+「あなたの星空」：見終えたアニメをジャンルごとの星座に
+どちらもAniList接続時にプロフィールから</string>
 </resources>

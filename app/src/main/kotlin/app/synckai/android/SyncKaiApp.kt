@@ -1,5 +1,6 @@
 package app.synckai.android
 
+import app.synckai.android.core.profile.GuessGame
 import app.synckai.android.data.parseVoice
 import app.synckai.android.service.readSigned
 import app.synckai.android.service.OwnBell
@@ -111,6 +112,8 @@ private const val YEAR_FRESH_MS = 10 * 60_000L
 /** Objets partagés par l'interface et les deux services, qui vivent dans le même processus. */
 class AppContainer(context: Context) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    /** « Devine l'anime » du jour et la série en cours. */
+    val guessStore = jsonStore(context, "guess.json", GuessGame.serializer(), GuessGame())
     val settingsStore = jsonStore(context, "settings.json", Settings.serializer(), Settings())
     val historyStore = jsonStore(context, "history.json", ListSerializer(Watched.serializer()), emptyList())
 
@@ -215,6 +218,7 @@ class AppContainer(context: Context) {
             page.clear()
             // Gagnée avec la liste du compte précédent
             settingsStore.updateData { it.copy(outfit = null, seenOutfits = null) }
+            guessStore.updateData { GuessGame() }
         } }
         scope.launch { malAccount.account.filterNotNull().map { it.since }.distinctUntilChanged().drop(1).collect {
             malFeed.clear()

@@ -1,5 +1,7 @@
 package app.synckai.android.ui
 
+import app.synckai.android.core.profile.sky
+import app.synckai.android.core.profile.GuessGame
 import app.synckai.android.core.list.Voice
 import app.synckai.android.core.list.HeardRole
 import app.synckai.android.service.BellState
@@ -1208,6 +1210,46 @@ class ScreensTest {
         finished(2, "ONE PIECE FILM: RED", 2.0, 1, "Action", "Adventure", "Fantasy").copy(finished = PartialDate(2025, 10, 12), tags = listOf(AnimeTag("Pirates", 98))),
         finished(3, "Kimetsu no Yaiba", 8.0, 120, "Horror").copy(finished = PartialDate(2024)),
     )
+
+    @Test @Config(qualifiers = "fr-w411dp-h1100dp-xhdpi") fun guessTheAnime() {
+        val finished = listOf("Haikyuu!!", "ONE PIECE FILM: RED", "Kimetsu no Yaiba", "Sousou no Frieren, un titre bien trop long").mapIndexed { index, title -> finished(index + 1, title, 8.5, 12, "Comedy") }
+        var game by mutableStateOf(GuessGame())
+        val opened = mutableListOf<Int>()
+        val today = LocalDate.of(2026, 12, 30)
+        show("guess-card") { Box(Modifier.padding(16.dp)) { GuessCard(today, GuessActions({ finished.map { it.copy(cover = "https://x/${it.id}.jpg") } }, game, { game = it(game) }, opened::add)) } }
+        compose.onNodeWithText("Devine l'anime").performClick()
+        compose.waitForIdle()
+        compose.onNode(isDialog()).captureRoboImage("build/outputs/roborazzi/guess.png")
+        val guess = game.guess!!
+        compose.onNodeWithText("Tu l'as terminé. Lequel est-ce ?").assertExists()
+        compose.onNodeWithText(guess.choices.first { it.id != guess.anime }.title).performScrollTo().performClick()
+        compose.onNodeWithText("Pas celui-là.", substring = true).assertExists()
+        repeat(2) { compose.onNodeWithText("Moins de flou").performScrollTo().performClick() }
+        compose.onNodeWithText("Plus d'indice").assertIsNotEnabled()
+        compose.onNodeWithText(guess.choices.first { it.id == guess.anime }.title).performScrollTo().performClick()
+        compose.onNodeWithText("Bien vu ! Tu lui avais mis 8,5 sur 10.").assertExists()
+        compose.onNode(isDialog()).captureRoboImage("build/outputs/roborazzi/guess-won.png")
+        compose.onNodeWithText("Ouvrir la fiche").performScrollTo().performClick()
+        assertEquals(listOf(guess.anime), opened)
+        compose.onNodeWithText("Trouvé ! Un autre demain\nJours de suite : 1").assertIsDisplayed()
+    }
+
+    @Test @Config(qualifiers = "fr-w411dp-h900dp-xhdpi") fun yourSky() {
+        val genres = listOf("Comedy", "Action", "Drama", "Fantasy", "Slice of Life", "Romance")
+        val list = (1..48).map { finished(it, "Anime $it", 3.0 + it % 8, 12, genres[it % 6]) }
+        val opened = mutableListOf<Int>()
+        var shared = 0
+        var sky by mutableStateOf(list.sky())
+        show("sky") { SkyPage(sky, { shared++ }, opened::add) {} }
+        compose.onNodeWithText("Tranche de vie").assertExists()
+        compose.onNodeWithContentDescription("Anime 7").performClick()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/sky.png")
+        compose.onNodeWithText("Anime 7").performClick()
+        assertEquals(listOf(7), opened)
+        sky = emptyList()
+        compose.onNodeWithText("Ton ciel s'allumera", substring = true).assertIsDisplayed()
+        assertEquals(0, shared)
+    }
 
     @Test fun wardrobe() {
         val worn = mutableListOf<String?>()

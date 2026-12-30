@@ -1277,4 +1277,24 @@ With MyAnimeList alone, the bell shows the new episodes and sequels SyncKai has 
         <item quantity="one">Heard for %1$d episode already.</item>
         <item quantity="other">Heard for %1$d episodes already.</item>
     </plurals>
+    <string name="guess_title">Guess the anime</string>
+    <string name="guess_open">One a day, from the anime you have finished</string>
+    <string name="guess_tomorrow">Found! Another one tomorrow</string>
+    <string name="guess_streak">Days in a row: %1$d</string>
+    <string name="guess_none">Finish a few more anime: the game needs four different ones.</string>
+    <string name="guess_ask">You have finished it. Which one is it?</string>
+    <string name="guess_wrong">Not that one. Try again, or ask for a hint.</string>
+    <string name="guess_won">Well done!</string>
+    <string name="guess_won_score">Well done! You gave it %1$s out of 10.</string>
+    <string name="guess_hint">Less blur</string>
+    <string name="guess_no_hint">No more hints</string>
+    <string name="guess_blurred">Blurred cover</string>
+    <string name="guess_cover">Cover</string>
+    <string name="sky_title">Your sky</string>
+    <string name="sky_open">Your finished anime, as constellations</string>
+    <string name="sky_hint">Each constellation is a genre. The bigger the star, the better your score. Tap one.</string>
+    <string name="sky_empty">Your sky lights up as you finish anime.</string>
+    <string name="news_72">“Guess the anime”: every day, a blurred cover from the anime you have finished
+“Your sky”: your finished anime as constellations, one per genre
+Both are in Profile, with AniList</string>
 </resources>

@@ -1341,4 +1341,24 @@ Z samym MyAnimeList dzwonek pokazuje nowe odcinki i kontynuacje znalezione przez
         <item quantity="many">Znasz go już z %1$d odcinków.</item>
         <item quantity="other">Znasz go już z %1$d odcinka.</item>
     </plurals>
+    <string name="guess_title">Zgadnij anime</string>
+    <string name="guess_open">Jedno dziennie, z twoich ukończonych</string>
+    <string name="guess_tomorrow">Zgadnięte! Jutro następne</string>
+    <string name="guess_streak">Dni z rzędu: %1$d</string>
+    <string name="guess_none">Ukończ jeszcze kilka anime: gra potrzebuje czterech różnych.</string>
+    <string name="guess_ask">Masz je za sobą. Które to?</string>
+    <string name="guess_wrong">To nie to. Spróbuj jeszcze raz albo weź podpowiedź.</string>
+    <string name="guess_won">Brawo!</string>
+    <string name="guess_won_score">Brawo! Twoja ocena to %1$s na 10.</string>
+    <string name="guess_hint">Mniej rozmycia</string>
+    <string name="guess_no_hint">Nie ma więcej podpowiedzi</string>
+    <string name="guess_blurred">Rozmyta okładka</string>
+    <string name="guess_cover">Okładka</string>
+    <string name="sky_title">Twoje niebo</string>
+    <string name="sky_open">Twoje ukończone anime jako gwiazdozbiory</string>
+    <string name="sky_hint">Każdy gwiazdozbiór to gatunek. Im większa gwiazda, tym lepsza ocena. Dotknij jednej.</string>
+    <string name="sky_empty">Twoje niebo rozbłyśnie, gdy ukończysz kilka anime.</string>
+    <string name="news_72">„Zgadnij anime”: codziennie rozmyta okładka jednego z twoich ukończonych anime
+„Twoje niebo”: ukończone anime jako gwiazdozbiory, po jednym na gatunek
+Oba znajdziesz w Profilu, z AniList</string>
 </resources>

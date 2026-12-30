@@ -1308,4 +1308,24 @@ Solo con MyAnimeList, la campana muestra los nuevos episodios y secuelas que ha 
         <item quantity="many">Ya la has oído durante %1$d de episodios.</item>
         <item quantity="other">Ya la has oído durante %1$d episodios.</item>
     </plurals>
+    <string name="guess_title">Adivina el anime</string>
+    <string name="guess_open">Uno al día, de entre los que has terminado</string>
+    <string name="guess_tomorrow">¡Acertado! Mañana, otro</string>
+    <string name="guess_streak">Días seguidos: %1$d</string>
+    <string name="guess_none">Termina algunos animes más: el juego necesita cuatro distintos.</string>
+    <string name="guess_ask">Lo has terminado. ¿Cuál es?</string>
+    <string name="guess_wrong">Ese no. Inténtalo de nuevo o pide una pista.</string>
+    <string name="guess_won">¡Bien visto!</string>
+    <string name="guess_won_score">¡Bien visto! Le pusiste un %1$s sobre 10.</string>
+    <string name="guess_hint">Menos borroso</string>
+    <string name="guess_no_hint">No hay más pistas</string>
+    <string name="guess_blurred">Portada borrosa</string>
+    <string name="guess_cover">Portada</string>
+    <string name="sky_title">Tu cielo</string>
+    <string name="sky_open">Tus animes terminados, en constelaciones</string>
+    <string name="sky_hint">Cada constelación es un género. Cuanto más grande la estrella, mejor tu nota. Toca una.</string>
+    <string name="sky_empty">Tu cielo se encenderá cuando termines algunos animes.</string>
+    <string name="news_72">«Adivina el anime»: cada día, una portada borrosa de tus animes terminados
+«Tu cielo»: tus animes terminados en constelaciones, una por género
+Ambos están en Perfil, con AniList</string>
 </resources>

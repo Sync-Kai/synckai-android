@@ -72,7 +72,7 @@ import java.time.ZoneId
 
 /** Écran « Stats » de l'extension, avec le compte au-dessus. `remaining` : minutes à rattraper de chaque série en cours. */
 @Composable
-fun ProfileScreen(profiles: List<ServiceProfile>, history: List<Watched>, remaining: List<Int>, today: LocalDate, zone: ZoneId, default: Tracker = Tracker.ANILIST, onAnime: (Int) -> Unit = {}, onPerson: (PersonKind, Int) -> Unit = { _, _ -> }, year: YearActions? = null, wardrobe: WardrobeActions? = null) = Column(
+fun ProfileScreen(profiles: List<ServiceProfile>, history: List<Watched>, remaining: List<Int>, today: LocalDate, zone: ZoneId, default: Tracker = Tracker.ANILIST, onAnime: (Int) -> Unit = {}, onPerson: (PersonKind, Int) -> Unit = { _, _ -> }, year: YearActions? = null, wardrobe: WardrobeActions? = null, guess: GuessActions? = null) = Column(
     modifier = Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal = sideMargin(), vertical = 16.dp),
     verticalArrangement = Arrangement.spacedBy(12.dp),
 ) {
@@ -89,6 +89,8 @@ fun ProfileScreen(profiles: List<ServiceProfile>, history: List<Watched>, remain
         // Compté sur la liste AniList
         if (year != null && shown.service == Tracker.ANILIST) YearCard(today, history, zone, year)
         if (wardrobe != null && shown.service == Tracker.ANILIST) WardrobeCard(wardrobe)
+        if (guess != null && shown.service == Tracker.ANILIST) GuessCard(today, guess)
+        if (year != null && shown.service == Tracker.ANILIST) SkyCard(year, onAnime)
         HistoryBlock(if (shown.service == Tracker.MAL) history.map { it.onMal() } else history, today, zone)
         // Le temps à rattraper vient de « Mes séries », la liste du compte par défaut
         val left = if (shown == (open.find { it.service == default } ?: open.first())) remaining.filter { it > 0 } else emptyList()

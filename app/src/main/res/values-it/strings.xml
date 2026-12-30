@@ -1308,4 +1308,24 @@ Con il solo MyAnimeList, la campanella mostra i nuovi episodi e i sequel individ
         <item quantity="many">Già sentita per %1$d di episodi.</item>
         <item quantity="other">Già sentita per %1$d episodi.</item>
     </plurals>
+    <string name="guess_title">Indovina l\'anime</string>
+    <string name="guess_open">Uno al giorno, tra quelli che hai finito</string>
+    <string name="guess_tomorrow">Trovato! Un altro domani</string>
+    <string name="guess_streak">Giorni di fila: %1$d</string>
+    <string name="guess_none">Finisci ancora qualche anime: ne servono quattro diversi per giocare.</string>
+    <string name="guess_ask">L\'hai finito. Qual è?</string>
+    <string name="guess_wrong">Non quello. Riprova o chiedi un indizio.</string>
+    <string name="guess_won">Ben fatto!</string>
+    <string name="guess_won_score">Ben fatto! Gli avevi dato %1$s su 10.</string>
+    <string name="guess_hint">Meno sfocato</string>
+    <string name="guess_no_hint">Niente più indizi</string>
+    <string name="guess_blurred">Copertina sfocata</string>
+    <string name="guess_cover">Copertina</string>
+    <string name="sky_title">Il tuo cielo</string>
+    <string name="sky_open">I tuoi anime finiti, in costellazioni</string>
+    <string name="sky_hint">Ogni costellazione è un genere. Più grande è la stella, più alto è il tuo voto. Toccane una.</string>
+    <string name="sky_empty">Il tuo cielo si accenderà quando avrai finito qualche anime.</string>
+    <string name="news_72">«Indovina l\'anime»: ogni giorno, una copertina sfocata tra i tuoi anime finiti
+«Il tuo cielo»: i tuoi anime finiti in costellazioni, una per genere
+Entrambi sono in Profilo, con AniList</string>
 </resources>

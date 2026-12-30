@@ -1307,4 +1307,24 @@ Avec MyAnimeList seul, la cloche montre les nouveaux épisodes et les suites que
         <item quantity="many">Déjà entendue pendant %1$d d\'épisodes.</item>
         <item quantity="other">Déjà entendue pendant %1$d épisodes.</item>
     </plurals>
+    <string name="guess_title">Devine l\'anime</string>
+    <string name="guess_open">Un par jour, parmi les animes que tu as terminés</string>
+    <string name="guess_tomorrow">Trouvé ! Un autre demain</string>
+    <string name="guess_streak">Jours de suite : %1$d</string>
+    <string name="guess_none">Termine encore quelques animes : il en faut quatre différents pour jouer.</string>
+    <string name="guess_ask">Tu l\'as terminé. Lequel est-ce ?</string>
+    <string name="guess_wrong">Pas celui-là. Essaie encore, ou demande un indice.</string>
+    <string name="guess_won">Bien vu !</string>
+    <string name="guess_won_score">Bien vu ! Tu lui avais mis %1$s sur 10.</string>
+    <string name="guess_hint">Moins de flou</string>
+    <string name="guess_no_hint">Plus d\'indice</string>
+    <string name="guess_blurred">Affiche floutée</string>
+    <string name="guess_cover">Affiche</string>
+    <string name="sky_title">Ton ciel</string>
+    <string name="sky_open">Tes animes terminés, en constellations</string>
+    <string name="sky_hint">Chaque constellation est un genre. Plus l\'étoile est grosse, meilleure est ta note. Touches-en une.</string>
+    <string name="sky_empty">Ton ciel s\'allumera quand tu auras terminé quelques animes.</string>
+    <string name="news_72">« Devine l\'anime » : chaque jour, une affiche floutée parmi tes animes terminés
+« Ton ciel » : tes animes terminés en constellations, une par genre
+Les deux sont dans Profil, avec AniList</string>
 </resources>
