@@ -619,7 +619,8 @@ private fun ScoreDialog(series: Series, score: Double?, onClose: () -> Unit, onS
                     if (value == 0.0) stringResource(R.string.series_not_rated) else stringResource(R.string.series_score_value, NumberFormat.getInstance().format(value)),
                     style = MaterialTheme.typography.titleMedium,
                 )
-                Text(scorePhrase(mood, R.string.rate_question), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                // Sans note, la ligne reste vide : la série n'est pas forcément terminée
+                Text(mood?.let { stringResource(it.phrase) }.orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Slider(halves, onValueChange = { halves = it }, valueRange = 0f..20f, steps = 19, colors = sliderColors(), modifier = Modifier.semantics { contentDescription = label })
             }
         },

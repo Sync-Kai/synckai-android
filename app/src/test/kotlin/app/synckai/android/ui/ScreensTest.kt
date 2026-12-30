@@ -1348,6 +1348,8 @@ class ScreensTest {
         compose.onNodeWithText("Épisodes 5 à 7").assertIsDisplayed()
         // Sans plateforme connue, la fiche
         compose.onNodeWithText("Commencer").performClick()
+        compose.onNodeWithText("1,5 h").performClick()
+        compose.onNodeWithText("1 h 25 min de visionnage").assertIsDisplayed()
         compose.onNodeWithText("2 h").performClick()
         compose.onNodeWithText("Épisodes 8 à 12").assertIsDisplayed()
         compose.onNodeWithText("pile à temps").assertIsDisplayed()

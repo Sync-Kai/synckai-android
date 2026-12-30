@@ -1,5 +1,6 @@
 package app.synckai.android.ui
 
+import kotlin.math.roundToInt
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -81,9 +82,9 @@ fun EveningPlan(series: List<Series>, now: Long, onDetails: (Series) -> Unit, on
     val plan = plans[idea % plans.size]
     val used = plan.sumOf { it.minutes }
     Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }, Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-        Text(stringResource(R.string.evening_used, timeText(used)), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+        Text(stringResource(R.string.evening_used, exactTime(used)), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
         Text(
-            if (budget - used < SPARE_MINUTES) stringResource(R.string.evening_full) else stringResource(R.string.evening_left, timeText(budget - used)),
+            if (budget - used < SPARE_MINUTES) stringResource(R.string.evening_full) else stringResource(R.string.evening_left, exactTime(budget - used)),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -98,6 +99,15 @@ fun EveningPlan(series: List<Series>, now: Long, onDetails: (Series) -> Unit, on
         }
         if (plans.size > 1) PlainButton(onClick = { idea++ }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.evening_other)) }
     }
+}
+
+/** « 1 h 10 min » : arrondie à l'heure comme ailleurs, la somme ne tomberait pas juste. */
+@Composable
+private fun exactTime(minutes: Int): String {
+    val rounded = (minutes / 5f).roundToInt() * 5
+    if (rounded < 60) return timeText(minutes)
+    val hours = stringResource(R.string.time_hours, (rounded / 60).toString())
+    return if (rounded % 60 == 0) hours else hours + " " + stringResource(R.string.time_minutes, rounded % 60)
 }
 
 /** Décor : la place de chaque série dans le temps donné. */
@@ -127,5 +137,5 @@ private fun PartRow(part: EveningPart, onClick: () -> Unit) = Row(Modifier.fillM
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
-    Text(timeText(part.minutes), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary)
+    Text(exactTime(part.minutes), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary)
 }

@@ -119,6 +119,12 @@ class WidgetTest {
         assertEquals(listOf("Cette semaine", "2 sorties", "Mer. 30", "Frieren", "Épisode 11", "Disponible", "Jeu. 31", slime.title, "Épisode 4", "17:00"), view.texts())
     }
 
+    /** Sans sortie de la semaine, le grand montre ce qui reste à voir. */
+    @Test fun aWeekWithoutRelease() {
+        assertEquals(listOf("Rien aujourd'hui", "Railgun", "Épisode 8", "5 épisodes à voir"), show("large-quiet", large, at(20, 10)).texts())
+        assertEquals(listOf("Rien aujourd'hui", "Aucune sortie dans les sept prochains jours."), show("large-empty", large, at(20, 10), plan(at(20, 10), emptyList())).texts())
+    }
+
     @Test fun withoutAnAccount() {
         assertEquals(listOf("SyncKai", "Connecte un compte pour voir tes prochains épisodes."), show("medium-signed-out", medium, 0, WidgetContent.SignedOut).texts())
         assertEquals("Chargement de la semaine…", show("small-loading", small, 0, WidgetContent.Loading).texts().last())

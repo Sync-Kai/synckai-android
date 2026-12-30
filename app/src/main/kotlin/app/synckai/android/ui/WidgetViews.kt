@@ -72,6 +72,7 @@ private class WidgetPainter(private val context: Context, private val size: Widg
             val cards = plan.today + plan.others
             when {
                 size.large && plan.week.isNotEmpty() -> large(plan)
+                size.large && plan.others.any { it.toSee > 0 } -> catchUp(plan.others.filter { it.toSee > 0 })
                 // Les jours calmes, le premier moyen le dit au lieu de rappeler un retard
                 cards.isEmpty() || (!size.small && index == 0 && plan.today.isEmpty()) -> quiet(plan)
                 size.small -> small(cards[index % cards.size])
@@ -140,6 +141,23 @@ private class WidgetPainter(private val context: Context, private val size: Widg
             })
             day = name
         }
+    }
+
+    /** Grand widget d'une semaine sans sortie : ce qui reste à voir, plutôt qu'une carte vide. */
+    private suspend fun catchUp(cards: List<WidgetCard>) = RemoteViews(context.packageName, R.layout.widget_large).apply {
+        setTextViewText(R.id.widget_title, context.getString(R.string.widget_quiet))
+        setTextViewText(R.id.widget_count, "")
+        setOnClickPendingIntent(android.R.id.background, home)
+        removeAllViews(R.id.widget_rows)
+        for (card in cards.take(((size.height - LARGE_HEADER) / ROW).coerceAtLeast(1))) addView(R.id.widget_rows, RemoteViews(context.packageName, R.layout.widget_row).apply {
+            setViewVisibility(R.id.widget_day, View.GONE)
+            cover(card, 36.px, 51.px, 6)
+            setTextViewText(R.id.widget_title, card.series.title)
+            setTextViewText(R.id.widget_episode, context.getString(R.string.episode_number, card.episode))
+            setTextViewText(R.id.widget_when, context.resources.getQuantityString(R.plurals.widget_to_see, card.toSee, card.toSee))
+            setTextColor(R.id.widget_when, mint)
+            setOnClickPendingIntent(R.id.widget_row, open(card.series.id))
+        })
     }
 
     /** Moment, titre et appui, communs au petit et au moyen. */
