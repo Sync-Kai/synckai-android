@@ -1371,30 +1371,35 @@ class ScreensTest {
             }
         }
         compose.mainClock.autoAdvance = false
+        // Image par image : l'horloge des tests ne mesure rien entre deux
+        fun wait(time: Int) = repeat(time / 16) {
+            compose.waitForIdle()
+            compose.mainClock.advanceTimeByFrame()
+        }
         fun fly(fromPage: Boolean) {
             compose.runOnIdle {
                 flight.depart(1, fromPage)
                 opened = if (fromPage) null else 1
             }
-            compose.mainClock.advanceTimeBy(200)
+            wait(200)
             assertEquals(!fromPage, flight.flying?.toPage)
-            assertTrue(flight.progress > 0f && flight.progress < 1f)
+            assertTrue("${flight.progress}", flight.progress > 0f && flight.progress < 1f)
         }
         fly(fromPage = false)
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/cover-flight-midway.png")
-        compose.mainClock.advanceTimeBy(500)
+        wait(500)
         assertNull(flight.flying)
         // Fiche encore en route : l'affiche de la liste est déjà à sa place
         compose.onNodeWithText("Chargement", substring = true).assertIsDisplayed()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/cover-flight-loading.png")
         page = frierenPage.copy(cover = "https://example.test/large.jpg")
-        compose.mainClock.advanceTimeBy(100)
+        wait(100)
         fly(fromPage = true)
-        compose.mainClock.advanceTimeBy(500)
+        wait(500)
         assertNull(flight.flying)
         // Deux affiches de la même série : on ne sait pas laquelle a été touchée
         list = listOf(listed, listed.copy(id = 1, title = "Frieren bis"))
-        compose.mainClock.advanceTimeBy(100)
+        wait(100)
         compose.runOnIdle { flight.depart(1, fromPage = false) }
         assertNull(flight.flying)
     }
