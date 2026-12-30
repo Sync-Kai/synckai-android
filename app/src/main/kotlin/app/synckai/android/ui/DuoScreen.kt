@@ -51,7 +51,7 @@ fun DuoScreen(state: DuoState, actions: DuoActions) = Column(
     Arrangement.spacedBy(16.dp),
 ) {
     val member = state.member
-    BackLine(stringResource(R.string.reco_title), stringResource(R.string.duo_title), actions.onBack)
+    if (member == null) BackLine(stringResource(R.string.reco_title), stringResource(R.string.duo_title), actions.onBack) else BackLine(stringResource(R.string.duo_title), member.name, actions.onBack)
     if (member == null) Members(state, actions) else {
         Faces(member)
         val duo = state.duo

@@ -114,7 +114,7 @@ private fun Content(person: Person, voice: Voice?, actions: PersonActions, trans
 private fun Heard(voice: Voice, named: Boolean, actions: PersonActions) = Panel {
     Text(stringResource(R.string.voice_known), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
     if (named) LinkRow(R.string.voice_actor, voice.actor) { actions.onPerson(voice.actor.kind, voice.actor.id) }
-    Hint(if (voice.more) stringResource(R.string.voice_heard_more, numberText(voice.episodes)) else pluralStringResource(R.plurals.voice_heard, voice.episodes, voice.episodes))
+    Hint(if (voice.more) stringResource(R.string.voice_heard_more, numberText(voice.series)) else pluralStringResource(R.plurals.voice_heard, voice.series, voice.series))
     var all by rememberSaveable { mutableStateOf(false) }
     Text(stringResource(if (named) R.string.voice_also else R.string.voice_roles), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     (if (all) voice.roles else voice.roles.take(FEW_VOICES)).forEach { (role, status, progress) ->

@@ -21,6 +21,7 @@ import app.synckai.android.data.Viewer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
@@ -166,6 +167,16 @@ class SeriesListTest {
         val state = list.wait { it.waiting.isEmpty() }
         assertEquals(3, state.series?.first()?.progress)
         assertNull(state.undo)
+        assertEquals(listOf(3, 5), progress())
+    }
+
+    @Test fun undoIsForTheAccountOfTheEpisode() {
+        val list = open(hold = 300)
+        list.addOne(list.read().first())
+        list.wait { it.undo != null }
+        settings.update { it?.copy(malFirst = false) }
+        list.undo()
+        runBlocking { delay(600) }
         assertEquals(listOf(3, 5), progress())
     }
 

@@ -31,11 +31,11 @@ class AniListListTest {
     private fun json(text: String) = apiJson.parseToJsonElement(text).jsonObject
 
     @Test fun readsTheFinishedSeriesOnce() {
-        val entry = """{"status":"COMPLETED","score":8.5,"completedAt":{"year":2026,"month":3,"day":null},"media":{"id":1,"episodes":12,"duration":24,"genres":["Drama"],"tags":[{"name":"Volleyball","rank":95}],"title":{"userPreferred":"A"},"coverImage":{"large":"https://img/a.jpg"}}}"""
+        val entry = """{"status":"COMPLETED","score":8.5,"completedAt":{"year":2026,"month":3,"day":null},"media":{"id":1,"isAdult":true,"episodes":12,"duration":24,"genres":["Drama"],"tags":[{"name":"Volleyball","rank":95}],"title":{"userPreferred":"A"},"coverImage":{"large":"https://img/a.jpg"}}}"""
         val planned = """{"status":"PLANNING","score":0,"completedAt":{"year":null,"month":null,"day":null},"media":{"id":2,"episodes":null,"duration":null,"genres":[],"title":{"userPreferred":"B"},"coverImage":{"large":null}}}"""
         assertEquals(
             listOf(
-                YearEntry(1, "A", "https://img/a.jpg", ListStatus.COMPLETED, 8.5, 12, 24, listOf("Drama"), PartialDate(2026, 3), listOf(AnimeTag("Volleyball", 95))),
+                YearEntry(1, "A", "https://img/a.jpg", ListStatus.COMPLETED, 8.5, 12, 24, listOf("Drama"), PartialDate(2026, 3), listOf(AnimeTag("Volleyball", 95)), adult = true),
                 YearEntry(2, "B", null, ListStatus.PLANNING),
             ),
             parseYear(json("""{"MediaListCollection":{"lists":[{"entries":[$entry,$planned]},{"entries":[$entry]}]}}""")),

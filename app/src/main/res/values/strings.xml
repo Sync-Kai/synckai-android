@@ -1267,13 +1267,13 @@
     <string name="news_70">A bell next to the settings: your AniList notifications, with the number of unread ones\nWith MyAnimeList alone, the bell shows the new episodes and sequels SyncKai has spotted</string>
     <string name="voice_known">You know this voice!</string>
     <string name="voice_actor">Voice</string>
-    <string name="voice_heard_more">More than %1$s episodes heard already.</string>
+    <string name="voice_heard_more">Heard in more than %1$s of your series.</string>
     <string name="voice_also">In your series, also the voice of</string>
     <string name="voice_roles">In your series, the voice of</string>
     <string name="news_71">“You know this voice!”: on a character or a voice actor, the other roles you have already heard in your series</string>
     <plurals name="voice_heard">
-        <item quantity="one">Heard for %1$d episode already.</item>
-        <item quantity="other">Heard for %1$d episodes already.</item>
+        <item quantity="one">Heard in %1$d of your series.</item>
+        <item quantity="other">Heard in %1$d of your series.</item>
     </plurals>
     <string name="guess_title">Guess the anime</string>
     <string name="guess_open">One a day, from the anime you have finished</string>
@@ -1300,7 +1300,7 @@
     <string name="duo_nobody">You don\'t follow anyone on AniList yet.</string>
     <string name="duo_reading">Reading who you follow…</string>
     <string name="duo_loading">Comparing your two lists…</string>
-    <string name="duo_failed">The list of %1$s can\'t be read. It may be private.</string>
+    <string name="duo_failed">The list of %1$s can\'t be read. Check your connection; it may also be private.</string>
     <string name="duo_you">You</string>
     <string name="duo_common_text">In “Plan to watch”, for you and for %1$s.</string>
     <string name="duo_none">Nothing in common yet</string>

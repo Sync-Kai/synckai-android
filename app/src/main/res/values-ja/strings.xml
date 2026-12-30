@@ -1233,12 +1233,12 @@
     <string name="news_70">設定の隣にベルを追加：AniListのお知らせと未読の数を表示\nMyAnimeListだけの場合は、SyncKaiが見つけた新しいエピソードと続編を表示</string>
     <string name="voice_known">この声、聞いたことがあるはず！</string>
     <string name="voice_actor">声</string>
-    <string name="voice_heard_more">すでに%1$s話以上で聞いています。</string>
+    <string name="voice_heard_more">あなたの作品のうち%1$s本以上で聞いています。</string>
     <string name="voice_also">あなたのシリーズでは、こちらの声も担当</string>
     <string name="voice_roles">あなたのシリーズでは、こちらの声を担当</string>
     <string name="news_71">「この声、聞いたことがあるはず！」：キャラクターや声優のページに、あなたのシリーズでのほかの役を表示</string>
     <plurals name="voice_heard">
-        <item quantity="other">すでに%1$d話で聞いています。</item>
+        <item quantity="other">あなたの作品のうち%1$d本で聞いています。</item>
     </plurals>
     <string name="guess_title">アニメ当てクイズ</string>
     <string name="guess_open">1日1問、見終えたアニメから出題</string>
@@ -1265,7 +1265,7 @@
     <string name="duo_nobody">AniListでまだだれもフォローしていません。</string>
     <string name="duo_reading">フォロー中の人を読み込み中…</string>
     <string name="duo_loading">ふたりのリストを比べています…</string>
-    <string name="duo_failed">%1$sさんのリストを読み込めません。非公開かもしれません。</string>
+    <string name="duo_failed">%1$sさんのリストを読み込めません。接続を確認してください。非公開の可能性もあります。</string>
     <string name="duo_you">あなた</string>
     <string name="duo_common_text">あなたも%1$sさんも「視聴予定」に入れています。</string>
     <string name="duo_none">まだ共通の作品がありません</string>

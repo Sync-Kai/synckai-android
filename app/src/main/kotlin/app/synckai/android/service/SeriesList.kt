@@ -220,6 +220,9 @@ class SeriesList(
         }
     }
 
+    /** Où attend l'épisode annulable : le compte principal peut changer entre-temps. */
+    private var undoable: Shelf? = null
+
     /** Un épisode de plus, montré aussitôt et envoyé après `hold` ms. Gardé sur le téléphone : l'application fermée entre-temps, il partira à la prochaine lecture. */
     fun addOne(series: Series) = later(series, 1)
 
@@ -231,6 +234,7 @@ class SeriesList(
             val held = System.currentTimeMillis() + hold
             if (!keep(shelf, session, series, delta, held)) return@launch
             val undo = SeriesUndo(series, series.progress + delta, delta < 0)
+            undoable = shelf
             shown.update { it.copy(undo = undo, notice = null) }
             delay(hold)
             shown.update { if (it.undo === undo) it.copy(undo = null) else it }
@@ -240,7 +244,7 @@ class SeriesList(
 
     /** Annule le dernier épisode ajouté en glissant, ou retiré. */
     fun undo() {
-        shown.getAndUpdate { it.copy(undo = null) }.undo?.let { keepStep(it.series, if (it.removed) 1 else -1) }
+        shown.getAndUpdate { it.copy(undo = null) }.undo?.let { keepStep(it.series, if (it.removed) 1 else -1, undoable ?: chosen()) }
     }
 
     /** L'attente est finie. `held` : seulement si rien n'a été ajouté depuis. */
@@ -251,8 +255,7 @@ class SeriesList(
     }
 
     /** Sans réseau, ou à la suite d'appuis pas encore partis. */
-    private fun keepStep(series: Series, delta: Int) {
-        val shelf = chosen()
+    private fun keepStep(series: Series, delta: Int, shelf: Shelf = chosen()) {
         val session = shelf.session ?: return
         // En train de partir : l'appui se perdrait
         if (series.id in shown.value.busy) return

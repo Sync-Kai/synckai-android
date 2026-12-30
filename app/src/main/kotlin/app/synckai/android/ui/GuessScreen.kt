@@ -1,5 +1,7 @@
 package app.synckai.android.ui
 
+import androidx.compose.runtime.remember
+import app.synckai.android.core.profile.guess
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -68,6 +70,8 @@ fun GuessCard(today: LocalDate, actions: GuessActions) {
     if (open) ListDialog(R.string.guess_title, actions.load, { open = false }) { list ->
         LaunchedEffect(list, day) { actions.onChange { it.on(day, list) } }
         val guess = actions.game.guess?.takeIf { it.day == day }
+        // Le jeu du jour s'enregistre : ne pas dire entre-temps qu'il n'y en a pas
+        if (guess == null && remember(list, day) { list.guess(day) } != null) return@ListDialog
         GuessPage(guess, list.find { it.id == guess?.anime }, streak, { actions.onChange(GuessGame::hint) }, { id -> actions.onChange { it.answer(id) } }, {
             open = false
             actions.onAnime(it)

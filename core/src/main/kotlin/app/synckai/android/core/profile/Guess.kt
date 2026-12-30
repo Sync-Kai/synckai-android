@@ -40,10 +40,13 @@ data class GuessGame(val guess: Guess? = null, val streak: Int = 0, val lastWon:
 /** Le début du titre : deux saisons de la même série ne se proposent pas ensemble. */
 private val YearEntry.opening get() = title.lowercase().split(' ', ':', '-', '!').first { it.isNotEmpty() || title.isBlank() }
 
+/** Terminés, à montrer sans surprise : ni titre ni affiche pour adultes, le ciel se partage. */
+internal fun List<YearEntry>.finished() = filter { (it.status == ListStatus.COMPLETED || it.status == ListStatus.REPEATING) && !it.adult }
+
 /** Le même toute la journée, tiré des animes terminés. */
 fun List<YearEntry>.guess(day: Long): Guess? {
     val random = Random(day)
-    val done = filter { it.status == ListStatus.COMPLETED || it.status == ListStatus.REPEATING }.sortedBy { it.id }
+    val done = finished().sortedBy { it.id }
     val anime = done.filter { it.cover != null }.randomOrNull(random) ?: return null
     val others = done.shuffled(random).distinctBy { it.opening }.filter { it.opening != anime.opening }.take(CHOICES - 1)
     if (others.size < CHOICES - 1) return null

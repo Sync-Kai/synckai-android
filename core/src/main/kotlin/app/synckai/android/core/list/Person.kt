@@ -48,6 +48,6 @@ data class HeardRole(val role: PersonRole, val status: ListStatus, val progress:
 
 /** Ce que la personne a déjà entendu d'un doubleur. `more` : il y en a d'autres, pas comptés. */
 data class Voice(val actor: PersonLink, val roles: List<HeardRole>, val more: Boolean = false) {
-    /** Deux rôles dans la même série ne comptent ses épisodes qu'une fois. */
-    val episodes get() = roles.distinctBy { it.role.anime }.sumOf { it.progress }
+    /** Pas en épisodes : la voix n'est pas dans tous. */
+    val series get() = roles.distinctBy { it.role.anime }.size
 }

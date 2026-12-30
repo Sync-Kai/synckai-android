@@ -1480,9 +1480,9 @@ class ScreensTest {
         compose.onNodeWithText("Pas intéressé").performScrollTo().performClick()
         compose.onNodeWithText("Dungeon Meshi").performScrollTo().performClick()
         assertEquals(listOf("add", "another", "dismiss", "https://anilist.co/anime/2"), done)
-        // Toute la carte ouvre la fiche : ici, sur « Demons » dans la raison
+        // Toute la carte ouvre la fiche : ici, sur « Démons » dans la raison
         done.clear()
-        compose.onNodeWithText("Demons").performScrollTo().performClick()
+        compose.onNodeWithText("Démons").performScrollTo().performClick()
         assertEquals(1, done.count { it.startsWith("https://anilist.co/anime/") })
         state = state.copy(added = ListStatus.PLANNING)
         compose.onNodeWithText("Dans ta liste · À regarder").performScrollTo().assertIsDisplayed()
@@ -1518,7 +1518,7 @@ class ScreensTest {
         ))
         var kind by mutableStateOf(PersonKind.CHARACTER)
         show("person-voice") { PersonScreen(PersonState("p/$kind", person.copy(kind = kind), voice = voice), kind, null, PersonActions(onPerson = { k, id -> opened += k to id })) }
-        listOf("Tu connais cette voix !", "Déjà entendue pendant 44 épisodes.", "Dans tes séries, c'est aussi la voix de", "SPY×FAMILY · Terminé", "Dungeon Meshi · En cours · E5").forEach { compose.onNodeWithText(it, useUnmergedTree = true).assertExists() }
+        listOf("Tu connais cette voix !", "Entendue dans 4 de tes séries.", "Dans tes séries, c'est aussi la voix de", "SPY×FAMILY · Terminé", "Dungeon Meshi · En cours · E5").forEach { compose.onNodeWithText(it, useUnmergedTree = true).assertExists() }
         compose.onNodeWithText("Akira", useUnmergedTree = true).assertDoesNotExist()
         compose.onNodeWithText("Anya Forger").performClick()
         assertEquals(listOf<Any>(PersonKind.CHARACTER to 21), opened)
@@ -1925,7 +1925,7 @@ class ScreensTest {
         compose.onAllNodesWithText("Rail 9")[0].performClick()
         assertEquals(listOf("Léna", "more", "pick", "https://anilist.co/anime/2"), done)
         state = state.copy(duo = null, failed = true)
-        compose.onNodeWithText("Impossible de lire la liste de Léna. Elle est peut-être privée.").assertIsDisplayed()
+        compose.onNodeWithText("Impossible de lire la liste de Léna. Vérifie ta connexion ; elle est peut-être aussi privée.").assertIsDisplayed()
         state = state.copy(duo = Duo(emptyList(), null), failed = false, pick = null)
         compose.onNodeWithText("Rien en commun pour l'instant").assertIsDisplayed()
         state = DuoState(emptyList())

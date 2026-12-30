@@ -1297,14 +1297,14 @@
     <string name="news_70">Una campanella accanto alle impostazioni: le tue notifiche di AniList, con il numero di quelle non lette\nCon il solo MyAnimeList, la campanella mostra i nuovi episodi e i sequel individuati da SyncKai</string>
     <string name="voice_known">Conosci questa voce!</string>
     <string name="voice_actor">Voce</string>
-    <string name="voice_heard_more">Già più di %1$s episodi ascoltati.</string>
+    <string name="voice_heard_more">Sentita in più di %1$s delle tue serie.</string>
     <string name="voice_also">Nelle tue serie, è anche la voce di</string>
     <string name="voice_roles">Nelle tue serie, è la voce di</string>
     <string name="news_71">«Conosci questa voce!»: nella pagina di un personaggio o di un doppiatore, gli altri ruoli già sentiti nelle tue serie</string>
     <plurals name="voice_heard">
-        <item quantity="one">Già sentita per %1$d episodio.</item>
-        <item quantity="many">Già sentita per %1$d di episodi.</item>
-        <item quantity="other">Già sentita per %1$d episodi.</item>
+        <item quantity="one">Sentita in %1$d delle tue serie.</item>
+        <item quantity="many">Sentita in %1$d delle tue serie.</item>
+        <item quantity="other">Sentita in %1$d delle tue serie.</item>
     </plurals>
     <string name="guess_title">Indovina l\'anime</string>
     <string name="guess_open">Uno al giorno, tra quelli che hai finito</string>
@@ -1331,7 +1331,7 @@
     <string name="duo_nobody">Non segui ancora nessuno su AniList.</string>
     <string name="duo_reading">Leggo chi segui…</string>
     <string name="duo_loading">Confronto le vostre due liste…</string>
-    <string name="duo_failed">Impossibile leggere la lista di %1$s. Forse è privata.</string>
+    <string name="duo_failed">Impossibile leggere la lista di %1$s. Controlla la connessione; forse è anche privata.</string>
     <string name="duo_you">Tu</string>
     <string name="duo_common_text">In «Da vedere», da te e da %1$s.</string>
     <string name="duo_none">Ancora niente in comune</string>

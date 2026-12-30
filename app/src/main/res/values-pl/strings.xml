@@ -1329,15 +1329,15 @@
     <string name="news_70">Dzwonek obok ustawień: twoje powiadomienia z AniList z liczbą nieprzeczytanych\nZ samym MyAnimeList dzwonek pokazuje nowe odcinki i kontynuacje znalezione przez SyncKai</string>
     <string name="voice_known">Znasz ten głos!</string>
     <string name="voice_actor">Głos</string>
-    <string name="voice_heard_more">Znasz go już z ponad %1$s odcinków.</string>
+    <string name="voice_heard_more">Słyszany w ponad %1$s z twoich serii.</string>
     <string name="voice_also">W twoich seriach to także głos postaci</string>
     <string name="voice_roles">W twoich seriach to głos postaci</string>
     <string name="news_71">„Znasz ten głos!”: na stronie postaci lub aktora głosowego inne role, które znasz ze swoich serii</string>
     <plurals name="voice_heard">
-        <item quantity="one">Znasz go już z %1$d odcinka.</item>
-        <item quantity="few">Znasz go już z %1$d odcinków.</item>
-        <item quantity="many">Znasz go już z %1$d odcinków.</item>
-        <item quantity="other">Znasz go już z %1$d odcinka.</item>
+        <item quantity="one">Słyszany w %1$d z twoich serii.</item>
+        <item quantity="few">Słyszany w %1$d z twoich serii.</item>
+        <item quantity="many">Słyszany w %1$d z twoich serii.</item>
+        <item quantity="other">Słyszany w %1$d z twoich serii.</item>
     </plurals>
     <string name="guess_title">Zgadnij anime</string>
     <string name="guess_open">Jedno dziennie, z twoich ukończonych</string>
@@ -1364,7 +1364,7 @@
     <string name="duo_nobody">Nie obserwujesz jeszcze nikogo na AniList.</string>
     <string name="duo_reading">Odczytuję, kogo obserwujesz…</string>
     <string name="duo_loading">Porównuję wasze listy…</string>
-    <string name="duo_failed">Nie można odczytać listy %1$s. Może być prywatna.</string>
+    <string name="duo_failed">Nie można odczytać listy %1$s. Sprawdź połączenie; może też być prywatna.</string>
     <string name="duo_you">Ty</string>
     <string name="duo_common_text">Na liście „Planuję”, u ciebie i u %1$s.</string>
     <string name="duo_none">Na razie nic wspólnego</string>

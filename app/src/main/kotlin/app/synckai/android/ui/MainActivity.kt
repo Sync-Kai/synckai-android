@@ -450,7 +450,10 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
                                 onRestore = { container.reco.restore(reopen = true) },
                                 onRetry = container.reco::open,
                                 onOwn = container.reco::choose,
-                                onDuo = { duo = true },
+                                onDuo = {
+                                    container.duo.leave()
+                                    duo = true
+                                },
                                 onOpen = openFromList,
                             ),
                         )

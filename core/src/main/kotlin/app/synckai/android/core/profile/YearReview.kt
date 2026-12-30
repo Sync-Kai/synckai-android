@@ -22,6 +22,7 @@ data class YearEntry(
     val genres: List<String> = emptyList(),
     val finished: PartialDate? = null,
     val tags: List<AnimeTag> = emptyList(),
+    val adult: Boolean = false,
 )
 
 data class GenreCount(val genre: String, val series: Int)

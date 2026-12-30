@@ -57,6 +57,8 @@ class GuessTest {
             assertEquals("toutes reliées, sans boucle", group.stars.size - 1, group.links.size)
             group.stars.forEachIndexed { index, star -> group.stars.drop(index + 1).forEach { assertTrue("assez loin pour le doigt", kotlin.math.hypot(star.x - it.x, star.y - it.y) > 0.15f) } }
         }
+        assertEquals("de la note la plus basse à la plus haute", 0f to 1f, stars.filter { it.anime.score > 0 }.let { rated -> rated.minOf { it.size } to rated.maxOf { it.size } })
+        assertEquals("rien pour adultes", emptyList<Constellation>() to null, many.map { it.copy(adult = true) }.let { it.sky() to it.guess(1) })
         assertEquals("le même ciel", sky, many.shuffled().sky())
         assertNotNull(sky)
         assertEquals(emptyList<Constellation>(), emptyList<YearEntry>().sky())

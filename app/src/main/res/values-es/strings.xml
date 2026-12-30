@@ -1297,14 +1297,14 @@
     <string name="news_70">Una campana junto a los ajustes: tus notificaciones de AniList, con el número de las no leídas\nSolo con MyAnimeList, la campana muestra los nuevos episodios y secuelas que ha detectado SyncKai</string>
     <string name="voice_known">¡Conoces esta voz!</string>
     <string name="voice_actor">Voz</string>
-    <string name="voice_heard_more">Más de %1$s episodios escuchados.</string>
+    <string name="voice_heard_more">La has oído en más de %1$s de tus series.</string>
     <string name="voice_also">En tus series, también es la voz de</string>
     <string name="voice_roles">En tus series, es la voz de</string>
     <string name="news_71">«¡Conoces esta voz!»: en la página de un personaje o de un actor de voz, sus otros papeles que ya has oído en tus series</string>
     <plurals name="voice_heard">
-        <item quantity="one">Ya la has oído durante %1$d episodio.</item>
-        <item quantity="many">Ya la has oído durante %1$d de episodios.</item>
-        <item quantity="other">Ya la has oído durante %1$d episodios.</item>
+        <item quantity="one">La has oído en %1$d de tus series.</item>
+        <item quantity="many">La has oído en %1$d de tus series.</item>
+        <item quantity="other">La has oído en %1$d de tus series.</item>
     </plurals>
     <string name="guess_title">Adivina el anime</string>
     <string name="guess_open">Uno al día, de entre los que has terminado</string>
@@ -1331,7 +1331,7 @@
     <string name="duo_nobody">Todavía no sigues a nadie en AniList.</string>
     <string name="duo_reading">Leyendo a quién sigues…</string>
     <string name="duo_loading">Comparando las dos listas…</string>
-    <string name="duo_failed">No se puede leer la lista de %1$s. Quizá sea privada.</string>
+    <string name="duo_failed">No se puede leer la lista de %1$s. Comprueba tu conexión; quizá también sea privada.</string>
     <string name="duo_you">Tú</string>
     <string name="duo_common_text">En «Pendiente», en tu lista y en la de %1$s.</string>
     <string name="duo_none">Nada en común por ahora</string>

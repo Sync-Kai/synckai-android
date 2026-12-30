@@ -1,5 +1,7 @@
 package app.synckai.android.ui
 
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -97,13 +99,13 @@ private fun Night(sky: List<Constellation>, onShare: (ImageBitmap) -> Unit, onAn
     BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
         val across = if (maxWidth >= 600.dp) 3 else 2
         // Le ciel entier est aussi l'image à partager
-        Column(Modifier.verticalScroll(rememberScrollState()).drawWithContent {
+        Column(Modifier.verticalScroll(rememberScrollState()).heightIn(min = maxHeight).drawWithContent {
             layer.record { this@drawWithContent.drawContent() }
             drawLayer(layer)
         }.background(Brush.verticalGradient(DUSK)).drawBehind {
             val random = Random(DUST)
             repeat(DUST) { drawCircle(Color.White, (0.6f + random.nextFloat()) * density, Offset(random.nextFloat() * size.width, random.nextFloat() * size.height), alpha = 0.2f + 0.4f * random.nextFloat()) }
-        }.padding(16.dp), Arrangement.spacedBy(16.dp)) {
+        }.padding(16.dp), Arrangement.spacedBy(16.dp, Alignment.CenterVertically)) {
             sky.withIndex().chunked(across).forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     row.forEach { (index, constellation) -> Drawn(constellation, STARS[index % STARS.size], chosen, Modifier.weight(1f)) { chosen = it } }
@@ -119,7 +121,16 @@ private fun Night(sky: List<Constellation>, onShare: (ImageBitmap) -> Unit, onAn
     Column(Modifier.padding(16.dp), Arrangement.spacedBy(12.dp)) {
         val anime = sky.firstNotNullOfOrNull { group -> group.stars.find { it.anime.id == chosen }?.anime }
         if (anime == null) Hint(stringResource(R.string.sky_hint)) else Chosen(anime) { onAnime(anime.id) }
-        SecondaryButton(onClick = { scope.launch { onShare(layer.toImageBitmap()) } }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.year_share)) }
+        SecondaryButton(onClick = {
+            scope.launch {
+                // Sans l'anneau de l'étoile choisie, le temps de l'image
+                val kept = chosen
+                chosen = null
+                repeat(2) { withFrameNanos {} }
+                onShare(layer.toImageBitmap())
+                chosen = kept
+            }
+        }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.year_share)) }
     }
 }
 
@@ -132,7 +143,7 @@ private fun Drawn(constellation: Constellation, color: Color, chosen: Int?, modi
             fun at(index: Int) = Offset(stars[index].x * size.width, stars[index].y * size.height)
             constellation.links.forEach { (from, to) -> drawLine(color, at(from), at(to), 1.5.dp.toPx(), alpha = 0.5f) }
             stars.forEachIndexed { index, star ->
-                val radius = (2 + 5 * star.size * star.size).dp.toPx()
+                val radius = (2 + 6 * star.size).dp.toPx()
                 drawCircle(color, radius * 2.4f, at(index), alpha = 0.16f)
                 drawCircle(color, radius, at(index))
             }

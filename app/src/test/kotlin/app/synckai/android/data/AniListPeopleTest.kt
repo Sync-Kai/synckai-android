@@ -45,7 +45,7 @@ class AniListPeopleTest {
         val voice = parseVoice(apiJson.parseToJsonElement("""{"Staff":{"id":3,"name":{"full":"Atsumi Tanezaki"},"characterMedia":{"pageInfo":{"hasNextPage":false},"edges":[${edges.joinToString()}]}}}""").jsonObject)!!
         assertEquals(PersonLink(PersonKind.STAFF, 3, "Atsumi Tanezaki"), voice.actor)
         assertEquals(listOf("P7", "P8", "P9"), voice.roles.map { it.role.link?.name })
-        assertEquals(33 to false, voice.episodes to voice.more)
+        assertEquals(2 to false, voice.series to voice.more)
     }
 
     @Test fun studio() {
