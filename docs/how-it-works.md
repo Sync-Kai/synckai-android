@@ -23,7 +23,7 @@ A series is an anime when the platform says so (Crunchyroll, ADN, the « Anime �
 
 ### Which AniList entry
 
-The extension's matching engine ([engine/](../engine/README.md)) finds the AniList entry and the episode number in it, for example « Tokyo Revengers » season 2 episode 14 on Disney+ is episode 1 of the second entry. When it is not proven (Crunchyroll's app never shows the season), the app asks and remembers the choice. When AniList does not know the platform's title (« Ippo le challenger » on Netflix is « Hajime no Ippo »), the person searches with another title.
+The extension's matching engine ([engine/](../engine/README.md)) finds the AniList entry and the episode number in it, for example « Tokyo Revengers » season 2 episode 14 on Disney+ is episode 1 of the second entry. When it is not proven (Crunchyroll's app never shows the season), the app asks and remembers the choice. When the platform counts on past the end of an entry (1 to 24 for two entries of 12), « Où commence la suite ? » asks for the number the next entry starts at: one answer is a rule (`EntryAnswer.fixed`) for every later episode of that entry, and the earlier numbers keep theirs. Episodes already sent are not sent again. When AniList does not know the platform's title (« Ippo le challenger » on Netflix is « Hajime no Ippo »), the person searches with another title.
 
 ### Updating the list
 

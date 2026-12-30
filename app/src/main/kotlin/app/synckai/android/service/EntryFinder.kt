@@ -1,5 +1,7 @@
 package app.synckai.android.service
 
+import app.synckai.android.core.matching.pick
+import app.synckai.android.core.matching.from
 import app.synckai.android.data.withChoicesOf
 import app.synckai.android.core.matching.without
 import android.os.SystemClock
@@ -90,8 +92,9 @@ class EntryFinder(
 
     /** Rend la main quand le choix est visible de tous : un envoi demandé juste après part vers la bonne fiche. */
     suspend fun choose(question: EntryAnswer, choice: EntryChoice) {
-        journal.log("fiche", "${question.platform.label} · ${question.series}, épisode ${question.number} : fiche ${choice.id}, épisode ${choice.progress}, choisie")
-        save(question.copy(entry = choice, byUser = true))
+        val answer = question.pick(choice)
+        journal.log("fiche", "${question.platform.label} · ${question.series}, épisode ${question.number} : fiche ${choice.id}, épisode ${choice.progress}, choisie" + answer.from?.let { ", pour toute la suite depuis l'épisode $it" }.orEmpty())
+        save(answer)
         answers.first { it?.of(question.platform, question.series, Episode(question.season, question.number, null))?.entry == choice }
     }
 
@@ -102,10 +105,13 @@ class EntryFinder(
         scope.launch { store.updateData { it.without(answer) } }
     }
 
-    /** Fiches trouvées avec un autre titre, tapé par la personne ; `null` si AniList ne répond pas. */
+    /** Fiches trouvées avec un autre titre, tapé par la personne ; `null` si AniList ne répond pas. Sans `progress` : trop courte pour ce numéro, elle peut être une suite. */
     suspend fun search(question: EntryAnswer, title: String): List<EntryChoice>? {
         val query = MatchQuery(question.platform, title.trim(), question.season, question.number, title = null, minutes = null, anime = true, LocalDate.now().toEpochDay())
-        val found = match(query)?.toAnswer(question.platform, question.series, question.season, question.number)?.choices
+        val fitting = match(query)?.toAnswer(question.platform, question.series, question.season, question.number)?.choices
+        // Le moteur tait les fiches trop courtes ; AniList a déjà répondu à cette recherche
+        val found = if (fitting == null || question.number == 1) fitting else fitting + match(query.copy(number = 1))?.choices.orEmpty()
+            .filter { short -> fitting.none { it.id == short.id } }.map { it.copy(progress = if (it.episodes == 1) 1 else null) }
         journal.log("fiche", "${question.platform.label} · ${question.series}, épisode ${question.number} : « ${query.series} » cherché, ${found?.size ?: "?"} proposée(s)")
         return found
     }
@@ -117,7 +123,7 @@ class EntryFinder(
         val answer = known.of(platform, series, episode)
         if (answer?.entry != null) {
             // L'épisode suivant devient le point de départ : sans saison, un choix n'avance que d'un épisode à la fois
-            if (answer.byUser && answer !in known.values) save(answer)
+            if (answer.byUser && answer.fixed == null && answer !in known.values) save(answer)
             return
         }
         // Une question restée sans réponse est cherchée de nouveau à chaque démarrage : AniList ou l'application ont pu changer

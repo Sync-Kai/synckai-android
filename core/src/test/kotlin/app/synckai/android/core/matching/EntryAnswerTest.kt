@@ -96,4 +96,67 @@ class EntryAnswerTest {
         assertEquals(setOf(animeKey(Platform.ADN, "L'Attaque des Titans")), known.titlesOf(setOf(20958)).keys)
         assertEquals(emptySet<String>(), known.titlesOf(emptySet()).keys)
     }
+
+    // Crunchyroll compte de 1 à 24, AniList a deux fiches de 12
+    private val first = choice(1, 12, 12)
+    private fun asked(number: Int, season: Int? = null) = EntryAnswer(Platform.CRUNCHYROLL, "Série", season, number, null, emptyList())
+    private fun EntryAnswers.at(number: Int, season: Int? = null) = progress(Platform.CRUNCHYROLL, season, number)
+    private val seenFirst = emptyMap<String, EntryAnswer>().with(asked(12).copy(entry = first))
+
+    @Test fun oneCorrectionIsForAllTheRest() {
+        // La personne corrige sur l'épisode 15 : la suite commence au 13
+        val known = seenFirst.with(asked(15).pick(choice(2, 12, 3)))
+        assertEquals(listOf(2 to 1, 2 to 2, 2 to 3, 2 to 12), listOf(13, 14, 15, 24).map { known.at(it) })
+        assertEquals("les numéros d'avant gardent leur fiche", 1 to 12, known.at(12))
+        assertNull("jamais deviné avant la règle", known.at(5))
+        assertNull("au-delà de la seconde fiche", known.at(25))
+        assertNull("une autre saison de la plateforme", known.at(14, season = 2))
+        assertEquals("sans recherche qui la remplace", known, known.with(asked(20).copy(entry = choice(1, null, 20))))
+        assertEquals("sans règle, rien ne change", listOf(1 to 12, null, null), listOf(12, 13, 24).map { seenFirst.at(it) })
+    }
+
+    /** Avec une saison, la fiche de ses premiers épisodes n'est plus remplacée. */
+    @Test fun aRuleInsideASeasonKeepsItsFirstEntry() {
+        val known = emptyMap<String, EntryAnswer>().with(asked(3, 1).copy(entry = choice(1, null, 3))).with(asked(13, 1).pick(choice(2, 12, 1)))
+        assertEquals(listOf(1 to 1, 1 to 12, 2 to 1, 2 to 12), listOf(1, 12, 13, 24).map { known.at(it, 1) })
+        assertNull("ni la suite, ni la première fiche de longueur inconnue", known.at(25, 1))
+        assertEquals(3 to 1, known.with(asked(25, 1).copy(entry = choice(3, 12, 1))).at(25, 1))
+    }
+
+    @Test fun aRuleOnAnEntryOfUnknownLengthThenAnother() {
+        val known = seenFirst.with(asked(13).pick(choice(2, null, 1)))
+        assertEquals(2 to 13, known.at(25))
+        val both = known.with(asked(26).pick(choice(3, 12, 2)))
+        assertEquals(listOf(1 to 12, 2 to 1, 2 to 12, 3 to 1, 3 to 12), listOf(12, 13, 24, 25, 36).map { both.at(it) })
+        assertNull(both.at(37))
+        assertEquals("dans l'autre ordre", listOf(2 to 12, 3 to 1), seenFirst.with(asked(26).pick(choice(3, 12, 2))).with(asked(13).pick(choice(2, null, 1))).let { all -> listOf(24, 25).map { all.at(it) } })
+        assertEquals(listOf(12, 13, 25), both.with(asked(12).copy(entry = first, byUser = true)).chosen().map { it.from ?: it.number })
+        assertEquals("une règle s'oublie seule", listOf(2 to 12, 2 to 13), both.without(both.chosen().last()).let { all -> listOf(24, 25).map { all.at(it) } })
+    }
+
+    @Test fun theLastWordOnARule() {
+        // La lecture à la suite avait mis 13 et 14 sur la première fiche, de longueur inconnue
+        val wrong = (12..14).fold(emptyMap<String, EntryAnswer>()) { all, number -> all.with(asked(number).copy(entry = choice(1, null, number), byUser = true)) }
+        val ruled = wrong.with(asked(15).pick(choice(2, 12, 2)))
+        assertEquals("commence au 14", listOf(1 to 12, 1 to 13, 2 to 1, 2 to 2), listOf(12, 13, 14, 15).map { ruled.at(it) })
+        val moved = ruled.with(asked(15).pick(choice(2, 12, 3)))
+        assertEquals("commence plutôt au 13", listOf(2 to 1, 2 to 2, 2 to 12), listOf(13, 14, 24).map { moved.at(it) })
+        val back = ruled.with(moved.of(Platform.CRUNCHYROLL, "Série", Episode(null, 15, null))!!.pick(choice(1, null, 15)))
+        assertEquals("un choix sans décalage retire la règle", listOf(1 to 15, 1 to 16, null), listOf(15, 16, 17).map { back.at(it) })
+    }
+
+    @Test fun whereTheSequelStarts() {
+        assertEquals("numéro compté par le moteur", 13, seenFirst.startOf(asked(15), choice(2, 12, 3)))
+        assertEquals("après la première fiche", 13, seenFirst.startOf(asked(15), choice(2, 12, null)))
+        assertEquals("même si la fiche a assez d'épisodes", 13, seenFirst.startOf(asked(15), choice(2, null, 15)))
+        assertEquals("rien avant : le premier numéro possible", 4, emptyMap<String, EntryAnswer>().startOf(asked(15), choice(2, 12, null)))
+        assertEquals("après une première règle", 25, seenFirst.with(asked(13).pick(choice(2, 12, 1))).startOf(asked(26), choice(3, 12, null)))
+        assertEquals("numéros repris à 1, la saison n'est pas dite", 1, seenFirst.with(asked(5).copy(entry = choice(1, 12, 5))).startOf(asked(5), choice(2, 12, 5)))
+        val twice = asked(12).copy(choices = listOf(choice(2, 12, 1), choice(2, 12, 12)))
+        val short = emptyMap<String, EntryAnswer>().with(asked(11).copy(entry = choice(1, 11, 11)))
+        assertEquals("« 86 » E12, proposé avec deux numéros", listOf<Int?>(12, 1), twice.choices.map { short.startOf(twice, it) })
+        assertNull("rien ne dit que c'est une suite", emptyMap<String, EntryAnswer>().startOf(asked(5), choice(2, 12, 5)))
+        assertNull(seenFirst.startOf(asked(1), choice(2, 12, 1)))
+        assertNull("un film", seenFirst.startOf(asked(13), choice(9, 1, 1)))
+    }
 }

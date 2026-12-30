@@ -1369,4 +1369,8 @@
     <plurals name="pulse_waiting">
         <item quantity="other">保留中のエピソード：%1$d話</item>
     </plurals>
+    <string name="sequel_question">続きはどこから？</string>
+    <string name="sequel_hint">%1$sの番号のうち、「%2$s」の第1話にあたるものをタップしてください。</string>
+    <string name="sequel_next" tools:ignore="PluralsCandidate">次回：第%1$d話は「%2$s」の第%3$d話に記録されます。</string>
+    <string name="sequel_from">第%1$d話から</string>
 </resources>

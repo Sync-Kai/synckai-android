@@ -1,5 +1,6 @@
 package app.synckai.android.data
 
+import app.synckai.android.core.matching.pick
 import app.synckai.android.core.matching.EntryAnswer
 import app.synckai.android.core.matching.EntryChoice
 import app.synckai.android.core.matching.of
@@ -51,6 +52,14 @@ class BackupTest {
         assertEquals("fiches impossibles", listOf(null, null), listOf(entryOf(3, 1), entryOf(4, 1)))
         val here = emptyMap<String, AnimeAnswer>().with(AnimeAnswer(Platform.DISNEY, "The Boys", anime = true, byUser = true))
         assertTrue(here.restoredFrom(animes).values.single().anime)
+    }
+
+    /** Une règle suit la sauvegarde avec la première fiche de la saison. */
+    @Test fun aRuleComesBack() {
+        val rule = EntryAnswer(Platform.DISNEY, "Série", 1, 15, null, emptyList()).pick(choice(8, 3))
+        val file = found(backupOf(Settings(), emptyMap(), entries(answer(7, 1, 3), rule), emptyList(), "0.78.0", 1_000)).entries
+        val restored = emptyMap<String, EntryAnswer>().withChoicesOf(file)
+        assertEquals(listOf(7 to 12, 8 to 1, 8 to 12), listOf(12, 13, 24).map { number -> restored.of(Platform.DISNEY, "Série", Episode(1, number, null))?.entry?.let { it.id to it.progress } })
     }
 
     @Test fun importedEpisodesNeverLeave() {

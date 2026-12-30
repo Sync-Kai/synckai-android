@@ -1,5 +1,6 @@
 package app.synckai.android.core.sync
 
+import app.synckai.android.core.matching.pick
 import app.synckai.android.core.matching.EntryAnswer
 import app.synckai.android.core.matching.EntryAnswers
 import app.synckai.android.core.matching.EntryChoice
@@ -41,6 +42,15 @@ class WatchedSyncTest {
         val asked = watched.copy(sync = ListSync(10, SyncResult.ASK))
         assertEquals(SendState.TO_CONFIRM, asked.sendState(known, SINCE))
         assertEquals(SendState.READY, asked.copy(confirmedAt = SINCE).sendState(known, SINCE))
+    }
+
+    /** Une règle posée sur l'épisode 15 ne renvoie pas les précédents, déjà partis vers l'autre fiche ; ceux qui attendaient suivent. */
+    @Test fun aRuleDoesNotRewriteThePast() {
+        val rule = emptyMap<String, EntryAnswer>().with(EntryAnswer(Platform.DISNEY, "Série", 1, 15, null, emptyList()).pick(entry.copy(id = 11, progress = 3)))
+        fun state(number: Int, sync: ListSync?) = watched.copy(episode = Episode(1, number, null), sync = sync).sendState(rule, SINCE)
+        val sent = ListSync(10, SyncResult.SAVED, 12)
+        assertEquals(listOf(SendState.DONE, SendState.DONE, SendState.READY, SendState.DONE), listOf(13, 14, 15, 16).map { state(it, sent) })
+        assertEquals(listOf(SendState.NO_ENTRY, SendState.READY, SendState.READY), listOf(12, 14, 16).map { state(it, null) })
     }
 
     @Test fun oldestFirst() {

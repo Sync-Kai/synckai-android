@@ -1,5 +1,7 @@
 package app.synckai.android.ui
 
+import app.synckai.android.core.matching.startOf
+import app.synckai.android.core.matching.EntryAnswers
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -58,7 +60,7 @@ internal val Doubt.reason
 
 /** Carte « À vérifier » de l'extension. `doubt` : `null` pour une correction demandée par la personne. */
 @Composable
-fun ReviewCard(watched: Watched, doubt: Doubt?, answer: EntryAnswer?, actions: ActivityActions, onWhy: () -> Unit, onIgnore: () -> Unit, onConfirm: (EntryAnswer, EntryChoice) -> Unit) = ActivityCard(Palette.Butter.copy(alpha = 0.3f)) {
+fun ReviewCard(watched: Watched, doubt: Doubt?, answer: EntryAnswer?, entries: EntryAnswers, actions: ActivityActions, onWhy: () -> Unit, onIgnore: () -> Unit, onConfirm: (EntryAnswer, EntryChoice) -> Unit) = ActivityCard(Palette.Butter.copy(alpha = 0.3f)) {
     Column(Modifier.asksWhy(onWhy), Arrangement.spacedBy(4.dp)) {
         Text("${episodeLabel(watched)} · ${watched.platform.label}", style = MaterialTheme.typography.labelLarge)
         if (doubt != null) {
@@ -77,7 +79,7 @@ fun ReviewCard(watched: Watched, doubt: Doubt?, answer: EntryAnswer?, actions: A
             PlainButton(onClick = { actions.onExclude(watched) }) { Text(stringResource(R.string.review_not_anime)) }
             PrimaryButton(onClick = { actions.onAnime(watched) }) { Text(stringResource(R.string.review_is_anime)) }
         }
-        else -> Entries(watched, answer, actions, onIgnore, onConfirm)
+        else -> Entries(watched, answer, entries, actions, onIgnore, onConfirm)
     }
 }
 
@@ -85,17 +87,18 @@ fun ReviewCard(watched: Watched, doubt: Doubt?, answer: EntryAnswer?, actions: A
 private fun Buttons(content: @Composable () -> Unit) = FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp, Alignment.End), itemVerticalAlignment = Alignment.CenterVertically) { content() }
 
 @Composable
-private fun ColumnScope.Entries(watched: Watched, answer: EntryAnswer, actions: ActivityActions, onIgnore: () -> Unit, onConfirm: (EntryAnswer, EntryChoice) -> Unit) {
+private fun ColumnScope.Entries(watched: Watched, answer: EntryAnswer, entries: EntryAnswers, actions: ActivityActions, onIgnore: () -> Unit, onConfirm: (EntryAnswer, EntryChoice) -> Unit) {
     val proposed = remember(answer) { (listOfNotNull(answer.entry) + answer.choices).distinctBy { it.id to it.progress } }
     var found by remember(answer) { mutableStateOf<List<EntryChoice>?>(null) }
     var chosen by remember(answer) { mutableStateOf(proposed.firstOrNull()) }
-    var number by remember(answer) { mutableStateOf((chosen?.progress ?: answer.number).toString()) }
+    fun numberIn(choice: EntryChoice?): String = (choice?.let { entries.startOf(answer, it) }?.let { answer.number - it + 1 } ?: choice?.progress ?: answer.number).toString()
+    var number by remember(answer) { mutableStateOf(numberIn(chosen)) }
     val results = found.orEmpty().filter { it !in proposed }
     val candidates: @Composable (List<EntryChoice>) -> Unit = { choices ->
         choices.forEach { choice ->
             Candidate(choice, choice == chosen, twice = choices.count { it.id == choice.id } > 1) {
                 chosen = choice
-                number = (choice.progress ?: answer.number).toString()
+                number = numberIn(choice)
             }
         }
     }
@@ -110,6 +113,9 @@ private fun ColumnScope.Entries(watched: Watched, answer: EntryAnswer, actions: 
     }
     val total = chosen?.episodes
     val progress = number.trim().toIntOrNull()?.takeIf { it >= 1 && it <= (total ?: Int.MAX_VALUE) }
+    // La question reste ouverte pendant que la personne écrit un autre numéro
+    val sequel = chosen?.let { choice -> (entries.startOf(answer, choice) ?: progress?.let { entries.startOf(answer, choice.copy(progress = it)) })?.let { choice to it } }
+    if (sequel != null) SequelStart(answer, sequel.first, sequel.second, progress?.let { answer.number - it + 1 }) { number = (answer.number - it + 1).toString() }
     val label = stringResource(R.string.review_number)
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
         Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))

@@ -1406,4 +1406,8 @@
         <item quantity="one">%1$d Folge ausstehend</item>
         <item quantity="other">%1$d Folgen ausstehend</item>
     </plurals>
+    <string name="sequel_question">Wo beginnt die Fortsetzung?</string>
+    <string name="sequel_hint">Tippe auf die Nummer bei %1$s, die Folge 1 von „%2$s“ ist.</string>
+    <string name="sequel_next" tools:ignore="PluralsCandidate">Als Nächstes: Folge %1$d kommt zu „%2$s“, Folge %3$d.</string>
+    <string name="sequel_from">ab Folge %1$d</string>
 </resources>

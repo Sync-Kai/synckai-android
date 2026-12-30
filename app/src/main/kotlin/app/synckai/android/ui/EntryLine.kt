@@ -1,5 +1,8 @@
 package app.synckai.android.ui
 
+import androidx.compose.runtime.mutableIntStateOf
+import app.synckai.android.core.matching.startOf
+import app.synckai.android.core.matching.EntryAnswers
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -36,7 +39,7 @@ import kotlinx.coroutines.launch
 
 /** Fiche AniList de l'épisode, ou la question si elle n'est pas prouvée. Rien tant que la recherche n'a pas répondu. */
 @Composable
-fun EntryLine(answer: EntryAnswer?, onOpen: (String) -> Unit, onSearch: suspend (EntryAnswer, String) -> List<EntryChoice>?, onChoose: (EntryAnswer, EntryChoice) -> Unit) {
+fun EntryLine(answer: EntryAnswer?, entries: EntryAnswers, onOpen: (String) -> Unit, onSearch: suspend (EntryAnswer, String) -> List<EntryChoice>?, onChoose: (EntryAnswer, EntryChoice) -> Unit) {
     if (answer == null) return
     var choosing by remember(answer.series, answer.number) { mutableStateOf(false) }
     val entry = answer.entry
@@ -50,20 +53,39 @@ fun EntryLine(answer: EntryAnswer?, onOpen: (String) -> Unit, onSearch: suspend 
         SecondaryButton(onClick = { choosing = true }) { Text(stringResource(action)) }
     }
     if (choosing) {
-        EntryDialog(answer.choices, onDismiss = { choosing = false }, onSearch = { onSearch(answer, it) }) { choice, choices ->
+        EntryDialog(answer, entries, onDismiss = { choosing = false }, onSearch = { onSearch(answer, it) }) { choice, choices ->
             choosing = false
             onChoose(answer.copy(choices = choices), choice)
         }
     }
 }
 
+/** La fiche, puis, si la plateforme compte plus loin qu'elle, le numéro où elle commence. */
 @Composable
-private fun EntryDialog(proposed: List<EntryChoice>, onDismiss: () -> Unit, onSearch: suspend (String) -> List<EntryChoice>?, onChoose: (EntryChoice, List<EntryChoice>) -> Unit) = AlertDialog(
-    onDismissRequest = onDismiss,
-    title = { Text(stringResource(R.string.entry_question), style = MaterialTheme.typography.titleLarge) },
-    text = { EntryPicker(proposed, onSearch, onChoose) },
-    confirmButton = { PlainButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
-)
+private fun EntryDialog(answer: EntryAnswer, entries: EntryAnswers, onDismiss: () -> Unit, onSearch: suspend (String) -> List<EntryChoice>?, onChoose: (EntryChoice, List<EntryChoice>) -> Unit) {
+    var sequel by remember { mutableStateOf<Pair<EntryChoice, List<EntryChoice>>?>(null) }
+    var start by remember { mutableIntStateOf(1) }
+    val picked = sequel
+    if (picked == null) AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.entry_question), style = MaterialTheme.typography.titleLarge) },
+        text = {
+            EntryPicker(answer.choices, onSearch) { choice, choices ->
+                val proposed = entries.startOf(answer, choice)
+                if (proposed == null) onChoose(choice, choices) else {
+                    start = proposed
+                    sequel = choice to choices
+                }
+            }
+        },
+        confirmButton = { PlainButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    ) else AlertDialog(
+        onDismissRequest = onDismiss,
+        text = { Column(Modifier.verticalScroll(rememberScrollState())) { SequelStart(answer, picked.first, entries.startOf(answer, picked.first) ?: start, start) { start = it } } },
+        confirmButton = { PrimaryButton(onClick = { onChoose(picked.first.copy(progress = answer.number - start + 1), picked.second) }) { Text(stringResource(R.string.action_confirm)) } },
+        dismissButton = { PlainButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
+}
 
 /** « Film » dit déjà « 1 épisode ». */
 internal val EntryChoice.isFilm: Boolean get() = format == "MOVIE" && episodes == 1

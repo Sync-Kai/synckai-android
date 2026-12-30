@@ -1,5 +1,6 @@
 package app.synckai.android.ui
 
+import app.synckai.android.core.matching.from
 import androidx.compose.ui.platform.LocalFocusManager
 import app.synckai.android.data.ThemeChoice
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -385,12 +386,13 @@ private fun Display(settings: Settings, onChange: ((Settings) -> Settings) -> Un
 /** Saison de la plateforme, puis la fiche AniList choisie. */
 @Composable
 private fun MatchRow(answer: EntryAnswer, onForget: () -> Unit) = Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+    val rule = answer.from?.let { stringResource(R.string.sequel_from, it) }
     PlatformLogo(answer.platform, 24.dp)
     Column(Modifier.weight(1f)) {
-        Text(listOfNotNull(answer.series, answer.season?.let { "S$it" }).joinToString(" · "), style = MaterialTheme.typography.labelLarge)
+        Text(listOfNotNull(answer.series, answer.season?.let { "S$it" }, rule).joinToString(" · "), style = MaterialTheme.typography.labelLarge)
         Text(answer.entry?.title.orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
-    val label = stringResource(R.string.settings_matches_forget_label, answer.series)
+    val label = stringResource(R.string.settings_matches_forget_label, listOfNotNull(answer.series, rule).joinToString(" · "))
     PlainButton(onClick = onForget, modifier = Modifier.semantics { contentDescription = label }) { Text(stringResource(R.string.settings_matches_forget)) }
 }
 

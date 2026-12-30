@@ -1408,4 +1408,8 @@
         <item quantity="one">%1$d episode waiting</item>
         <item quantity="other">%1$d episodes waiting</item>
     </plurals>
+    <string name="sequel_question">Where does the sequel start?</string>
+    <string name="sequel_hint">Tap the %1$s number that is episode 1 of “%2$s”.</string>
+    <string name="sequel_next" tools:ignore="PluralsCandidate">Next: episode %1$d will go to “%2$s”, episode %3$d.</string>
+    <string name="sequel_from">from episode %1$d</string>
 </resources>

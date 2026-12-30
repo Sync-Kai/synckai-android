@@ -32,7 +32,8 @@ fun Watched.sendState(entries: EntryAnswers, since: Long, askBefore: Long = 0): 
     val answer = entries.of(platform, series, episode)
     val entry = answer?.entry?.takeIf { it.progress != null }
     if (answer == null || entry == null) return if (sync == null || sync.result == SyncResult.ASK) SendState.NO_ENTRY else SendState.DONE
-    val changed = sync != null && answer.byUser && (sync.mediaId != entry.id || (sync.progress ?: entry.progress) != entry.progress)
+    // Une règle ne corrige que l'épisode où elle a été posée : les précédents, déjà partis, restent où ils sont
+    val changed = sync != null && answer.byUser && (answer.fixed == null || answer.fixed == answer.number) && (sync.mediaId != entry.id || (sync.progress ?: entry.progress) != entry.progress)
     return when {
         sync != null && sync.result != SyncResult.ASK && !changed -> SendState.DONE
         confirmedSince(since) -> SendState.READY

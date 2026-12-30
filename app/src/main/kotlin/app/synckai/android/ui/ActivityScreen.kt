@@ -105,13 +105,13 @@ fun ActivityScreen(activity: Activity, entries: EntryAnswers, announced: Announc
         if (count == 0) item { EmptyCard(stringResource(R.string.review_empty), done = true) }
         items(corrections, key = { "c${it.at}" }) { watched ->
             val close = { correcting = correcting - watched.at }
-            ReviewCard(watched, null, entries.answerFor(watched), actions, onWhy = { question = Question(watched) }, onIgnore = close) { answer, choice ->
+            ReviewCard(watched, null, entries.answerFor(watched), entries, actions, onWhy = { question = Question(watched) }, onIgnore = close) { answer, choice ->
                 close()
                 actions.onConfirm(watched, answer, choice)
             }
         }
         items(shown.reviews, key = { "r${it.watched.at}" }) { review ->
-            ReviewCard(review.watched, review.doubt, review.answer ?: entries.answerFor(review.watched), actions, onWhy = { question = Question(review.watched, review.doubt) }, onIgnore = { actions.onIgnore(review.watched) }) { answer, choice ->
+            ReviewCard(review.watched, review.doubt, review.answer ?: entries.answerFor(review.watched), entries, actions, onWhy = { question = Question(review.watched, review.doubt) }, onIgnore = { actions.onIgnore(review.watched) }) { answer, choice ->
                 actions.onConfirm(review.watched, answer, choice)
             }
         }

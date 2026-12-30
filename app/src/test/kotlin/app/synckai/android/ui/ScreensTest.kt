@@ -1,6 +1,7 @@
 package app.synckai.android.ui
 
 import androidx.compose.ui.test.isSelectable
+import app.synckai.android.core.matching.pick
 import app.synckai.android.core.list.Likeable
 import app.synckai.android.data.ThemeChoice
 import app.synckai.android.service.DuoState
@@ -380,6 +381,49 @@ class ScreensTest {
         compose.onNodeWithText("Confirmer").performScrollTo().performClick()
         assertEquals(catalog2, confirmed)
         compose.onNodeWithText("Rien à vérifier pour le moment.").assertExists()
+    }
+
+    private val railgun = EntryAnswer(Platform.CRUNCHYROLL, "Railgun", null, 12, EntryChoice(1, "Railgun", "TV", 12, 2009, 12), emptyList())
+    private val railgun2 = EntryChoice(2, "Railgun S", "TV", 12, 2013, null)
+
+    /** Crunchyroll compte jusqu'à 24, AniList a deux fiches de 12. */
+    @Test @Config(qualifiers = "fr-w411dp-h1200dp-xhdpi") fun whereTheSequelStarts() {
+        val watched = seen("Railgun", 15)
+        val question = railgun.copy(number = 15, entry = null, choices = listOf(railgun2))
+        var confirmed: EntryChoice? = null
+        show("activity-sequel") {
+            ActivityScreen(Activity(reviews = listOf(Review(watched, Doubt.ENTRY, question))), emptyMap<String, EntryAnswer>().with(railgun), AnnouncedState(), { false }, connected, ActivityActions(onConfirm = { _, _, choice -> confirmed = choice }))
+        }
+        compose.onNodeWithText("Où commence la suite ?").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Épisode 13").assertIsSelected()
+        compose.onNodeWithText("Prochain : l'épisode 16 ira sur « Railgun S », épisode 4.").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Épisode 14").performClick().assertIsSelected()
+        compose.onNodeWithText("Confirmer").performScrollTo().performClick()
+        assertEquals(railgun2.copy(progress = 2), confirmed)
+    }
+
+    @Test fun whereTheSequelStartsWhilePlaying() {
+        val playing = NowPlaying(Platform.CRUNCHYROLL, Verdict.Sure("Railgun", Episode(null, 13, null), Reason.PLAYER_SCREEN), true, 409_000, 1_426_000)
+        val entries = emptyMap<String, EntryAnswer>().with(railgun).with(railgun.copy(number = 13, entry = null, choices = listOf(railgun2.copy(progress = 1))))
+        var chosen: EntryChoice? = null
+        show("playing-sequel") { NowPlayingCard(playing, emptyMap(), entries, NowPlayingActions(onChoose = { _, choice -> chosen = choice })) }
+        compose.onNodeWithText("Choisir").performClick()
+        compose.onNodeWithText("Railgun S").performClick()
+        assertEquals("la question d'abord", null, chosen)
+        compose.onNodeWithContentDescription("Épisode 13").assertIsSelected()
+        compose.onNodeWithText("Confirmer").performClick()
+        assertEquals(railgun2.copy(progress = 1), chosen)
+    }
+
+    @Test fun aRuleIsForgottenInTheSettings() {
+        val rule = railgun.copy(number = 15).pick(railgun2.copy(progress = 3))
+        var forgotten: EntryAnswer? = null
+        show("settings-rule") { SettingsScreen(Settings(), granted, emptyList(), emptyList(), SettingsActions(onForget = { forgotten = it }), matches = listOf(rule)) }
+        compose.onNodeWithText("Synchronisation", useUnmergedTree = true).performScrollTo().performClick()
+        compose.onNodeWithText("Correspondances mémorisées", useUnmergedTree = true).performScrollTo().performClick()
+        compose.onNodeWithText("Railgun · dès l'épisode 13").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Oublier Railgun · dès l'épisode 13").performClick()
+        assertEquals(rule, forgotten)
     }
 
     @Test fun reviewsWithoutAnEntryToChoose() {

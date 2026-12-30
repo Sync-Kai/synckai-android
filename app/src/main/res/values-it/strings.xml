@@ -1443,4 +1443,8 @@
         <item quantity="many">%1$d episodi in attesa</item>
         <item quantity="other">%1$d episodi in attesa</item>
     </plurals>
+    <string name="sequel_question">Dove inizia il seguito?</string>
+    <string name="sequel_hint">Tocca il numero di %1$s che è l\'episodio 1 di “%2$s”.</string>
+    <string name="sequel_next" tools:ignore="PluralsCandidate">Prossimo: l\'episodio %1$d andrà su “%2$s”, episodio %3$d.</string>
+    <string name="sequel_from">dall\'episodio %1$d</string>
 </resources>

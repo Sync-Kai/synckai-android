@@ -8,6 +8,8 @@ import kotlinx.serialization.Serializable
 /**
  * Fiche AniList d'une saison : l'épisode `number` de la plateforme est l'épisode `progress` de la fiche.
  * `entry` vaut `null` tant que la personne n'a pas choisi parmi `choices` ; `choices` vide : rien trouvé.
+ * `fixed` : règle pour toute la suite, posée par la personne en corrigeant cet épisode. Elle vaut depuis `from`, le
+ * premier épisode de la fiche, jusqu'à la fin de celle-ci.
  */
 @Serializable
 data class EntryAnswer(
@@ -18,7 +20,14 @@ data class EntryAnswer(
     val entry: EntryChoice?,
     val choices: List<EntryChoice>,
     val byUser: Boolean = false,
+    val fixed: Int? = null,
 )
+
+/** Numéro de la plateforme où commence la fiche. */
+private val EntryAnswer.start: Int? get() = entry?.progress?.let { number - it + 1 }
+
+/** Numéro où commence une règle, `null` pour toute autre réponse. */
+val EntryAnswer.from: Int? get() = start.takeIf { fixed != null }
 
 /** Réponses rangées par `keyOf`. */
 typealias EntryAnswers = Map<String, EntryAnswer>
@@ -27,7 +36,15 @@ typealias EntryAnswers = Map<String, EntryAnswer>
 private fun keyOf(platform: Platform, series: String, season: Int?, number: Int? = null) =
     "${animeKey(platform, series)}:${season ?: ""}" + (number?.let { ":$it" } ?: "")
 
-private fun EntryAnswer.key() = keyOf(platform, series, season, number.takeIf { entry == null || season == null })
+private fun EntryAnswer.key() = from?.let { "${rulesOf(platform, series, season)}$it" } ?: keyOf(platform, series, season, number.takeIf { entry == null || season == null })
+
+private fun rulesOf(platform: Platform, series: String, season: Int?) = keyOf(platform, series, season) + ":from"
+
+/** La dernière règle commencée à ce numéro ; il peut être au-delà de sa fiche. */
+private fun EntryAnswers.ruleAt(platform: Platform, series: String, season: Int?, number: Int): EntryAnswer? {
+    val rules = rulesOf(platform, series, season)
+    return filter { (key, answer) -> key.startsWith(rules) && (answer.from ?: Int.MAX_VALUE) <= number }.values.maxByOrNull { it.from ?: 0 }
+}
 
 /** Même fiche, `offset` épisodes plus loin ; `null` hors de la fiche. */
 private fun EntryChoice.movedBy(offset: Int): EntryChoice? =
@@ -44,13 +61,17 @@ private fun EntryAnswer.at(wanted: Int): EntryAnswer? = when {
 fun EntryAnswers.of(platform: Platform, series: String?, episode: Episode?): EntryAnswer? {
     val number = episode?.number ?: return null
     if (series == null) return null
+    val rule = ruleAt(platform, series, episode.season, number)
+    rule?.at(number)?.let { return it }
     val asked = this[keyOf(platform, series, episode.season, number)]
     if (episode.season == null) {
         asked?.let { return it }
         // Le choix de la personne ne vaut que pour la suite immédiate : un autre numéro peut être d'une autre saison
         return this[keyOf(platform, series, null, number - 1)]?.takeIf { it.byUser }?.at(number)
     }
-    return this[keyOf(platform, series, episode.season)]?.at(number)?.takeIf { it.entry != null } ?: asked
+    // Au-delà de la fiche d'une règle, celles d'avant ne reviennent pas
+    val known = this[keyOf(platform, series, episode.season)]?.takeIf { rule == null || it.number >= (rule.from ?: 0) }
+    return known?.at(number)?.takeIf { it.entry != null } ?: asked
 }
 
 /**
@@ -63,17 +84,48 @@ fun EntryAnswers.titlesOf(ids: Set<Int>): Map<String, EntryAnswer> =
 /** Un choix de la personne n'est remplacé par une recherche que pour un épisode qu'il ne couvre pas. */
 fun EntryAnswers.with(answer: EntryAnswer): EntryAnswers {
     val covered = of(answer.platform, answer.series, Episode(answer.season, answer.number, null))
-    return if (covered?.byUser == true && !answer.byUser) this else this + (answer.key() to answer)
+    if (!answer.byUser) return if (covered?.byUser == true) this else this + (answer.key() to answer)
+    // Une règle remplace celle de la même fiche et ce qui était retenu pour les épisodes qu'elle couvre ; un choix seul remplace la règle qui couvrait le sien
+    val rules = rulesOf(answer.platform, answer.series, answer.season)
+    val replaced = if (answer.fixed == null) listOfNotNull(covered?.from?.let { "$rules$it" })
+    else filter { (key, old) ->
+        if (key.startsWith(rules)) old.entry?.id == answer.entry?.id
+        else key == keyOf(answer.platform, answer.series, answer.season, old.number) && answer.at(old.number) != null
+    }.keys
+    return this - replaced.toSet() + (answer.key() to answer)
 }
 
-/** Choix de la personne, un par saison ; sans saison, le dernier épisode couvert. */
-fun EntryAnswers.chosen(): List<EntryAnswer> = values.filter { it.byUser && it.entry != null }
-    .groupBy { keyOf(it.platform, it.series, it.season) }.map { (_, answers) -> answers.maxBy { it.number } }.sortedWith(compareBy({ it.platform }, { it.series.lowercase() }, { it.season ?: 0 }))
+/** Choix de la personne. La plateforme compte plus loin que la fiche : c'est une suite, et la règle vaut pour tous ses épisodes. */
+fun EntryAnswer.pick(choice: EntryChoice): EntryAnswer = copy(entry = choice, byUser = true, fixed = number.takeIf { (choice.progress ?: it) < it })
 
-/** Oublie le choix de la saison : la fiche sera cherchée de nouveau au prochain épisode. */
+/** Numéros de la plateforme où cette fiche peut commencer si elle contient l'épisode `number`. */
+fun EntryChoice.startsFor(number: Int): IntRange = maxOf(1, number - (episodes ?: number) + 1)..number
+
+/** « Où commence la suite ? » : numéro proposé si la personne prend `choice`, `null` si la question ne se pose pas. */
+fun EntryAnswers.startOf(question: EntryAnswer, choice: EntryChoice): Int? {
+    val number = question.number
+    val counted = choice.progress?.let { number - it + 1 }
+    if (number == 1 || choice.format == "MOVIE" || choice.episodes == 1 || (counted != null && counted < 1)) return null
+    if (counted != null && counted > 1) return counted
+    val season = keyOf(question.platform, question.series, question.season)
+    val before = filter { (key, answer) -> (key == season || key.startsWith("$season:")) && answer.entry != null && answer.entry.id != choice.id && (answer.start ?: number) < number }
+        .values.maxWithOrNull(compareBy({ it.start }, { it.number }))
+    val after = before?.entry?.episodes?.let { (before.start ?: 1) + it }
+    val starts = choice.startsFor(number)
+    // Proposée avec deux numéros, la fiche garde celui que la personne a touché
+    val twice = question.choices.any { it.id == choice.id && it.progress != choice.progress }
+    return after?.takeIf { it in starts && !twice } ?: starts.first.takeIf { before != null || counted == null }
+}
+
+/** Choix de la personne, un par saison et un par règle ; sans saison, le dernier épisode couvert. */
+fun EntryAnswers.chosen(): List<EntryAnswer> = values.filter { it.byUser && it.entry != null }
+    .groupBy { keyOf(it.platform, it.series, it.season) to it.from }.map { (_, answers) -> answers.maxBy { it.number } }.sortedWith(compareBy({ it.platform }, { it.series.lowercase() }, { it.season ?: 0 }, { it.from ?: 0 }))
+
+/** Oublie cette règle, ou le choix de la saison : la fiche sera cherchée de nouveau au prochain épisode. */
 fun EntryAnswers.without(forgotten: EntryAnswer): EntryAnswers {
+    if (forgotten.fixed != null) return this - forgotten.key()
     val season = keyOf(forgotten.platform, forgotten.series, forgotten.season)
-    return filterValues { !it.byUser || keyOf(it.platform, it.series, it.season) != season }
+    return filterValues { !it.byUser || it.fixed != null || keyOf(it.platform, it.series, it.season) != season }
 }
 
 /** Sans épisode dans aucune fiche proposée, il n'y a rien à choisir. */

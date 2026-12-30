@@ -1443,4 +1443,8 @@
         <item quantity="many">%1$d episodios pendientes</item>
         <item quantity="other">%1$d episodios pendientes</item>
     </plurals>
+    <string name="sequel_question">¿Dónde empieza la continuación?</string>
+    <string name="sequel_hint">Toca el número de %1$s que es el episodio 1 de “%2$s”.</string>
+    <string name="sequel_next" tools:ignore="PluralsCandidate">Siguiente: el episodio %1$d irá a “%2$s”, episodio %3$d.</string>
+    <string name="sequel_from">desde el episodio %1$d</string>
 </resources>

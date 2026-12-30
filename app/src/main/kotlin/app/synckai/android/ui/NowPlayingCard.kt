@@ -84,7 +84,7 @@ fun NowPlayingCard(now: NowPlaying, answers: AnimeAnswers, entries: EntryAnswers
         else -> Unit
     }
     if (series != null && asking) AnimeQuestion { actions.onAnswer(now.platform, series, it) }
-    EntryLine(answer, actions.onOpen, actions.onSearch, actions.onChoose)
+    EntryLine(answer, entries, actions.onOpen, actions.onSearch, actions.onChoose)
 }
 
 /** Kai se prend au jeu. `left` : épisodes après celui-ci, `null` si on ne le sait pas. */

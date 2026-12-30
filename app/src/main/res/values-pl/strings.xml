@@ -1480,4 +1480,8 @@
         <item quantity="many">%1$d odcinków oczekuje</item>
         <item quantity="other">%1$d odcinka oczekuje</item>
     </plurals>
+    <string name="sequel_question">Gdzie zaczyna się kontynuacja?</string>
+    <string name="sequel_hint">Dotknij numeru z %1$s, który jest 1. odcinkiem „%2$s”.</string>
+    <string name="sequel_next" tools:ignore="PluralsCandidate">Następny: odcinek %1$d trafi do „%2$s”, odcinek %3$d.</string>
+    <string name="sequel_from">od odcinka %1$d</string>
 </resources>
