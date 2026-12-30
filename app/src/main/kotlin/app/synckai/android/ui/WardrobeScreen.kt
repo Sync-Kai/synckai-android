@@ -152,6 +152,8 @@ private fun achievements(list: List<YearEntry>): List<Outfit> = Achievement.entr
 @Composable
 fun WardrobeCard(actions: WardrobeActions) {
     var open by rememberSaveable { mutableStateOf(false) }
+    // Ce qui était déjà montré à l'ouverture : les nouveautés restent marquées jusqu'à la fermeture, même si l'écran tourne
+    val seen by rememberSaveable(open) { mutableStateOf(actions.seen?.let { ArrayList(it) }) }
     Row(
         Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(MaterialTheme.colorScheme.surface).border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.medium).clickable(role = Role.Button) { open = true }.padding(12.dp),
         Arrangement.spacedBy(12.dp),
@@ -164,23 +166,21 @@ fun WardrobeCard(actions: WardrobeActions) {
             Text(stringResource(R.string.wardrobe_open), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
-    if (open) WardrobeDialog(actions) { open = false }
+    if (open) WardrobeDialog(actions, seen?.toSet()) { open = false }
 }
 
 @Composable
-private fun WardrobeDialog(actions: WardrobeActions, onClose: () -> Unit) = Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+private fun WardrobeDialog(actions: WardrobeActions, seen: Set<String>?, onClose: () -> Unit) = Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
     var attempt by remember { mutableIntStateOf(0) }
     var list by remember { mutableStateOf<List<YearEntry>?>(null) }
     var failed by remember { mutableStateOf(false) }
-    // Ce qui était déjà montré à l'ouverture : les nouveautés restent marquées jusqu'à la fermeture, même si l'écran tourne
-    val seen by rememberSaveable { mutableStateOf(actions.seen?.let { ArrayList(it) }) }
     LaunchedEffect(attempt) {
         failed = false
         list = actions.load()
         failed = list == null
         list?.let { read -> actions.onSeen((costumes(read) + achievements(read)).filter { it.won }.map { it.name }.toSet()) }
     }
-    Wardrobe(list, failed, actions.worn, seen?.toSet(), { attempt++ }, actions.onWear, onClose)
+    Wardrobe(list, failed, actions.worn, seen, { attempt++ }, actions.onWear, onClose)
 }
 
 /** `list` : `null` pendant la lecture. */

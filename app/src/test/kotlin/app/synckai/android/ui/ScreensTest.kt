@@ -668,8 +668,7 @@ class ScreensTest {
         assertEquals(1, done)
     }
 
-    /** La tenue choisie arrive avec les réglages, un instant après l'ouverture. */
-    /** Même un jour de fête : c'est la personne qui l'a choisie. */
+    /** La tenue choisie arrive avec les réglages, un instant après l'ouverture, même un jour de fête. */
     @Test fun kaiWearsTheChosenOutfitAtStartUp() {
         var done = 0
         var outfit by mutableStateOf<Int?>(null)
@@ -1149,7 +1148,7 @@ class ScreensTest {
         compose.onNodeWithText("En terminant Haikyuu!!", useUnmergedTree = true).assertIsDisplayed()
         compose.onNodeWithText("Porter au démarrage").performClick()
         compose.onNodeWithContentDescription("Pirates").performClick()
-        compose.onNodeWithText("Gagné le 12 octobre 2025", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText("Gagné le 12 oct. 2025", useUnmergedTree = true).assertIsDisplayed()
         compose.onNodeWithText("Ne plus le porter").performClick()
         assertEquals(listOf("VOLLEYBALL", null), worn)
         // Une date sans jour n'est pas complétée
