@@ -218,7 +218,7 @@ internal fun ProfileHead(name: String, picture: String?, banner: String?, servic
                 }
                 Column(Modifier.weight(1f).padding(top = 24.dp)) {
                     Text(name, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Row(
                             Modifier.heightIn(min = 40.dp).clip(MaterialTheme.shapes.small).clickable(role = Role.Button, onClick = onPage).semantics { contentDescription = spoken },
                             Arrangement.spacedBy(8.dp),
@@ -227,10 +227,7 @@ internal fun ProfileHead(name: String, picture: String?, banner: String?, servic
                             Text(service.label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             SmallIcon(R.drawable.ic_external, null, 14.dp, MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        if (onMembers != null) Row(Modifier.heightIn(min = 40.dp).clip(MaterialTheme.shapes.small).clickable(role = Role.Button, onClick = onMembers), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
-                            SmallIcon(R.drawable.ic_user, null, 14.dp, MaterialTheme.colorScheme.secondary)
-                            Text(stringResource(R.string.members_title), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary, maxLines = 1)
-                        }
+                        if (onMembers != null) SmallButton(stringResource(R.string.members_title), onMembers, Modifier.align(Alignment.CenterVertically))
                     }
                 }
                 if (kai != null) Spacer(Modifier.width(KAI))
