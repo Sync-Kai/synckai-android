@@ -1640,4 +1640,5 @@
     <string name="titles_japanese">Japanese</string>
     <string name="titles_text">An anime without a title in this language keeps its usual one. Nothing changes on your account.</string>
     <string name="news_87">Your year in anime: the voice and the studio you met the most\nSettings, Accounts: choose what your AniList account publishes, what rings and who can write to you\nSettings, Display: titles in romaji, English or Japanese</string>
+    <string name="year_voice_tie">Tied with: %1$s</string>
 </resources>

@@ -1687,4 +1687,5 @@
     <string name="titles_japanese">Giapponese</string>
     <string name="titles_text">Un anime senza titolo in questa lingua mantiene quello abituale. Nulla cambia sul tuo account.</string>
     <string name="news_87">Il tuo anno in anime: la voce e lo studio che hai incontrato di più\nImpostazioni, Account: scegli cosa pubblica il tuo account AniList, cosa ti avvisa e chi può scriverti\nImpostazioni, Visualizzazione: titoli in romaji, inglese o giapponese</string>
+    <string name="year_voice_tie">A pari merito con: %1$s</string>
 </resources>

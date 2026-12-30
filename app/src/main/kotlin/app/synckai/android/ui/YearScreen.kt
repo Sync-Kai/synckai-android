@@ -170,7 +170,7 @@ internal fun YearPages(year: Int, review: YearReview?, failed: Boolean, onRetry:
             review.best.first().takeIf { it.score > 0 }?.let { add(YearPage(Sky.NIGHT) { Best(it) }) }
             voice?.let {
                 add(YearPage(Sky.DAWN) { Voice(it, review.series) })
-                add(YearPage(Sky.DAWN) { Roles(it) })
+                if (it.roles.size > 1) add(YearPage(Sky.DAWN) { Roles(it) })
             }
             studio?.let { add(YearPage(Sky.MORNING) { Studio(it, review.series) }) }
             add(YearPage(Sky.MORNING) { Summary(review, voice, studio) })
@@ -310,8 +310,10 @@ private fun ColumnScope.Voice(voice: YearVoice, series: Int) {
     }, Alignment.Center) {
         AsyncImage(fadingIn(voice.picture), null, Modifier.size(180.dp).clip(CircleShape).background(WHITE), contentScale = ContentScale.Crop, alignment = Alignment.TopCenter)
     }
-    Share(voice.roles.size, series, stringResource(R.string.year_voice_series))
-    if (voice.next.isNotEmpty()) Body(stringResource(R.string.year_voice_next, voice.next.map { (name, count) -> "$name, " + pluralStringResource(R.plurals.year_genre_count, count, count) }.joinToString(" · ")))
+    Share(voice.series, series, stringResource(R.string.year_voice_series))
+    val (tied, behind) = voice.next.partition { it.second == voice.series }
+    if (tied.isNotEmpty()) Body(stringResource(R.string.year_voice_tie, tied.joinToString(" · ") { it.first }))
+    if (behind.isNotEmpty()) Body(stringResource(R.string.year_voice_next, behind.map { (name, count) -> "$name, " + pluralStringResource(R.plurals.year_genre_count, count, count) }.joinToString(" · ")))
 }
 
 @Composable

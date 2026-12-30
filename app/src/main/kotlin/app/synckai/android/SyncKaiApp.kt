@@ -273,7 +273,8 @@ class AppContainer(context: Context) {
             api.expire()
             kept.clear()
             page.clear()
-            lists.expire()
+            // « À compléter » ne relit pas d'elle-même des listes déjà en mémoire
+            if (lists.state.value.lists != null) lists.refresh(force = true) else lists.expire()
             series.expire().join()
             series.refresh(force = true)
         } }

@@ -9,8 +9,8 @@ data class AnimeCast(val anime: Int, val roles: List<VoicedRole>, val studio: St
 /** Un personnage de la voix de l'année. */
 data class YearRole(val character: String, val picture: String?, val title: String)
 
-/** `roles` : un par série, les mieux notées d'abord. `next` : les suivantes, et leur nombre de séries. */
-data class YearVoice(val name: String, val picture: String?, val roles: List<YearRole>, val next: List<Pair<String, Int>>)
+/** `series` : celles où on l'entend. `roles` : ses personnages, une fois chacun même avec des suites, les mieux notés d'abord. `next` : les suivantes, et leur nombre de séries. */
+data class YearVoice(val name: String, val picture: String?, val series: Int, val roles: List<YearRole>, val next: List<Pair<String, Int>>)
 
 /** `mean` et `others` : la moyenne de ses séries et des autres, `null` sans note. */
 data class YearStudio(val name: String, val series: List<YearEntry>, val mean: Double?, val others: Double?)
@@ -23,16 +23,17 @@ private const val NEXT_VOICES = 2
 /** Une seule série ne fait pas la voix, ni le studio, d'une année. */
 private const val ENOUGH = 2
 
-/** La voix entendue dans le plus de séries terminées ; à égalité, dans les mieux notées. */
+/** La voix entendue dans le plus de séries terminées ; à égalité, avec le plus de personnages, puis dans les mieux notées. */
 fun YearReview.voice(casts: List<AnimeCast>): YearVoice? {
     val heard = casts.associateBy { it.anime }.let { byId -> best.mapNotNull { entry -> byId[entry.id]?.let { entry to it } } }
         .flatMap { (entry, cast) -> cast.roles.distinctBy { it.voice }.map { entry to it } }
         .groupBy { (_, role) -> role.voice }.values
         .filter { it.size >= ENOUGH }
-        .sortedWith(compareByDescending<List<Pair<YearEntry, VoicedRole>>> { it.size }.thenByDescending { of -> of.sumOf { it.first.score } }.thenBy { it.first().second.name })
+        .sortedWith(compareByDescending<List<Pair<YearEntry, VoicedRole>>> { it.size }.thenByDescending { of -> of.distinctBy { it.second.character }.size }.thenByDescending { of -> of.sumOf { it.first.score } }.thenBy { it.first().second.name })
     val first = heard.firstOrNull() ?: return null
     val someone = first.first().second
-    return YearVoice(someone.name, someone.picture, first.map { (entry, role) -> YearRole(role.character, role.characterPicture, entry.title) }, heard.drop(1).take(NEXT_VOICES).map { it.first().second.name to it.size })
+    val roles = first.distinctBy { it.second.character }
+    return YearVoice(someone.name, someone.picture, first.size, roles.map { (entry, role) -> YearRole(role.character, role.characterPicture, entry.title) }, heard.drop(1).take(NEXT_VOICES).map { it.first().second.name to it.size })
 }
 
 /** Le studio qui a fait le plus de séries terminées ; à égalité, les mieux notées. */

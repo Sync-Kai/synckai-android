@@ -89,7 +89,7 @@ Without a network (`service/Network.kt`), « En cours » says so in a banner. �
 
 A list can be sorted (score, date added, length, AniList score, title) and filtered by genre; MyAnimeList only offers the score and the title, because its API is not asked for more than the sync needs. « Watch first » keeps chosen anime on top of « Plan to watch »: it lives in the app's settings and its backup, nothing is written on AniList or MyAnimeList.
 
-« Your year in anime » also names the Japanese voice and the animation studio heard and seen in the most series finished that year (`core/profile/YearStars.kt`): one public read per fifty series when the review opens, ten characters per anime; without an answer in ten seconds, the review opens without them.
+« Your year in anime » also names the Japanese voice and the animation studio heard and seen in the most series finished that year (`core/profile/YearStars.kt`; a character of several seasons is shown once, a tie is said): one public read per fifty series when the review opens, ten characters per anime; without an answer in ten seconds, the review opens without them.
 
 Settings, Accounts, « Activity, bell and messages » (`service/ChoicesKeeper.kt`, `ui/ChoicesPage.kt`) changes the AniList account itself: which list changes are published, which notifications ring, who can send a message. Nothing is written without a press; the account is read again just before, whole lists are sent so that nothing is erased, and each press can be undone. « Language of titles » (Settings, Display) stays in the app: queries ask for that title beside the usual one (`data/AniListChoices.kt`), and series recognition still reads every title.
 

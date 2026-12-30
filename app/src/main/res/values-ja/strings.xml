@@ -1589,4 +1589,5 @@
     <string name="titles_japanese">日本語</string>
     <string name="titles_text">この言語のタイトルがない作品は、いつものタイトルのままです。アカウントは変わりません。</string>
     <string name="news_87">今年のアニメ：いちばん多く出会った声とスタジオ\n設定の「アカウント」：AniListで公開する内容、通知、メッセージを送れる人を選べます\n設定の「表示」：タイトルをローマ字、英語、日本語で表示</string>
+    <string name="year_voice_tie">同じ作品数：%1$s</string>
 </resources>

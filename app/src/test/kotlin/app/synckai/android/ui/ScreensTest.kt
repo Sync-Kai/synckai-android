@@ -1549,8 +1549,8 @@ class ScreensTest {
         val animes = listOf(finished(1, "Sousou no Frieren", 9.5, 140, "Adventure"), finished(2, "KILL BLUE", 7.0, 12, "Action"), finished(3, "Dungeon Meshi", 8.0, 24, "Comedy"), finished(4, "Orbite", 9.0, 12))
         fun role(voice: Int, name: String, character: String) = VoicedRole(voice, name, null, character, null)
         val casts = listOf(
-            AnimeCast(1, listOf(role(1, "Sorane Kitamori", "Yori"), role(2, "Ren Okabashira", "Teo")), "Hirondelle"), AnimeCast(2, listOf(role(1, "Sorane Kitamori", "DJ Nana")), "Autre"),
-            AnimeCast(3, listOf(role(1, "Sorane Kitamori", "Une princesse au nom vraiment long"), role(2, "Ren Okabashira", "Max")), "Hirondelle"), AnimeCast(4, listOf(role(1, "Sorane Kitamori", "Oumi")), null),
+            AnimeCast(1, listOf(role(1, "Sorane Kitamori", "Yori"), role(2, "Ren Okabashira", "Teo"), role(3, "Mio Asahina", "A")), "Hirondelle"), AnimeCast(2, listOf(role(1, "Sorane Kitamori", "DJ Nana"), role(3, "Mio Asahina", "A")), "Autre"),
+            AnimeCast(3, listOf(role(1, "Sorane Kitamori", "Une princesse au nom vraiment long"), role(2, "Ren Okabashira", "Max"), role(3, "Mio Asahina", "A")), "Hirondelle"), AnimeCast(4, listOf(role(1, "Sorane Kitamori", "Oumi"), role(3, "Mio Asahina", "A")), null),
         )
         show("year-voice") { YearPages(2026, animes.review(2026, emptyList(), zone), false, {}, {}, casts) {} }
         repeat(2) { compose.onNodeWithText("Suivant").performClick(); compose.waitForIdle() }
@@ -1559,7 +1559,7 @@ class ScreensTest {
             compose.waitForIdle()
             compose.onRoot().captureRoboImage("build/outputs/roborazzi/year-$image.png")
             compose.onNodeWithText(text).assertIsDisplayed()
-            if (image == "voice-1") listOf("4 / 4", "Juste derrière : Ren Okabashira, 2 séries").forEach { compose.onNodeWithText(it, useUnmergedTree = true).assertExists() }
+            if (image == "voice-1") listOf("4 / 4", "À égalité avec : Mio Asahina", "Juste derrière : Ren Okabashira, 2 séries").forEach { compose.onNodeWithText(it, useUnmergedTree = true).assertExists() }
             if (image == "voice-3") listOf("2 / 4", "8,8", "8").forEach { compose.onNodeWithText(it, useUnmergedTree = true).assertExists() }
         }
         listOf("Sorane Kitamori", "Hirondelle").forEach { compose.onNodeWithText(it, useUnmergedTree = true).assertExists() }

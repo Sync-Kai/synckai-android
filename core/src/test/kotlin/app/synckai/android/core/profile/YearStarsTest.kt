@@ -23,6 +23,15 @@ class YearStarsTest {
         assertNull("une seule série", review(6.0).voice(casts))
     }
 
+    @Test fun aCharacterOfSeveralSeasonsCountsOnce() {
+        val casts = (1..3).map { AnimeCast(it, listOf(role(7, if (it == 3) "Lou" else "Ida"), role(8, "Bo")), null) }
+        val voice = review(8.0, 9.0, 7.0).voice(casts)!!
+        assertEquals("à égalité, le plus de personnages", "Voix 7", voice.name)
+        assertEquals(3, voice.series)
+        assertEquals(listOf("Ida" to "Série 2", "Lou" to "Série 3"), voice.roles.map { it.character to it.title })
+        assertEquals(listOf("Voix 8" to 3), voice.next)
+    }
+
     @Test fun theStudioOfTheYear() {
         val casts = listOf(AnimeCast(1, emptyList(), "A"), AnimeCast(2, emptyList(), "B"), AnimeCast(3, emptyList(), "A"), AnimeCast(4, emptyList(), null))
         val studio = review(8.0, 7.0, 9.0, 0.0).studio(casts)!!

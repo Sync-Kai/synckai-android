@@ -95,14 +95,14 @@ internal fun FriendsCard(friends: List<Friend>, seen: Int?, score: Int?, onMembe
             Tile("★ " + numberText((scores.average() * 10).roundToInt() / 10.0), pluralStringResource(R.plurals.friends_scores, scores.size, scores.size), Modifier.weight(1f))
             if (score != null) Tile("★ " + numberText(score / 10.0), stringResource(R.string.friends_everyone), Modifier.weight(1f))
         }
-        Column { (if (all) friends else friends.take(FEW_FRIENDS)).forEach { FriendRow(it, seen) { onMember(it.member.id) } } }
+        Column { (if (all) friends else friends.take(FEW_FRIENDS)).forEach { FriendRow(it, seen, scores.isNotEmpty()) { onMember(it.member.id) } } }
         val rest = friends.size - FEW_FRIENDS
         if (rest > 0) PlainButton(onClick = { all = !all }, Modifier.fillMaxWidth()) { Text(if (all) stringResource(R.string.page_less) else pluralStringResource(R.plurals.friends_more, rest, rest)) }
     }
 }
 
 @Composable
-private fun FriendRow(friend: Friend, seen: Int?, onClick: () -> Unit) = Row(
+private fun FriendRow(friend: Friend, seen: Int?, scored: Boolean, onClick: () -> Unit) = Row(
     Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable(role = Role.Button, onClick = onClick).heightIn(min = 48.dp),
     Arrangement.spacedBy(12.dp),
     Alignment.CenterVertically,
@@ -111,8 +111,8 @@ private fun FriendRow(friend: Friend, seen: Int?, onClick: () -> Unit) = Row(
     FaceStack(listOf(friend.member))
     Text(friend.member.name, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
     Text(friendText(friend, seen), style = MaterialTheme.typography.labelMedium, color = if (ahead) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
-    // La colonne reste droite, notée ou non
-    Text(friend.score?.takeUnless { ahead }?.let { "★ " + numberText(it) }.orEmpty(), style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.End, maxLines = 1, modifier = Modifier.widthIn(min = 44.dp))
+    // La colonne reste droite, notée ou non ; sans aucune note, pas de colonne
+    if (scored) Text(friend.score?.takeUnless { ahead }?.let { "★ " + numberText(it) }.orEmpty(), style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.End, maxLines = 1, modifier = Modifier.widthIn(min = 44.dp))
 }
 
 /** Sans dire jusqu'où il est allé quand il est devant. */
