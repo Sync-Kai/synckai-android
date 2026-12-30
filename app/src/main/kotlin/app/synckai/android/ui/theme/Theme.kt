@@ -39,9 +39,9 @@ internal val NIGHT = Tones(
     sakura = Color(0xFFFF8FB8), lavender = Color(0xFFB9A4FF), butter = Color(0xFFFFD37A), mint = Color(0xFF7EE0C3), danger = Color(0xFFFF8A8A),
 )
 
-/** Thème clair : crème et encre brune, comme le matin du site. Les accents sont foncés pour rester lisibles (4,5 pour 1 au moins). */
+/** Thème clair : blanc cassé et encre brune. Les accents sont foncés pour rester lisibles (4,5 pour 1 au moins). */
 internal val DAY = Tones(
-    ground = Color(0xFFFBF3E2), surface = Color.White, raised = Color(0xFFF3EADA), line = Color(0xFFE4DCCB), field = Color(0xFF8D7F6C), ink = Color(0xFF33220F), muted = Color(0xFF6B5A45),
+    ground = Color(0xFFF7F6F4), surface = Color.White, raised = Color(0xFFEFEDEA), line = Color(0xFFDFDCD8), field = Color(0xFF8D7F6C), ink = Color(0xFF33220F), muted = Color(0xFF6B5A45),
     fill = Color(0xFF4A2F14), onFill = Color.White, accent = Color(0xFFA83D68),
     sakura = Color(0xFFA83D68), lavender = Color(0xFF6A4AB5), butter = Color(0xFF825400), mint = Color(0xFF14684F), danger = Color(0xFFB3261E),
 )
