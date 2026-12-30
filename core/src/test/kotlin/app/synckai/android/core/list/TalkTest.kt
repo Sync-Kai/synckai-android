@@ -19,6 +19,15 @@ class TalkTest {
         assertFalse(hasSpoiler("rien ~~~centré~~~"))
     }
 
+    @Test fun translatedTogether() {
+        val member = PersonLink(PersonKind.MEMBER, 1, "A")
+        val replies = listOf(Reply(1, 0, member, "One\n\nTwo"), Reply(2, 0, member, "It ~!ends!~"), Reply(3, 0, member, ""))
+        assertEquals("One\n\nTwo\nIt █████\nIt ends\n", replies.together())
+        val apart = replies.apart("Un\n\nDeux\nÇa █████\nÇa finit\n")
+        assertEquals(listOf("Un\n\nDeux", "Ça █████", "Ça finit", ""), listOf(1 to false, 2 to false, 2 to true, 3 to false).map { apart[it] })
+        assertTrue("une ligne de trop : l'original reste", replies.apart("Un\nDeux").isEmpty())
+    }
+
     @Test fun likes() {
         assertEquals(Like(4, true), Like(3).toggled())
         assertEquals(Like(3), Like(4, true).toggled())

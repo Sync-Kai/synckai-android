@@ -42,7 +42,7 @@ internal const val DELETE_REPLY = "mutation(\$id:Int){DeleteActivityReply(id:\$i
 internal val ONE_ACTIVITY = "query(\$id:Int){Activity(id:\$id)$ANY_ACTIVITY}"
 
 private const val COMMENT = "{id createdAt comment(asHtml:false)likeCount isLiked user{id name avatar{medium}}childComments}"
-internal const val THREAD = "query(\$id:Int){Thread(id:\$id){id title body(asHtml:false)createdAt likeCount isLiked replyCount isLocked user{id name avatar{medium}}}}"
+internal const val THREAD = "query(\$id:Int){Thread(id:\$id){id title body(asHtml:false)createdAt likeCount isLiked replyCount isLocked isSubscribed user{id name avatar{medium}}}}"
 internal const val THREAD_COMMENTS = "query(\$id:Int,\$page:Int){Page(page:\$page,perPage:$FEED_SIZE){pageInfo{hasNextPage}threadComments(threadId:\$id)$COMMENT}}"
 
 /** Le commentaire et ses réponses. */
@@ -141,9 +141,9 @@ internal data class RawActivity(val id: Int = 0, val createdAt: Long? = null, va
 }
 
 @Serializable
-private data class RawTopic(val id: Int, val title: String? = null, val body: String? = null, val createdAt: Long, val likeCount: Int = 0, val isLiked: Boolean = false, val replyCount: Int = 0, val isLocked: Boolean = false, val user: RawMember? = null) {
+private data class RawTopic(val id: Int, val title: String? = null, val body: String? = null, val createdAt: Long, val likeCount: Int = 0, val isLiked: Boolean = false, val replyCount: Int = 0, val isLocked: Boolean = false, val isSubscribed: Boolean? = null, val user: RawMember? = null) {
     fun toItem(me: Int?): FeedItem? = user?.let {
-        FeedItem(id, createdAt * 1000, it.toLink(), FeedAction.STATUS, null, 0, "", null, it.id == me, Like(likeCount, isLiked), replyCount, isLocked, text = listOfNotNull(title, body).joinToString("\n\n"), forum = true)
+        FeedItem(id, createdAt * 1000, it.toLink(), FeedAction.STATUS, null, 0, "", null, it.id == me, Like(likeCount, isLiked), replyCount, isLocked, text = listOfNotNull(title, body).joinToString("\n\n"), forum = true, followed = isSubscribed)
     }
 }
 

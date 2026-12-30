@@ -156,6 +156,19 @@ class AniListList(private val api: AniListApi) {
 
     suspend fun planOrigin(token: String, id: Int): ApiReply = api.query(PLAN_ORIGIN, token) { put("id", id) }
 
+    suspend fun friends(token: String, anime: Int): ApiReply = api.query(FRIENDS, token) { put("id", anime) }
+
+    suspend fun topics(token: String?, anime: Int, page: Int): ApiReply = api.query(TOPICS, token) {
+        put("id", anime)
+        put("page", page)
+    }
+
+    /** `on` : ses nouvelles réponses vont dans les notifications. */
+    suspend fun subscribe(token: String, thread: Int, on: Boolean): ApiReply = api.query(SUBSCRIBE, token) {
+        put("id", thread)
+        put("on", on)
+    }
+
     /** Rôles d'un doubleur dans la liste de la personne. */
     suspend fun voice(token: String, id: Int): ApiReply = api.query(VOICE, token) { put("id", id) }
 

@@ -1,5 +1,9 @@
 package app.synckai.android.ui
 
+import app.synckai.android.service.Around
+import app.synckai.android.core.list.Topic
+import app.synckai.android.core.list.talks
+import app.synckai.android.core.list.seenOf
 import app.synckai.android.service.OriginState
 import app.synckai.android.service.Heart
 import app.synckai.android.core.list.Like
@@ -110,13 +114,15 @@ class AnimeActions(
     val onLove: ((Like) -> Unit)? = null,
     val onPlanOrigin: ((Int) -> Unit)? = null,
     val onDropOrigin: (Int) -> Unit = {},
+    /** Un sujet du forum, et si la personne n'en est pas encore là. */
+    val onTalk: (Topic, Boolean) -> Unit = { _, _ -> },
     /** Hauteur de la barre du bas, 0 sans elle : ce qui flotte au-dessus de la page se pose plus haut. */
     val onFoot: (Int) -> Unit = {},
 )
 
 /** Fiche d'un anime, d'après la carte « En lecture » de l'extension. `series` : son entrée dans « Mes séries », `parent` : l'écran d'où l'on vient, `null` quand la fiche est à côté de lui, `format` : celui des notes de « Mes séries », `null` tant qu'il est inconnu. */
 @Composable
-fun AnimeScreen(state: AnimePageState, series: Series?, busy: Boolean, notice: SeriesNotice?, now: Long, parent: String?, links: EntryLinks, actions: AnimeActions, translation: SynopsisTranslation? = null, resume: Resume? = null, format: ScoreFormat? = null, heart: Heart? = null, origins: Map<Int, OriginState> = emptyMap()) = key(state.id) {
+fun AnimeScreen(state: AnimePageState, series: Series?, busy: Boolean, notice: SeriesNotice?, now: Long, parent: String?, links: EntryLinks, actions: AnimeActions, translation: SynopsisTranslation? = null, resume: Resume? = null, format: ScoreFormat? = null, heart: Heart? = null, origins: Map<Int, OriginState> = emptyMap(), around: Around = Around(), shield: Boolean = true) = key(state.id) {
     // Affiche et titre de la liste d'où l'on vient, déjà là
     val flight = LocalCoverFlight.current
     val known = remember { flight?.known(state.id) }
@@ -146,6 +152,9 @@ fun AnimeScreen(state: AnimePageState, series: Series?, busy: Boolean, notice: S
                         if (resume != null && series != null) ResumeBlock(resume, series, page.links, busy, actions.onOpen, actions.onEdit)
                         YourList(state, page, series, busy, notice, actions)
                     }
+                    val seen = series?.let { seenOf(it.status, it.progress, page.episodes) } ?: page.listed.let { seenOf(it?.status, it?.progress ?: 0, page.episodes) }
+                    around.friends?.takeIf { it.isNotEmpty() }?.let { friends -> parts.Part(PagePart.FRIENDS) { FriendsCard(friends, seen, page.score) { actions.onPerson(PersonKind.MEMBER, it) } } }
+                    around.topics?.takeIf { it.isNotEmpty() }?.let { topics -> parts.Part(PagePart.TALKS) { TalksCard(remember(topics, page.episodes) { topics.talks(page.episodes) }, seen, now, shield, actions.onTalk) { actions.onOpen("https://anilist.co/forum/recent?media=${page.id}") } } }
                     if (page.links.isNotEmpty() || page.details.trailer != null) parts.Part(if (page.links.isNotEmpty()) PagePart.WATCH else PagePart.TRAILER) { Watch(page, actions.onOpen) }
                     page.details.origin?.let { parts.Part(PagePart.ORIGIN) { OriginCard(it, origins[it.id], actions.onPlanOrigin, actions.onDropOrigin, actions.onOpen) } }
                     page.synopsis?.let { parts.Part(PagePart.SYNOPSIS) { Synopsis(R.string.page_synopsis, it, translation, actions.onTranslate, actions.onKeepOriginal) } }
@@ -345,30 +354,36 @@ fun Synopsis(@StringRes title: Int, original: String, translation: SynopsisTrans
     // Le texte des boutons s'aligne sur celui du synopsis
     FlowRow(Modifier.offset(x = (-12).dp)) {
         if (long) PlainButton(onClick = { open = !open }) { Text(stringResource(if (open) R.string.page_less else R.string.page_more)) }
-        when {
-            // AniList écrit ses synopsis en anglais
-            LocalConfiguration.current.locales[0].language == "en" -> {}
-            translated != null -> PlainButton(onClick = { showOriginal = !showOriginal }) { Text(stringResource(if (showOriginal) R.string.page_translated else R.string.page_original)) }
-            translation == null -> PlainButton(onClick = { onTranslate(original, false) }) { Text(stringResource(R.string.page_translate)) }
-            // À la place du bouton : la page ne bouge pas
-            translation.step.waiting -> Box(Modifier.padding(start = 12.dp).heightIn(min = 48.dp), Alignment.CenterStart) {
-                val downloading = translation.step == TranslationStep.DOWNLOADING
-                KaiLoading(stringResource(if (downloading) R.string.page_translate_downloading else R.string.page_translating), if (downloading) KaiFace.BUSY else KaiFace.THINKING, small = true)
-            }
-        }
+        // AniList écrit ses synopsis en anglais
+        TranslateButton(translation, showOriginal, { onTranslate(original, false) }) { showOriginal = !showOriginal }
     }
-    if (translation != null && translated == null && !translation.step.waiting) TranslationStatus(translation.step, { onTranslate(original, it) }, onKeepOriginal)
+    if (translation != null && translated == null && !translation.step.waiting) TranslationStatus(translation.step, R.string.page_translate_ask, { onTranslate(original, it) }, onKeepOriginal)
     Text(stringResource(if (text === original) R.string.page_source else R.string.page_source_translated), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
+/** « Traduire », puis où en est la traduction, puis de quoi passer d'un texte à l'autre. Rien en anglais. */
 @Composable
-private fun TranslationStatus(step: TranslationStep, onTranslate: (Boolean) -> Unit, onCancel: () -> Unit) {
+internal fun TranslateButton(translation: SynopsisTranslation?, original: Boolean, onTranslate: () -> Unit, onSwitch: () -> Unit) = when {
+    LocalConfiguration.current.locales[0].language == "en" -> {}
+    translation?.text != null -> PlainButton(onClick = onSwitch) { Text(stringResource(if (original) R.string.page_translated else R.string.page_original)) }
+    translation == null -> PlainButton(onClick = onTranslate) { Text(stringResource(R.string.page_translate)) }
+    // À la place du bouton : la page ne bouge pas
+    translation.step.waiting -> Box(Modifier.padding(start = 12.dp).heightIn(min = 48.dp), Alignment.CenterStart) {
+        val downloading = translation.step == TranslationStep.DOWNLOADING
+        KaiLoading(stringResource(if (downloading) R.string.page_translate_downloading else R.string.page_translating), if (downloading) KaiFace.BUSY else KaiFace.THINKING, small = true)
+    }
+    else -> {}
+}
+
+/** `ask` : demande de télécharger la langue. */
+@Composable
+internal fun TranslationStatus(step: TranslationStep, @StringRes ask: Int, onTranslate: (Boolean) -> Unit, onCancel: () -> Unit) {
     // Les boutons s'ouvrent souvent sous le bas de l'écran
     val view = remember { BringIntoViewRequester() }
     LaunchedEffect(step) { view.bringIntoView() }
     Column(Modifier.bringIntoViewRequester(view).padding(bottom = 12.dp).semantics { liveRegion = LiveRegionMode.Polite }, Arrangement.spacedBy(8.dp)) {
         if (step == TranslationStep.ASKING) {
-            Hint(stringResource(R.string.page_translate_ask))
+            Hint(stringResource(ask))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SecondaryButton(onClick = { onTranslate(true) }) { Text(stringResource(R.string.page_translate_download)) }
                 PlainButton(onClick = onCancel) { Text(stringResource(R.string.action_cancel)) }

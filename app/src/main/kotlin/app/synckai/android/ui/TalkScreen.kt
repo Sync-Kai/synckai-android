@@ -1,5 +1,10 @@
 package app.synckai.android.ui
 
+import androidx.compose.material3.LocalContentColor
+import app.synckai.android.service.SynopsisTranslation
+import app.synckai.android.core.list.together
+import app.synckai.android.core.list.apart
+import app.synckai.android.core.list.Topic
 import androidx.compose.foundation.layout.Spacer
 import app.synckai.android.ui.theme.Palette
 import app.synckai.android.core.list.PersonLink
@@ -57,24 +62,39 @@ class TalkActions(
     val onDelete: (Reply) -> Unit = {},
     val onMore: () -> Unit = {},
     val onOpen: (String) -> Unit = {},
+    /** Suivre le sujet ; `null` sans compte. */
+    val onFollow: (() -> Unit)? = null,
+    /** Pour quels commentaires, leur texte, et si le téléchargement de la langue est accepté. */
+    val onTranslate: (String, String, Boolean) -> Unit = { _, _, _ -> },
+    val onKeepOriginal: () -> Unit = {},
     val onHide: (PersonLink) -> Unit = {},
 )
 
 /** Commentaires d'une activité du fil. `shield` : ceux d'un épisode pas encore vu restent cachés jusqu'à ce qu'on les touche. AniList n'annonce pas la longueur permise : il refuse, et le texte reste. */
 @Composable
-fun TalkScreen(talk: Talk, now: Long, parent: String, feed: FeedActions, actions: TalkActions, shield: Boolean = true) {
+fun TalkScreen(talk: Talk, now: Long, parent: String, feed: FeedActions, actions: TalkActions, shield: Boolean = true, translation: SynopsisTranslation? = null) {
+    var original by rememberSaveable { mutableStateOf(false) }
+    val episodes = talk.item.takeIf { it.forum }?.text?.lineSequence()?.firstOrNull()?.let { Topic(0, it).episodes }
     var deleting by rememberSaveable { mutableStateOf<Int?>(null) }
     var reported by rememberSaveable { mutableStateOf<Int?>(null) }
     var reporting by rememberSaveable { mutableStateOf(false) }
     val author = talk.item.member.takeIf { talk.item.text != null && !talk.item.mine }
-    val page = if (talk.item.forum) "https://anilist.co/forum/thread/${talk.item.id}" + talk.item.comment?.let { "/comment/$it" }.orEmpty() else "https://anilist.co/activity/${talk.item.id}"
+    val address = if (talk.item.forum) "https://anilist.co/forum/thread/${talk.item.id}" + talk.item.comment?.let { "/comment/$it" }.orEmpty() else "https://anilist.co/activity/${talk.item.id}"
     LazyColumn(
         modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
         contentPadding = PaddingValues(horizontal = sideMargin(), vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        item { BackLine(parent, stringResource(R.string.feed_comments), actions.onBack) }
+        item { BackLine(parent, episodes?.let { episodesText(it) } ?: stringResource(R.string.feed_comments), actions.onBack) }
         if (talk.item.known) item { FeedRow(talk.item, now, feed, onTalk = null) }
+        val followed = talk.item.followed
+        val onFollow = actions.onFollow
+        if (followed != null && onFollow != null) item {
+            PlainButton(onClick = onFollow) {
+                SmallIcon(R.drawable.ic_bell, null, 16.dp, if (followed) LocalContentColor.current else MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(if (followed) R.string.talk_followed else R.string.talk_follow), modifier = Modifier.padding(start = 8.dp))
+            }
+        }
         if (author != null) item {
             PlainButton(onClick = { reporting = true }) {
                 SmallIcon(R.drawable.ic_flag, null, 16.dp, MaterialTheme.colorScheme.onSurfaceVariant)
@@ -86,16 +106,25 @@ fun TalkScreen(talk: Talk, now: Long, parent: String, feed: FeedActions, actions
         val shielded = shield && talk.item.ahead
         if (shielded && replies.orEmpty().any { !it.mine }) item { Hint(stringResource(R.string.talk_shield)) }
         if (replies?.isEmpty() == true && !talk.item.locked) item { Hint(stringResource(R.string.talk_empty)) }
-        items(replies.orEmpty(), key = { it.id }) { reply -> ReplyRow(reply, now, shielded && !reply.mine, feed.onMember, { actions.onLikers(reply) }, { actions.onLike(reply) }, { reported = reply.id }) { deleting = reply.id } }
+        // Le forum d'AniList est en anglais. La suite chargée, tout est à retraduire
+        val page = "talk/${talk.item.id}/${replies?.size}/${replies?.lastOrNull()?.id}"
+        val done = translation?.takeIf { it.page == page }
+        val texts = done?.text?.takeUnless { original }?.let { replies.orEmpty().apart(it) }.orEmpty()
+        if (talk.item.forum && !replies.isNullOrEmpty()) item { Column {
+            TranslateButton(done, original, { actions.onTranslate(page, replies.together(), false) }) { original = !original }
+            if (done != null && done.text == null && !done.step.waiting) TranslationStatus(done.step, R.string.talk_translate_ask, { actions.onTranslate(page, replies.together(), it) }, actions.onKeepOriginal)
+            if (texts.isNotEmpty()) Text(stringResource(R.string.page_source_translated), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        } }
+        items(replies.orEmpty(), key = { it.id }) { reply -> ReplyRow(reply, { texts[reply.id to it] }, now, shielded && !reply.mine, feed.onMember, { actions.onLikers(reply) }, { actions.onLike(reply) }, { reported = reply.id }) { deleting = reply.id } }
         when {
             talk.failed -> item { StateCard(stringResource(if (talk.item.known) R.string.entry_search_failed else R.string.talk_gone), actions.onMore) }
             talk.loading -> item { KaiLoading(stringResource(R.string.talk_loading), small = replies != null) }
             talk.next != null -> item { SecondaryButton(onClick = actions.onMore, Modifier.fillMaxWidth()) { Text(stringResource(R.string.feed_more)) } }
         }
-        item { PlainButton(onClick = { actions.onOpen(page) }) { Text(stringResource(R.string.talk_open)) } }
+        item { PlainButton(onClick = { actions.onOpen(address) }) { Text(stringResource(R.string.talk_open)) } }
     }
-    if (reporting && author != null) ReportDialog(author.name, { actions.onOpen(page) }, { actions.onHide(author) }) { reporting = false }
-    talk.replies?.find { it.id == reported }?.let { reply -> ReportDialog(reply.member.name, { actions.onOpen(page) }, { actions.onHide(reply.member) }) { reported = null } }
+    if (reporting && author != null) ReportDialog(author.name, { actions.onOpen(address) }, { actions.onHide(author) }) { reporting = false }
+    talk.replies?.find { it.id == reported }?.let { reply -> ReportDialog(reply.member.name, { actions.onOpen(address) }, { actions.onHide(reply.member) }) { reported = null } }
     talk.replies?.find { it.id == deleting }?.let { reply ->
         AlertDialog(
             onDismissRequest = { deleting = null },
@@ -137,7 +166,7 @@ private fun Writing(talk: Talk, actions: TalkActions) = Column(verticalArrangeme
 }
 
 @Composable
-private fun ReplyRow(reply: Reply, now: Long, shielded: Boolean, onMember: (Int) -> Unit, onLikers: () -> Unit, onLike: () -> Unit, onReport: () -> Unit, onDelete: () -> Unit) = Surface(
+private fun ReplyRow(reply: Reply, translated: (Boolean) -> String?, now: Long, shielded: Boolean, onMember: (Int) -> Unit, onLikers: () -> Unit, onLike: () -> Unit, onReport: () -> Unit, onDelete: () -> Unit) = Surface(
     Modifier.fillMaxWidth(),
     shape = MaterialTheme.shapes.medium,
     color = MaterialTheme.colorScheme.surface,
@@ -160,7 +189,7 @@ private fun ReplyRow(reply: Reply, now: Long, shielded: Boolean, onMember: (Int)
         ) {
             SmallIcon(R.drawable.ic_shield, null, 16.dp, Palette.Mint)
             Text(stringResource(R.string.talk_shield_read), style = MaterialTheme.typography.labelMedium)
-        } else Text(readableReply(reply.text, spoilers), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 4.dp))
+        } else Text(translated(spoilers) ?: readableReply(reply.text, spoilers), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 4.dp))
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
             LikeButton(reply.like, onLikers, onLike)
             if ((!shielded || read) && !spoilers && hasSpoiler(reply.text)) PlainButton(onClick = { spoilers = true }) { Text(stringResource(R.string.talk_spoiler)) }

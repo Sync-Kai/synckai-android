@@ -95,6 +95,13 @@ With an AniList account, the number of favorites on these pages is a button (`He
 
 The manga or novel an anime comes from (AniList's `SOURCE` relation) has its folded card, with « + Plan to read » (`OriginKeeper`). An entry already in the list is never changed, and only the one just added there can be removed. SyncKai does not say which chapter to start from: AniList has no such data.
 
+Two folded cards show who else is around an anime (`service/AroundReader.kt`), kept in memory only:
+
+- **Your friends**: the people followed on AniList who have it in their list, with where they are and their score. Someone further than the person is only shown as « ahead », without episode nor score, and is left out of the average. Private entries are never sent by AniList, and hidden members are left out.
+- **Discussions**: the forum topics about this anime. AniList has no episode number on a topic, so it is read from the title (« Episode 5 Discussion », `core/list/Around.kt`); a number above the anime's episode count is not trusted. The topic of the last episode watched comes first, a later one opens with its comments hidden, and the other topics stay folded because their titles can give things away. At most 150 topics are read.
+
+A topic can be followed (AniList then notifies its new replies), and its comments translated on the phone, like the synopsis.
+
 ### Search
 
 « Chercher », in the menu, finds an anime by its title, by filters (genres, year, season, format, status, sort) or both (`service/AnimeSearch.kt`). The words and the filters go to AniList and are not kept. A tag touched on an anime page opens the search on it, with that anime's other tags to add; Back returns to the page and to the former search.

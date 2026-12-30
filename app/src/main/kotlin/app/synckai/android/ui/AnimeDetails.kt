@@ -4,8 +4,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.expand
-import androidx.compose.ui.semantics.collapse
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.selection.toggleable
 import app.synckai.android.core.sync.ListStatus
@@ -117,52 +115,44 @@ internal fun HeartIcon(mine: Boolean, size: Dp) = SmallIcon(if (mine) R.drawable
 
 /** Le manga ou le roman d'origine, replié. `onPlan` : `null` sans compte AniList. */
 @Composable
-internal fun OriginCard(origin: Origin, state: OriginState?, onPlan: ((Int) -> Unit)?, onDrop: (Int) -> Unit, onOpen: (String) -> Unit) = Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+internal fun OriginCard(origin: Origin, state: OriginState?, onPlan: ((Int) -> Unit)?, onDrop: (Int) -> Unit, onOpen: (String) -> Unit) {
     var open by rememberSaveable { mutableStateOf(false) }
     val listed = if (state == null || state.busy && state.entry == null) origin.listed else state.listed
     val small = MaterialTheme.typography.bodySmall
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    Column {
-        Row(
-            Modifier.fillMaxWidth().clickable(role = Role.Button) { open = !open }.semantics { if (open) collapse { open = false; true } else expand { open = true; true } }.padding(12.dp),
-            Arrangement.spacedBy(12.dp),
-            Alignment.CenterVertically,
-        ) {
-            Portrait(origin.cover, Modifier.size(44.dp, 62.dp))
-            Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
-                Text(stringResource(R.string.origin_title), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
-                Text(origin.title, style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                val format = when (origin.format) {
-                    "MANGA" -> stringResource(R.string.source_manga)
-                    "NOVEL" -> stringResource(R.string.source_light_novel)
-                    "ONE_SHOT" -> "one-shot"
-                    else -> null
-                }
-                Text(listOfNotNull(format?.replaceFirstChar { it.titlecase() }, origin.status?.let { stringResource(it.published) }).joinToString(" · "), style = small, color = muted)
+    Unfolding(open, { open = !open }, {
+        Portrait(origin.cover, Modifier.size(44.dp, 62.dp))
+        Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
+            Text(stringResource(R.string.origin_title), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
+            Text(origin.title, style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            val format = when (origin.format) {
+                "MANGA" -> stringResource(R.string.source_manga)
+                "NOVEL" -> stringResource(R.string.source_light_novel)
+                "ONE_SHOT" -> "one-shot"
+                else -> null
             }
-            Box(Modifier.rotate(if (open) 180f else 0f)) { SmallIcon(R.drawable.ic_chevron_down, null, 16.dp, muted) }
+            Text(listOfNotNull(format?.replaceFirstChar { it.titlecase() }, origin.status?.let { stringResource(it.published) }).joinToString(" · "), style = small, color = muted)
         }
-        if (open) Column(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp), Arrangement.spacedBy(8.dp)) {
-            val years = listOfNotNull(origin.start, origin.end).distinct().joinToString(" – ").ifEmpty { null }
-            val facts = listOfNotNull(origin.chapters?.let { pluralStringResource(R.plurals.origin_chapters, it, it) }, origin.volumes?.let { pluralStringResource(R.plurals.origin_volumes, it, it) }, years)
-            if (facts.isNotEmpty()) Text(facts.joinToString(" · "), style = MaterialTheme.typography.bodyMedium)
-            Text(stringResource(R.string.origin_unknown), style = small, color = muted)
-            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-                val half = Modifier.weight(1f)
-                val planned = stringResource(R.string.origin_planned)
-                if (listed != null) Row(half, Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
-                    SmallIcon(R.drawable.ic_check, null, 16.dp, Palette.Mint)
-                    Text(if (listed == ListStatus.PLANNING) planned else stringResource(listed.label), style = MaterialTheme.typography.labelLarge)
-                    if (state?.entry != null) PlainButton(onClick = { onDrop(origin.id) }, enabled = !state.busy) { Text(stringResource(R.string.series_remove_confirm)) }
-                } else if (onPlan != null) SecondaryButton(onClick = { onPlan(origin.id) }, half, enabled = state?.busy != true) { Text("+ $planned") }
-                val label = stringResource(R.string.series_open_title_on, origin.title, Tracker.ANILIST.label)
-                SecondaryButton(onClick = { onOpen("https://anilist.co/manga/${origin.id}") }, half.semantics { contentDescription = label }) {
-                    Text(Tracker.ANILIST.label, Modifier.padding(end = 8.dp))
-                    SmallIcon(R.drawable.ic_external, null, 14.dp, muted)
-                }
+    }) {
+        val years = listOfNotNull(origin.start, origin.end).distinct().joinToString(" – ").ifEmpty { null }
+        val facts = listOfNotNull(origin.chapters?.let { pluralStringResource(R.plurals.origin_chapters, it, it) }, origin.volumes?.let { pluralStringResource(R.plurals.origin_volumes, it, it) }, years)
+        if (facts.isNotEmpty()) Text(facts.joinToString(" · "), style = MaterialTheme.typography.bodyMedium)
+        Text(stringResource(R.string.origin_unknown), style = small, color = muted)
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+            val half = Modifier.weight(1f)
+            val planned = stringResource(R.string.origin_planned)
+            if (listed != null) Row(half, Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+                SmallIcon(R.drawable.ic_check, null, 16.dp, Palette.Mint)
+                Text(if (listed == ListStatus.PLANNING) planned else stringResource(listed.label), style = MaterialTheme.typography.labelLarge)
+                if (state?.entry != null) PlainButton(onClick = { onDrop(origin.id) }, enabled = !state.busy) { Text(stringResource(R.string.series_remove_confirm)) }
+            } else if (onPlan != null) SecondaryButton(onClick = { onPlan(origin.id) }, half, enabled = state?.busy != true) { Text("+ $planned") }
+            val label = stringResource(R.string.series_open_title_on, origin.title, Tracker.ANILIST.label)
+            SecondaryButton(onClick = { onOpen("https://anilist.co/manga/${origin.id}") }, half.semantics { contentDescription = label }) {
+                Text(Tracker.ANILIST.label, Modifier.padding(end = 8.dp))
+                SmallIcon(R.drawable.ic_external, null, 14.dp, muted)
             }
-            if (state?.failed == true) Text(stringResource(R.string.entry_search_failed), style = small, color = MaterialTheme.colorScheme.error)
         }
+        if (state?.failed == true) Text(stringResource(R.string.entry_search_failed), style = small, color = MaterialTheme.colorScheme.error)
     }
 }
 

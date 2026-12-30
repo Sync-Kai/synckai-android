@@ -1,5 +1,6 @@
 package app.synckai.android.service
 
+import app.synckai.android.data.parseSubscribed
 import app.synckai.android.data.parseThreadComments
 import app.synckai.android.data.parseThread
 import app.synckai.android.data.parseSentComment
@@ -41,6 +42,9 @@ interface FeedSource {
     /** `page` à zéro : la branche du commentaire à montrer d'abord. */
     suspend fun replies(item: FeedItem, page: Int): ReplyPage? = null
 
+    /** Suit un sujet du forum, ou non ; rend ce qu'AniList a gardé. */
+    suspend fun follow(item: FeedItem, on: Boolean): Boolean? = null
+
     /** Publie sous le nom de la personne. */
     suspend fun reply(item: FeedItem, text: String): Reply? = null
     suspend fun delete(item: FeedItem, reply: Int): Boolean = false
@@ -64,12 +68,13 @@ class AniListFeedSource(private val account: AniListAccount, private val api: An
 
     override suspend fun like(id: Int, kind: Likeable): Like? = signed { api.like(it, id, kind) }?.let(::parseLike)
     override suspend fun likers(id: Int, kind: Likeable, page: Int): LikerPage? = account.readPublic { api.likers(it, id, kind, page) }?.let(::parseLikers)
-    override suspend fun talk(item: FeedItem): FeedItem? = account.readPublic { api.talk(it, item.id, item.forum) }?.let { if (item.forum) parseThread(it, me())?.copy(comment = item.comment) else parseActivity(it, me()) }
+    override suspend fun talk(item: FeedItem): FeedItem? = account.readPublic { api.talk(it, item.id, item.forum) }?.let { if (item.forum) parseThread(it, me())?.copy(comment = item.comment, ahead = item.ahead) else parseActivity(it, me()) }
     override suspend fun replies(item: FeedItem, page: Int): ReplyPage? {
         val comment = item.comment
         if (page == 0 && comment != null) return account.readPublic { api.branch(it, comment) }?.let { parseBranch(it, me()) }
         return account.readPublic { api.replies(it, item.id, item.forum, page) }?.let { if (item.forum) parseThreadComments(it, me()) else parseReplies(it, me()) }
     }
+    override suspend fun follow(item: FeedItem, on: Boolean): Boolean? = signed { api.subscribe(it, item.id, on) }?.let(::parseSubscribed)
     override suspend fun reply(item: FeedItem, text: String): Reply? =
         if (item.forum) signed { api.sendComment(it, item.id, item.comment, text) }?.let { parseSentComment(it, me()) } else signed { api.sendReply(it, item.id, text) }?.let { parseReply(it, me()) }
     override suspend fun delete(item: FeedItem, reply: Int): Boolean = signed { api.deleteReply(it, reply, item.forum) }?.let { parseReplyDeleted(it, item.forum) } == true

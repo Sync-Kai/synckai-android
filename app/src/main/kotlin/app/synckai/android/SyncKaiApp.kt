@@ -1,5 +1,7 @@
 package app.synckai.android
 
+import app.synckai.android.service.AniListAround
+import app.synckai.android.service.AroundReader
 import app.synckai.android.service.OriginKeeper
 import app.synckai.android.service.HeartKeeper
 import app.synckai.android.service.AniListPages
@@ -219,6 +221,10 @@ class AppContainer(context: Context) {
     private val feedSource = AniListFeedSource(account, listApi)
     val feed = FeedReader(scope, source = feedSource)
 
+    /** La discussion ouverte depuis une fiche : le fil garde la sienne. */
+    val thread = FeedReader(scope, source = feedSource)
+    val around = AroundReader(scope, AniListAround(account, listApi, feedSource::me))
+
     /** Numéro AniList de la personne, gardé après la première lecture ; `null` sans compte ou en cas d'échec. */
     suspend fun me(): Int? = feedSource.me()
     private val aniListBell = AniListBell(account, listApi, feedSource::me)
@@ -239,6 +245,8 @@ class AppContainer(context: Context) {
             before = since
             if (previous == null) return@collect
             feed.clear()
+            thread.clear()
+            around.clear()
             bell.clear()
             page.clear()
             member.clear()

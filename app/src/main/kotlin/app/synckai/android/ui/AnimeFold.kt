@@ -88,6 +88,8 @@ internal enum class PagePart(@get:StringRes val label: Int?) {
     HEADING(null),
     ADD(null),
     LIST(R.string.page_list),
+    FRIENDS(null),
+    TALKS(null),
     WATCH(R.string.reco_where),
     /** Sans plateforme. */
     TRAILER(R.string.page_trailer),

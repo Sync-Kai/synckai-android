@@ -1,5 +1,10 @@
 package app.synckai.android.ui
 
+import app.synckai.android.service.Talk
+import app.synckai.android.service.FeedReader
+import app.synckai.android.service.Around
+import app.synckai.android.core.list.FeedAction
+import app.synckai.android.core.list.Topic
 import app.synckai.android.core.list.Like
 import app.synckai.android.core.list.FeedItem
 import androidx.compose.runtime.mutableIntStateOf
@@ -438,6 +443,28 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
         pages = emptyList()
         container.feed.openTalk(item)
     }
+    // Traduits sur le téléphone, comme les synopsis
+    val translation by container.translator.state.collectAsStateWithLifecycle()
+    val language = LocalConfiguration.current.locales[0].language
+    fun talkActions(reader: FeedReader, onBack: () -> Unit) = TalkActions(
+        onBack,
+        reader::draft,
+        reader::send,
+        { reader.like(it) },
+        { reader.openLikers(it) },
+        reader::delete,
+        reader::moreReplies,
+        context::openPage,
+        { reader.follow() }.takeIf { session.connected },
+        { page, text, accepted -> container.translator.translate(page, text, language, accepted) },
+        container.translator::close,
+    ) { hide(it.id, it.name) }
+    // Un sujet du forum, par-dessus la fiche de son anime
+    val openThread = { topic: Topic, ahead: Boolean ->
+        container.thread.openTalk(threadOf(topic.id, ahead))
+        pages = pages + "$THREAD_PAGE${topic.id}/$ahead"
+        screens.removeState(pageKey(pages))
+    }
     val openSettings = {
         if (section != Section.SETTINGS) beforeSettings = section
         // La roue ouvre toujours l'accueil des réglages, pas la page où l'on était
@@ -636,8 +663,7 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
                                 KaiRefresh(shown.loading, shown.failed, actions.onRefresh) { FeedScreen(shown, now, actions, if (malOnly) stringResource(R.string.feed_mal_hint) else null, malProfile.profile?.picture, settings.feedByAnime, { on: Boolean -> container.scope.launch { container.settingsStore.updateData { it.copy(feedByAnime = on) } }; Unit }.takeIf { !malOnly }) { ActivityTabs(tab, malOnly, activityBubble) { tab = it } } }
                             } else {
                                 BackHandler { container.feed.closeTalk() }
-                                val talks = TalkActions(container.feed::closeTalk, container.feed::draft, container.feed::send, { container.feed.like(it) }, { container.feed.openLikers(it) }, container.feed::delete, container.feed::moreReplies, context::openPage) { hide(it.id, it.name) }
-                                TalkScreen(talk, now, stringResource(R.string.nav_activity), actions, talks, settings.spoilerShield)
+                                TalkScreen(talk, now, stringResource(R.string.nav_activity), actions, talkActions(container.feed, container.feed::closeTalk), settings.spoilerShield, translation?.takeIf { it.language == language })
                             }
                         }
                         feed.likers?.let { likers ->
@@ -815,12 +841,30 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
                     BackHandler(onBack = back)
                     val now by minuteClock()
                     // Ouverte depuis une autre fiche : « retour » y revient
-                    val previous = pages.getOrNull(pages.lastIndex - 1)?.let { page -> (page.animeId()?.let { container.page.recent(it)?.title } ?: container.person.recent(page)?.name) ?: stringResource(R.string.page_title) }
+                    val previous = pages.getOrNull(pages.lastIndex - 1)?.let { page -> (page.animeId()?.let { container.page.recent(it)?.title } ?: container.person.recent(page)?.name) ?: stringResource(if (page.startsWith(THREAD_PAGE)) R.string.feed_comments else R.string.page_title) }
                     val parent = previous ?: if (beside) null else stringResource(if (section == Section.PROFILE && people) R.string.members_title else section.label)
                     val openPerson = { kind: PersonKind, id: Int -> openEntry(personPage(kind, id)) }
-                    val translation by container.translator.state.collectAsStateWithLifecycle()
-                    val language = LocalConfiguration.current.locales[0].language
                     val translated = translation?.takeIf { it.page == opened && it.language == language }
+                    if (opened.startsWith(THREAD_PAGE)) {
+                        val (thread, ahead) = opened.removePrefix(THREAD_PAGE).split('/')
+                        val asked = remember(opened) { threadOf(thread.toInt(), ahead.toBoolean()) }
+                        val read by container.thread.state.collectAsStateWithLifecycle()
+                        // Rouverte par Android, ou retrouvée derrière une autre
+                        LaunchedEffect(opened) { if (container.thread.state.value.talk?.item?.id != asked.id) container.thread.openTalk(asked) }
+                        val shown = read.without(settings.hidden.keys)
+                        val onMember = { id: Int -> openPerson(PersonKind.MEMBER, id) }
+                        val feedActions = FeedActions(onMember = onMember, onLike = { container.thread.like(it) }, onLikers = { container.thread.openLikers(it) })
+                        screens.SaveableStateProvider(pageKey(pages)) {
+                            TalkScreen(shown.talk?.takeIf { it.item.id == asked.id } ?: Talk(asked, loading = true), now, parent ?: stringResource(section.label), feedActions, talkActions(container.thread, back), settings.spoilerShield, translation?.takeIf { it.language == language })
+                        }
+                        shown.likers?.let { likers ->
+                            LikersSheet(likers, { member ->
+                                container.thread.closeLikers()
+                                onMember(member)
+                            }, container.thread::moreLikers, container.thread::closeLikers)
+                        }
+                        return@ListAndPage
+                    }
                     if (openedAnime == null) {
                         val (path, number) = opened.split('/')
                         val kind = PersonKind.entries.first { it.path == path }
@@ -871,8 +915,11 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
                     val state by container.page.state.collectAsStateWithLifecycle()
                     val hearts by container.hearts.state.collectAsStateWithLifecycle()
                     val origins by container.origins.state.collectAsStateWithLifecycle()
+                    val around by container.around.state.collectAsStateWithLifecycle()
                     val entry = series.series?.find { it.id == openedAnime }
                     val busy = openedAnime in series.busy
+                    val progress = entry?.progress ?: state?.takeIf { it.id == openedAnime }?.page?.listed?.progress ?: 0
+                    LaunchedEffect(openedAnime, progress, around[openedAnime]?.next != null) { container.around.seek(openedAnime, progress) }
                     var changed by remember(openedAnime) { mutableStateOf(false) }
                     // L'entrée et le commentaire viennent de la fiche : relue après chaque changement
                     LaunchedEffect(busy) {
@@ -889,6 +936,7 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
                     // Relue aussi quand la série entre dans « Mes séries » ou en sort
                     LifecycleResumeEffect(openedAnime, session.since, malSession.since, entry != null) {
                         container.page.open(openedAnime)
+                        container.around.open(openedAnime)
                         // Elle n'est pas à l'écran : une lecture par fiche ouverte ne servirait à rien
                         container.series.refresh(maxAge = LIST_BEHIND_MS)
                         onPauseOrDispose {}
@@ -919,6 +967,7 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
                             onLove = { like: Like -> container.hearts.press(opened, like) }.takeIf { session.connected },
                             onPlanOrigin = { id: Int -> container.origins.plan(id) }.takeIf { session.connected },
                             onDropOrigin = container.origins::drop,
+                            onTalk = openThread,
                             onFoot = { foot.intValue = it },
                         ),
                         translated,
@@ -926,6 +975,8 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
                         series.format.takeIf { series.canRate },
                         hearts[opened],
                         origins,
+                        around[openedAnime]?.without(settings.hidden.keys) ?: Around(),
+                        settings.spoilerShield,
                     ) }
                 }
                 similar?.let { open ->
@@ -955,6 +1006,12 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
     }
     series.notes?.let { NotesDialog(it, container.series::saveNotes, container.series::closeNotes) }
 }
+
+/** Page d'un sujet du forum : son numéro, puis si la personne n'en est pas encore là. */
+private const val THREAD_PAGE = "thread/"
+
+/** Seul le numéro est connu : le reste est à lire. */
+private fun threadOf(id: Int, ahead: Boolean) = FeedItem(id, 0, null, FeedAction.STATUS, null, 0, "", null, ahead = ahead, forum = true)
 
 private fun personPage(kind: PersonKind, id: Int) = "https://anilist.co/${kind.path}/$id"
 

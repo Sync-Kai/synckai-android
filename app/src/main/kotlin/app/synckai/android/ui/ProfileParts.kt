@@ -99,7 +99,7 @@ private val BANNER = 84.dp
 private val FACE = 64.dp
 private val KAI = 84.dp
 private const val ACROSS = 4
-private const val LARGE_TEXT = 1.4f
+internal const val LARGE_TEXT = 1.4f
 
 /** AniList ne compte pas au-delà. */
 private const val MOST = 5000
@@ -270,6 +270,12 @@ private fun CircleRow(actions: CircleActions) {
     if (LocalDensity.current.fontScale < LARGE_TEXT) Row(Modifier.fillMaxWidth()) { halves(Modifier.weight(1f)) } else Column { halves(Modifier.fillMaxWidth()) }
 }
 
+/** Visages qui se chevauchent. Décoratifs : les noms sont écrits à côté, ou dans la liste. */
+@Composable
+internal fun FaceStack(faces: List<PersonLink>) = Row(horizontalArrangement = Arrangement.spacedBy((-10).dp)) {
+    faces.forEach { AsyncImage(it.picture, null, Modifier.size(32.dp).border(2.dp, MaterialTheme.colorScheme.surface, CircleShape).padding(2.dp).clip(CircleShape).background(MaterialTheme.colorScheme.outlineVariant), contentScale = ContentScale.Crop) }
+}
+
 @Composable
 private fun CrowdLink(crowd: Crowd?, label: String, modifier: Modifier, onClick: () -> Unit) = Row(
     modifier.heightIn(min = 56.dp).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 12.dp, vertical = 8.dp),
@@ -277,11 +283,7 @@ private fun CrowdLink(crowd: Crowd?, label: String, modifier: Modifier, onClick:
     Alignment.CenterVertically,
 ) {
     val faces = crowd?.members.orEmpty().take(3)
-    // Décoratifs : les noms sont dans la liste
-    Row(horizontalArrangement = Arrangement.spacedBy((-10).dp)) {
-        faces.forEach { AsyncImage(it.picture, null, Modifier.size(32.dp).border(2.dp, MaterialTheme.colorScheme.surface, CircleShape).padding(2.dp).clip(CircleShape).background(MaterialTheme.colorScheme.outlineVariant), contentScale = ContentScale.Crop) }
-        if (faces.isEmpty()) SmallIcon(R.drawable.ic_user, null, 20.dp, MaterialTheme.colorScheme.onSurfaceVariant)
-    }
+    if (faces.isEmpty()) SmallIcon(R.drawable.ic_user, null, 20.dp, MaterialTheme.colorScheme.onSurfaceVariant) else FaceStack(faces)
     Column(Modifier.weight(1f)) {
         if (crowd != null) Text(numberText(crowd.total.coerceAtMost(MOST)) + if (crowd.total >= MOST) "+" else "", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold), maxLines = 1)
         Text(label, style = if (crowd == null) MaterialTheme.typography.labelLarge else MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

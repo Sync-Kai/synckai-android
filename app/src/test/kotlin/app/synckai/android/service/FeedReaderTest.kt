@@ -42,6 +42,7 @@ class FeedReaderTest {
     private var sent: Reply? = null
     private var likers: LikerPage? = null
     private var whole: FeedItem? = null
+    private var followed: Boolean? = true
     private val pages = mutableListOf<Int>()
     private val source = object : FeedSource {
         override suspend fun read(global: Boolean, before: Long?): FeedPage? = answer.also { asked += global to before }
@@ -49,6 +50,7 @@ class FeedReaderTest {
         override suspend fun likers(id: Int, kind: Likeable, page: Int): LikerPage? = likers
         override suspend fun talk(item: FeedItem): FeedItem? = whole
         override suspend fun replies(item: FeedItem, page: Int): ReplyPage? = replies.also { pages += page }
+        override suspend fun follow(item: FeedItem, on: Boolean): Boolean? = followed
         override suspend fun reply(item: FeedItem, text: String): Reply? = sent
         override suspend fun delete(item: FeedItem, reply: Int): Boolean = true
     }
@@ -78,6 +80,18 @@ class FeedReaderTest {
         assertEquals("Sujet" to false, reader.state.value.talk!!.let { it.item.text to it.failed })
         reader.moreReplies()
         assertEquals("le commentaire de la notification, puis tout le sujet", listOf(0, 1), pages)
+    }
+
+    @Test fun followATopic() {
+        reader.openTalk(item(7).copy(forum = true))
+        reader.follow()
+        assertNull("sans savoir où il en est, rien ne part", reader.state.value.talk!!.item.followed)
+        reader.openTalk(item(7).copy(forum = true, followed = false))
+        reader.follow()
+        assertEquals(true, reader.state.value.talk!!.item.followed)
+        followed = null
+        reader.follow()
+        assertEquals("refusé : toujours suivi", true, reader.state.value.talk!!.item.followed)
     }
 
     @Test fun forum() {

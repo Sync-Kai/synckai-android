@@ -1,5 +1,8 @@
 package app.synckai.android.ui
 
+import app.synckai.android.service.Around
+import app.synckai.android.core.list.Topic
+import app.synckai.android.core.list.Friend
 import app.synckai.android.service.OriginState
 import app.synckai.android.service.Heart
 import app.synckai.android.core.list.Origin
@@ -2346,6 +2349,68 @@ class ScreensTest {
         compose.onNodeWithText("Tag 0", substring = true).performScrollTo().performClick()
         assertEquals(listOf<Any>(9, -9), done.drop(1).take(2))
         assertEquals(frierenDetails.tags.first().name, done.last())
+    }
+
+    @Test @Config(qualifiers = "fr-w411dp-h2400dp-xhdpi") fun friendsAndTalks() {
+        val done = mutableListOf<Any>()
+        fun friend(id: Int, name: String, status: ListStatus, progress: Int, score: Double? = null) = Friend(PersonLink(PersonKind.MEMBER, id, name), status, progress, score)
+        val friends = listOf(
+            friend(1, "Inès", ListStatus.COMPLETED, 12, 9.0), friend(2, "Malo", ListStatus.COMPLETED, 12, 8.0), friend(3, "Lou", ListStatus.CURRENT, 9, 10.0), friend(4, "Théa", ListStatus.CURRENT, 7),
+            friend(5, "Yuna", ListStatus.CURRENT, 3, 6.5), friend(6, "Basile", ListStatus.PAUSED, 2), friend(7, "Nino", ListStatus.PLANNING, 0),
+        )
+        val topics = (1..9).map { Topic(it, "[Spoilers] Rail 9 - Episode $it Discussion", 50 + it, now - it * 7_200_000L) } + Topic(20, "Favorite character so far?", 46, now)
+        val entry = Series(1, "Sousou no Frieren", progress = 7)
+        var shield by mutableStateOf(true)
+        show("anime-around") {
+            AnimeScreen(
+                AnimePageState(1, frierenPage), entry, false, null, now, "En cours", EntryLinks(),
+                AnimeActions(onPerson = { _, id -> done += id }, onTalk = { topic, ahead -> done += topic.id to ahead }, onOpen = { done += it }), around = Around(friends, topics), shield = shield,
+            )
+        }
+        compose.onNodeWithText("Épisode 7 · 57 réponses").performScrollTo().performClick()
+        compose.onNodeWithText("Tes amis").performScrollTo().performClick()
+        compose.onNodeWithText("Tes amis, 3 notes").assertExists()
+        compose.onNodeWithText("★ 7,8").assertExists()
+        listOf("Devant toi", "Au même épisode que toi", "Épisode 3").forEach { compose.onNodeWithText(it, useUnmergedTree = true).assertExists() }
+        compose.onNodeWithText("★ 10").assertDoesNotExist()
+        compose.onNodeWithText("Voir les 2 autres").performScrollTo().performClick()
+        compose.onNodeWithText("Basile").performClick()
+        compose.onNodeWithText("Discussions").performScrollTo().performClick()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/anime-around-open.png")
+        compose.onNodeWithContentDescription("Épisode 9, pas vu").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Épisode 6, 56 réponses").performClick()
+        compose.onNodeWithText("Favorite character so far?").assertDoesNotExist()
+        compose.onNodeWithText("Autres sujets · 1").performScrollTo().performClick()
+        compose.onNodeWithText("Favorite character so far?").performScrollTo().performClick()
+        assertEquals(listOf<Any>(7 to false, 6, 9 to true, 6 to false, 20 to false), done)
+        shield = false
+        compose.onNodeWithContentDescription("Épisode 9, 59 réponses").assertExists()
+    }
+
+    @Test @Config(qualifiers = "fr-w411dp-h1400dp-xhdpi") fun aForumTopic() {
+        val nilo = PersonLink(PersonKind.MEMBER, 4, "Nilo")
+        val replies = listOf(Reply(1, now - 50_000, nilo, "Best episode so far."), Reply(2, now - 40_000, nilo, "He ~!wrote the letters!~."))
+        var talk by mutableStateOf(Talk(FeedItem(8, now - 90_000, nilo, FeedAction.STATUS, null, 0, "", null, replies = 2, text = "[Spoilers] Rail 9 - Episode 7 Discussion", forum = true, followed = false), replies))
+        var translation by mutableStateOf<SynopsisTranslation?>(null)
+        val done = mutableListOf<String>()
+        show("forum-topic") {
+            TalkScreen(talk, now, "Rail 9", FeedActions(), TalkActions(onFollow = { done += "suivre" }, onTranslate = { page, text, accepted ->
+                done += "$text/$accepted"
+                translation = SynopsisTranslation(page, "fr", TranslationStep.DONE, "Le meilleur épisode.\nIl █████.\nIl a écrit les lettres.")
+            }), translation = translation)
+        }
+        compose.onNodeWithText("Épisode 7").assertIsDisplayed()
+        compose.onNodeWithText("Suivre la discussion").performClick()
+        talk = talk.copy(item = talk.item.copy(followed = true))
+        compose.onNodeWithText("Discussion suivie : ses nouvelles réponses vont dans ta cloche").assertIsDisplayed()
+        compose.onNodeWithText("Traduire avec Google").performClick()
+        compose.onNodeWithText("Le meilleur épisode.").assertExists()
+        compose.onNodeWithText("Montrer le spoiler").performClick()
+        compose.onNodeWithText("Il a écrit les lettres.").assertExists()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/forum-topic-translated.png")
+        compose.onNodeWithText("Voir l'original").performClick()
+        compose.onNodeWithText("Best episode so far.").assertExists()
+        assertEquals(listOf("suivre", "Best episode so far.\nHe █████.\nHe wrote the letters./false"), done)
     }
 
     @Test fun heartOfACharacter() {

@@ -33,3 +33,20 @@ fun readableReply(text: String, spoilers: Boolean = false): String = text
     .replace(BREAK, "\n").replace(TAG, "").replace(MARKS, "")
     .replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&#039;", "'").replace("&nbsp;", " ").replace("&amp;", "&")
     .replace(BLANKS, "\n\n").trim()
+
+/** Un commentaire avec un passage caché a deux textes : sans lui, et avec. */
+private fun Reply.versions() = (if (hasSpoiler(text)) listOf(false, true) else listOf(false)).map { it to readableReply(text, it) }
+
+/** Tous les commentaires en un texte, à traduire ligne par ligne. */
+fun List<Reply>.together(): String = flatMap { it.versions() }.joinToString("\n") { it.second }
+
+/** Rend à chaque commentaire ses lignes de `translated`, par numéro et selon que son passage caché est montré. Vide si le compte n'y est pas. */
+fun List<Reply>.apart(translated: String): Map<Pair<Int, Boolean>, String> {
+    val lines = translated.lines()
+    if (lines.size != together().lines().size) return emptyMap()
+    var at = 0
+    return flatMap { reply -> reply.versions().map { (shown, text) ->
+        val end = at + text.lines().size
+        ((reply.id to shown) to lines.subList(at, end).joinToString("\n")).also { at = end }
+    } }.toMap()
+}

@@ -41,6 +41,7 @@ class FeedReader(private val scope: CoroutineScope, private val clock: () -> Lon
 
     /** « J'aime » en route : un second appui l'annulerait chez AniList. */
     private val liking = mutableSetOf<Pair<Int, Likeable>>()
+    private val following = mutableSetOf<Int>()
     val state = shown.asStateFlow()
 
     fun open(global: Boolean, force: Boolean = false) {
@@ -140,6 +141,19 @@ class FeedReader(private val scope: CoroutineScope, private val clock: () -> Lon
                 if (found == null) it.copy(loading = false, failed = true)
                 else it.copy(replies = ((if (page == item.firstPage) emptyList() else it.replies.orEmpty()) + found.items).distinctBy(Reply::id), next = (page + 1).takeIf { found.more }, loading = false)
             }
+        }
+    }
+
+    /** Suivre le sujet ouvert, ou plus. Se voit tout de suite ; un échec le défait. */
+    fun follow() {
+        val item = shown.value.talk?.item ?: return
+        val before = item.followed ?: return
+        if (!following.add(item.id)) return
+        onItem(item) { it.copy(followed = !before) }
+        scope.launch {
+            val after = source.follow(item, !before) ?: before
+            onItem(item) { it.copy(followed = after) }
+            following -= item.id
         }
     }
 

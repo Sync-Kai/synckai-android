@@ -1466,4 +1466,34 @@
     <plurals name="origin_volumes">
         <item quantity="other">全%1$d巻</item>
     </plurals>
+    <string name="friends_title">フレンド</string>
+    <string name="friends_everyone">AniList全体</string>
+    <string name="friends_all">AniListですべて見る</string>
+    <string name="friend_completed">視聴完了</string>
+    <string name="friend_current">視聴中</string>
+    <string name="friend_dropped">視聴中止</string>
+    <string name="friend_paused">一時中断</string>
+    <string name="friend_planning">視聴予定</string>
+    <string name="friend_repeating">再視聴中</string>
+    <string name="friend_ahead">先に進んでいます</string>
+    <string name="friend_level">同じ話まで視聴</string>
+    <string name="talks_title">ディスカッション</string>
+    <string name="talks_short">第%1$s話</string>
+    <string name="talks_unseen">未視聴</string>
+    <string name="talks_last">最後の返信：%1$s</string>
+    <string name="talks_others">ほかの話題</string>
+    <string name="talks_others_hint">タイトルに先の展開が含まれることがあります</string>
+    <string name="talk_follow">このディスカッションをフォロー</string>
+    <string name="talk_followed">フォロー中：新しい返信はベルに届きます</string>
+    <string name="talk_translate_ask">言語データ（約30 MB）を一度だけダウンロードします。その後は、オフラインでも端末上でコメントを翻訳します。</string>
+    <string name="news_84">作品ページにフレンドを表示：どこまで見たか、何点を付けたかを、まだ見ていない内容に触れずに確認できます\n最後に見たエピソードのディスカッションと、ほかのエピソードのものを作品ページから開けます\nディスカッションをフォローしたり、コメントをGoogleで翻訳したりできます</string>
+    <plurals name="friends_scores">
+        <item quantity="other">フレンド%1$d人の評価</item>
+    </plurals>
+    <plurals name="friends_more">
+        <item quantity="other">残り%1$d人を表示</item>
+    </plurals>
+    <plurals name="talks_replies">
+        <item quantity="other">返信%1$d件</item>
+    </plurals>
 </resources>

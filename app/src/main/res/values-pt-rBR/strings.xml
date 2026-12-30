@@ -1551,4 +1551,40 @@
         <item quantity="many">%1$d volumes</item>
         <item quantity="other">%1$d volumes</item>
     </plurals>
+    <string name="friends_title">Seus amigos</string>
+    <string name="friends_everyone">Todo o AniList</string>
+    <string name="friends_all">Ver tudo no AniList</string>
+    <string name="friend_completed">Concluído</string>
+    <string name="friend_current">Assistindo</string>
+    <string name="friend_dropped">Abandonado</string>
+    <string name="friend_paused">Pausado</string>
+    <string name="friend_planning">Quer assistir</string>
+    <string name="friend_repeating">Reassistindo</string>
+    <string name="friend_ahead">À sua frente</string>
+    <string name="friend_level">No mesmo episódio que você</string>
+    <string name="talks_title">Discussões</string>
+    <string name="talks_short">Ep. %1$s</string>
+    <string name="talks_unseen">não visto</string>
+    <string name="talks_last">Última resposta %1$s</string>
+    <string name="talks_others">Outros assuntos</string>
+    <string name="talks_others_hint">Os títulos podem revelar o que vem depois</string>
+    <string name="talk_follow">Seguir a discussão</string>
+    <string name="talk_followed">Você segue a discussão: novas respostas vão para o seu sino</string>
+    <string name="talk_translate_ask">O idioma é baixado uma única vez, cerca de 30 MB. Depois, os comentários são traduzidos no seu celular, mesmo sem conexão.</string>
+    <string name="news_84">Na página de um anime, seus amigos: até onde foram e a nota deles, sem spoilers do que você não viu\nA discussão do último episódio que você viu, e as dos outros episódios, direto na página\nSiga uma discussão e traduza os comentários com o Google</string>
+    <plurals name="friends_scores">
+        <item quantity="one">Seus amigos, %1$d nota</item>
+        <item quantity="many">Seus amigos, %1$d notas</item>
+        <item quantity="other">Seus amigos, %1$d notas</item>
+    </plurals>
+    <plurals name="friends_more">
+        <item quantity="one">Ver mais %1$d</item>
+        <item quantity="many">Ver mais %1$d</item>
+        <item quantity="other">Ver mais %1$d</item>
+    </plurals>
+    <plurals name="talks_replies">
+        <item quantity="one">%1$d resposta</item>
+        <item quantity="many">%1$d de respostas</item>
+        <item quantity="other">%1$d respostas</item>
+    </plurals>
 </resources>
