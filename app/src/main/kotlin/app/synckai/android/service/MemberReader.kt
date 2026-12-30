@@ -90,7 +90,11 @@ class MemberReader(private val scope: CoroutineScope, private val source: Member
 
     fun openChat() {
         val now = shown.value ?: return
-        on(now.id) { it.copy(chat = chats.getOrPut(now.id) { Chat() }) }
+        val kept = chats[now.id] ?: Chat()
+        // « Public » ne vaut que pour le message en cours : sans brouillon, on repart en privé
+        val chat = if (kept.draft.isBlank()) kept.copy(private = true) else kept
+        chats[now.id] = chat
+        on(now.id) { it.copy(chat = chat) }
         readChat()
     }
 

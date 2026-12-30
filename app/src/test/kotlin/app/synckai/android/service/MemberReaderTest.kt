@@ -94,6 +94,10 @@ class MemberReaderTest {
     @Test fun goingBackKeepsTheDraftAndTheFailure() {
         reader.open(5)
         reader.openChat()
+        reader.keepPrivate(false)
+        reader.closeChat()
+        reader.openChat()
+        assertTrue("sans brouillon, privé de nouveau", reader.state.value!!.chat!!.private)
         reader.draft("Bonjour")
         reader.closeChat()
         assertNull(reader.state.value!!.chat)
