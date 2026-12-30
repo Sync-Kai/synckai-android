@@ -223,7 +223,7 @@ private fun Modifier.dark() = background(Palette.Ground, RoundedCornerShape(36.d
 @Composable
 private fun ColumnScope.Count(review: YearReview) {
     Text("${stringResource(R.string.year_title)} · ${review.year}", style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
-    val (count, label) = counted(review.series, R.plurals.year_series)
+    val (count, label) = figure(review.series, R.plurals.year_series)
     Column(Modifier.semantics(mergeDescendants = true) {}) {
         Text(count, style = big(120), maxLines = 1, autoSize = TextAutoSize.StepBased(minFontSize = 40.sp, maxFontSize = 120.sp))
         Text(label, style = big(40))
@@ -268,8 +268,8 @@ private fun ColumnScope.Summary(review: YearReview) {
     }
     Title(stringResource(R.string.year_mine))
     val figures = listOfNotNull(
-        counted(review.series, R.plurals.year_series),
-        review.episodes.takeIf { it > 0 }?.let { counted(it, R.plurals.entry_episodes) },
+        figure(review.series, R.plurals.year_series),
+        review.episodes.takeIf { it > 0 }?.let { figure(it, R.plurals.entry_episodes) },
         review.minutes.takeIf { it > 0 }?.let { spentText(it) to stringResource(R.string.year_watching) },
         review.mean?.let { numberText(Math.round(it * 10) / 10.0) to stringResource(R.string.profile_mean) },
     )
@@ -290,7 +290,7 @@ private fun ColumnScope.Summary(review: YearReview) {
 
 /** « 43 » et « séries terminées » : le nombre s'écrit en grand. Il ouvre la phrase dans toutes les langues. */
 @Composable
-private fun counted(count: Int, @PluralsRes plural: Int): Pair<String, String> = numberText(count) to pluralStringResource(plural, count, count).removePrefix("$count").trim()
+private fun figure(count: Int, @PluralsRes plural: Int): Pair<String, String> = numberText(count) to pluralStringResource(plural, count, count).removePrefix("$count").trim()
 
 /** « 8 j 3 h » à partir de deux jours. */
 @Composable
