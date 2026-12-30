@@ -901,4 +901,6 @@
         <item quantity="many">%1$d series</item>
         <item quantity="other">%1$d series</item>
     </plurals>
+    <string name="kai_costume">Disfraz de Kai: %1$s</string>
+    <string name="costume_cooking">Cocina</string>
 </resources>

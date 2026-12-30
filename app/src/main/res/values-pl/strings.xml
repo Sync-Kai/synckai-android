@@ -932,4 +932,6 @@
         <item quantity="many">%1$d serii</item>
         <item quantity="other">%1$d serii</item>
     </plurals>
+    <string name="kai_costume">Strój Kai: %1$s</string>
+    <string name="costume_cooking">Gotowanie</string>
 </resources>

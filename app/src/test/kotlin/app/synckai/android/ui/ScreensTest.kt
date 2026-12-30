@@ -620,6 +620,17 @@ class ScreensTest {
         show("kai-genres") { FlowRow { Costume.entries.forEach { DressedKai(it, Modifier.size(128.dp)) } } }
     }
 
+    /** Toucher Kai dit en quoi il est déguisé. */
+    @Test fun kaiTellsHisCostume() {
+        show("kai-costume-name") { Surface { Column { listOf(Costume.FANTASY, Costume.COOKING).forEach { NamedKai(it, Modifier.padding(horizontal = 120.dp, vertical = 40.dp).size(56.dp)) } } } }
+        compose.onNodeWithText("Costume de Kai : Fantasy").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Costume de Kai : Fantasy").performClick()
+        compose.onNodeWithText("Costume de Kai : Fantasy").assertIsDisplayed()
+        compose.mainClock.advanceTimeBy(4_000)
+        compose.onNodeWithText("Costume de Kai : Fantasy").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Costume de Kai : Cuisine").assertExists()
+    }
+
     @Test fun christmasSplash() {
         var done = 0
         compose.mainClock.autoAdvance = false

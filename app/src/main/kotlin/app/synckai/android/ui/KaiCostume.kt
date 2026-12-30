@@ -1,12 +1,31 @@
 package app.synckai.android.ui
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.PlainTooltip
+import androidx.compose.material3.Text
+import androidx.compose.material3.TooltipAnchorPosition
+import androidx.compose.material3.TooltipBox
+import androidx.compose.material3.TooltipDefaults
+import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import app.synckai.android.R
 import app.synckai.android.core.kai.Costume
 import app.synckai.android.core.kai.Holiday
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /** Ce que Kai porte ce jour-là. Son expression est dessinée par-dessus. */
 @get:DrawableRes
@@ -61,6 +80,37 @@ private val Costume.outfit: Int
         Costume.COMEDY -> R.drawable.kai_genre_comedy
     }
 
-/** Kai déguisé d'après le genre d'une série. Décoratif : le genre est écrit à côté. */
+/** Kai déguisé d'après le genre d'une série. */
 @Composable
 internal fun DressedKai(costume: Costume, modifier: Modifier) = Kai(null, modifier, painterResource(costume.outfit))
+
+/** Le temps de lire la bulle. */
+private const val COSTUME_NAME = 3_000L
+
+/** Kai déguisé ; toucher ouvre une bulle qui dit en quoi, quelques secondes. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun NamedKai(costume: Costume, modifier: Modifier) {
+    val theme = if (costume == Costume.COOKING) stringResource(R.string.costume_cooking) else genreText(costume.genre)
+    val name = stringResource(R.string.kai_costume, theme)
+    val bubble = rememberTooltipState(isPersistent = true)
+    val scope = rememberCoroutineScope()
+    // Une bulle ordinaire ne reste qu'une seconde et demie, trop court pour la lire
+    LaunchedEffect(bubble.isVisible) {
+        if (!bubble.isVisible) return@LaunchedEffect
+        delay(COSTUME_NAME)
+        bubble.dismiss()
+    }
+    TooltipBox(
+        positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
+        tooltip = {
+            PlainTooltip(shape = MaterialTheme.shapes.small, containerColor = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurface) {
+                Text(name, Modifier.padding(4.dp), style = MaterialTheme.typography.labelMedium)
+            }
+        },
+        state = bubble,
+    ) {
+        // Sans surbrillance : la bulle répond déjà à l'appui
+        DressedKai(costume, modifier.clickable(null, null, role = Role.Button) { scope.launch { bubble.show() } }.semantics { contentDescription = name })
+    }
+}

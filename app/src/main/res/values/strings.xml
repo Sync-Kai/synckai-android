@@ -872,4 +872,6 @@
         <item quantity="one">%1$d series</item>
         <item quantity="other">%1$d series</item>
     </plurals>
+    <string name="kai_costume">Kai\'s costume: %1$s</string>
+    <string name="costume_cooking">Cooking</string>
 </resources>

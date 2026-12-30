@@ -839,4 +839,6 @@
     <plurals name="year_genre_count">
         <item quantity="other">%1$d作品</item>
     </plurals>
+    <string name="kai_costume">Kaiの衣装：%1$s</string>
+    <string name="costume_cooking">料理</string>
 </resources>

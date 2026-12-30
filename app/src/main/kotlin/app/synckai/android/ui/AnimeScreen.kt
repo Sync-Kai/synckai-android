@@ -194,7 +194,7 @@ private fun Heading(page: AnimePage, known: String?, now: Long, onPerson: (Perso
             }
             if (page.genres.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 FlowRow(Modifier.weight(1f), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) { page.genres.forEach { Pill(genreText(it)) } }
-                costumeOf(page.genres, page.details.tags)?.let { DressedKai(it, Modifier.size(56.dp)) }
+                costumeOf(page.genres, page.details.tags)?.let { NamedKai(it, Modifier.size(56.dp)) }
             }
             Figures(page)
         }
