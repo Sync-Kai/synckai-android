@@ -1,5 +1,6 @@
 package app.synckai.android.ui
 
+import androidx.compose.material3.Text
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.FlowRow
 import java.time.LocalTime
