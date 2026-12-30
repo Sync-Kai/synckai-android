@@ -1262,4 +1262,16 @@
     <string name="shortcut_search">Cerca un anime</string>
     <string name="shortcut_dice">Lascia scegliere Kai</string>
     <string name="news_68">L\'episodio che guardi ti segue da una scheda all\'altra; dalle impostazioni puoi tenerlo solo in “In corso”\n“Le mie liste”: righe, copertine o mosaico\nTieni premuta l\'icona dell\'app per quattro scorciatoie\nUn riquadro SyncKai da aggiungere alle impostazioni rapide</string>
+    <string name="talk_shield">Non sei ancora arrivato a questo punto: questi commenti sono nascosti. Toccane uno per leggerlo.</string>
+    <string name="talk_shield_read">Commento nascosto: tocca per leggere</string>
+    <string name="settings_shield">Scudo anti-spoiler</string>
+    <string name="settings_shield_text">Attività: nasconde i commenti su un episodio che non hai ancora visto</string>
+    <string name="reco_new">Novità</string>
+    <string name="reco_own">La mia lista</string>
+    <string name="reco_own_loading">Kai sta cercando nella tua lista…</string>
+    <string name="reco_own_empty">Niente da estrarre: la tua lista «Da vedere» non ha ancora anime disponibili.</string>
+    <string name="reco_own_since">Nella tua lista dal %1$s</string>
+    <string name="reco_own_another">Estrai un altro anime dalla mia lista</string>
+    <string name="news_69">Scudo anti-spoiler: in Attività, i commenti su un episodio che non hai ancora visto restano nascosti finché non li tocchi; si disattiva in Impostazioni › Visualizzazione
+«Per te» › «La mia lista»: Kai estrae un anime tra quelli da vedere</string>
 </resources>

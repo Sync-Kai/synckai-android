@@ -1262,4 +1262,16 @@
     <string name="shortcut_search">Buscar um anime</string>
     <string name="shortcut_dice">Deixar o Kai escolher</string>
     <string name="news_68">O episódio que você assiste te segue de aba em aba; nas configurações dá para deixá-lo só em “Assistindo”\n“Minhas listas”: linhas, capas ou mosaico\nToque e segure o ícone do app para ver quatro atalhos\nUm bloco do SyncKai para as configurações rápidas</string>
+    <string name="talk_shield">Você ainda não chegou até aqui: estes comentários estão ocultos. Toque em um para ler.</string>
+    <string name="talk_shield_read">Comentário oculto: toque para ler</string>
+    <string name="settings_shield">Escudo antispoiler</string>
+    <string name="settings_shield_text">Atividade: oculta os comentários sobre um episódio que você ainda não viu</string>
+    <string name="reco_new">Novidades</string>
+    <string name="reco_own">Minha lista</string>
+    <string name="reco_own_loading">Kai está procurando na sua lista…</string>
+    <string name="reco_own_empty">Nada para sortear: sua lista “Quero assistir” não tem nenhum anime já lançado.</string>
+    <string name="reco_own_since">Na sua lista desde %1$s</string>
+    <string name="reco_own_another">Sortear outro anime da minha lista</string>
+    <string name="news_69">Escudo antispoiler: em Atividade, os comentários sobre um episódio que você ainda não viu ficam ocultos até você tocar neles; desative em Configurações › Exibição
+“Para você” › “Minha lista”: Kai sorteia um anime entre os que você quer assistir</string>
 </resources>

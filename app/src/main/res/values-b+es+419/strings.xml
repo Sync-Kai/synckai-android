@@ -1262,4 +1262,16 @@
     <string name="shortcut_search">Buscar un anime</string>
     <string name="shortcut_dice">Que elija Kai</string>
     <string name="news_68">El episodio que ves te sigue de pestaña en pestaña; en la configuración puedes dejarlo solo en “Viendo”\n“Mis listas”: filas, portadas o mosaico\nMantén presionado el ícono de la app para ver cuatro accesos directos\nUn mosaico de SyncKai para la configuración rápida</string>
+    <string name="talk_shield">Todavía no llegaste hasta aquí: estos comentarios están ocultos. Toca uno para leerlo.</string>
+    <string name="talk_shield_read">Comentario oculto: toca para leer</string>
+    <string name="settings_shield">Escudo antispoilers</string>
+    <string name="settings_shield_text">Actividad: oculta los comentarios sobre un episodio que todavía no viste</string>
+    <string name="reco_new">Novedades</string>
+    <string name="reco_own">Mi lista</string>
+    <string name="reco_own_loading">Kai está buscando en tu lista…</string>
+    <string name="reco_own_empty">No hay nada que sortear: tu lista «Por ver» no tiene ningún anime ya estrenado.</string>
+    <string name="reco_own_since">En tu lista desde el %1$s</string>
+    <string name="reco_own_another">Sacar otro anime de mi lista</string>
+    <string name="news_69">Escudo antispoilers: en Actividad, los comentarios sobre un episodio que todavía no viste quedan ocultos hasta que los toques; se desactiva en Configuración › Visualización
+«Para ti» › «Mi lista»: Kai saca un anime de los que tienes por ver</string>
 </resources>

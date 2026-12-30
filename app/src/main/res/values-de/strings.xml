@@ -1230,4 +1230,16 @@
     <string name="shortcut_search">Anime suchen</string>
     <string name="shortcut_dice">Kai wählen lassen</string>
     <string name="news_68">Die laufende Folge begleitet dich von Tab zu Tab; in den Einstellungen bleibt sie auf Wunsch in „Schaue ich“\n„Meine Listen“: Zeilen, Cover oder Mosaik\nHalte das App-Symbol gedrückt für vier Verknüpfungen\nEine SyncKai-Kachel für die Schnelleinstellungen</string>
+    <string name="talk_shield">So weit bist du noch nicht: Diese Kommentare sind ausgeblendet. Tippe auf einen, um ihn zu lesen.</string>
+    <string name="talk_shield_read">Ausgeblendeter Kommentar: zum Lesen tippen</string>
+    <string name="settings_shield">Spoiler-Schutz</string>
+    <string name="settings_shield_text">Aktivität: blendet Kommentare zu Folgen aus, die du noch nicht gesehen hast</string>
+    <string name="reco_new">Neues</string>
+    <string name="reco_own">Meine Liste</string>
+    <string name="reco_own_loading">Kai stöbert in deiner Liste…</string>
+    <string name="reco_own_empty">Nichts auszulosen: In deiner Liste „Geplant“ ist noch kein Anime verfügbar.</string>
+    <string name="reco_own_since">In deiner Liste seit %1$s</string>
+    <string name="reco_own_another">Einen anderen Anime aus meiner Liste ziehen</string>
+    <string name="news_69">Spoiler-Schutz: Unter „Aktivität“ bleiben Kommentare zu noch nicht gesehenen Folgen ausgeblendet, bis du sie antippst; abschaltbar unter Einstellungen › Anzeige
+„Für dich“ › „Meine Liste“: Kai lost einen Anime aus, den du sehen möchtest</string>
 </resources>

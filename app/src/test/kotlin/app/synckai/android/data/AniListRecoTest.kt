@@ -49,6 +49,14 @@ class AniListRecoTest {
         assertEquals(setOf(183423), parseRecaps(json("""{"Page":{"media":[$series]}}""")))
     }
 
+    @Test fun plannedAnimes() {
+        fun entry(id: Int, more: String = "", at: Int = 5) = """{"createdAt":$at,"media":{"id":$id,"title":{"userPreferred":"A$id"}$more}}"""
+        val sequel = ""","relations":{"edges":[{"relationType":"PREQUEL","node":{"id":1}}]}"""
+        val entries = listOf(entry(1), entry(2, sequel), entry(3, ""","status":"NOT_YET_RELEASED""""), entry(4, ""","isAdult":true"""), entry(5, at = 0)).joinToString()
+        val items = parsePlanned(json("""{"MediaListCollection":{"lists":[{"entries":[$entries]},{"entries":[$entries]}]}}"""))!!
+        assertEquals("ni suite, ni à venir, ni adulte, ni doublon", listOf(1 to 5000L, 5 to null), items.map { it.card.id to it.since })
+    }
+
     @Test fun scoresOutOfTen() {
         val entries = """[{"status":"COMPLETED","score":85,"media":{"id":1}},{"status":"PLANNING","score":0,"media":{"id":2}}]"""
         val list = parseRatedList(json("""{"MediaListCollection":{"lists":[{"entries":$entries},{"entries":$entries}]}}"""), ScoreFormat.POINT_100)

@@ -22,8 +22,8 @@ private const val MAX_RECENT = 10
 /** Une fiche plus récente n'est pas relue en y revenant, sauf si la liste a changé depuis. */
 private const val FRESH_MS = 5 * 60_000L
 
-/** `page` : `null` pendant la première lecture. `adding`, `notAdded` : « + À regarder ». */
-data class AnimePageState(val id: Int, val page: AnimePage? = null, val failed: Boolean = false, val adding: Boolean = false, val notAdded: Boolean = false)
+/** `page` : `null` pendant la première lecture. `adding`, `notAdded` : « + À regarder ». `kept` : gardée sur le téléphone, l'entrée a pu changer depuis : on ne la modifie pas avant relecture. */
+data class AnimePageState(val id: Int, val page: AnimePage? = null, val failed: Boolean = false, val adding: Boolean = false, val notAdded: Boolean = false, val kept: Boolean = false)
 
 /** Fiche d'un anime, avec l'entrée de MyAnimeList quand il est seul connecté. Celles des derniers jours s'affichent aussitôt, puis sont relues. `ask` : réponse d'AniList, `fill` : l'entrée de MyAnimeList, `null` quand AniList la donne, `wroteAt` : dernière modification de la liste. */
 class AnimePageReader(
@@ -51,10 +51,10 @@ class AnimePageReader(
         val now = System.currentTimeMillis()
         if (known != null && now - known.second in 0 until FRESH_MS && known.second > wroteAt()) return
         reading = scope.launch {
-            if (known == null) readKept(id)?.let { page -> shown.update { if (it?.id == id && it.page == null) it.copy(page = page) else it } }
+            if (known == null) readKept(id)?.let { page -> shown.update { if (it?.id == id && it.page == null) it.copy(page = page, kept = true) else it } }
             val page = read(id)
             if (page != null) recent.put(id, page to now)
-            shown.update { if (it?.id == id) it.copy(page = page ?: it.page, failed = page == null && it.page == null) else it }
+            shown.update { if (it?.id == id) it.copy(page = page ?: it.page, failed = page == null && it.page == null, kept = page == null && it.kept) else it }
             journal.log("liste", "Fiche $id : ${if (page == null) "échec" else "lue"}")
         }
     }

@@ -1,5 +1,6 @@
 package app.synckai.android.ui
 
+import app.synckai.android.ui.theme.Palette
 import app.synckai.android.core.list.PersonLink
 import androidx.compose.foundation.background
 import androidx.compose.foundation.BorderStroke
@@ -58,9 +59,9 @@ class TalkActions(
     val onHide: (PersonLink) -> Unit = {},
 )
 
-/** Commentaires d'une activité du fil. AniList n'annonce pas la longueur permise : il refuse, et le texte reste. */
+/** Commentaires d'une activité du fil. `shield` : ceux d'un épisode pas encore vu restent cachés jusqu'à ce qu'on les touche. AniList n'annonce pas la longueur permise : il refuse, et le texte reste. */
 @Composable
-fun TalkScreen(talk: Talk, now: Long, parent: String, feed: FeedActions, actions: TalkActions) {
+fun TalkScreen(talk: Talk, now: Long, parent: String, feed: FeedActions, actions: TalkActions, shield: Boolean = true) {
     var deleting by rememberSaveable { mutableStateOf<Int?>(null) }
     var reported by rememberSaveable { mutableStateOf<Int?>(null) }
     val page = "https://anilist.co/activity/${talk.item.id}"
@@ -73,8 +74,10 @@ fun TalkScreen(talk: Talk, now: Long, parent: String, feed: FeedActions, actions
         item { FeedRow(talk.item, now, feed, onTalk = null) }
         item { if (talk.item.locked) Hint(stringResource(R.string.talk_locked)) else Writing(talk, actions) }
         val replies = talk.replies
+        val shielded = shield && talk.item.ahead
+        if (shielded && replies.orEmpty().any { !it.mine }) item { Hint(stringResource(R.string.talk_shield)) }
         if (replies?.isEmpty() == true && !talk.item.locked) item { Hint(stringResource(R.string.talk_empty)) }
-        items(replies.orEmpty(), key = { it.id }) { reply -> ReplyRow(reply, now, feed.onMember, { actions.onLikers(reply) }, { actions.onLike(reply) }, { reported = reply.id }) { deleting = reply.id } }
+        items(replies.orEmpty(), key = { it.id }) { reply -> ReplyRow(reply, now, shielded && !reply.mine, feed.onMember, { actions.onLikers(reply) }, { actions.onLike(reply) }, { reported = reply.id }) { deleting = reply.id } }
         when {
             talk.failed -> item { StateCard(stringResource(R.string.entry_search_failed), actions.onMore) }
             talk.loading -> item { KaiLoading(stringResource(R.string.talk_loading), small = replies != null) }
@@ -123,7 +126,7 @@ private fun Writing(talk: Talk, actions: TalkActions) = Column(verticalArrangeme
 }
 
 @Composable
-private fun ReplyRow(reply: Reply, now: Long, onMember: (Int) -> Unit, onLikers: () -> Unit, onLike: () -> Unit, onReport: () -> Unit, onDelete: () -> Unit) = Surface(
+private fun ReplyRow(reply: Reply, now: Long, shielded: Boolean, onMember: (Int) -> Unit, onLikers: () -> Unit, onLike: () -> Unit, onReport: () -> Unit, onDelete: () -> Unit) = Surface(
     Modifier.fillMaxWidth(),
     shape = MaterialTheme.shapes.medium,
     color = MaterialTheme.colorScheme.surface,
@@ -137,10 +140,19 @@ private fun ReplyRow(reply: Reply, now: Long, onMember: (Int) -> Unit, onLikers:
             Text(agoText(now - reply.at, LocalConfiguration.current.locales[0]), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         var spoilers by rememberSaveable(reply.id) { mutableStateOf(false) }
-        Text(readableReply(reply.text, spoilers), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 4.dp))
+        var read by rememberSaveable(reply.id) { mutableStateOf(false) }
+        // Le texte n'est pas là du tout : un lecteur d'écran ne le lirait pas non plus
+        if (shielded && !read) Row(
+            Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.surfaceVariant).clickable(role = Role.Button) { read = true }.padding(horizontal = 12.dp),
+            Arrangement.spacedBy(8.dp),
+            Alignment.CenterVertically,
+        ) {
+            SmallIcon(R.drawable.ic_shield, null, 16.dp, Palette.Mint)
+            Text(stringResource(R.string.talk_shield_read), style = MaterialTheme.typography.labelMedium)
+        } else Text(readableReply(reply.text, spoilers), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 4.dp))
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
             LikeButton(reply.like, onLikers, onLike)
-            if (!spoilers && hasSpoiler(reply.text)) PlainButton(onClick = { spoilers = true }) { Text(stringResource(R.string.talk_spoiler)) }
+            if ((!shielded || read) && !spoilers && hasSpoiler(reply.text)) PlainButton(onClick = { spoilers = true }) { Text(stringResource(R.string.talk_spoiler)) }
             if (reply.mine) RowButton(R.drawable.ic_trash, stringResource(R.string.talk_delete_button), true, 48.dp, onDelete)
             else RowButton(R.drawable.ic_flag, stringResource(R.string.report_member, reply.member.name), true, 48.dp, onReport)
         }

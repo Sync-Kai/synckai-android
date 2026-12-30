@@ -56,6 +56,8 @@ data class Settings(
     val seenNews: Int = 0,
     /** L'épisode en lecture suit la personne d'un onglet à l'autre, au lieu de rester dans « En cours ». */
     val playingEverywhere: Boolean = true,
+    /** Commentaires d'un épisode pas encore vu : cachés jusqu'à ce qu'on les touche. */
+    val spoilerShield: Boolean = true,
     val listFormat: ListFormat = ListFormat.ROWS,
 ) {
     val autoSync get() = askBefore != Long.MAX_VALUE

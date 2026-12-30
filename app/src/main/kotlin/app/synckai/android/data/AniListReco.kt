@@ -1,5 +1,6 @@
 package app.synckai.android.data
 
+import app.synckai.android.core.list.RecoItem
 import app.synckai.android.core.list.Candidate
 import app.synckai.android.core.list.Liked
 import app.synckai.android.core.list.RatedEntry
@@ -19,6 +20,9 @@ internal const val RATED_LIST = "query(\$user:Int!){MediaListCollection(userId:\
 internal const val RECOMMENDATIONS =
     "query(\$ids:[Int]){Page(perPage:50){media(id_in:\$ids){id isAdult title{userPreferred}$TAGS recommendations(sort:RATING_DESC,perPage:10){nodes{rating mediaRecommendation{$CARD}}}}}}"
 internal const val BEST_OF_SEASON = "query(\$season:MediaSeason,\$year:Int){Page(perPage:20){media(type:ANIME,season:\$season,seasonYear:\$year,sort:SCORE_DESC,isAdult:false){$CARD}}}"
+
+/** « À regarder », pour le tirage de « Ma liste ». */
+internal const val PLANNED = "query(\$user:Int!){MediaListCollection(userId:\$user,type:ANIME,status:PLANNING){lists{entries{createdAt media{$CARD status}}}}}"
 
 internal const val RELATIONS = "query(\$ids:[Int]){Page(perPage:50){media(id_in:\$ids){relations{edges{relationType node{id}}}}}}"
 
@@ -43,11 +47,23 @@ internal fun parseRecommendations(data: JsonObject, liked: List<Liked>): RecoPag
 
 internal fun parseSeason(data: JsonObject): List<Candidate>? = data.read("Page", SeasonPage.serializer())?.media?.map { it.toCandidate(0) }
 
+/** Ce qui se regarde dès maintenant : ni à venir, ni suite d'un anime de cette même liste. Chacun a la même chance. */
+internal fun parsePlanned(data: JsonObject): List<RecoItem>? {
+    val found = data.read("MediaListCollection", PlannedList.serializer())?.lists?.flatMap { it.entries }?.distinctBy { it.media.id } ?: return null
+    val ids = found.mapTo(HashSet()) { it.media.id }
+    return found.filter { it.media.status != "NOT_YET_RELEASED" }.mapNotNull { entry ->
+        entry.media.toCandidate(0).takeIf { !it.adult && it.prequels.none(ids::contains) }?.let { RecoItem(it.card, 1.0, since = entry.createdAt.takeIf { at -> at > 0 }?.times(1000)) }
+    }
+}
+
 private fun List<RecoTag>.relevant() = filter { isRelevantTag(it.rank, it.isMediaSpoiler) }.map { it.name }
 
 @Serializable private data class RatedList(val lists: List<RatedGroup> = emptyList())
 @Serializable private data class RatedGroup(val entries: List<RatedNode> = emptyList())
 @Serializable private data class RatedNode(val status: ListStatus, val score: Double = 0.0, val media: RatedMedia)
+@Serializable private data class PlannedList(val lists: List<PlannedGroup> = emptyList())
+@Serializable private data class PlannedGroup(val entries: List<PlannedNode> = emptyList())
+@Serializable private data class PlannedNode(val createdAt: Long = 0, val media: RecoMedia)
 @Serializable private data class RatedMedia(val id: Int)
 @Serializable private data class ParentPage(val media: List<ParentMedia>)
 @Serializable private data class ParentMedia(val relations: RecoRelations = RecoRelations())
@@ -78,6 +94,7 @@ private data class RecoMedia(
     val id: Int,
     val isAdult: Boolean = false,
     val format: String? = null,
+    val status: String? = null,
     val episodes: Int? = null,
     val averageScore: Int? = null,
     val genres: List<String> = emptyList(),

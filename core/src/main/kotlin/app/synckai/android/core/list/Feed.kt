@@ -1,10 +1,21 @@
 package app.synckai.android.core.list
 
+import app.synckai.android.core.sync.ListStatus
+
 /** Ce qu'un membre a fait d'un anime de sa liste. */
 enum class FeedAction { WATCHED, COMPLETED, PLANNED, DROPPED, PAUSED, REWATCHED_EPISODE, REWATCHED }
 
-/** Une ligne du fil. `at` : en millisecondes ; `member` : `null` dans le fil de MyAnimeList, qui n'a que la personne, sans « J'aime » ni commentaires ; `episodes` : « 5 », ou « 5 - 7 » ; `mine` : la personne elle-même ; `locked` : commentaires fermés. */
-data class FeedItem(val id: Int, val at: Long, val member: PersonLink?, val action: FeedAction, val episodes: String?, val anime: Int, val title: String, val cover: String?, val mine: Boolean = false, val like: Like = Like(), val replies: Int = 0, val locked: Boolean = false)
+/** Une ligne du fil. `at` : en millisecondes ; `member` : `null` dans le fil de MyAnimeList, qui n'a que la personne, sans « J'aime » ni commentaires ; `episodes` : « 5 », ou « 5 - 7 » ; `mine` : la personne elle-même ; `locked` : commentaires fermés ; `ahead` : la personne n'en est pas encore là. */
+data class FeedItem(val id: Int, val at: Long, val member: PersonLink?, val action: FeedAction, val episodes: String?, val anime: Int, val title: String, val cover: String?, val mine: Boolean = false, val like: Like = Like(), val replies: Int = 0, val locked: Boolean = false, val ahead: Boolean = false)
+
+private val LAST_EPISODE = Regex("\\d+(?=\\D*$)")
+
+/** L'activité parle-t-elle d'un épisode que la personne n'a pas vu ? Seulement pour un anime qu'elle suit ou compte regarder. `status` et `progress` : son entrée. */
+fun isAhead(action: FeedAction, episodes: String?, status: ListStatus?, progress: Int): Boolean = when {
+    status != ListStatus.CURRENT && status != ListStatus.PLANNING && status != ListStatus.PAUSED -> false
+    action == FeedAction.WATCHED || action == FeedAction.REWATCHED_EPISODE -> (episodes?.let(LAST_EPISODE::find)?.value?.toIntOrNull() ?: Int.MAX_VALUE) > progress
+    else -> action == FeedAction.COMPLETED || action == FeedAction.REWATCHED || action == FeedAction.DROPPED
+}
 
 /** Réponse d'une requête. `oldest` : sa plus ancienne activité, même non montrée ; `full` : il y en a d'autres. */
 data class FeedPart(val items: List<FeedItem>, val oldest: Long?, val full: Boolean)

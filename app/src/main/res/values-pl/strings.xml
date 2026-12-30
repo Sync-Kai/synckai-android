@@ -1294,4 +1294,16 @@
     <string name="shortcut_search">Szukaj anime</string>
     <string name="shortcut_dice">Niech Kai wybierze</string>
     <string name="news_68">Oglądany odcinek towarzyszy ci na każdej karcie; w ustawieniach możesz zostawić go tylko w „Oglądam”\n„Moje listy”: wiersze, okładki lub mozaika\nPrzytrzymaj ikonę aplikacji, by zobaczyć cztery skróty\nKafelek SyncKai do szybkich ustawień</string>
+    <string name="talk_shield">Ten odcinek jeszcze przed tobą: komentarze są ukryte. Dotknij komentarza, aby go przeczytać.</string>
+    <string name="talk_shield_read">Ukryty komentarz: dotknij, aby przeczytać</string>
+    <string name="settings_shield">Tarcza przed spoilerami</string>
+    <string name="settings_shield_text">Aktywność: ukrywa komentarze o odcinku, którego jeszcze nie znasz</string>
+    <string name="reco_new">Nowości</string>
+    <string name="reco_own">Moja lista</string>
+    <string name="reco_own_loading">Kai przegląda twoją listę…</string>
+    <string name="reco_own_empty">Nie ma z czego losować: na liście „Planuję” nie ma jeszcze dostępnego anime.</string>
+    <string name="reco_own_since">Na twojej liście od %1$s</string>
+    <string name="reco_own_another">Wylosuj inne anime z mojej listy</string>
+    <string name="news_69">Tarcza przed spoilerami: w Aktywności komentarze o nieobejrzanym odcinku są ukryte, dopóki ich nie dotkniesz; wyłączysz ją w Ustawienia › Wyświetlanie
+„Dla ciebie” › „Moja lista”: Kai losuje anime z tych, które planujesz obejrzeć</string>
 </resources>

@@ -234,7 +234,7 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
     if (!settings.welcomed) {
         WelcomeScreen(permissions) {
             if (!permissions.notifications && Build.VERSION.SDK_INT >= 33) askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
-            container.scope.launch { container.settingsStore.updateData { it.copy(welcomed = true) } }
+            container.scope.launch { container.settingsStore.updateData { it.copy(welcomed = true, seenNews = NEWS.first().version) } }
         }
         return
     }
@@ -297,6 +297,8 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
     LaunchedEffect(requested) {
         if (requested != null) {
             forYou = shortcut == Shortcut.DICE
+            // Le dé tire dans ce que la personne a déjà choisi de voir
+            if (forYou) container.reco.choose(own = true)
             plan = shortcut == Shortcut.TIME
             myLists = false
             tab = ActivityTab.SYNCKAI
@@ -392,6 +394,7 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
                                 onUndo = container.reco::undo,
                                 onRestore = { container.reco.restore(reopen = true) },
                                 onRetry = container.reco::open,
+                                onOwn = container.reco::choose,
                                 onOpen = openFromList,
                             ),
                         )
@@ -494,7 +497,7 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
                             } else {
                                 BackHandler { container.feed.closeTalk() }
                                 val talks = TalkActions(container.feed::closeTalk, container.feed::draft, container.feed::send, { container.feed.like(it) }, { container.feed.openLikers(it) }, container.feed::delete, container.feed::moreReplies, context::openPage) { hide(it.id, it.name) }
-                                TalkScreen(talk, now, stringResource(R.string.nav_activity), actions, talks)
+                                TalkScreen(talk, now, stringResource(R.string.nav_activity), actions, talks, settings.spoilerShield)
                             }
                         }
                         feed.likers?.let { likers ->

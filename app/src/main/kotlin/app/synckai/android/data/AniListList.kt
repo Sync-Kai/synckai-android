@@ -151,6 +151,9 @@ class AniListList(private val api: AniListApi) {
 
     suspend fun rated(token: String, userId: Int): ApiReply = api.query(RATED_LIST, token) { put("user", userId) }
 
+    /** « À regarder », avec les fiches. */
+    suspend fun planned(token: String, userId: Int): ApiReply = api.query(PLANNED, token) { put("user", userId) }
+
     /** Recommandations publiques, lues sans le compte. */
     suspend fun recommendations(ids: List<Int>): ApiReply = api.query(RECOMMENDATIONS) { putJsonArray("ids") { ids.forEach { add(it) } } }
 

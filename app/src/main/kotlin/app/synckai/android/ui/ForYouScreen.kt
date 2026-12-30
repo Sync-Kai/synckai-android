@@ -1,5 +1,7 @@
 package app.synckai.android.ui
 
+import java.time.ZoneId
+import java.time.Instant
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectTapGestures
 import coil3.request.crossfade
@@ -75,19 +77,22 @@ class ForYouActions(
     val onRestore: () -> Unit = {},
     val onRetry: () -> Unit = {},
     val onOpen: (String) -> Unit = {},
+    /** « Ma liste » plutôt que « Nouveautés ». */
+    val onOwn: (Boolean) -> Unit = {},
 )
 
-/** Une suggestion à la fois, tirée d'après les notes. */
+/** Une suggestion à la fois, tirée d'après les notes, ou un anime de « À regarder ». */
 @Composable
 fun ForYouScreen(state: RecoState, actions: ForYouActions) = Column(
     Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal = sideMargin(), vertical = 16.dp),
     Arrangement.spacedBy(16.dp),
 ) {
     BackLine(stringResource(R.string.nav_watching), stringResource(R.string.reco_title), actions.onBack)
+    Segmented(listOf(stringResource(R.string.reco_new), stringResource(R.string.reco_own)), if (state.own) 1 else 0) { actions.onOwn(it == 1) }
     val item = state.current
     when {
         state.failed -> StateCard(stringResource(R.string.reco_failed), actions.onRetry)
-        state.loading -> KaiLoading(stringResource(R.string.reco_loading))
+        state.loading -> KaiLoading(stringResource(if (state.own) R.string.reco_own_loading else R.string.reco_loading))
         else -> {
             if (state.cold) Panel {
                 Text(stringResource(R.string.reco_cold_title), style = MaterialTheme.typography.titleMedium)
@@ -125,8 +130,8 @@ private fun Filters(state: RecoState, onFilter: (RecoFilter) -> Unit) = Column(v
 /** Le lot est épuisé, ou seulement ce que le filtre laisse passer. */
 @Composable
 private fun Empty(state: RecoState, actions: ForYouActions) = Panel {
-    Text(stringResource(R.string.reco_empty), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-    if (state.more) SecondaryButton(onClick = { actions.onFilter(RecoFilter()) }) { Text(stringResource(R.string.reco_clear_filter)) } else SecondaryButton(onClick = actions.onRestore) { Text(stringResource(R.string.reco_restore)) }
+    Text(stringResource(if (state.own && !state.more) R.string.reco_own_empty else R.string.reco_empty), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+    if (state.more) SecondaryButton(onClick = { actions.onFilter(RecoFilter()) }) { Text(stringResource(R.string.reco_clear_filter)) } else if (!state.own) SecondaryButton(onClick = actions.onRestore) { Text(stringResource(R.string.reco_restore)) }
 }
 
 @Composable
@@ -140,13 +145,13 @@ private fun Suggestion(item: RecoItem, state: RecoState, actions: ForYouActions)
         // Sans rien annoncer : « Ouvrir la fiche » le dit déjà à un lecteur d'écran
         Column(Modifier.pointerInput(card.id) { detectTapGestures { actions.onOpen(aniListPage(card.id)) } }) {
             Banner(card.banner, card.color)
-            Details(card, spoken, item.reason, state, actions)
+            Details(card, spoken, item, state, actions)
         }
     }
 }
 
 @Composable
-private fun Details(card: RecoCard, spoken: String, reason: RecoReason?, state: RecoState, actions: ForYouActions) = Column(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp), Arrangement.spacedBy(12.dp)) {
+private fun Details(card: RecoCard, spoken: String, item: RecoItem, state: RecoState, actions: ForYouActions) = Column(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp), Arrangement.spacedBy(12.dp)) {
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         // Décorative : le titre est écrit à côté
         AsyncImage(card.cover, null, Modifier.raised(36.dp).size(84.dp, 118.dp).perch(card.id, card.cover, color = card.color).clip(RoundedCornerShape(6.dp)).background(MaterialTheme.colorScheme.surfaceVariant), contentScale = ContentScale.Crop)
@@ -168,9 +173,10 @@ private fun Details(card: RecoCard, spoken: String, reason: RecoReason?, state: 
             card.score?.let { Text("★ ${stringResource(R.string.series_score_value, NumberFormat.getInstance().format(it / 10.0))}", style = MaterialTheme.typography.labelMedium, color = Palette.Butter) }
         }
     }
-    reason?.let { Reason(it, card.genres) }
+    item.reason?.let { Reason(it, card.genres) }
+    item.since?.let { Hint(stringResource(R.string.reco_own_since, dateFormatter("dMMMyyyy").format(Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault())))) }
     if (card.links.isNotEmpty()) Where(card.links, actions.onOpen)
-    RowActions { if (state.dismissed) Dismissed(card.title, actions.onUndo) else Choices(card, state, actions) }
+    RowActions { if (state.own) OwnChoices(card, actions) else if (state.dismissed) Dismissed(card.title, actions.onUndo) else Choices(card, state, actions) }
 }
 
 /** Remonte sur ce qui précède, sans laisser de vide en dessous. */
@@ -254,6 +260,16 @@ private fun Choices(card: RecoCard, state: RecoState, actions: ForYouActions) = 
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
         if (state.added == null) PlainButton(onClick = actions.onDismiss, Modifier.weight(1f), enabled = !state.busy) { Text(stringResource(R.string.reco_dismiss)) }
         PlainButton(onClick = { actions.onOpen(aniListPage(card.id)) }, Modifier.weight(1f)) { Text(stringResource(R.string.series_open_entry)) }
+    }
+}
+
+@Composable
+private fun OwnChoices(card: RecoCard, actions: ForYouActions) = Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+    PrimaryButton(onClick = { actions.onOpen(aniListPage(card.id)) }, Modifier.weight(1f)) { Text(stringResource(R.string.series_open_entry), maxLines = 1) }
+    val another = stringResource(R.string.reco_own_another)
+    SecondaryButton(onClick = actions.onAnother, Modifier.weight(1f).semantics { contentDescription = another }) {
+        SmallIcon(R.drawable.ic_dice, null, 16.dp)
+        Text(stringResource(R.string.reco_another), maxLines = 1, modifier = Modifier.padding(start = 8.dp))
     }
 }
 

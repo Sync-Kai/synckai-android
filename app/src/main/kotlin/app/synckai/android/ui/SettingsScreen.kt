@@ -330,6 +330,7 @@ private fun Display(settings: Settings, onChange: ((Settings) -> Settings) -> Un
             ChoiceRow(stringResource(R.string.settings_playing_watching, stringResource(R.string.nav_watching)), null, !settings.playingEverywhere) { onChange { it.copy(playingEverywhere = false) } }
         }
     }
+    SettingsCard { SwitchRow(stringResource(R.string.settings_shield), settings.spoilerShield, stringResource(R.string.settings_shield_text)) { on -> onChange { it.copy(spoilerShield = on) } } }
     SectionTitle(stringResource(R.string.series_dormant))
     SettingsCard {
         Column(Modifier.padding(4.dp).selectableGroup()) {

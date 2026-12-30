@@ -1232,4 +1232,16 @@
     <string name="shortcut_search">Search for an anime</string>
     <string name="shortcut_dice">Let Kai choose</string>
     <string name="news_68">The episode you are watching follows you from tab to tab; Settings › Display to keep it in “Watching”\n“My lists”: rows, covers or mosaic\nTouch and hold the app\'s icon for four shortcuts\nA SyncKai tile to add to the quick settings</string>
+    <string name="talk_shield">You have not got this far yet: these comments are hidden. Tap one to read it.</string>
+    <string name="talk_shield_read">Hidden comment: tap to read</string>
+    <string name="settings_shield">Spoiler shield</string>
+    <string name="settings_shield_text">Activity: hides comments about an episode you have not seen yet</string>
+    <string name="reco_new">New to you</string>
+    <string name="reco_own">My list</string>
+    <string name="reco_own_loading">Kai is looking through your list…</string>
+    <string name="reco_own_empty">Nothing to draw: your plan to watch list has no anime available yet.</string>
+    <string name="reco_own_since">In your list since %1$s</string>
+    <string name="reco_own_another">Draw another anime from my list</string>
+    <string name="news_69">Spoiler shield: in Activity, comments about an episode you have not seen yet stay hidden until you tap them; Settings › Display to turn it off
+“For you” › “My list”: Kai draws an anime from the ones you plan to watch</string>
 </resources>

@@ -26,8 +26,9 @@ data class RecoCard(
 @Serializable
 data class RecoReason(val title: String, val score: Double?, val matched: List<String>)
 
+/** `since` : ajout à la liste de la personne, en ms, pour un tirage de « Ma liste ». */
 @Serializable
-data class RecoItem(val card: RecoCard, val score: Double, val reason: RecoReason? = null)
+data class RecoItem(val card: RecoCard, val score: Double, val reason: RecoReason? = null, val since: Long? = null)
 
 /** Entrée de la liste. `score` : sur 10, `null` si non notée. */
 data class RatedEntry(val id: Int, val status: ListStatus, val score: Double?)

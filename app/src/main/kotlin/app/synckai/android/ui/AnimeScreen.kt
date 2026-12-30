@@ -230,7 +230,7 @@ private fun YourList(state: AnimePageState, page: AnimePage, series: Series?, bu
     val live = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
     when {
         series != null -> Panel {
-            ListHeading(page, actions.onEditEntry)
+            ListHeading(page, !state.kept, actions.onEditEntry)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(series.status.label), style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
                 ProgressStepper(series, busy, actions.onEdit)
@@ -240,7 +240,7 @@ private fun YourList(state: AnimePageState, page: AnimePage, series: Series?, bu
             notice?.let { Notice(it) }
         }
         listed != null -> Panel {
-            ListHeading(page, actions.onEditEntry)
+            ListHeading(page, !state.kept, actions.onEditEntry)
             Row(live, verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(listed.status.label), style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
                 if (listed.progress > 0) Text(progressText(listed.progress, page.episodes), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -260,9 +260,9 @@ private fun YourList(state: AnimePageState, page: AnimePage, series: Series?, bu
 
 /** « Ta liste », et de quoi la modifier si la fiche connaît l'entrée. */
 @Composable
-private fun ListHeading(page: AnimePage, onEdit: (AnimePage) -> Unit) = Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+private fun ListHeading(page: AnimePage, sure: Boolean, onEdit: (AnimePage) -> Unit) = Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
     Text(stringResource(R.string.page_list), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
-    if (page.listed != null) PlainButton(onClick = { onEdit(page) }) {
+    if (page.listed != null) PlainButton(onClick = { onEdit(page) }, enabled = sure) {
         SmallIcon(R.drawable.ic_pencil, null, 16.dp)
         Text(stringResource(R.string.entry_edit), modifier = Modifier.padding(start = 8.dp))
     }

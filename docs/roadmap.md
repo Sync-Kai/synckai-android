@@ -63,6 +63,7 @@
    56. Swiping a series in "Watching": right for one more episode, kept five seconds so it can be undone, left to pause it; holding it opens a preview (`feature/swipe-preview`).
    57. Kai and the chosen outfit are the icon of the Profile tab (`feature/swipe-preview`).
    58. The episode being watched follows from tab to tab, or stays in "Watching" (Settings › Display); "My lists" as rows, covers or a mosaic; four shortcuts on the app's icon; a quick settings tile (`feature/everywhere`).
+   59. Spoiler shield: comments about an episode not seen yet stay hidden until tapped (Settings › Display); "For you" also draws from "Plan to watch" (`feature/dice-shield`).
 
    Not portable as they are: side panel, keyboard shortcuts, « On this page », history imports (they live in the browser).
 5. **Release**: [privacy policy](../PRIVACY.md), listing and declarations, [internal testing](play-testing.md).

@@ -36,6 +36,9 @@ import java.time.LocalDate
 import kotlin.random.Random
 
 private const val FRESH_MS = 24 * 3_600_000L
+
+/** « Ma liste » change plus souvent. */
+private const val OWN_FRESH_MS = 15 * 60_000L
 private const val UNDO_MS = 5_000L
 private const val MAX_DISMISSED = 500
 private const val MAX_PREVIOUS = 8
@@ -49,6 +52,8 @@ data class RecoCache(val session: Long = 0, val at: Long = 0, val items: List<Re
 
 /** `current` : `null` quand il n'y a plus rien à tirer ; `more` : il reste des fiches hors du filtre. `added` : statut dans la liste après « + À regarder ». `dismissed` : « Annuler » est encore possible. */
 data class RecoState(
+    /** Tirée de « À regarder » plutôt que des suggestions. */
+    val own: Boolean = false,
     val loading: Boolean = true,
     val failed: Boolean = false,
     val current: RecoItem? = null,
@@ -74,6 +79,9 @@ class RecoReader(
 ) {
     private val shown = MutableStateFlow(RecoState())
     private var batch = RecoCache()
+
+    /** « À regarder », gardé en mémoire seulement. */
+    private var planned = RecoCache()
     private val drawn = mutableSetOf<Int>()
     private var reading: Job? = null
     private var undo: Job? = null
@@ -89,6 +97,7 @@ class RecoReader(
                 reading?.cancel()
                 undo?.cancel()
                 batch = RecoCache()
+                planned = RecoCache()
                 shown.value = RecoState()
                 // Déconnexion : rien de la liste ne reste sur le téléphone
                 if (!session.expired) store.updateData { RecoCache() }
@@ -96,12 +105,24 @@ class RecoReader(
         }
     }
 
-    private fun RecoCache.fresh(session: Account) = this.session == session.expiresAt && System.currentTimeMillis() - at in 0 until FRESH_MS
+    private fun RecoCache.fresh(session: Account, during: Long = FRESH_MS) = this.session == session.expiresAt && System.currentTimeMillis() - at in 0 until during
+
+    /** « Nouveautés » ou « Ma liste ». */
+    fun choose(own: Boolean) {
+        if (shown.value.own == own) return
+        reading?.cancel()
+        undo?.cancel()
+        shown.value = RecoState(own = own)
+        val session = account.account.value ?: return
+        if (if (own) planned.fresh(session, OWN_FRESH_MS) else batch.fresh(session)) start(if (own) planned else batch) else open()
+    }
 
     /** À l'ouverture de l'écran, ou « Réessayer » : la fiche affichée reste tant que le lot est du jour. */
     fun open() {
         val session = account.account.value?.takeIf { it.connected } ?: return
-        if (reading?.isActive == true || batch.fresh(session)) return
+        if (reading?.isActive == true) return
+        if (shown.value.own) return openOwn(session)
+        if (batch.fresh(session)) return
         undo?.cancel()
         shown.value = RecoState(filter = shown.value.filter)
         reading = scope.launch {
@@ -115,15 +136,40 @@ class RecoReader(
             if (read !== stored) store.updateData { read.copy(dismissed = it.dismissed) }
             batch = read
             drawn.clear()
-            val genres = read.items.genres()
-            shown.value = RecoState(cold = read.cold, genres = genres, filter = shown.value.filter.let { if (it.genre in genres) it else it.copy(genre = null) })
-            draw()
+            start(read)
         }
+    }
+
+    private fun openOwn(session: Account) {
+        if (planned.fresh(session, OWN_FRESH_MS)) return
+        shown.value = RecoState(own = true, filter = shown.value.filter)
+        reading = scope.launch {
+            val token = account.open(session)
+            if (token == null) reject(session)
+            val items = token?.let { list.viewer(it).dataOr(session) }?.let(::parseViewer)?.let { list.planned(token, it.id).dataOr(session) }?.let(::parsePlanned)
+            if (account.account.value != session) return@launch
+            if (items == null) return@launch shown.update { it.copy(loading = false, failed = true) }
+            planned = RecoCache(session.expiresAt, System.currentTimeMillis(), items)
+            start(planned)
+        }
+    }
+
+    private fun start(from: RecoCache) {
+        val genres = from.items.genres()
+        shown.update { now -> RecoState(own = now.own, cold = from.cold, genres = genres, filter = now.filter.let { if (it.genre in genres) it else it.copy(genre = null) }) }
+        draw()
     }
 
     private fun draw() {
         undo?.cancel()
-        val left = batch.items.filter { it.card.id !in drawn }
+        val own = shown.value.own
+        val items = if (own) planned.items else batch.items
+        // Sa liste : une fois tout tiré, on recommence, sans remontrer la même fiche
+        if (own && items.none { it.card.id !in drawn && shown.value.filter.accepts(it.card) }) {
+            drawn -= items.mapTo(HashSet()) { it.card.id }
+            if (items.count { shown.value.filter.accepts(it.card) } > 1) shown.value.current?.let { drawn += it.card.id }
+        }
+        val left = items.filter { it.card.id !in drawn }
         val next = left.filter { shown.value.filter.accepts(it.card) }.draw(Random.nextDouble())
         next?.let { drawn += it.card.id }
         shown.update {
@@ -148,6 +194,7 @@ class RecoReader(
         shown.update { it.copy(busy = true, notAdded = false) }
         scope.launch {
             val status = plan(id)
+            if (status != null) planned = RecoCache()
             if (status != null) store.updateData { cache -> cache.copy(items = cache.items.filterNot { it.card.id == id }) }
             shown.update { if (it.current?.card?.id == id) it.copy(busy = false, added = status, notAdded = status == null) else it.copy(busy = false) }
         }

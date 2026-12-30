@@ -59,13 +59,23 @@ class KeptPagesTest {
         assertEquals(listOf<Any>(1, 2, 1), asked)
     }
 
+    /** Relue, elle redevient modifiable. */
+    @Test fun aKeptPageIsReadAgain() = runBlocking {
+        pages().read(1)
+        withTimeout(5_000) { while (kept.read("page-1", JsonObject.serializer()) == null) kotlinx.coroutines.delay(10) }
+        val restarted = pages()
+        restarted.open(1)
+        withTimeout(5_000) { restarted.state.first { it?.page != null && !it.kept } }
+        assertEquals(listOf<Any>(1, 1), asked)
+    }
+
     /** Après un redémarrage sans réseau, une fiche déjà ouverte s'affiche encore ; les autres échouent. */
     @Test fun alreadyOpenedPagesShowOffline() = runBlocking {
         pages().read(1)
         withTimeout(5_000) { while (kept.read("page-1", JsonObject.serializer()) == null) kotlinx.coroutines.delay(10) }
         online = false
         val restarted = pages()
-        assertEquals("Série 1", restarted.read(1).page?.title)
+        assertEquals("gardée : son entrée ne se modifie pas", "Série 1" to true, restarted.read(1).let { it.page?.title to it.kept })
         assertEquals(true, restarted.read(2).failed)
         // Autre compte : plus rien
         restarted.clear()

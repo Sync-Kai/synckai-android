@@ -1,5 +1,7 @@
 package app.synckai.android.data
 
+import app.synckai.android.core.sync.ListEntry
+import app.synckai.android.core.list.isAhead
 import app.synckai.android.core.list.LikerPage
 import app.synckai.android.core.list.FeedAction
 import app.synckai.android.core.list.FeedItem
@@ -15,7 +17,7 @@ import kotlinx.serialization.Serializable
 private const val FEED_SIZE = 30
 
 /** Changements de liste seulement : les messages libres des membres ne sont pas demandés. */
-private const val ACTIVITY = "{... on ListActivity{id createdAt status progress likeCount isLiked replyCount isLocked user{id name avatar{medium}}media{id isAdult title{userPreferred}coverImage{medium}}}}"
+private const val ACTIVITY = "{... on ListActivity{id createdAt status progress likeCount isLiked replyCount isLocked user{id name avatar{medium}}media{id isAdult title{userPreferred}coverImage{medium}mediaListEntry{status progress}}}}"
 
 /** Comme sur le site : seulement les activités commentées. Les toutes dernières ont quelques secondes, personne n'y a réagi. */
 internal const val GLOBAL_FEED = "query(\$before:Int){Page(perPage:$FEED_SIZE){pageInfo{hasNextPage}activities(type:ANIME_LIST,hasRepliesOrTypeText:true,sort:ID_DESC,createdAt_lesser:\$before)$ACTIVITY}}"
@@ -70,13 +72,15 @@ private val ACTIONS = mapOf(
     fun toLink() = PersonLink(PersonKind.MEMBER, id, name, avatar?.medium.image())
 }
 
+@Serializable private data class FeedMedia(val id: Int, val isAdult: Boolean? = null, val title: RoleTitle = RoleTitle(), val coverImage: RoleImage = RoleImage(), val mediaListEntry: ListEntry? = null)
+
 @Serializable
-private data class RawActivity(val id: Int = 0, val createdAt: Long? = null, val status: String? = null, val progress: String? = null, val user: RawMember? = null, val media: RoleMedia? = null, val likeCount: Int = 0, val isLiked: Boolean = false, val replyCount: Int = 0, val isLocked: Boolean = false) {
+private data class RawActivity(val id: Int = 0, val createdAt: Long? = null, val status: String? = null, val progress: String? = null, val user: RawMember? = null, val media: FeedMedia? = null, val likeCount: Int = 0, val isLiked: Boolean = false, val replyCount: Int = 0, val isLocked: Boolean = false) {
     fun toItem(me: Int?): FeedItem? {
         val action = ACTIONS[status?.trim()?.lowercase()] ?: return null
         val anime = media?.takeIf { it.isAdult != true } ?: return null
         if (user == null || createdAt == null) return null
-        return FeedItem(id, createdAt * 1000, user.toLink(), action, progress?.trim()?.ifEmpty { null }, anime.id, anime.title.userPreferred ?: "#${anime.id}", anime.coverImage.medium.image(), user.id == me, Like(likeCount, isLiked), replyCount, isLocked)
+        return FeedItem(id, createdAt * 1000, user.toLink(), action, progress?.trim()?.ifEmpty { null }, anime.id, anime.title.userPreferred ?: "#${anime.id}", anime.coverImage.medium.image(), user.id == me, Like(likeCount, isLiked), replyCount, isLocked, user.id != me && isAhead(action, progress, anime.mediaListEntry?.status, anime.mediaListEntry?.progress ?: 0))
     }
 }
 

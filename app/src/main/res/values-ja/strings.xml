@@ -1198,4 +1198,16 @@
     <string name="shortcut_search">アニメを検索</string>
     <string name="shortcut_dice">Kai に選んでもらう</string>
     <string name="news_68">視聴中のエピソードがタブを移動しても表示され続ける。設定で「視聴中」だけにもできる\n「マイリスト」：行、カバー、モザイクから選択\nアプリのアイコンを長押しすると4つのショートカット\nクイック設定に追加できる SyncKai のタイル</string>
+    <string name="talk_shield">まだ見ていないエピソードのコメントなので、隠しています。タップすると読めます。</string>
+    <string name="talk_shield_read">非表示のコメント：タップして読む</string>
+    <string name="settings_shield">ネタバレ防止</string>
+    <string name="settings_shield_text">アクティビティ：まだ見ていないエピソードのコメントを隠します</string>
+    <string name="reco_new">新しい作品</string>
+    <string name="reco_own">マイリスト</string>
+    <string name="reco_own_loading">Kaiがリストを見ています…</string>
+    <string name="reco_own_empty">選べる作品がありません。「視聴予定」に公開済みのアニメがありません。</string>
+    <string name="reco_own_since">リストに追加した日：%1$s</string>
+    <string name="reco_own_another">リストから別のアニメを選ぶ</string>
+    <string name="news_69">ネタバレ防止：アクティビティで、まだ見ていないエピソードのコメントはタップするまで隠れます。設定 › 表示でオフにできます
+「おすすめ」›「マイリスト」：視聴予定の中からKaiが1本選びます</string>
 </resources>

@@ -706,6 +706,8 @@ class ScreensTest {
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/settings-display.png")
         compose.onNodeWithText("En cours").assertIsSelected()
         compose.onNodeWithText("Agenda").performClick().assertIsSelected()
+        compose.onNodeWithText("Bouclier anti-spoiler").performScrollTo().assertIsOn().performClick()
+        assertFalse(settings.spoilerShield)
         compose.onNodeWithText("Jamais").performScrollTo().performClick()
         assertEquals("AGENDA" to 0, settings.opening to settings.dormantDays)
         compose.onNodeWithContentDescription("Retour à Réglages").performScrollTo().performClick()
@@ -1681,6 +1683,26 @@ class ScreensTest {
         compose.onNodeWithText("Publier").assertDoesNotExist()
     }
 
+    @Test @Config(qualifiers = "fr-w411dp-h1400dp-xhdpi") fun commentsAboutALaterEpisode() {
+        val item = FeedItem(1, now - 60_000, PersonLink(PersonKind.MEMBER, 4, "Membre 1"), FeedAction.WATCHED, "9", 1, "Sousou no Frieren", null, replies = 3, ahead = true)
+        val replies = listOf(
+            Reply(1, now - 50_000, PersonLink(PersonKind.MEMBER, 5, "Membre 2"), "Quelle fin, ~!elle pleure!~ !"),
+            Reply(2, now - 45_000, PersonLink(PersonKind.MEMBER, 7, "Membre 3"), "Je ne m'y attendais pas."),
+            Reply(3, now - 40_000, PersonLink(PersonKind.MEMBER, 6, "Moi"), "D'accord !", mine = true),
+        )
+        var shield by mutableStateOf(true)
+        show("activity-shield") { TalkScreen(Talk(item, replies), now, "Activité", FeedActions(), TalkActions(), shield) }
+        compose.onNodeWithText("Tu n'en es pas encore là : ces commentaires sont cachés. Touche-en un pour le lire.").assertIsDisplayed()
+        compose.onNodeWithText("Je ne m'y attendais pas.").assertDoesNotExist()
+        compose.onNodeWithText("Montrer le spoiler").assertDoesNotExist()
+        compose.onNodeWithText("D'accord !").assertExists()
+        compose.onAllNodesWithText("Commentaire caché : toucher pour lire")[1].performClick()
+        compose.onNodeWithText("Je ne m'y attendais pas.").assertExists()
+        compose.onNodeWithText("Quelle fin, █████ !").assertDoesNotExist()
+        shield = false
+        compose.onNodeWithText("Quelle fin, █████ !").assertExists()
+    }
+
     @Test fun searchAnime() {
         val opened = mutableListOf<String>()
         val typed = mutableListOf<String>()
@@ -1719,6 +1741,24 @@ class ScreensTest {
         state = SimilarState(1, "Sousou no Frieren", failed = true)
         compose.onNodeWithText("Réessayer").performClick()
         assertEquals(listOf("add 2", "https://anilist.co/anime/2", "retry"), done)
+    }
+
+    @Test fun forYouFromMyList() {
+        val listed = suggestion.copy(reason = null, since = LocalDate.of(2026, 4, 12).atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli())
+        var state by mutableStateOf(RecoState(loading = false, current = suggestion, genres = listOf("Action")))
+        val done = mutableListOf<String>()
+        show("for-you-my-list") { ForYouScreen(state, ForYouActions(onAnother = { done += "another" }, onOpen = { done += it }, onOwn = { state = state.copy(own = it, current = listed) })) }
+        compose.onNodeWithText("Ma liste").performClick()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/for-you-my-list.png")
+        compose.onNodeWithText("Dans ta liste depuis le 12 avr. 2026").assertExists()
+        compose.onNodeWithText("+ À regarder").assertDoesNotExist()
+        compose.onNodeWithText("Pas intéressé").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Tirer un autre anime de ma liste").performScrollTo().performClick()
+        compose.onNodeWithText("Ouvrir la fiche").performScrollTo().performClick()
+        assertEquals(listOf("another", "https://anilist.co/anime/101280"), done)
+        state = RecoState(loading = false, own = true)
+        compose.onNodeWithText("Rien à tirer : ta liste « À regarder » n'a aucun anime déjà sorti.").assertIsDisplayed()
+        compose.onNodeWithText("Revoir les ignorées").assertDoesNotExist()
     }
 
     @Test fun forYouWithoutScores() {

@@ -1261,4 +1261,16 @@
     <string name="shortcut_search">Rechercher un anime</string>
     <string name="shortcut_dice">Laisser Kai choisir</string>
     <string name="news_68">L\'épisode que tu regardes te suit d\'un onglet à l\'autre ; Réglages › Affichage pour le garder dans « En cours »\n« Mes listes » : en lignes, en affiches ou en mosaïque\nUn appui long sur l\'icône de l\'application donne quatre raccourcis\nUne tuile SyncKai, à ajouter aux réglages rapides</string>
+    <string name="talk_shield">Tu n\'en es pas encore là : ces commentaires sont cachés. Touche-en un pour le lire.</string>
+    <string name="talk_shield_read">Commentaire caché : toucher pour lire</string>
+    <string name="settings_shield">Bouclier anti-spoiler</string>
+    <string name="settings_shield_text">Activité : cache les commentaires sur un épisode que tu n\'as pas encore vu</string>
+    <string name="reco_new">Nouveautés</string>
+    <string name="reco_own">Ma liste</string>
+    <string name="reco_own_loading">Kai fouille dans ta liste…</string>
+    <string name="reco_own_empty">Rien à tirer : ta liste « À regarder » n\'a aucun anime déjà sorti.</string>
+    <string name="reco_own_since">Dans ta liste depuis le %1$s</string>
+    <string name="reco_own_another">Tirer un autre anime de ma liste</string>
+    <string name="news_69">Bouclier anti-spoiler : dans Activité, les commentaires sur un épisode que tu n\'as pas encore vu restent cachés jusqu\'à ce que tu les touches ; Réglages › Affichage pour le couper
+« Pour toi » › « Ma liste » : Kai tire un anime parmi ceux que tu as prévu de regarder</string>
 </resources>
