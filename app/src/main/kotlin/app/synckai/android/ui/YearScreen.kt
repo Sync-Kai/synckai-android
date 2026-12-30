@@ -341,7 +341,9 @@ private fun ColumnScope.Studio(studio: YearStudio, series: Int) {
         }
     }
     Share(studio.series.size, series, stringResource(R.string.year_studio_series))
-    if (studio.mean != null && studio.others != null) listOf(stringResource(R.string.year_studio_mean, studio.name) to studio.mean, stringResource(R.string.year_studio_others) to studio.others).forEach { (label, mean) ->
+    val mine = studio.mean
+    val others = studio.others
+    if (mine != null && others != null) listOf(stringResource(R.string.year_studio_mean, studio.name) to mine, stringResource(R.string.year_studio_others) to others).forEach { (label, mean) ->
         Column(Modifier.semantics(mergeDescendants = true) {}, Arrangement.spacedBy(6.dp)) {
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
                 Text(label, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
