@@ -38,8 +38,11 @@ class AlertJob : JobService() {
         /** Perdue au redémarrage du téléphone, la tâche est reprogrammée au démarrage de l'application, que ses deux services relancent. */
         fun schedule(context: Context) {
             val jobs = context.getSystemService(JobScheduler::class.java)
-            // Autre rythme : celui d'une version précédente
-            if (jobs.getPendingJob(JOB)?.intervalMillis != PERIOD_MS) jobs.schedule(JobInfo.Builder(JOB, ComponentName(context, AlertJob::class.java)).setPeriodic(PERIOD_MS).build())
+            val pending = jobs.getPendingJob(JOB)
+            // Déjà programmée comme aujourd'hui, et non par une version précédente
+            if (pending?.requiredNetwork != null && pending.intervalMillis == PERIOD_MS) return
+            // Sans réseau, rien à lire : le widget se redessine de lui-même, à l'heure d'un épisode et à minuit
+            jobs.schedule(JobInfo.Builder(JOB, ComponentName(context, AlertJob::class.java)).setPeriodic(PERIOD_MS).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).build())
         }
     }
 }

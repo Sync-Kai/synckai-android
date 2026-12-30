@@ -65,7 +65,7 @@ Settings › Kai's pulse (`ui/PulsePage.kt`) tells when a platform is no longer 
 
 « Annoncées » lists the upcoming entries of the list and the announced sequels missing from it (`core/list/Announced.kt`). The list is AniList's, or MyAnimeList's when it is the only account: AniList's public API then gives the sequels from the MyAnimeList ids, and « + À regarder » writes to MyAnimeList (a sequel without a MyAnimeList id has no button). The whole list is read at most once a day; the result is kept on the phone until the sign-out. « + À regarder » adds a sequel, and never changes an entry already in the list. A job (`AlertJob`) reads the list again once a day while the app is closed, and a silent notification says when a sequel is new. Settings turns it off.
 
-The same job looks every hour for the new episodes of the entries in progress (`service/EpisodeAlerts.kt`), at the times of the schedule: up to 24 hours back, 2 hours on the first run. The progress is read again before a notification, so that an episode seen elsewhere is not announced. Android may delay the job when the phone sleeps.
+The same job looks every hour for the new episodes of the entries in progress (`service/EpisodeAlerts.kt`), at the times of the schedule: up to 24 hours back, 2 hours on the first run. The progress is read again before a notification, so that an episode seen elsewhere is not announced. Without a network the job waits for its return. Android may delay it when the phone sleeps.
 
 ### « I have time »
 
@@ -75,7 +75,7 @@ The button beside the time left in « My series » suggests what to watch in 25 
 
 One widget, three layouts chosen from the space it is given (`ui/WidgetViews.kt`): small (one series), medium (the next episode, with « Watch » once it is out) and large (the seven days). What it shows is decided in `core/list/WidgetPlan.kt`, at the times of the schedule: what came out in the last 24 hours, what comes out today, then the series to catch up on and the following days. Several small or medium widgets each show another series. It is drawn for both orientations at once, and the home screen picks the one it needs. In the hour before an episode, Kai looks over the card and the remaining time counts down by itself.
 
-It is drawn again when something changes in SyncKai, when an episode is due (an alarm that does not wake the phone) and every hour by `AlertJob`, which reads the list and AniList's calendar again when they are older than three hours (`service/Widgets.kt`). Nothing is read for it when no widget is placed.
+It is drawn again when something changes in SyncKai, when an episode is due (an alarm that does not wake the phone) and every hour by `AlertJob`, when there is a network, which reads the list and AniList's calendar again when they are older than three hours (`service/Widgets.kt`). Nothing is read for it when no widget is placed.
 
 ### Anime page
 
