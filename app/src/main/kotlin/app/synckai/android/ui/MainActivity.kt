@@ -779,7 +779,7 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
                                 default = if (settings.malFirst) Tracker.MAL else Tracker.ANILIST,
                                 onAnime = { openFromList(aniListPage(it)) },
                                 onPerson = { kind, id -> openFromList(personPage(kind, id)) },
-                                year = YearActions(container::readYear) { container.scope.launch { context.shareImage(it) } },
+                                year = YearActions(container::readYear, container::readCast) { container.scope.launch { context.shareImage(it) } },
                                 wardrobe = WardrobeActions(
                                     container::readYear,
                                     settings.outfit,

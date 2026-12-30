@@ -1601,4 +1601,14 @@
         <item quantity="one">%1$s without an end date</item>
         <item quantity="other">%1$s without an end date</item>
     </plurals>
+    <string name="year_voice">Your voice of the year: %1$s.</string>
+    <string name="year_voice_series">of your series, always this voice</string>
+    <string name="year_voice_next">Right behind: %1$s</string>
+    <string name="year_roles">All these characters, one voice.</string>
+    <string name="year_studio">Your studio of the year: %1$s.</string>
+    <string name="year_studio_series">of your series come from them</string>
+    <string name="year_studio_mean">Your average for %1$s</string>
+    <string name="year_studio_others">For the other studios</string>
+    <string name="year_my_voice">My voice</string>
+    <string name="year_my_studio">My studio</string>
 </resources>

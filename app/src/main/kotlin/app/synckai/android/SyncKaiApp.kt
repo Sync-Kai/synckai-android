@@ -1,5 +1,7 @@
 package app.synckai.android
 
+import app.synckai.android.data.parseCast
+import app.synckai.android.core.profile.AnimeCast
 import kotlinx.coroutines.async
 import app.synckai.android.core.list.ListAnime
 import app.synckai.android.service.CritiqueReader
@@ -127,6 +129,7 @@ class SyncKaiApp : Application() {
 }
 
 private const val YEAR_FRESH_MS = 10 * 60_000L
+private const val CAST_PAGE = 50
 
 /** Objets partagés par l'interface et les deux services, qui vivent dans le même processus. */
 class AppContainer(context: Context) {
@@ -355,6 +358,17 @@ class AppContainer(context: Context) {
         val now = System.currentTimeMillis()
         yearRead?.let { (since, at, list) -> if (since == session.since && at > api.wroteAt && now - at in 0 until YEAR_FRESH_MS) return list }
         return aniListService.year(session)?.also { yearRead = Triple(session.since, now, it) }
+    }
+
+    private val casts = mutableMapOf<Int, AnimeCast>()
+
+    /** Les voix et les studios de ces séries, gardés le temps de l'app. `null` si AniList ne répond pas : le bilan s'en passe. */
+    suspend fun readCast(ids: List<Int>): List<AnimeCast>? {
+        for (group in ids.filter { it !in casts }.chunked(CAST_PAGE)) {
+            val read = account.readPublic { listApi.cast(it, group) }?.let(::parseCast) ?: return null
+            read.forEach { casts[it.anime] = it }
+        }
+        return ids.mapNotNull { casts[it] }
     }
 
     /** Réactivée, une série est suivie dès le prochain épisode : ceux vus entre-temps ne partent pas. */

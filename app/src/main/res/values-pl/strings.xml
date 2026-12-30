@@ -1697,4 +1697,14 @@
         <item quantity="many">%1$s bez daty zakończenia</item>
         <item quantity="other">%1$s bez daty zakończenia</item>
     </plurals>
+    <string name="year_voice">Twój głos roku: %1$s.</string>
+    <string name="year_voice_series">Twoich serii, zawsze ten głos</string>
+    <string name="year_voice_next">Tuż za: %1$s</string>
+    <string name="year_roles">Tyle postaci, jeden głos.</string>
+    <string name="year_studio">Twoje studio roku: %1$s.</string>
+    <string name="year_studio_series">Twoich serii pochodzi od nich</string>
+    <string name="year_studio_mean">Twoja średnia dla %1$s</string>
+    <string name="year_studio_others">Dla innych studiów</string>
+    <string name="year_my_voice">Mój głos</string>
+    <string name="year_my_studio">Moje studio</string>
 </resources>

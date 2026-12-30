@@ -1550,4 +1550,14 @@
     <plurals name="fill_dates">
         <item quantity="other">視聴終了日なし：%1$s</item>
     </plurals>
+    <string name="year_voice">今年の声：%1$s</string>
+    <string name="year_voice_series">作品で、いつもこの声</string>
+    <string name="year_voice_next">続いて：%1$s</string>
+    <string name="year_roles">このキャラクターたち、声はひとり。</string>
+    <string name="year_studio">今年のスタジオ：%1$s</string>
+    <string name="year_studio_series">作品がこのスタジオの制作</string>
+    <string name="year_studio_mean">%1$sの平均評価</string>
+    <string name="year_studio_others">ほかのスタジオ</string>
+    <string name="year_my_voice">今年の声</string>
+    <string name="year_my_studio">今年のスタジオ</string>
 </resources>

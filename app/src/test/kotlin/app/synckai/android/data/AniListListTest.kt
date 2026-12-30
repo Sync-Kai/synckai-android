@@ -1,5 +1,7 @@
 package app.synckai.android.data
 
+import app.synckai.android.core.profile.VoicedRole
+import app.synckai.android.core.profile.AnimeCast
 import app.synckai.android.core.list.PartialDate
 import app.synckai.android.core.profile.YearEntry
 import app.synckai.android.service.AnnouncedState
@@ -41,6 +43,12 @@ class AniListListTest {
             parseYear(json("""{"MediaListCollection":{"lists":[{"entries":[$entry,$planned]},{"entries":[$entry]}]}}""")),
         )
         assertNull(parseYear(json("""{"MediaListCollection":null}""")))
+    }
+
+    @Test fun voicesAndStudios() {
+        val edge = """{"node":{"name":{"full":"Ida"},"image":{"medium":"https://x/c.png"}},"voiceActors":[{"id":7,"name":{"full":"Voix"},"image":{"large":"https://x/v.png"}}]}"""
+        val media = """{"id":1,"studios":{"nodes":[{"name":"Producteur","isAnimationStudio":false},{"name":"Studio","isAnimationStudio":true}]},"characters":{"edges":[$edge,{"node":{"name":{"full":"Muet"}},"voiceActors":[]}]}}"""
+        assertEquals(listOf(AnimeCast(1, listOf(VoicedRole(7, "Voix", "https://x/v.png", "Ida", "https://x/c.png")), "Studio")), parseCast(json("""{"Page":{"media":[$media]}}""")))
     }
 
     @Test fun readsTheSeriesInProgress() {

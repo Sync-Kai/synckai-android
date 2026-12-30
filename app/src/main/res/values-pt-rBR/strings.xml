@@ -1649,4 +1649,14 @@
         <item quantity="many">%1$s sem data de término</item>
         <item quantity="other">%1$s sem data de término</item>
     </plurals>
+    <string name="year_voice">Sua voz do ano: %1$s.</string>
+    <string name="year_voice_series">dos seus animes, sempre esta voz</string>
+    <string name="year_voice_next">Logo atrás: %1$s</string>
+    <string name="year_roles">Todos estes personagens, uma só voz.</string>
+    <string name="year_studio">Seu estúdio do ano: %1$s.</string>
+    <string name="year_studio_series">dos seus animes vêm de lá</string>
+    <string name="year_studio_mean">Sua média para %1$s</string>
+    <string name="year_studio_others">Para os outros estúdios</string>
+    <string name="year_my_voice">Minha voz</string>
+    <string name="year_my_studio">Meu estúdio</string>
 </resources>
