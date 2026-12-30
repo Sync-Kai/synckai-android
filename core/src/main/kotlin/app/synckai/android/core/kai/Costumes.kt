@@ -43,73 +43,99 @@ internal fun easter(year: Int): LocalDate {
     return LocalDate.of(year, n / 31, n % 31 + 1).also { check(it.dayOfWeek == DayOfWeek.SUNDAY) }
 }
 
+/** Thème si courant qu'il passe après un thème plus parlant. */
+private const val BROAD = 1
+
+/** Il ne dit presque rien de la série : seulement quand aucun genre n'est connu. */
+private const val LAST = 2
+
 /**
  * Costume d'un genre d'AniList (`genre`), du plus parlant au plus courant (une série de robots géants est presque toujours aussi « Action »),
- * puis d'un thème, d'après ses mots-clés (`tags`). `broad` : si courant qu'il passe après un thème plus parlant.
+ * puis d'un thème, d'après ses mots-clés (`tags`). `rank` : 0 pour un thème parlant, sinon `BROAD` ou `LAST`.
  */
-enum class Costume(val tags: List<String>, val genre: String? = null, val broad: Boolean = false) {
-    MAGICAL("Mahou Shoujo"), MECHA("Mecha"), MUSIC("Music"), SPORTS("Sports"), HORROR("Horror"), MYSTERY("Mystery"),
+enum class Costume(val tags: List<String>, val genre: String? = null, val rank: Int = 0) {
+    MAGICAL("Mahou Shoujo"), MECHA("Mecha"), MUSIC("Music"), SPORTS("Sports"), HORROR("Horror"), MYSTERY("Mystery", "Detective"),
     THRILLER("Thriller"), PSYCHOLOGICAL("Psychological"), SCI_FI("Sci-Fi"), SUPERNATURAL("Supernatural"), ROMANCE("Romance"),
     DAILY("Slice of Life"), FANTASY("Fantasy"), ADVENTURE("Adventure"), ACTION("Action"), DRAMA("Drama"), COMEDY("Comedy"),
 
     COOKING(listOf("Food")),
-    ACROBATICS(listOf("Acrobatics")), ACTING(listOf("Acting")), AFTERLIFE(listOf("Afterlife")), AIRSOFT(listOf("Airsoft")), ALCHEMY(listOf("Alchemy")),
-    ALIENS(listOf("Aliens")), ALTERNATEUNIVERSE(listOf("Alternate Universe"), broad = true), AMERICANFOOTBALL(listOf("American Football")),
+    ACHROMATIC(listOf("Achromatic"), rank = BROAD), ACROBATICS(listOf("Acrobatics")), ACTING(listOf("Acting")), ADULTS(listOf("Primarily Adult Cast"), rank = LAST),
+    ADVERTISEMENT(listOf("Advertisement"), rank = LAST), AFTERLIFE(listOf("Afterlife")), AGEGAP(listOf("Age Gap"), rank = BROAD),
+    AGENDER(listOf("Agender"), rank = BROAD), AGEREGRESSION(listOf("Age Regression"), rank = BROAD), AIRSOFT(listOf("Airsoft")), ALCHEMY(listOf("Alchemy")),
+    ALIENS(listOf("Aliens")), ALTERNATEUNIVERSE(listOf("Alternate Universe"), rank = BROAD), AMERICANFOOTBALL(listOf("American Football")),
     AMNESIA(listOf("Amnesia", "Memory Manipulation")), ANCIENTCHINA(listOf("Ancient China", "Wuxia", "Cultivation")), ANGELS(listOf("Angels")),
-    ANIMALS(listOf("Animals", "Primarily Animal Cast", "Anthropomorphism"), broad = true), ANTIHERO(listOf("Anti-Hero"), broad = true), ARCHERY(listOf("Archery")),
+    ANIMALS(listOf("Animals", "Primarily Animal Cast", "Anthropomorphism"), rank = BROAD), ANTHOLOGY(listOf("Anthology"), rank = BROAD),
+    ANTIHERO(listOf("Anti-Hero"), rank = BROAD), ARCHERY(listOf("Archery")), AROMANTIC(listOf("Aromantic"), rank = BROAD), ASEXUAL(listOf("Asexual"), rank = BROAD),
     ASSASSINS(listOf("Assassins")), ASTRONOMY(listOf("Astronomy")), ATHLETICS(listOf("Athletics")), AVIATION(listOf("Aviation")), BADMINTON(listOf("Badminton")),
     BALLET(listOf("Ballet")), BAND(listOf("Band", "Rock Music")), BAR(listOf("Bar")), BASEBALL(listOf("Baseball")), BASKETBALL(listOf("Basketball")),
-    BOARDGAME(listOf("Board Game")), BODYSWAPPING(listOf("Body Swapping")), BOWLING(listOf("Bowling")), BOXING(listOf("Boxing")), BOYSLOVE(listOf("Boys' Love")),
-    BUTLER(listOf("Butler")), CALLIGRAPHY(listOf("Calligraphy")), CAMPING(listOf("Camping", "Outdoor Activities", "Wilderness"), broad = true),
-    CARDBATTLE(listOf("Card Battle")), CARS(listOf("Cars")), CENTAUR(listOf("Centaur")), CHEERLEADING(listOf("Cheerleading")), CHIBI(listOf("Chibi"), broad = true),
-    CHUUNIBYOU(listOf("Chuunibyou")), CIRCUS(listOf("Circus")), CLASSICALMUSIC(listOf("Classical Music")), CLASSICLIT(listOf("Classic Literature")),
-    COASTAL(listOf("Coastal")), COHABITATION(listOf("Cohabitation")), COMINGOFAGE(listOf("Coming of Age"), broad = true), CONSPIRACY(listOf("Conspiracy")),
-    COSMICHORROR(listOf("Cosmic Horror")), COSPLAY(listOf("Cosplay")), COWBOYS(listOf("Cowboys")), CRAFTS(listOf("Crafts")), CREATURETAMING(listOf("Creature Taming")),
-    CRIME(listOf("Crime", "Criminal Organization", "Gangs", "Mafia", "Triads", "Yakuza", "Noir"), broad = true), CURSES(listOf("Curses")),
-    CUTEGROUP(listOf("Cute Girls Doing Cute Things", "Cute Boys Doing Cute Things"), broad = true), CYBERPUNK(listOf("Cyberpunk")), CYCLING(listOf("Cycling")),
+    BISEXUAL(listOf("Bisexual"), rank = BROAD), BLACKMAIL(listOf("Blackmail")), BOARDGAME(listOf("Board Game")), BODYHORROR(listOf("Body Horror")),
+    BODYIMAGE(listOf("Body Image")), BODYSWAPPING(listOf("Body Swapping")), BOWLING(listOf("Bowling")), BOXING(listOf("Boxing")), BOYSLOVE(listOf("Boys' Love")),
+    BRAINWASHING(listOf("Brainwashing")), BULLYING(listOf("Bullying")), BUTLER(listOf("Butler")), CALLIGRAPHY(listOf("Calligraphy")),
+    CAMPING(listOf("Camping", "Outdoor Activities", "Wilderness"), rank = BROAD), CANNIBALISM(listOf("Cannibalism")), CARDBATTLE(listOf("Card Battle")),
+    CARS(listOf("Cars")), CENTAUR(listOf("Centaur")), CGI(listOf("CGI", "Full CGI"), rank = BROAD), CHEATING(listOf("Cheating")), CHEERLEADING(listOf("Cheerleading")),
+    CHIBI(listOf("Chibi"), rank = BROAD), CHUUNIBYOU(listOf("Chuunibyou")), CIRCUS(listOf("Circus")), CLASSICALMUSIC(listOf("Classical Music")),
+    CLASSICLIT(listOf("Classic Literature")), COASTAL(listOf("Coastal")), COHABITATION(listOf("Cohabitation")), COMINGOFAGE(listOf("Coming of Age"), rank = BROAD),
+    CONSPIRACY(listOf("Conspiracy")), COSMICHORROR(listOf("Cosmic Horror")), COSPLAY(listOf("Cosplay")), COWBOYS(listOf("Cowboys")), CRAFTS(listOf("Crafts")),
+    CREATURETAMING(listOf("Creature Taming")), CRIME(listOf("Crime", "Criminal Organization", "Gangs", "Mafia", "Triads", "Yakuza", "Noir"), rank = BROAD),
+    CROSSDRESSING(listOf("Crossdressing", "Femboy"), rank = BROAD), CROSSOVER(listOf("Crossover"), rank = BROAD), CURSES(listOf("Curses")),
+    CUTEGROUP(listOf("Cute Girls Doing Cute Things", "Cute Boys Doing Cute Things"), rank = BROAD), CYBERPUNK(listOf("Cyberpunk")), CYCLING(listOf("Cycling")),
     DANCING(listOf("Dancing")), DEATHGAME(listOf("Battle Royale", "Death Game")), DELINQUENTS(listOf("Delinquents")), DEMONS(listOf("Demons", "Succubus")),
-    DESERT(listOf("Desert", "Middle East")), DINOSAURS(listOf("Dinosaurs")), DRAGONS(listOf("Dragons")), DRAWING(listOf("Drawing")), DULLAHAN(listOf("Dullahan")),
-    DUNGEON(listOf("Dungeon")), DYSTOPIAN(listOf("Dystopian")), ECONOMICS(listOf("Economics")), EDUCATIONAL(listOf("Educational"), broad = true),
-    ELDERLY(listOf("Elderly Protagonist"), broad = true), ELF(listOf("Elf")), ENVIRONMENT(listOf("Environmental", "Eco-Horror")), ESPIONAGE(listOf("Espionage")),
+    DENPA(listOf("Denpa")), DESERT(listOf("Desert", "Middle East")), DINOSAURS(listOf("Dinosaurs")), DISABILITY(listOf("Disability"), rank = BROAD),
+    DISSOCIATIVE(listOf("Dissociative Identities")), DRAGONS(listOf("Dragons")), DRAWING(listOf("Drawing")), DRUGS(listOf("Drugs"), rank = BROAD),
+    DULLAHAN(listOf("Dullahan")), DUNGEON(listOf("Dungeon")), DYSTOPIAN(listOf("Dystopian")), ECONOMICS(listOf("Economics")),
+    EDUCATIONAL(listOf("Educational"), rank = BROAD), ELDERLY(listOf("Elderly Protagonist"), rank = BROAD), ELF(listOf("Elf")),
+    ENSEMBLE(listOf("Ensemble Cast"), rank = LAST), ENVIRONMENT(listOf("Environmental", "Eco-Horror")), EPISODIC(listOf("Episodic"), rank = LAST),
+    EROGURO(listOf("Ero Guro")), ESPIONAGE(listOf("Espionage")), ESTRANGEDFAMILY(listOf("Estranged Family"), rank = BROAD), EXILED(listOf("Exiled")),
     EXORCISM(listOf("Exorcism")), FAIRY(listOf("Fairy")), FAIRYTALE(listOf("Fairy Tale")),
-    FAMILY(listOf("Family Life", "Parenthood", "Adoption", "Found Family", "Pregnancy"), broad = true), FASHION(listOf("Fashion", "Modeling")),
+    FAMILY(listOf("Family Life", "Parenthood", "Adoption", "Found Family", "Pregnancy"), rank = BROAD), FASHION(listOf("Fashion", "Modeling")),
     FENCING(listOf("Fencing")), FILMMAKING(listOf("Filmmaking")), FIREFIGHTERS(listOf("Firefighters", "Rescue")), FISHING(listOf("Fishing")), FITNESS(listOf("Fitness")),
-    FOOTBALL(listOf("Football")), FOREIGN(listOf("Foreign", "Language Barrier", "Travel"), broad = true), FUGITIVE(listOf("Fugitive")), GHOST(listOf("Ghost")),
-    GO(listOf("Go")), GOBLIN(listOf("Goblin")), GODS(listOf("Gods", "Mythology")), GOLF(listOf("Golf")), GUNS(listOf("Guns")), GYARU(listOf("Gyaru")),
-    HANDBALL(listOf("Handball")), HAREM(listOf("Female Harem", "Male Harem", "Mixed Gender Harem", "Polyamorous"), broad = true), HENSHIN(listOf("Henshin", "Tokusatsu")),
-    HIKIKOMORI(listOf("Hikikomori")), HIPHOP(listOf("Hip-hop Music")), HISTORICAL(listOf("Historical"), broad = true), HORTICULTURE(listOf("Horticulture")),
-    ICESPORTS(listOf("Ice Sports")), IDOL(listOf("Idol")), INN(listOf("Inn")), ISEKAI(listOf("Isekai", "Reverse Isekai")), IYASHIKEI(listOf("Iyashikei")),
-    JAZZ(listOf("Jazz Music")), JUDO(listOf("Judo")), KABUKI(listOf("Kabuki")), KAIJU(listOf("Kaiju")), KARUTA(listOf("Karuta")), KEMONOMIMI(listOf("Kemonomimi")),
-    KIDS(listOf("Kids", "Primarily Child Cast"), broad = true), KONBINI(listOf("Konbini")), KUUDERE(listOf("Kuudere")), LACROSSE(listOf("Lacrosse")),
-    LGBTQ(listOf("LGBTQ+ Themes")), LOSTCIVILIZATION(listOf("Lost Civilization")), LOVETRIANGLE(listOf("Love Triangle")), MAGIC(listOf("Magic"), broad = true),
-    MAHJONG(listOf("Mahjong")), MAIDS(listOf("Maids")), MAKEUP(listOf("Makeup")), MARRIAGE(listOf("Marriage", "Arranged Marriage", "Matchmaking", "Fake Relationship")),
-    MARTIALARTS(listOf("Martial Arts")), MEDICINE(listOf("Medicine", "Pandemic", "Rehabilitation")), MEDIEVAL(listOf("Medieval", "Kingdom Management", "Royal Affairs")),
-    MERMAID(listOf("Mermaid")), METAL(listOf("Metal Music")), MILITARY(listOf("Military", "War", "Tanks"), broad = true),
-    MONSTERS(listOf("Monster Boy", "Monster Girl", "Chimera", "Interspecies"), broad = true), MOTORCYCLES(listOf("Mopeds", "Motorcycles")),
+    FLASH(listOf("Flash"), rank = BROAD), FOOTBALL(listOf("Football")), FOREIGN(listOf("Foreign", "Language Barrier", "Travel"), rank = BROAD),
+    FUGITIVE(listOf("Fugitive")), FULLCOLOR(listOf("Full Color"), rank = LAST), GEKIGA(listOf("Gekiga"), rank = BROAD), GENDERBENDING(listOf("Gender Bending")),
+    GHOST(listOf("Ghost")), GO(listOf("Go")), GOBLIN(listOf("Goblin")), GODS(listOf("Gods", "Mythology")), GOLF(listOf("Golf")), GORE(listOf("Gore"), rank = BROAD),
+    GRADUATIONPROJECT(listOf("Graduation Project"), rank = BROAD), GUNS(listOf("Guns")), GYARU(listOf("Gyaru")), HANDBALL(listOf("Handball")),
+    HAREM(listOf("Female Harem", "Male Harem", "Mixed Gender Harem", "Polyamorous"), rank = BROAD), HENSHIN(listOf("Henshin", "Tokusatsu")),
+    HERO(listOf("Male Protagonist", "Primarily Male Cast"), rank = LAST), HEROINE(listOf("Female Protagonist", "Primarily Female Cast"), rank = LAST),
+    HETEROSEXUAL(listOf("Heterosexual"), rank = LAST), HIKIKOMORI(listOf("Hikikomori")), HIPHOP(listOf("Hip-hop Music")), HISTORICAL(listOf("Historical"), rank = BROAD),
+    HOMELESS(listOf("Homeless", "Poverty"), rank = BROAD), HORTICULTURE(listOf("Horticulture")), HUMANEXPERIMENT(listOf("Human Experimentation")),
+    ICESPORTS(listOf("Ice Sports")), IDOL(listOf("Idol")), INCEST(listOf("Incest")), INDIGENOUS(listOf("Indigenous Cultures")), INN(listOf("Inn")),
+    INSEKI(listOf("Inseki")), ISEKAI(listOf("Isekai", "Reverse Isekai")), IYASHIKEI(listOf("Iyashikei")), JAZZ(listOf("Jazz Music")), JOSEI(listOf("Josei"), rank = LAST),
+    JUDO(listOf("Judo")), KABUKI(listOf("Kabuki")), KAIJU(listOf("Kaiju")), KARUTA(listOf("Karuta")), KEMONOMIMI(listOf("Kemonomimi")),
+    KIDS(listOf("Kids", "Primarily Child Cast"), rank = BROAD), KONBINI(listOf("Konbini")), KUUDERE(listOf("Kuudere")), LACROSSE(listOf("Lacrosse")),
+    LGBTQ(listOf("LGBTQ+ Themes")), LONGSTRIP(listOf("Long Strip", "Vertical Video"), rank = LAST), LOSTCIVILIZATION(listOf("Lost Civilization")),
+    LOVETRIANGLE(listOf("Love Triangle")), MAGIC(listOf("Magic"), rank = BROAD), MAHJONG(listOf("Mahjong")), MAIDS(listOf("Maids")), MAKEUP(listOf("Makeup")),
+    MARRIAGE(listOf("Marriage", "Arranged Marriage", "Matchmaking", "Fake Relationship")), MARTIALARTS(listOf("Martial Arts")), MATRIARCHY(listOf("Matriarchy")),
+    MEDICINE(listOf("Medicine", "Pandemic", "Rehabilitation")), MEDIEVAL(listOf("Medieval", "Kingdom Management", "Royal Affairs")), MERMAID(listOf("Mermaid")),
+    METAL(listOf("Metal Music")), MILITARY(listOf("Military", "War", "Tanks"), rank = BROAD), MIXEDMEDIA(listOf("Mixed Media"), rank = BROAD),
+    MONSTERS(listOf("Monster Boy", "Monster Girl", "Chimera", "Interspecies"), rank = BROAD), MOTORCYCLES(listOf("Mopeds", "Motorcycles")),
     MOUNTAINEERING(listOf("Mountaineering")), MUSICALTHEATER(listOf("Musical Theater")), NATURALDISASTER(listOf("Natural Disaster")), NEKOMIMI(listOf("Nekomimi")),
-    NINJA(listOf("Ninja")), NUN(listOf("Nun")), OFFICE(listOf("Office Lady", "Office", "Work"), broad = true), OIRAN(listOf("Oiran")),
-    OJOUSAMA(listOf("Ojou-sama", "Villainess")), OTAKU(listOf("Otaku Culture")), PARKOUR(listOf("Parkour")), PARODY(listOf("Parody", "Satire", "Meta"), broad = true),
-    PHILOSOPHY(listOf("Philosophy"), broad = true), PHOTOGRAPHY(listOf("Photography")), PIRATES(listOf("Pirates")), POKER(listOf("Poker", "Gambling")),
-    POLICE(listOf("Police"), broad = true), POLITICS(listOf("Politics", "Class Struggle")), POSTAPOCALYPTIC(listOf("Post-Apocalyptic")), PRISON(listOf("Prison")),
-    PROPHECY(listOf("Prophecy")), PROXYBATTLE(listOf("Proxy Battle")), RAKUGO(listOf("Rakugo", "Manzai")), REALROBOT(listOf("Real Robot")),
+    NINJA(listOf("Ninja")), NODIALOGUE(listOf("No Dialogue"), rank = BROAD), NONFICTION(listOf("Non-fiction", "Autobiographical", "Biographical"), rank = BROAD),
+    NUDITY(listOf("Nudity"), rank = LAST), NUN(listOf("Nun")), OFFICE(listOf("Office Lady", "Office", "Work"), rank = BROAD), OIRAN(listOf("Oiran")),
+    OJOUSAMA(listOf("Ojou-sama", "Villainess")), ORPHAN(listOf("Orphan"), rank = BROAD), OTAKU(listOf("Otaku Culture")), PARKOUR(listOf("Parkour")),
+    PARODY(listOf("Parody", "Satire", "Meta"), rank = BROAD), PHILOSOPHY(listOf("Philosophy"), rank = BROAD), PHOTOGRAPHY(listOf("Photography")),
+    PIRATES(listOf("Pirates")), POKER(listOf("Poker", "Gambling")), POLICE(listOf("Police"), rank = BROAD), POLITICS(listOf("Politics", "Class Struggle")),
+    POSTAPOCALYPTIC(listOf("Post-Apocalyptic")), POV(listOf("POV")), PRISON(listOf("Prison")), PROPHECY(listOf("Prophecy")), PROXYBATTLE(listOf("Proxy Battle")),
+    PSYCHOSEXUAL(listOf("Psychosexual")), PUPPETRY(listOf("Puppetry")), RAKUGO(listOf("Rakugo", "Manzai")), REALROBOT(listOf("Real Robot")),
     REINCARNATION(listOf("Reincarnation")), RELIGION(listOf("Religion", "Cult")), RESTAURANT(listOf("Restaurant")), REVENGE(listOf("Revenge")),
-    ROBOTS(listOf("Robots", "Artificial Intelligence", "Cyborg")), RUGBY(listOf("Rugby")), RURAL(listOf("Rural", "Agriculture"), broad = true),
-    SAMURAI(listOf("Samurai", "Swordplay")), SCHOOL(listOf("School", "School Club", "Boarding School", "College"), broad = true), SCUBADIVING(listOf("Scuba Diving")),
-    SHAPESHIFTING(listOf("Shapeshifting")), SHIPS(listOf("Ships")), SHOGI(listOf("Shogi")), SHRINEMAIDEN(listOf("Shrine Maiden")), SKATEBOARDING(listOf("Skateboarding")),
-    SKELETON(listOf("Skeleton", "Necromancy")), SLAPSTICK(listOf("Slapstick"), broad = true), SNOWSCAPE(listOf("Snowscape")), SOFTWARE(listOf("Software Development")),
-    SPACE(listOf("Space", "Space Opera")), SPEARPLAY(listOf("Spearplay")), STEAMPUNK(listOf("Steampunk")), SUMO(listOf("Sumo")),
-    SUPERHERO(listOf("Super Power", "Superhero"), broad = true), SUPERROBOT(listOf("Super Robot")), SURFING(listOf("Surfing")),
-    SURREAL(listOf("Surreal Comedy"), broad = true), SURVIVAL(listOf("Survival"), broad = true), SWIMMING(listOf("Swimming")), TABLETENNIS(listOf("Table Tennis")),
-    TEACHER(listOf("Teacher")), TENNIS(listOf("Tennis")),
-    TIME(listOf("Time Loop", "Time Manipulation", "Time Skip", "Achronological Order", "Anachronism"), broad = true), TOMBOY(listOf("Tomboy")),
-    TRAGEDY(listOf("Tragedy"), broad = true), TRAINS(listOf("Trains")), TSUNDERE(listOf("Tsundere")), TWINS(listOf("Twins", "Clone")),
-    UNREQUITED(listOf("Unrequited Love")), URBAN(listOf("Urban"), broad = true), URBANFANTASY(listOf("Urban Fantasy")), VAMPIRE(listOf("Vampire")),
-    VETERINARIAN(listOf("Veterinarian")), VIDEOGAMES(listOf("E-Sports", "Video Games")), VIKINGS(listOf("Vikings")),
-    VIRTUALWORLD(listOf("Virtual World", "Augmented Reality")), VOLLEYBALL(listOf("Volleyball")), VTUBER(listOf("VTuber", "Vocal Synth")), WEREWOLF(listOf("Werewolf")),
-    WITCH(listOf("Witch")), WRESTLING(listOf("Wrestling")), WRITING(listOf("Writing")), YANDERE(listOf("Yandere")), YOUKAI(listOf("Youkai")), YURI(listOf("Yuri")),
-    ZOMBIE(listOf("Zombie"));
+    ROBOTS(listOf("Robots", "Artificial Intelligence", "Cyborg")), ROTOSCOPING(listOf("Rotoscoping")), RUGBY(listOf("Rugby")),
+    RURAL(listOf("Rural", "Agriculture"), rank = BROAD), SAMURAI(listOf("Samurai", "Swordplay")),
+    SCHOOL(listOf("School", "School Club", "Boarding School", "College"), rank = BROAD), SCUBADIVING(listOf("Scuba Diving")), SEINEN(listOf("Seinen"), rank = LAST),
+    SHAPESHIFTING(listOf("Shapeshifting")), SHIPS(listOf("Ships")), SHOGI(listOf("Shogi")), SHOUJO(listOf("Shoujo"), rank = LAST),
+    SHOUNEN(listOf("Shounen"), rank = LAST), SHRINEMAIDEN(listOf("Shrine Maiden")), SKATEBOARDING(listOf("Skateboarding")), SKELETON(listOf("Skeleton", "Necromancy")),
+    SLAPSTICK(listOf("Slapstick"), rank = BROAD), SLAVERY(listOf("Slavery")), SNOWSCAPE(listOf("Snowscape")), SOFTWARE(listOf("Software Development")),
+    SPACE(listOf("Space", "Space Opera")), SPEARPLAY(listOf("Spearplay")), STEAMPUNK(listOf("Steampunk")), STOPMOTION(listOf("Stop Motion")), SUICIDE(listOf("Suicide")),
+    SUMO(listOf("Sumo")), SUPERHERO(listOf("Super Power", "Superhero"), rank = BROAD), SUPERROBOT(listOf("Super Robot")), SURFING(listOf("Surfing")),
+    SURREAL(listOf("Surreal Comedy"), rank = BROAD), SURVIVAL(listOf("Survival"), rank = BROAD), SWIMMING(listOf("Swimming")), TABLETENNIS(listOf("Table Tennis")),
+    TANNEDSKIN(listOf("Tanned Skin"), rank = LAST), TEACHER(listOf("Teacher")), TEENS(listOf("Primarily Teen Cast"), rank = LAST),
+    TEENSLOVE(listOf("Teens' Love"), rank = BROAD), TENNIS(listOf("Tennis")), TERRORISM(listOf("Terrorism")),
+    TIME(listOf("Time Loop", "Time Manipulation", "Time Skip", "Achronological Order", "Anachronism"), rank = BROAD), TOMBOY(listOf("Tomboy")),
+    TORTURE(listOf("Torture")), TRAGEDY(listOf("Tragedy"), rank = BROAD), TRAINS(listOf("Trains")), TRANSGENDER(listOf("Transgender"), rank = BROAD),
+    TSUNDERE(listOf("Tsundere")), TWINS(listOf("Twins", "Clone")), UNREQUITED(listOf("Unrequited Love")), URBAN(listOf("Urban"), rank = BROAD),
+    URBANFANTASY(listOf("Urban Fantasy")), VAMPIRE(listOf("Vampire")), VETERINARIAN(listOf("Veterinarian")), VIDEOGAMES(listOf("E-Sports", "Video Games")),
+    VIKINGS(listOf("Vikings")), VIRTUALWORLD(listOf("Virtual World", "Augmented Reality")), VOLLEYBALL(listOf("Volleyball")), VTUBER(listOf("VTuber", "Vocal Synth")),
+    WEREWOLF(listOf("Werewolf")), WITCH(listOf("Witch")), WRESTLING(listOf("Wrestling")), WRITING(listOf("Writing")), YANDERE(listOf("Yandere")),
+    YONKOMA(listOf("4-koma", "Short-Form Chapter"), rank = LAST), YOUKAI(listOf("Youkai")), YURI(listOf("Yuri")), ZOMBIE(listOf("Zombie"));
 
-    constructor(genre: String) : this(emptyList(), genre)
+    constructor(genre: String, vararg tags: String) : this(tags.toList(), genre)
 }
 
 private val BY_TAG = Costume.entries.flatMap { costume -> costume.tags.map { it to costume } }.toMap()
@@ -119,6 +145,7 @@ private const val MAIN_TAG = 70
 private const val MAIN_BROAD_TAG = 85
 
 /** Le thème le plus marqué habille Kai, sinon le genre. `null` : aucun des deux n'est connu. */
-fun costumeOf(genres: List<String>, tags: List<AnimeTag> = emptyList()): Costume? =
-    tags.sortedByDescending { it.percent }.mapNotNull { tag -> BY_TAG[tag.name]?.takeIf { tag.percent >= if (it.broad) MAIN_BROAD_TAG else MAIN_TAG } }.minByOrNull { it.broad }
-        ?: Costume.entries.find { it.genre in genres }
+fun costumeOf(genres: List<String>, tags: List<AnimeTag> = emptyList()): Costume? {
+    val themes = tags.sortedByDescending { it.percent }.mapNotNull { tag -> BY_TAG[tag.name]?.takeIf { tag.percent >= if (it.rank == 0) MAIN_TAG else MAIN_BROAD_TAG } }
+    return themes.filter { it.rank < LAST }.minByOrNull { it.rank } ?: Costume.entries.find { it.genre in genres } ?: themes.firstOrNull()
+}

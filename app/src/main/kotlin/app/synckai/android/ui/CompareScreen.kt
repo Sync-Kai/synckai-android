@@ -82,8 +82,9 @@ fun CompareLists(state: CompareState, connected: Boolean, actions: CompareAction
         if (aligning != null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(stringResource(R.string.compare_running, aligning.done, aligning.total), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
             SecondaryButton(onClick = actions.onStop) { Text(stringResource(R.string.compare_stop)) }
-        } else {
-            val label = if (state.reading) R.string.compare_analyzing else if (comparison == null) R.string.compare_analyze else R.string.compare_rerun
+        } else if (state.reading) KaiLoading(stringResource(R.string.compare_analyzing), KaiFace.SEARCHING, small = true)
+        else {
+            val label = if (comparison == null) R.string.compare_analyze else R.string.compare_rerun
             if (comparison == null) PrimaryButton(onClick = actions.onAnalyze, enabled = !state.busy) { Text(stringResource(label)) }
             else SecondaryButton(onClick = actions.onAnalyze, enabled = !state.busy) { Text(stringResource(label)) }
         }

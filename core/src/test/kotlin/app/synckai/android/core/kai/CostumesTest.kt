@@ -47,6 +47,7 @@ class CostumesTest {
         assertEquals(Costume.SCHOOL, costumeOf(listOf("Comedy"), listOf(AnimeTag("School", 90))))
         assertEquals(Costume.COMEDY, costumeOf(listOf("Comedy"), listOf(AnimeTag("School", 80), AnimeTag("Pirates", 60))))
         assertEquals(Costume.ROMANCE, costumeOf(listOf("Romance"), listOf(AnimeTag("Male Protagonist", 97))))
+        assertEquals(Costume.HERO, costumeOf(listOf("Ecchi"), listOf(AnimeTag("Male Protagonist", 97))))
     }
 
     @Test fun eachTagHasOneCostume() {

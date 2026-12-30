@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="128dp"
+    android:height="128dp"
+    android:viewportWidth="128"
+    android:viewportHeight="128">
+    <!-- Kai laisse un peu de place à son costume (SplashScreen.kt) : même réduction, sinon le dessin sort du cadre -->
+    <group
+        android:scaleX="0.86"
+        android:scaleY="0.86"
+        android:translateX="8.96"
+        android:translateY="17.92">
+        <path
+            android:pathData="M59 70A9 9 0 1 1 41 70A9 9 0 1 1 59 70ZM85 70A6 6 0 1 1 73 70A6 6 0 1 1 85 70Z"
+            android:strokeColor="#7FE9FF"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:strokeWidth="6" />
+        <path
+            android:pathData="M12 60Q-8 40 4 14M24 38Q8 16 20 -6M52 24Q46 4 58 -10"
+            android:strokeColor="#8C96BD"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:strokeWidth="3.4" />
+        <path
+            android:fillColor="#F4F1FF"
+            android:pathData="M8 62A9 9 0 1 1 26 62A9 9 0 1 1 8 62Z" />
+        <path
+            android:fillColor="#FF6B7A"
+            android:pathData="M11.5 62A5.5 5.5 0 1 1 22.5 62A5.5 5.5 0 1 1 11.5 62Z" />
+        <path
+            android:fillColor="#F4F1FF"
+            android:pathData="M19 40A9 9 0 1 1 37 40A9 9 0 1 1 19 40Z" />
+        <path
+            android:fillColor="#FFD37A"
+            android:pathData="M22.5 40A5.5 5.5 0 1 1 33.5 40A5.5 5.5 0 1 1 22.5 40Z" />
+        <path
+            android:fillColor="#F4F1FF"
+            android:pathData="M44 28A9 9 0 1 1 62 28A9 9 0 1 1 44 28Z" />
+        <path
+            android:fillColor="#7EE0C3"
+            android:pathData="M47.5 28A5.5 5.5 0 1 1 58.5 28A5.5 5.5 0 1 1 47.5 28Z" />
+        <path
+            android:fillColor="#FF6B7A"
+            android:pathData="M0 12A4 4 0 1 1 8 12A4 4 0 1 1 0 12Z" />
+        <path
+            android:fillColor="#FFD37A"
+            android:pathData="M16 -8A4 4 0 1 1 24 -8A4 4 0 1 1 16 -8Z" />
+        <path
+            android:fillColor="#7EE0C3"
+            android:pathData="M55 -11A4 4 0 1 1 63 -11A4 4 0 1 1 55 -11Z" />
+        <group
+            android:translateX="111"
+            android:translateY="100">
+            <path
+                android:fillColor="#8FE3F0"
+                android:pathData="M-9 -17H9A8 8 0 0 1 17 -9V15A8 8 0 0 1 9 23H-9A8 8 0 0 1 -17 15V-9A8 8 0 0 1 -9 -17Z" />
+            <path
+                android:fillColor="#5DBFD6"
+                android:pathData="M-8 -7H8A5 5 0 0 1 13 -2V14A5 5 0 0 1 8 19H-8A5 5 0 0 1 -13 14V-2A5 5 0 0 1 -8 -7Z" />
+            <path
+                android:fillColor="#A6E88A"
+                android:pathData="M-5.5 -2A5.5 5.5 0 1 1 5.5 -2A5.5 5.5 0 1 1 -5.5 -2Z" />
+            <path
+                android:pathData="M0 -7Q1 -12 6 -12"
+                android:strokeColor="#A6E88A"
+                android:strokeLineCap="round"
+                android:strokeLineJoin="round"
+                android:strokeWidth="3" />
+            <path
+                android:fillColor="#F4F1FF"
+                android:pathData="M-10 -11A2 2 0 1 1 -6 -11A2 2 0 1 1 -10 -11Z" />
+            <path
+                android:fillColor="#F4F1FF"
+                android:pathData="M7 -4A2 2 0 1 1 11 -4A2 2 0 1 1 7 -4Z" />
+            <path
+                android:fillColor="#8C96BD"
+                android:pathData="M-11 -23H11A3 3 0 0 1 14 -20V-18A3 3 0 0 1 11 -15H-11A3 3 0 0 1 -14 -18V-20A3 3 0 0 1 -11 -23Z" />
+            <path
+                android:fillColor="#F4F1FF"
+                android:pathData="M-9 5H9A2 2 0 0 1 11 7V16A2 2 0 0 1 9 18H-9A2 2 0 0 1 -11 16V7A2 2 0 0 1 -9 5Z" />
+            <path
+                android:pathData="M-5 9V14M0 9H5L2 14"
+                android:strokeColor="#2A2540"
+                android:strokeLineCap="round"
+                android:strokeLineJoin="round"
+                android:strokeWidth="2.6" />
+        </group>
+    </group>
+</vector>
