@@ -83,6 +83,9 @@ data class Origin(val id: Int, val title: String, val cover: String?, val format
 /** Critique d'un membre, en anglais le plus souvent. `score` : sur 100 ; `found` : combien l'ont trouvée utile, sur `votes`. */
 data class MediaReview(val id: Int, val member: String, val summary: String, val score: Int?, val memberId: Int? = null, val found: Int = 0, val votes: Int = 0)
 
+/** Par part de votes « utile », et non par leur nombre ; quelques votes ne suffisent pas à passer devant. */
+fun List<MediaReview>.mostUseful(): List<MediaReview> = sortedByDescending { (it.found + 5.0) / (it.votes + 10) }
+
 /** La même, en entier. `body` : comme AniList l'écrit, avec ses marques ; `at` : en millisecondes. */
 data class Critique(val id: Int, val member: PersonLink, val summary: String, val body: String, val score: Int?, val found: Int, val votes: Int, val at: Long)
 

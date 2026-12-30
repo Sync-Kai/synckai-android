@@ -36,4 +36,10 @@ class AnimePageTest {
         assertEquals(listOf(1) to listOf(3), left.reviews.map { it.id } to left.harsh.map { it.id })
         assertEquals("rien à retirer", page, page.without(setOf(99)))
     }
+
+    @Test fun theMostUsefulReviews() {
+        fun review(id: Int, found: Int, votes: Int) = MediaReview(id, "", "", null, found = found, votes = votes)
+        // Mushoku Tensei, le 30/12/2026 : la plus votée n'est utile que pour 43 % ; un seul vote ne suffit pas
+        assertEquals(listOf(2, 3, 1), listOf(review(1, 925, 2130), review(2, 700, 900), review(3, 1, 1)).mostUseful().map { it.id })
+    }
 }

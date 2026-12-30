@@ -20,7 +20,10 @@ private val VIDEO = Regex("""(?:youtube|webm)\([^)]*\)""", RegexOption.IGNORE_CA
 private val LINK = Regex("""\[([^\[\]]*)]\([^)]*\)""")
 private val BREAK = Regex("<br\\s*/?>", RegexOption.IGNORE_CASE)
 private val TAG = Regex("</?[a-zA-Z][^>]*>")
-private val MARKS = Regex("""~~~|~~|\*\*|__|^#{1,5}\s+""", RegexOption.MULTILINE)
+private val MARKS = Regex("""~~~|~~|\*\*|__|^>*\s*#{1,6}\s+|^>*\s*#{2,6}""", RegexOption.MULTILINE)
+
+/** « _mot_ » ou « *mot* », pas « nom_avec_traits » ni « 5 * 3 * 2 ». */
+private val ITALICS = Regex("""(?<![\p{L}\p{N}_*])([_*])(?=\S)([^_*\n]+)(?<=\S)\1(?![\p{L}\p{N}_*])""")
 private val BLANKS = Regex("\n{3,}")
 
 fun hasSpoiler(text: String): Boolean = SPOILER.containsMatchIn(text)
@@ -30,8 +33,9 @@ fun readableReply(text: String, spoilers: Boolean = false): String = text
     .replace(SPOILER) { if (spoilers) it.groupValues[1] else "█████" }
     .replace(IMAGE, "🖼").replace(VIDEO, "🎬")
     .replace(LINK) { it.groupValues[1] }
-    .replace(BREAK, "\n").replace(TAG, "").replace(MARKS, "")
+    .replace(BREAK, "\n").replace(TAG, "")
     .replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&#039;", "'").replace("&nbsp;", " ").replace("&amp;", "&")
+    .replace(MARKS, "").replace(ITALICS) { it.groupValues[2] }
     .replace(BLANKS, "\n\n").trim()
 
 /** Un commentaire avec un passage caché a deux textes : sans lui, et avec. */

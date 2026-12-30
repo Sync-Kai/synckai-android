@@ -1,5 +1,6 @@
 package app.synckai.android.data
 
+import app.synckai.android.core.list.mostUseful
 import app.synckai.android.core.list.Critique
 import kotlinx.serialization.json.JsonElement
 import app.synckai.android.core.list.AiringStatus
@@ -31,7 +32,7 @@ internal const val CRITIQUE = "query(\$id:Int){Review(id:\$id){id summary body(a
 /** Publique ; `mediaListEntry` reste vide sans compte. */
 internal const val ANIME_PAGE = "query(\$id:Int!){Media(id:\$id,type:ANIME){id idMal title{userPreferred english native}synonyms coverImage{extraLarge color}bannerImage format season seasonYear startDate{year month day}endDate{year month day}" +
     "episodes duration averageScore genres status description(asHtml:false)nextAiringEpisode{episode airingAt}studios(isMain:true){nodes{id name}}producers:studios(isMain:false){nodes{id name}}externalLinks{url}mediaListEntry{status progress repeat notes score(format:POINT_10_DECIMAL)startedAt{year month day}completedAt{year month day}customLists}" +
-    "source(version:3)popularity favourites isFavourite trailer{id site}rankings{rank type allTime season year}tags{name rank isMediaSpoiler isGeneralSpoiler}meanScore stats{scoreDistribution{score amount}statusDistribution{status amount}}reviews(sort:RATING_DESC,perPage:3)$REVIEWS harsh:reviews(sort:SCORE,perPage:3)$REVIEWS " +
+    "source(version:3)popularity favourites isFavourite trailer{id site}rankings{rank type allTime season year}tags{name rank isMediaSpoiler isGeneralSpoiler}meanScore stats{scoreDistribution{score amount}statusDistribution{status amount}}reviews(sort:RATING_DESC,perPage:10)$REVIEWS harsh:reviews(sort:SCORE,perPage:3)$REVIEWS " +
     "characters(sort:[ROLE,RELEVANCE,ID],perPage:12){edges{role node{id name{full}image{medium}}voiceActors(language:JAPANESE,sort:[RELEVANCE,ID]){name{full}}}}" +
     "staff(sort:[RELEVANCE,ID],perPage:8){edges{role node{id name{full}}}}relations{edges{relationType(version:2)node{id type isAdult popularity format status(version:2)chapters volumes startDate{year}endDate{year}title{userPreferred}coverImage{large}mediaListEntry{status}}}}}}"
 
@@ -159,7 +160,7 @@ private data class PageMedia(
         producers = producers.nodes.mapNotNull { it.toLink() }.distinctBy { it.id },
         mean = meanScore?.takeIf { it > 0 },
         statuses = orderedStatuses(stats?.statusDistribution.orEmpty().mapNotNull { row -> row.status?.let { it to row.amount } }.toMap()),
-        reviews = reviews.nodes.mapNotNull { it.toReview() },
+        reviews = reviews.nodes.mapNotNull { it.toReview() }.mostUseful().take(3),
         harsh = harsh.nodes.mapNotNull { it.toReview() },
         // Une longue série en a plusieurs (One Piece : un roman, un recueil…) : la plus suivie est l'œuvre d'origine
         origin = relations.edges.filter { it.relationType == "SOURCE" }.mapNotNull { it.node }.filter { it.type == "MANGA" && it.isAdult != true }.maxByOrNull { it.popularity ?: 0 }?.toOrigin(),

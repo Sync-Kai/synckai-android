@@ -33,4 +33,12 @@ class TalkTest {
         assertEquals(Like(3), Like(4, true).toggled())
         assertEquals(Like(0), Like(0, true).toggled())
     }
+
+    /** Critique de Frieren, le 30/12/2026. */
+    @Test fun italicsAndGluedTitles() {
+        assertEquals("This review is spoiler-free.", readableReply("&gt;#####_This review is spoiler-free._"))
+        assertEquals("Frieren is great, really great.", readableReply("_Frieren_ is *great*, ***really*** great."))
+        assertEquals("un nom_avec_traits, 5 * 3 * 2, #1", readableReply("un nom_avec_traits, 5 * 3 * 2, #1"))
+        assertEquals("> cité", readableReply("&gt; cité"))
+    }
 }
