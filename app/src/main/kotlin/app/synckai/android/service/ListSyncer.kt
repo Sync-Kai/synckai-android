@@ -107,7 +107,7 @@ class ListSyncer(
                     failed.add(watched.at)
                 } else {
                     journal.log("liste", "${service.name} · ${watched.platform.label} · ${watched.series}, épisode ${watched.episode.number} : fiche ${entry.id}, épisode ${entry.progress}, ${sent.result}")
-                    history.updateData { all -> all.map { if (it.isSame(watched)) service.withResult(it, ListSync(entry.id, sent.result, entry.progress, entry.title)) else it } }
+                    history.updateData { all -> all.map { if (it.isSame(watched)) service.withResult(it, ListSync(entry.id, sent.result, entry.progress, entry.title, System.currentTimeMillis())) else it } }
                     if (sent.result == SyncResult.SAVED) onSaved(service, session, watched, entry, sent.toRate)
                 }
             }

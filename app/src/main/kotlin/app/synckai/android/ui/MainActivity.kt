@@ -26,6 +26,7 @@ import app.synckai.android.core.list.Series
 import app.synckai.android.core.list.ownEntry
 import app.synckai.android.service.SeriesForm
 import app.synckai.android.core.matching.chosen
+import app.synckai.android.core.matching.EntryAnswers
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -84,9 +85,14 @@ import app.synckai.android.core.list.weekOf
 import app.synckai.android.core.model.Platform
 import app.synckai.android.core.list.resume
 import app.synckai.android.core.sync.activity
+import app.synckai.android.core.sync.lastSent
+import app.synckai.android.core.sync.onMal
+import app.synckai.android.core.tracking.Pulse
 import app.synckai.android.core.tracking.seriesOrNull
+import app.synckai.android.core.tracking.unfinished
 import app.synckai.android.core.tracking.Watched
 import app.synckai.android.data.Account
+import app.synckai.android.data.AnimeAnswers
 import app.synckai.android.data.inLanguage
 import app.synckai.android.data.language
 import app.synckai.android.data.malPage
@@ -217,6 +223,7 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
     val announced by container.announced.state.collectAsStateWithLifecycle()
     val online by container.network.online.collectAsStateWithLifecycle()
     val finished by container.historyStore.data.collectAsStateWithLifecycle(emptyList())
+    val left by container.leftStore.data.collectAsStateWithLifecycle(emptyList())
     val answers by container.anime.answers.collectAsStateWithLifecycle()
     val known by container.animes.collectAsStateWithLifecycle()
     val entries by container.entries.answers.collectAsStateWithLifecycle()
@@ -629,6 +636,8 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
                             series,
                             main,
                             if (session.connected || malSession.connected) ({ ActivityTabs(ActivityTab.SYNCKAI, !session.connected, activityBubble) { tab = it } }) else null,
+                            settings.thresholdPercent,
+                            remember(left, finished, animes, settings.thresholdPercent) { left.unfinished(finished, settings.thresholdPercent, System.currentTimeMillis()).filter { verdict(it) == AnimeVerdict.ANIME } },
                         )
                     }
                     Section.AGENDA -> Agenda(container, series, settings, listSession, if (listSession === malSession) Tracker.MAL else Tracker.ANILIST, { if (it == Tracker.MAL) signInMal() else signIn() }, openFromList)
@@ -722,6 +731,7 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
                         found.chosen(),
                         backup,
                         comparison,
+                        pulseReport(container, finished, found, animes, session, malSession, settings.askBefore),
                     )
                 } } }) { beside ->
                     if (peeked != null) {
@@ -851,6 +861,20 @@ private fun String.animeId(): Int? = takeIf { it.startsWith("anime/") }?.substri
 
 /** Le même anime peut être ouvert deux fois à la suite d'un autre. */
 private fun pageKey(pages: List<String>) = "page-${pages.size}-${pages.lastOrNull()}"
+
+/** « Le pouls de Kai », avec ce qui attend encore pour chaque compte ouvert. */
+@Composable
+private fun pulseReport(container: AppContainer, history: List<Watched>, entries: EntryAnswers, animes: AnimeAnswers, aniList: Account, mal: Account, askBefore: Long): PulseReport {
+    val pulses by container.pulseStore.data.collectAsStateWithLifecycle(emptyMap())
+    val now by minuteClock()
+    val zone = ZoneId.systemDefault()
+    return remember(pulses, history, entries, animes, aniList, mal, askBefore, now) {
+        val sends = listOf(Triple(Tracker.ANILIST, aniList, history), Triple(Tracker.MAL, mal, history.map { it.onMal() })).mapNotNull { (service, account, sent) ->
+            account.openSince?.let { since -> service to Sends(sent.activity(entries, since, now, askBefore = askBefore) { animes.verdictOf(it.platform, it.series) }.waiting.size, sent.lastSent(since)) }
+        }.toMap()
+        PulseReport(Platform.entries.associateWith { (pulses[it] ?: Pulse()).with(history, it, now, zone) }, sends, now, zone)
+    }
+}
 
 @Composable
 private fun minuteClock(): State<Long> = produceState(System.currentTimeMillis()) {

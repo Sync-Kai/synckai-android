@@ -27,6 +27,7 @@ import android.content.Context
 import app.synckai.android.core.anime.animeKey
 import app.synckai.android.core.matching.EntryAnswer
 import app.synckai.android.core.matching.titlesOf
+import app.synckai.android.core.tracking.Pulse
 import app.synckai.android.core.tracking.Remembered
 import app.synckai.android.core.tracking.Watched
 import app.synckai.android.data.Account
@@ -124,7 +125,10 @@ class AppContainer(context: Context) {
     /** `null` tant que les réglages ne sont pas lus : rien n'est suivi avant de savoir ce qui est autorisé. */
     val settings = settingsStore.data.stateIn(scope, SharingStarted.Eagerly, null)
     val journal = Journal(context) { settings.value?.diagnostic == true }
-    val tracking = TrackingCoordinator(scope, settings, historyStore, jsonStore(context, "playing.json", ListSerializer(Remembered.serializer()), emptyList()), journal)
+    val pulseStore = jsonStore(context, "pulse.json", MapSerializer(Platform.serializer(), Pulse.serializer()), emptyMap())
+    /** Épisodes laissés avant la fin, pour « Pourquoi ? » seulement : rien ici ne part vers une liste. */
+    val leftStore = jsonStore(context, "left.json", ListSerializer(Watched.serializer()), emptyList())
+    val tracking = TrackingCoordinator(scope, settings, historyStore, jsonStore(context, "playing.json", ListSerializer(Remembered.serializer()), emptyList()), journal, pulseStore, leftStore)
     val network = NetworkWatcher(context)
     private val api = AniListApi()
     val aniListPause = api.pausedUntil

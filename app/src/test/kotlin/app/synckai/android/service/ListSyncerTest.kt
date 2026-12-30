@@ -102,6 +102,7 @@ class ListSyncerTest {
         send(watched(1), watched(2), watched(3))
         for (service in listOf(aniList, mal)) assertEquals(service.name, listOf(1, 2, 3), service.progress())
         assertTrue(history.data.value.all { it.sync?.result == SyncResult.SAVED && it.mal?.result == SyncResult.SAVED })
+        assertTrue("la date de l'envoi, pour « Le pouls de Kai »", history.data.value.all { it.sync?.at != null && it.mal?.at != null })
         assertEquals(ListUpdate.Write(1, ListStatus.CURRENT), aniList.written.first().second)
         syncer.retry()
         assertEquals("rien ne part deux fois", 3, aniList.written.size)

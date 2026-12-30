@@ -2,6 +2,7 @@ package app.synckai.android.core.tracking
 
 import app.synckai.android.core.model.Episode
 import app.synckai.android.core.model.Platform
+import app.synckai.android.core.model.Reason
 import app.synckai.android.core.model.Verdict
 import app.synckai.android.core.sync.ListSync
 import app.synckai.android.core.text.sameText
@@ -13,7 +14,7 @@ private const val MAX_ENTRIES = 200
 /** Dans l'ordre croissant de certitude. */
 enum class Confidence { UNKNOWN, TO_CONFIRM, SURE }
 
-/** Épisode terminé. `at` : date en millisecondes ; `sync` et `mal` : son envoi vers AniList et vers MyAnimeList ; `confirmedAt` : date à laquelle la personne a demandé l'envoi ; `minutes` : durée ; `ignored` : ne plus rien demander ni envoyer. */
+/** Épisode terminé. `at` : date en millisecondes ; `sync` et `mal` : son envoi vers AniList et vers MyAnimeList ; `confirmedAt` : date à laquelle la personne a demandé l'envoi ; `minutes` : durée ; `ignored` : ne plus rien demander ni envoyer ; `proof` et `percent` : ce qui l'a fait reconnaître et la part vue à cet instant, absents avant la 0.78. */
 @Serializable
 data class Watched(
     val platform: Platform,
@@ -26,6 +27,8 @@ data class Watched(
     val minutes: Double? = null,
     val ignored: Boolean = false,
     val mal: ListSync? = null,
+    val proof: Reason? = null,
+    val percent: Int? = null,
 )
 
 fun Verdict.episodeOrNull(): Episode? = when (this) {
@@ -58,12 +61,12 @@ fun List<Watched>.record(new: Watched): List<Watched> {
     val at = indexOfFirst { it.isSameAs(new) }
     if (at < 0) return (listOf(new) + this).take(MAX_ENTRIES)
     if (this[at].confidence >= new.confidence) return this
-    return toMutableList().also { it[at] = new.copy(at = this[at].at, sync = this[at].sync, mal = this[at].mal, confirmedAt = this[at].confirmedAt, ignored = this[at].ignored, minutes = new.minutes ?: this[at].minutes) }
+    return toMutableList().also { it[at] = new.copy(at = this[at].at, sync = this[at].sync, mal = this[at].mal, confirmedAt = this[at].confirmedAt, ignored = this[at].ignored, minutes = new.minutes ?: this[at].minutes, percent = this[at].percent ?: new.percent) }
 }
 
 /** Passe à « reconnu » un épisode déjà terminé, prouvé après coup. Ne l'ajoute pas s'il n'a pas été vu jusqu'au bout. */
 fun List<Watched>.confirm(platform: Platform, proof: Verdict.Sure, now: Long): List<Watched> {
-    val new = Watched(platform, proof.series, proof.episode, Confidence.SURE, now)
+    val new = Watched(platform, proof.series, proof.episode, Confidence.SURE, now, proof = proof.reason)
     return if (any { it.isSameAs(new) }) record(new) else this
 }
 

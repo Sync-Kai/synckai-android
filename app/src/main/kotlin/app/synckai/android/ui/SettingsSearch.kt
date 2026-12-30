@@ -43,6 +43,7 @@ internal fun settingEntries(settings: Settings, dismissed: Int): List<SettingEnt
     entry(Page.HIDDEN, stringResource(R.string.hidden_members), stringResource(R.string.hidden_members_text)),
     entry(Page.PERMISSIONS, stringResource(R.string.permission_playback_title), stringResource(R.string.permission_playback_text)),
     entry(Page.PERMISSIONS, stringResource(R.string.permission_screen_title), stringResource(R.string.permission_screen_text)),
+    entry(Page.PULSE, stringResource(R.string.pulse_title), stringResource(R.string.pulse_text), stringResource(R.string.pulse_episodes)),
     entry(Page.LANGUAGE, stringResource(R.string.settings_language)),
     entry(Page.COMPARE, stringResource(R.string.compare_title), stringResource(R.string.compare_filter_progress), stringResource(R.string.compare_filter_status), stringResource(R.string.compare_filter_score)),
     entry(Page.DATA, stringResource(R.string.backup_title), stringResource(R.string.backup_help), stringResource(R.string.backup_export), stringResource(R.string.backup_import)),

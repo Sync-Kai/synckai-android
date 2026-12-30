@@ -16,6 +16,9 @@ import kotlinx.serialization.Serializable
 data class NowPlaying(val platform: Platform, val verdict: Verdict, val playing: Boolean, val positionMs: Long?, val durationMs: Long?) {
     /** Série introuvable : passer par sa page aiderait, sauf pour une bande-annonce. */
     val needsSeriesPage: Boolean get() = verdict.reason == Reason.NO_SERIES && (durationMs == null || durationMs >= TRAILER_MS)
+
+    /** Part vue, si la plateforme donne de quoi la calculer. Une seconde de marge : le rappel du seuil arrive parfois juste avant. */
+    val percent: Int? get() = if (positionMs == null || durationMs == null || durationMs <= 0) null else ((positionMs + 1_000) * 100 / durationMs).toInt().coerceIn(0, 100)
 }
 
 private const val TRAILER_MS = 5 * 60_000L
@@ -129,4 +132,4 @@ class TrackingEngine {
 }
 
 fun Verdict.toWatched(platform: Platform, at: Long): Watched? =
-    episodeOrNull()?.let { Watched(platform, seriesOrNull(), it, confidence(), at) }
+    episodeOrNull()?.let { Watched(platform, seriesOrNull(), it, confidence(), at, proof = reason) }

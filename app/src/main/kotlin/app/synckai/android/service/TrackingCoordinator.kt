@@ -7,13 +7,19 @@ import app.synckai.android.core.model.Platform
 import app.synckai.android.core.model.Playback
 import app.synckai.android.core.model.ScreenNode
 import app.synckai.android.core.model.Verdict
+import app.synckai.android.core.tracking.MissMeter
 import app.synckai.android.core.tracking.NowPlaying
+import app.synckai.android.core.tracking.Pulse
 import app.synckai.android.core.tracking.Remembered
 import app.synckai.android.core.tracking.TrackingEngine
 import app.synckai.android.core.tracking.Update
 import app.synckai.android.core.tracking.Watched
 import app.synckai.android.core.tracking.confirm
+import app.synckai.android.core.tracking.leave
+import app.synckai.android.core.tracking.leftBehind
+import app.synckai.android.core.tracking.leftSince
 import app.synckai.android.core.tracking.record
+import app.synckai.android.core.tracking.seriesOrNull
 import app.synckai.android.core.tracking.toWatched
 import app.synckai.android.data.Journal
 import app.synckai.android.data.Settings
@@ -26,9 +32,11 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import java.time.ZoneId
 
 /** Une longue pause ne fait pas expirer l'épisode gardé. */
 private const val KEEP_MS = 3_600_000L
+private const val SEEN_MS = 10 * 60_000L
 
 /** Reçoit les évènements des deux services, interroge le moteur et enregistre les épisodes terminés. Fil principal seulement. */
 class TrackingCoordinator(
@@ -37,11 +45,16 @@ class TrackingCoordinator(
     private val history: DataStore<List<Watched>>,
     private val remembered: DataStore<List<Remembered>>,
     private val journal: Journal,
+    private val pulses: DataStore<Map<Platform, Pulse>>,
+    private val left: DataStore<List<Watched>>,
 ) {
     private val engine = TrackingEngine()
     /** Lectures ouvertes, la dernière à avoir bougé à la fin. */
     private val current = LinkedHashMap<Platform, NowPlaying>()
     private val timers = HashMap<Platform, Job>()
+    private val meters = HashMap<Platform, MissMeter>()
+    /** Date de la dernière reconnaissance écrite. */
+    private val seenAt = HashMap<Platform, Long>()
     private val _nowPlaying = MutableStateFlow<NowPlaying?>(null)
     val nowPlaying: StateFlow<NowPlaying?> = _nowPlaying.asStateFlow()
 
@@ -59,6 +72,12 @@ class TrackingCoordinator(
     }
 
     init {
+        // Gardés deux semaines, même si plus rien n'est regardé ensuite
+        scope.launch {
+            val date = System.currentTimeMillis()
+            pulses.updateData { all -> all.mapValues { it.value.recent(date, ZoneId.systemDefault()) } }
+            left.updateData { it.leftSince(date) }
+        }
         scope.launch {
             settings.filterNotNull().collect { value ->
                 engine.thresholdPercent = value.thresholdPercent
@@ -106,14 +125,16 @@ class TrackingCoordinator(
 
     private fun apply(platform: Platform, update: Update) {
         val shown = update.nowPlaying
-        current.remove(platform)
+        val before = current.remove(platform)
         if (shown != null) current[platform] = shown
         publish()
         shown?.let { journal.log("$platform verdict", "${platform.label} · ${describe(it.verdict)}") }
 
         val date = System.currentTimeMillis()
         keep(platform, date)
-        val finished = update.finished?.toWatched(platform, date)?.copy(minutes = shown?.durationMs?.let { it / 60_000.0 })
+        feelPulse(platform, shown, date)
+        leftBehind(before, shown, date)?.takeIf { (it.percent ?: 0) < engine.thresholdPercent }?.let { episode -> scope.launch { left.updateData { it.leave(episode) } } }
+        val finished = update.finished?.toWatched(platform, date)?.copy(minutes = shown?.durationMs?.let { it / 60_000.0 }, percent = shown?.percent)
         if (finished != null || update.confirmed.isNotEmpty()) {
             finished?.let { journal.log("$platform terminé", "${platform.label} · terminé : ${it.series ?: "série inconnue"}, ${describe(it.episode)}") }
             scope.launch {
@@ -141,13 +162,37 @@ class TrackingCoordinator(
         scope.launch { remembered.updateData { all -> all.filter { it.platform != platform } + now } }
     }
 
+    /** Pour « Le pouls de Kai » : une écriture toutes les dix minutes au plus, sans aucun titre. */
+    private fun feelPulse(platform: Platform, shown: NowPlaying?, date: Long) {
+        val missed = meters.getOrPut(platform, ::MissMeter).update(shown, now())
+        if (missed) seenAt.remove(platform)
+        val seen = shown?.playing == true && shown.verdict.seriesOrNull() != null && date - (seenAt[platform] ?: 0) >= SEEN_MS
+        if (seen) seenAt[platform] = date
+        if (!missed && !seen) return
+        val zone = ZoneId.systemDefault()
+        scope.launch {
+            pulses.updateData { all ->
+                val before = all[platform] ?: Pulse()
+                val after = if (missed) before.missed(date, zone) else before
+                all + (platform to if (seen) after.seen(date, zone) else after)
+            }
+        }
+    }
+
     /** Avec l'historique, ou quand la plateforme n'est plus suivie. */
     fun forgetEpisodes(platforms: Set<Platform> = Platform.entries.toSet()) {
+        if (platforms.isEmpty()) return
+        seenAt.keys.removeAll(platforms)
+        scope.launch {
+            pulses.updateData { it - platforms }
+            left.updateData { all -> all.filter { it.platform !in platforms } }
+        }
         if (kept.keys.removeAll(platforms)) scope.launch { remembered.updateData { all -> all.filter { it.platform !in platforms } } }
     }
 
     private fun forget(platform: Platform) {
         engine.forget(platform)
+        meters.remove(platform)
         timers.remove(platform)?.cancel()
         current.remove(platform)
         publish()

@@ -1,6 +1,6 @@
 # Privacy Policy · Politique de confidentialité · Datenschutzerklärung
 
-**SyncKai for Android** (`app.synckai.android`) · Effective date / Date d'effet / Gültig ab: **2026-12-28**
+**SyncKai for Android** (`app.synckai.android`) · Effective date / Date d'effet / Gültig ab: **2026-12-30**
 
 English is the reference version; the French and German translations follow. The browser extension has [its own policy](https://github.com/Sync-Kai/SyncKai/blob/HEAD/PRIVACY.md).
 
@@ -46,6 +46,8 @@ In the private storage of the app, which other apps cannot read:
 - your settings, the answers and matches you chose, the excluded series, the AniList members you hid;
 - the last 200 finished episodes at most, with the result of their sync;
 - the episode being played, for 12 hours at most, to recognise it after a restart;
+- for « Kai's pulse », for 14 days: when an episode was recognised on each platform, and when a playback was not. No title;
+- the last 5 episodes stopped before the end, for 14 days, with their series and the share watched, to explain why they were not added;
 - copies of your list, of announced sequels and of suggestions, to show them faster;
 - the series pages and the weeks of the schedule you opened, for 3 days at most, to show them at once, even offline;
 - your access tokens, **encrypted** with a key kept by the Android Keystore. SyncKai never sees your password: you sign in on the AniList or MyAnimeList website;
@@ -110,6 +112,8 @@ Dans l'espace privé de l'application, que les autres applications ne peuvent pa
 - tes réglages, tes réponses et les correspondances que tu as choisies, les séries exclues, les membres d'AniList que tu as masqués ;
 - les 200 derniers épisodes terminés au plus, avec le résultat de leur synchronisation ;
 - l'épisode en cours, 12 heures au plus, pour le reconnaître après un redémarrage ;
+- pour « Le pouls de Kai », pendant 14 jours : quand un épisode a été reconnu sur chaque plateforme, et quand une lecture ne l'a pas été. Aucun titre ;
+- les 5 derniers épisodes arrêtés avant la fin, pendant 14 jours, avec leur série et la part vue, pour t'expliquer pourquoi ils n'ont pas été notés ;
 - des copies de ta liste, des suites annoncées et des suggestions, pour les afficher plus vite ;
 - les fiches et les semaines de l'agenda que tu as ouvertes, 3 jours au plus, pour les afficher aussitôt, même sans réseau ;
 - tes jetons d'accès, **chiffrés** avec une clé gardée par le Keystore d'Android. SyncKai ne voit jamais ton mot de passe : la connexion se fait sur le site d'AniList ou de MyAnimeList ;
@@ -174,6 +178,8 @@ Im privaten Speicher der App, den andere Apps nicht lesen können:
 - deine Einstellungen, Antworten und gewählten Zuordnungen, ausgeschlossene Serien, von dir ausgeblendete AniList-Mitglieder;
 - höchstens die letzten 200 beendeten Folgen mit dem Ergebnis ihrer Synchronisierung;
 - die laufende Folge, höchstens 12 Stunden, um sie nach einem Neustart wiederzuerkennen;
+- für „Kais Puls“, 14 Tage lang: wann auf jeder Plattform eine Folge erkannt wurde und wann eine Wiedergabe nicht. Kein Titel;
+- die letzten 5 vor dem Ende gestoppten Folgen, 14 Tage lang, mit Serie und gesehenem Anteil, um dir zu erklären, warum sie nicht eingetragen wurden;
 - Kopien deiner Liste, der angekündigten Fortsetzungen und der Vorschläge, um sie schneller zu zeigen;
 - deine Zugriffstoken, **verschlüsselt** mit einem Schlüssel aus dem Android Keystore. SyncKai sieht dein Passwort nie: Du meldest dich auf der Website von AniList oder MyAnimeList an;
 - das Diagnoseprotokoll, **nur wenn du es einschaltest**: was SyncKai erkannt hat, nie deine Token. Es verlässt dein Handy nur, wenn du es selbst teilst.

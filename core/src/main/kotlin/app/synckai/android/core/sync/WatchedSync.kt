@@ -10,9 +10,9 @@ import kotlinx.serialization.Serializable
 /** `NOT_LISTED` : ce service n'a pas de fiche pour cette série. */
 enum class SyncResult { SAVED, ALREADY_THERE, ASK, NOT_LISTED }
 
-/** Ce qu'a donné l'envoi d'un épisode terminé vers la fiche AniList `mediaId`, ou vers son équivalent sur MyAnimeList. `progress` et `title` : absents avant la 0.9.0. */
+/** Ce qu'a donné l'envoi d'un épisode terminé vers la fiche AniList `mediaId`, ou vers son équivalent sur MyAnimeList. `progress` et `title` : absents avant la 0.9.0 ; `at` : date de l'envoi, absente avant la 0.78. */
 @Serializable
-data class ListSync(val mediaId: Int, val result: SyncResult, val progress: Int? = null, val title: String? = null)
+data class ListSync(val mediaId: Int, val result: SyncResult, val progress: Int? = null, val title: String? = null, val at: Long? = null)
 
 enum class SendState { NO_ENTRY, TO_CONFIRM, READY, DONE }
 

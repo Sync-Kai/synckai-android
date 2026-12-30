@@ -44,7 +44,7 @@ import app.synckai.android.core.tracking.Watched
 import app.synckai.android.ui.theme.Palette
 import kotlinx.coroutines.launch
 
-private val Doubt.reason
+internal val Doubt.reason
     get() = when (this) {
         Doubt.SERIES -> R.string.review_no_series
         Doubt.ANIME -> R.string.review_anime
@@ -58,8 +58,8 @@ private val Doubt.reason
 
 /** Carte « À vérifier » de l'extension. `doubt` : `null` pour une correction demandée par la personne. */
 @Composable
-fun ReviewCard(watched: Watched, doubt: Doubt?, answer: EntryAnswer?, actions: ActivityActions, onIgnore: () -> Unit, onConfirm: (EntryAnswer, EntryChoice) -> Unit) = ActivityCard(Palette.Butter.copy(alpha = 0.3f)) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+fun ReviewCard(watched: Watched, doubt: Doubt?, answer: EntryAnswer?, actions: ActivityActions, onWhy: () -> Unit, onIgnore: () -> Unit, onConfirm: (EntryAnswer, EntryChoice) -> Unit) = ActivityCard(Palette.Butter.copy(alpha = 0.3f)) {
+    Column(Modifier.asksWhy(onWhy), Arrangement.spacedBy(4.dp)) {
         Text("${episodeLabel(watched)} · ${watched.platform.label}", style = MaterialTheme.typography.labelLarge)
         if (doubt != null) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

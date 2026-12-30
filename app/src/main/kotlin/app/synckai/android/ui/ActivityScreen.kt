@@ -44,6 +44,7 @@ import app.synckai.android.core.matching.EntryChoice
 import app.synckai.android.core.matching.of
 import app.synckai.android.core.sync.Activity
 import app.synckai.android.core.sync.SyncResult
+import app.synckai.android.core.tracking.DEFAULT_THRESHOLD_PERCENT
 import app.synckai.android.core.tracking.Watched
 import app.synckai.android.data.Account
 import app.synckai.android.service.AnnouncedState
@@ -72,13 +73,20 @@ class ActivityActions(
 /** Suites montrées avant « N autres suites annoncées ». */
 private const val COLLAPSED = 3
 
-/** `tabs` : le choix du fil, avec un compte AniList. Sections de l'extension, dans son ordre : en attente, à vérifier, à noter, suites annoncées, dernières synchros. */
+/** `tabs` : le choix du fil, avec un compte AniList ; `unfinished` : épisodes laissés avant la fin. Sections de l'extension, dans son ordre : en attente, à vérifier, à noter, suites annoncées, dernières synchros. */
 @Composable
-fun ActivityScreen(activity: Activity, entries: EntryAnswers, announced: AnnouncedState, isExcluded: (Watched) -> Boolean, account: Account, actions: ActivityActions, series: SeriesState = SeriesState(), service: Tracker = Tracker.ANILIST, tabs: (@Composable () -> Unit)? = null) {
+fun ActivityScreen(activity: Activity, entries: EntryAnswers, announced: AnnouncedState, isExcluded: (Watched) -> Boolean, account: Account, actions: ActivityActions, series: SeriesState = SeriesState(), service: Tracker = Tracker.ANILIST, tabs: (@Composable () -> Unit)? = null, threshold: Int = DEFAULT_THRESHOLD_PERCENT, unfinished: List<Watched> = emptyList()) {
     // Synchros rouvertes par « Corriger »
     var correcting by remember { mutableStateOf(emptySet<Long>()) }
     var all by rememberSaveable { mutableStateOf(false) }
     val shown = if (account.connected) activity else Activity()
+    var question by remember { mutableStateOf<Question?>(null) }
+    question?.let { asked ->
+        WhySheet(asked, entries.of(asked.watched.platform, asked.watched.series, asked.watched.episode), threshold, onOpen = {
+            question = null
+            actions.onOpen(aniListPage(it))
+        }) { question = null }
+    }
     val corrections = shown.recent.filter { it.at in correcting && !isExcluded(it) }
     LazyColumn(
         modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
@@ -90,20 +98,20 @@ fun ActivityScreen(activity: Activity, entries: EntryAnswers, announced: Announc
         if (!account.connected) item { AccountPanel(account, actions.onSignIn, service) }
         if (shown.waiting.isNotEmpty()) {
             item { SectionTitle(counted(R.string.activity_waiting, shown.waiting.size), color = MaterialTheme.colorScheme.secondary) }
-            items(shown.waiting) { WaitingCard(it, service, actions) }
+            items(shown.waiting) { WaitingCard(it, service, actions) { question = Question(it, waiting = true) } }
         }
         val count = shown.reviews.size + corrections.size
         item { SectionTitle(counted(R.string.activity_to_check, count), color = Palette.Butter) }
         if (count == 0) item { EmptyCard(stringResource(R.string.review_empty), done = true) }
         items(corrections, key = { "c${it.at}" }) { watched ->
             val close = { correcting = correcting - watched.at }
-            ReviewCard(watched, null, entries.answerFor(watched), actions, onIgnore = close) { answer, choice ->
+            ReviewCard(watched, null, entries.answerFor(watched), actions, onWhy = { question = Question(watched) }, onIgnore = close) { answer, choice ->
                 close()
                 actions.onConfirm(watched, answer, choice)
             }
         }
         items(shown.reviews, key = { "r${it.watched.at}" }) { review ->
-            ReviewCard(review.watched, review.doubt, review.answer ?: entries.answerFor(review.watched), actions, onIgnore = { actions.onIgnore(review.watched) }) { answer, choice ->
+            ReviewCard(review.watched, review.doubt, review.answer ?: entries.answerFor(review.watched), actions, onWhy = { question = Question(review.watched, review.doubt) }, onIgnore = { actions.onIgnore(review.watched) }) { answer, choice ->
                 actions.onConfirm(review.watched, answer, choice)
             }
         }
@@ -127,7 +135,11 @@ fun ActivityScreen(activity: Activity, entries: EntryAnswers, announced: Announc
         item { SectionTitle(stringResource(R.string.activity_recent)) }
         if (shown.recent.isEmpty()) item { EmptyCard(stringResource(R.string.activity_recent_empty), done = false) }
         items(shown.recent) { watched ->
-            RecentRow(watched, entries, isExcluded(watched), watched.at in correcting, actions) { correcting = correcting + watched.at }
+            RecentRow(watched, entries, isExcluded(watched), watched.at in correcting, actions, onWhy = { question = Question(watched) }) { correcting = correcting + watched.at }
+        }
+        if (account.connected && unfinished.isNotEmpty()) {
+            item { SectionTitle(stringResource(R.string.activity_unfinished)) }
+            items(unfinished, key = { "u${it.platform}${it.at}" }) { watched -> UnfinishedRow(watched) { question = Question(watched, finished = false) } }
         }
     }
 }
@@ -165,9 +177,9 @@ private fun EmptyCard(text: String, done: Boolean) = ActivityCard {
 }
 
 @Composable
-private fun WaitingCard(watched: Watched, service: Tracker, actions: ActivityActions) = ActivityCard {
+private fun WaitingCard(watched: Watched, service: Tracker, actions: ActivityActions, onWhy: () -> Unit) = ActivityCard {
     val title = episodeLabel(watched)
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Row(Modifier.asksWhy(onWhy), Arrangement.spacedBy(12.dp)) {
         SmallIcon(R.drawable.ic_clock, null, 18.dp, MaterialTheme.colorScheme.secondary)
         Column {
             Text(title, style = MaterialTheme.typography.labelLarge)
@@ -183,9 +195,9 @@ private fun WaitingCard(watched: Watched, service: Tracker, actions: ActivityAct
     }
 }
 
-/** « ✓ Frieren · E6 », « → Sousou no Frieren · épisode 6 », « Corriger » et « Ne plus synchroniser ». */
+/** « ✓ Frieren · E6 », « → Sousou no Frieren · épisode 6 », « Corriger » et « Ne plus synchroniser ». Un appui explique ; la feuille ouvre la fiche. */
 @Composable
-private fun RecentRow(watched: Watched, entries: EntryAnswers, excluded: Boolean, correcting: Boolean, actions: ActivityActions, onCorrect: () -> Unit) = Surface(
+private fun RecentRow(watched: Watched, entries: EntryAnswers, excluded: Boolean, correcting: Boolean, actions: ActivityActions, onWhy: () -> Unit, onCorrect: () -> Unit) = Surface(
     modifier = Modifier.fillMaxWidth(),
     shape = MaterialTheme.shapes.small,
     color = if (watched.sync?.let { isOpen(it.mediaId) } == true) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surface,
@@ -194,7 +206,7 @@ private fun RecentRow(watched: Watched, entries: EntryAnswers, excluded: Boolean
     val sync = watched.sync ?: return@Surface
     val entry = entries.of(watched.platform, watched.series, watched.episode)?.entry?.takeIf { it.id == sync.mediaId }
     val title = episodeLabel(watched)
-    Row(Modifier.clickable(role = Role.Button) { actions.onOpen(aniListPage(sync.mediaId)) }.heightIn(min = 52.dp).padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+    Row(Modifier.asksWhy(onWhy).heightIn(min = 52.dp).padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
         SmallIcon(R.drawable.ic_check, null, 14.dp, Palette.Mint)
         Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
             Text(title, style = MaterialTheme.typography.labelLarge)
@@ -222,3 +234,23 @@ private fun RecentRow(watched: Watched, entries: EntryAnswers, excluded: Boolean
         }
     }
 }
+
+/** « Pas terminé, donc pas noté » : rien à faire ici, seulement une explication à demander. */
+@Composable
+private fun UnfinishedRow(watched: Watched, onWhy: () -> Unit) = Surface(
+    modifier = Modifier.fillMaxWidth(),
+    shape = MaterialTheme.shapes.small,
+    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+) {
+    Row(Modifier.asksWhy(onWhy).heightIn(min = 52.dp).padding(horizontal = 12.dp, vertical = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+        SmallIcon(R.drawable.ic_pause, null, 14.dp, MaterialTheme.colorScheme.onSurfaceVariant)
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(episodeLabel(watched), style = MaterialTheme.typography.labelLarge)
+            Text("${watched.platform.label} · ${stringResource(R.string.activity_stopped_at, watched.percent ?: 0)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/** Ouvre « Pourquoi ? ». Seul un lecteur d'écran l'annonce : rien ne s'ajoute à la ligne. */
+@Composable
+internal fun Modifier.asksWhy(onWhy: () -> Unit): Modifier = fillMaxWidth().clickable(onClickLabel = stringResource(R.string.why_title), role = Role.Button, onClick = onWhy)

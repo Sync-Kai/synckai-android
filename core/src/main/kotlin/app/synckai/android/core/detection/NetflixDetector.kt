@@ -76,11 +76,11 @@ class NetflixDetector : PlatformDetector {
             lastAt = now
         }
 
-    override fun trace(): Trace? = last?.let { Trace(it.series, it.episode) }
+    override fun trace(): Trace? = last?.let { Trace(it.series, it.episode, reason = it.reason) }
 
     /** Sans la lecture d'avant, l'épisode suivant reste à confirmer. */
     override fun restore(trace: Trace) {
-        last = Verdict.Sure(trace.series, trace.episode, Reason.SERIES_PAGE)
+        last = Verdict.Sure(trace.series, trace.episode, trace.reason ?: Reason.SERIES_PAGE)
     }
 
     private fun decide(playback: Playback, now: Long): Verdict {

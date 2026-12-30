@@ -64,6 +64,9 @@ class NetflixDetectorTest {
     @Test fun netflixTap() {
         val d = NetflixDetector(); d.onTap("Regarder Fool Night, il reste 23 minutes", 1_000)
         assertEquals("Fool Night", sure(d.onPlayback(lycoris, 5_000)).series)
+        // « Pourquoi ? » dit d'où vient la série : le redémarrage ne doit pas changer la réponse
+        val restarted = NetflixDetector().also { it.restore(d.trace()!!) }
+        assertEquals(Reason.TAPPED_CARD, restarted.onPlayback(lycoris, 0).reason)
     }
 
     @Test fun netflixOldTapIsNotAProof() {

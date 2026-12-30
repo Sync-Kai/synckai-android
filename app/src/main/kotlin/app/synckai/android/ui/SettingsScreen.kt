@@ -116,6 +116,7 @@ internal enum class Page(@StringRes val title: Int, val parent: Page? = null) {
     DISPLAY(R.string.settings_display, HOME),
     HIDDEN(R.string.hidden_members, DISPLAY),
     PERMISSIONS(R.string.settings_permissions, HOME),
+    PULSE(R.string.pulse_title, HOME),
     LANGUAGE(R.string.settings_language, HOME),
     DATA(R.string.settings_data, HOME),
     COMPARE(R.string.compare_title, DATA),
@@ -125,7 +126,7 @@ internal enum class Page(@StringRes val title: Int, val parent: Page? = null) {
 
 /** `from` : la section d'où l'on vient. */
 @Composable
-fun SettingsScreen(settings: Settings, permissions: Permissions, notAnime: List<AnimeAnswer>, profiles: List<ServiceProfile>, actions: SettingsActions, dismissed: Int = 0, language: String? = null, phoneLanguage: String = "en", from: String? = null, onBack: () -> Unit = {}, matches: List<EntryAnswer> = emptyList(), backup: BackupState = BackupState(), compare: CompareState = CompareState()) {
+fun SettingsScreen(settings: Settings, permissions: Permissions, notAnime: List<AnimeAnswer>, profiles: List<ServiceProfile>, actions: SettingsActions, dismissed: Int = 0, language: String? = null, phoneLanguage: String = "en", from: String? = null, onBack: () -> Unit = {}, matches: List<EntryAnswer> = emptyList(), backup: BackupState = BackupState(), compare: CompareState = CompareState(), pulse: PulseReport = PulseReport()) {
     var page by rememberSaveable { mutableStateOf(Page.HOME) }
     val parent = page.parent
     // En revenant d'une page, la précédente est là où elle avait été laissée
@@ -151,7 +152,7 @@ fun SettingsScreen(settings: Settings, permissions: Permissions, notAnime: List<
                         CompactField(query, { query = it }, Modifier.weight(1f).semantics { contentDescription = label }, label, action = ImeAction.Search, icon = R.drawable.ic_search) { focus.clearFocus() }
                         if (query.isNotEmpty()) RowButton(R.drawable.ic_close, stringResource(R.string.action_clear), true, 48.dp) { query = "" }
                     }
-                    if (query.isBlank()) Home(settings, permissions, profiles, actions, languageSummary(language, phoneLanguage)) { page = it } else FoundSettings(settingEntries(settings, dismissed).matching(query) { listOf(it.words) }) {
+                    if (query.isBlank()) Home(settings, permissions, profiles, actions, languageSummary(language, phoneLanguage), pulse.isFine(settings, permissions, profiles)) { page = it } else FoundSettings(settingEntries(settings, dismissed).matching(query) { listOf(it.words) }) {
                         focus.clearFocus()
                         // Le réglage est sur cet accueil : la recherche s'efface pour le montrer
                         if (it == Page.HOME) query = "" else page = it
@@ -217,6 +218,7 @@ fun SettingsScreen(settings: Settings, permissions: Permissions, notAnime: List<
                     PlatformChoices(settings, actions.onChange)
                 }
                 Page.PERMISSIONS -> PermissionCards(permissions)
+                Page.PULSE -> PulsePage(pulse, settings, permissions, profiles) { page = it }
                 Page.LANGUAGE -> LanguagePage(language, phoneLanguage) {
                     // Des mots de l'ancienne langue ne trouveraient plus rien au retour
                     query = ""
@@ -273,7 +275,7 @@ private fun AccountsRow(profiles: List<ServiceProfile>, onClick: () -> Unit) {
 
 /** Carte du compte, accès rapide, puis les catégories. */
 @Composable
-private fun Home(settings: Settings, permissions: Permissions, profiles: List<ServiceProfile>, actions: SettingsActions, language: String, onOpen: (Page) -> Unit) {
+private fun Home(settings: Settings, permissions: Permissions, profiles: List<ServiceProfile>, actions: SettingsActions, language: String, fine: Boolean, onOpen: (Page) -> Unit) {
     SettingsCard { AccountsRow(profiles) { onOpen(Page.ACCOUNTS) } }
     SettingsCard {
         SwitchRow(stringResource(R.string.settings_notification_switch), settings.notification && permissions.notifications, stringResource(R.string.settings_notification_text), onChange = actions.onNotification)
@@ -299,6 +301,8 @@ private fun Home(settings: Settings, permissions: Permissions, profiles: List<Se
             if (allowed) R.drawable.ic_check else R.drawable.ic_triangle,
             if (allowed) Palette.Mint else Palette.Butter,
         ) { onOpen(Page.PERMISSIONS) }
+        RowDivider()
+        SettingsRow(stringResource(Page.PULSE.title), stringResource(if (fine) R.string.pulse_ok else R.string.pulse_trouble), R.drawable.ic_heart, if (fine) Palette.Mint else Palette.Butter) { onOpen(Page.PULSE) }
         RowDivider()
         SettingsRow(stringResource(Page.LANGUAGE.title), language, R.drawable.ic_globe, Palette.Lavender) { onOpen(Page.LANGUAGE) }
     }
@@ -468,18 +472,18 @@ private fun Help(settings: Settings, actions: SettingsActions) {
 }
 
 @Composable
-private fun SettingsCard(content: @Composable ColumnScope.() -> Unit) = Surface(
+internal fun SettingsCard(content: @Composable ColumnScope.() -> Unit) = Surface(
     modifier = Modifier.fillMaxWidth(),
     shape = MaterialTheme.shapes.medium,
     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
 ) { Column(content = content) }
 
 @Composable
-private fun RowDivider() = HorizontalDivider(Modifier.padding(horizontal = 12.dp), color = MaterialTheme.colorScheme.outlineVariant)
+internal fun RowDivider() = HorizontalDivider(Modifier.padding(horizontal = 12.dp), color = MaterialTheme.colorScheme.outlineVariant)
 
 /** Ligne qui ouvre une page. `tone` : teinte de l'icône ; `dot` : la rappelle devant la description. */
 @Composable
-private fun SettingsRow(title: String, description: String, @DrawableRes icon: Int? = null, tone: Color = Palette.Lavender, dot: Boolean = false, summary: String? = null, logos: (@Composable () -> Unit)? = null, onClick: () -> Unit) = Row(
+internal fun SettingsRow(title: String, description: String, @DrawableRes icon: Int? = null, tone: Color = Palette.Lavender, dot: Boolean = false, summary: String? = null, logos: (@Composable () -> Unit)? = null, onClick: () -> Unit) = Row(
     Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 12.dp, vertical = 12.dp),
     Arrangement.spacedBy(12.dp),
     Alignment.CenterVertically,

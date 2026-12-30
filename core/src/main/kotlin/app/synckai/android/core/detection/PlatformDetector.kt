@@ -3,6 +3,7 @@ package app.synckai.android.core.detection
 import app.synckai.android.core.model.Episode
 import app.synckai.android.core.model.Platform
 import app.synckai.android.core.model.Playback
+import app.synckai.android.core.model.Reason
 import app.synckai.android.core.model.ScreenNode
 import app.synckai.android.core.model.Verdict
 import kotlinx.serialization.Serializable
@@ -53,9 +54,9 @@ fun detectorFor(platform: Platform): PlatformDetector = when (platform) {
     Platform.PRIME -> PrimeVideoDetector()
 }
 
-/** Dernier épisode prouvé, puis les titres enchaînés depuis et le suivant annoncé (Crunchyroll). */
+/** Dernier épisode prouvé, puis les titres enchaînés depuis et le suivant annoncé (Crunchyroll). `reason` : sa preuve, absente avant la 0.78. */
 @Serializable
-data class Trace(val series: String, val episode: Episode, val chain: List<String> = emptyList(), val next: String? = null)
+data class Trace(val series: String, val episode: Episode, val chain: List<String> = emptyList(), val next: String? = null, val reason: Reason? = null)
 
 /** Page d'une série : son nom et les épisodes lisibles. */
 internal data class SeriesPage(val series: String, val episodes: List<Episode>)

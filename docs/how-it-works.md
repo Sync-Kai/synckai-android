@@ -39,6 +39,12 @@ The same page exports a backup file and reads it back (`data/Backup.kt`): settin
 
 The Internet access serves AniList and, once its account is connected, MyAnimeList. For the searches, titles, and the ids of the entries found, are sent to AniList's public API, without any account. The answers are kept: per season, or per episode when the season is unknown.
 
+### « Why? » and « Kai's pulse »
+
+A finished episode keeps what proved it (`Watched.proof`, one word such as `TAPPED_CARD`, never the text read on screen) and the share watched. In Activity, tapping an episode explains it (`ui/WhySheet.kt`): the name, the number, the end, the entry. An older episode kept no proof, and the sheet says so. The last 5 episodes stopped before the threshold are kept 14 days in their own file (`left.json`), which the sending never reads.
+
+Settings › Kai's pulse (`ui/PulsePage.kt`) tells when a platform is no longer recognised. For each one, `pulse.json` keeps the days with a recognised episode and the playbacks of more than five minutes without one, for 14 days and without any title. Three of these in a row raise a warning on that page, never a notification. A playback of an hour or more is taken for a film and not counted. If ADN's player itself is no longer recognised, no playback is seen, so nothing warns.
+
 ### My series
 
 « Mes séries » shows the entries in progress on the default account (Settings › Accounts), or on the only connected one (`SeriesList`, one `ListService` per account). For a MyAnimeList list, AniList's public API gives the entry, the next episode and the platforms from the MyAnimeList ids; a series it does not know keeps its MyAnimeList id, negated. MyAnimeList does not return the rewatches with the series in progress, so they are missing from that list, as in the extension. The screen follows the extension's rules (`core/list/`): next episode, sorting, −/+, status and score in the format of the profile. An entry is read again just before each change. The last list is kept on the phone until the sign-out; the covers come from the image server of the service.
