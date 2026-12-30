@@ -78,7 +78,7 @@ fun FillCard(unrated: List<ListAnime>, undated: List<ListAnime>, format: ScoreFo
                 else pluralStringResource(if (gap == Gap.SCORE) R.plurals.fill_scores else R.plurals.fill_dates, left.size, numberText(left.size)),
                 unfolded,
             ) { open = if (unfolded) null else gap }
-            if (unfolded) key(gap) { Lot(gap, left, actions) { open = null } }
+            if (unfolded) key(gap) { Lot(gap, left, format, actions) { open = null } }
         }
         if (open != null) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.fill_hide_text), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -100,7 +100,7 @@ private fun FillHead(@DrawableRes icon: Int, tint: Color, text: String, open: Bo
 }
 
 @Composable
-private fun Lot(gap: Gap, left: List<ListAnime>, actions: FillActions, onClose: () -> Unit) {
+private fun Lot(gap: Gap, left: List<ListAnime>, format: ScoreFormat, actions: FillActions, onClose: () -> Unit) {
     var round by remember { mutableIntStateOf(0) }
     // Le même petit groupe jusqu'au bout, même quand la liste se vide derrière lui
     val lot = remember(round) { left.take(LOT) }
