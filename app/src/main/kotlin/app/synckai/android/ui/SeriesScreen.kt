@@ -127,7 +127,7 @@ class SeriesActions(
 
 /** `top` : autorisations manquantes et épisode en lecture, au-dessus de la liste. */
 @Composable
-fun SeriesScreen(state: SeriesState, account: Account, sort: SeriesSort, now: Long, actions: SeriesActions, excluded: Set<Int> = emptySet(), links: EntryLinks = EntryLinks(), dormantDays: Int = DORMANT_DAYS, top: LazyListScope.() -> Unit = {}) {
+fun SeriesScreen(state: SeriesState, account: Account, sort: SeriesSort, now: Long, actions: SeriesActions, excluded: Set<Int> = emptySet(), links: EntryLinks = EntryLinks(), dormantDays: Int = DORMANT_DAYS, tabs: @Composable () -> Unit = {}, top: LazyListScope.() -> Unit = {}) {
     var dormantOpen by rememberSaveable { mutableStateOf(false) }
     var rating by remember { mutableStateOf<Series?>(null) }
     var asked by remember { mutableStateOf<Pair<Series, ListStatus>?>(null) }
@@ -145,11 +145,15 @@ fun SeriesScreen(state: SeriesState, account: Account, sort: SeriesSort, now: Lo
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         item {
-            ScreenTitle(stringResource(R.string.nav_watching)) {
-                if (account.connected && links.aniList) PlainButton(onClick = actions.onForYou) {
-                    SmallIcon(R.drawable.ic_sparkles, null, 16.dp, MaterialTheme.colorScheme.secondary)
-                    Text(stringResource(R.string.reco_title), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 8.dp))
+            // Le même écart que dans « Mes listes » : les onglets ne bougent pas en passant de l'un à l'autre
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                ScreenTitle(stringResource(R.string.nav_watching)) {
+                    if (account.connected && links.aniList) PlainButton(onClick = actions.onForYou) {
+                        SmallIcon(R.drawable.ic_sparkles, null, 16.dp, MaterialTheme.colorScheme.secondary)
+                        Text(stringResource(R.string.reco_title), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 8.dp))
+                    }
                 }
+                tabs()
             }
         }
         top()

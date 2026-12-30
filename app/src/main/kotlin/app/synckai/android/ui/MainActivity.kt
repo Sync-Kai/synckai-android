@@ -422,8 +422,8 @@ private fun AppContent(container: AppContainer, requested: Section?, requestedAn
                                 settings.excluded.keys,
                                 links,
                                 settings.dormantDays,
+                                tabs = { if (mainSession.connected) WatchingTabs(false) { myLists = it } },
                             ) {
-                                if (mainSession.connected) item { WatchingTabs(false) { myLists = it } }
                                 if (!online) item { OfflineCard(activity.waiting.size + series.waiting.values.sumOf { abs(it) }) }
                                 if (!permissions.all) item { PermissionCards(permissions) }
                                 nowPlaying?.takeUnless { animes.verdictOf(it.platform, it.verdict.seriesOrNull()) == AnimeVerdict.NOT_ANIME }?.let { now ->

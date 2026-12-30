@@ -1825,6 +1825,18 @@ class ScreensTest {
         assertEquals(listOf("enregistrer", "fermer", "retirer"), done)
     }
 
+    @Test fun theTabsStayInPlace() {
+        var lists by mutableStateOf(false)
+        val tabs = @Composable { WatchingTabs(lists) { lists = it } }
+        show("watching-tabs") {
+            if (lists) ListsScreen(ListsState(emptyList()), {}) { tabs() } else SeriesScreen(SeriesState(listOf(frieren)), connected, SeriesSort.TITLE, now, SeriesActions(), tabs = tabs)
+        }
+        val before = compose.onNodeWithText("Mes listes").fetchSemanticsNode().positionInRoot.y
+        compose.onNodeWithText("Mes listes").performClick()
+        compose.waitForIdle()
+        assertEquals(before, compose.onNodeWithText("Mes listes").fetchSemanticsNode().positionInRoot.y, 0f)
+    }
+
     @Test @Config(qualifiers = "fr-w411dp-h1100dp-xhdpi") fun browsingMyLists() {
         val animes = listOf(ListAnime(1, "Sousou no Frieren", null, 28, 28, 10.0), ListAnime(2, "Dungeon Meshi", null, 5, 24, 9.5))
         val lists = listOf(AnimeList(name = "S Masterpiece (9.5-10)", animes = animes), AnimeList(name = "E Avoid (0-2.5)"), AnimeList(ListStatus.PLANNING, animes = listOf(ListAnime(3, "Fool Night"))))
