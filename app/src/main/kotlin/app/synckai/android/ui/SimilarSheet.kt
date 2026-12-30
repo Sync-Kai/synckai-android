@@ -57,15 +57,15 @@ fun Similar(state: SimilarState, actions: SimilarActions) = Column(Modifier.fill
 }
 
 @Composable
-private fun SimilarRow(card: RecoCard, state: SimilarState, actions: SimilarActions) = Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+private fun SimilarRow(card: RecoCard, state: SimilarState, actions: SimilarActions) = Row(Modifier.fillMaxWidth().clickable(role = Role.Button) { actions.onOpen(aniListPage(card.id)) }, Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
     SmallCover(card.cover)
-    Column(Modifier.weight(1f).clickable(role = Role.Button) { actions.onOpen(aniListPage(card.id)) }) {
+    Column(Modifier.weight(1f)) {
         Text(card.title, style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Text(listOfNotNull(card.format?.let { formatText(it) }, card.year?.toString()).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         state.added[card.id]?.let { Text(stringResource(R.string.announced_listed, stringResource(it.label)), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary) }
         if (card.id in state.notAdded) Text(stringResource(R.string.announced_not_added), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error)
     }
-    if (card.id !in state.added) {
+    if (card.id !in state.added) RowActions {
         val label = stringResource(R.string.announced_add_label, card.title)
         SecondaryButton(onClick = { actions.onAdd(card) }, Modifier.height(32.dp).semantics { contentDescription = label }, enabled = card.id !in state.busy) {
             Text(stringResource(if (card.id in state.notAdded) R.string.action_retry else R.string.announced_add), style = MaterialTheme.typography.labelMedium)

@@ -1,5 +1,7 @@
 package app.synckai.android.ui
 
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.draw.alpha
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
@@ -296,3 +298,7 @@ fun PermissionCard(title: String, text: String, allowed: Boolean, primary: Boole
         if (primary) PrimaryButton(onClick = onAllow, content = label) else SecondaryButton(onClick = onAllow, content = label)
     }
 }
+
+/** Boutons d'une rangée qui ouvre une fiche : un appui entre deux, ou sur un bouton grisé, ne l'ouvre pas. */
+@Composable
+fun RowActions(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) = Row(modifier.pointerInput(Unit) { detectTapGestures {} }, verticalAlignment = Alignment.CenterVertically, content = content)

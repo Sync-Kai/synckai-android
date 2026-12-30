@@ -537,7 +537,7 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                             onReactivate = container::reactivate,
                             onForget = container.entries::forget,
                             backup = backupActions,
-                            compare = CompareActions(container.compare::analyze, container.compare::align, container.compare::stop),
+                            compare = CompareActions(container.compare::analyze, container.compare::align, container.compare::stop, openFromList),
                             onClearHistory = {
                                 container.tracking.forgetEpisodes()
                                 // Le journal nomme aussi les épisodes terminés

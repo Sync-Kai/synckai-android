@@ -192,10 +192,10 @@ private fun DayHeading(day: ScheduleDay, today: LocalDate) = Row(
 }
 
 @Composable
-private fun EpisodeRow(item: ScheduledEpisode, followed: Set<Platform>, actions: ScheduleActions, editing: Boolean, onEdit: (Boolean) -> Unit) = Column(Modifier.highlighted(item.series.id).padding(vertical = 12.dp)) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+private fun EpisodeRow(item: ScheduledEpisode, followed: Set<Platform>, actions: ScheduleActions, editing: Boolean, onEdit: (Boolean) -> Unit) = Column(Modifier.highlighted(item.series.id)) {
+    Row(Modifier.fillMaxWidth().clickable(role = Role.Button) { actions.onOpen(aniListPage(item.series.id)) }.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         SmallCover(item.series.cover, Modifier.alpha(if (item.seen) 0.5f else 1f), item.series.id, item.series.color)
-        Column(Modifier.weight(1f).padding(start = 12.dp).clickable(role = Role.Button) { actions.onOpen(aniListPage(item.series.id)) }, Arrangement.spacedBy(2.dp)) {
+        Column(Modifier.weight(1f).padding(start = 12.dp), Arrangement.spacedBy(2.dp)) {
             val color = if (item.seen) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
             Row {
                 // Le numéro reste entier : c'est le titre qui se tronque
@@ -204,8 +204,10 @@ private fun EpisodeRow(item: ScheduledEpisode, followed: Set<Platform>, actions:
             }
             TimeLine(item)
         }
-        item.series.links.firstOrNull()?.let { PlatformButton(item.series.title, it) { actions.onOpen(it.url) } }
-        EpisodeMenu(item, followed, actions) { onEdit(true) }
+        RowActions {
+            item.series.links.firstOrNull()?.let { PlatformButton(item.series.title, it) { actions.onOpen(it.url) } }
+            EpisodeMenu(item, followed, actions) { onEdit(true) }
+        }
     }
     if (editing) DelayEditor(item, onClose = { onEdit(false) }) { actions.onDelay(item.series.id, it) }
 }
@@ -290,7 +292,7 @@ private fun DelayEditor(item: ScheduledEpisode, onClose: () -> Unit, onSave: (In
         onClose()
     }
     Column(
-        Modifier.fillMaxWidth().padding(top = 8.dp, end = 8.dp).background(MaterialTheme.colorScheme.background, RoundedCornerShape(10.dp))
+        Modifier.fillMaxWidth().padding(end = 8.dp, bottom = 12.dp).background(MaterialTheme.colorScheme.background, RoundedCornerShape(10.dp))
             .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(10.dp)).padding(12.dp),
         Arrangement.spacedBy(8.dp),
     ) {

@@ -1,5 +1,7 @@
 package app.synckai.android.ui
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.draw.clip
 import android.content.res.Resources
 import android.text.format.DateFormat
 import androidx.compose.foundation.background
@@ -40,8 +42,8 @@ fun AnnouncedRow(item: Announced, state: AnnouncedState, onOpen: (String) -> Uni
     val anime = item.anime
     val failed = anime.id in state.notAdded
     Row(
-        Modifier.fillMaxWidth().background(if (isOpen(anime.id)) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surface, MaterialTheme.shapes.medium)
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.medium).padding(start = 12.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
+        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(if (isOpen(anime.id)) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surface, MaterialTheme.shapes.medium)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.medium).clickable(role = Role.Button) { onOpen(aniListPage(anime.id)) }.padding(start = 12.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         SmallCover(anime.cover, anime = anime.id)
@@ -51,7 +53,6 @@ fun AnnouncedRow(item: Announced, state: AnnouncedState, onOpen: (String) -> Uni
                 style = MaterialTheme.typography.labelLarge,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.clickable { onOpen(aniListPage(anime.id)) },
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 val dated = anime.airing || anime.year != null || anime.seasonYear != null
@@ -64,7 +65,7 @@ fun AnnouncedRow(item: Announced, state: AnnouncedState, onOpen: (String) -> Uni
             if (item.status == null && !state.canAdd(item)) Text(stringResource(R.string.announced_no_mal), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (failed) Text(stringResource(R.string.announced_not_added), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error)
         }
-        if (item.status == null) {
+        if (item.status == null) RowActions {
             if (state.canAdd(item)) AddButton(item, state, onAdd = onAdd)
             RowButton(R.drawable.ic_close, stringResource(R.string.announced_hide, anime.title), true) { onHide(item) }
         }

@@ -1,5 +1,7 @@
 package app.synckai.android.ui
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,11 +44,11 @@ private const val HALVES = STARS * 2
 
 /** Carte « À noter » : série terminée sans note. Rien n'est envoyé avant « Enregistrer la note ». */
 @Composable
-fun RateCard(series: ToRate, enabled: Boolean, onIgnore: () -> Unit, onRate: (Double) -> Unit) = ActivityCard(Palette.Butter.copy(alpha = 0.3f)) {
+fun RateCard(series: ToRate, enabled: Boolean, onIgnore: () -> Unit, onOpen: () -> Unit = {}, onRate: (Double) -> Unit) = ActivityCard(Palette.Butter.copy(alpha = 0.3f)) {
     var halves by rememberSaveable { mutableIntStateOf(0) }
     val value = if (halves == 0) stringResource(R.string.series_not_rated) else stringResource(R.string.series_score_value, NumberFormat.getInstance().format(halves / 2.0))
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        SmallCover(series.cover)
+    Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onOpen), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+        SmallCover(series.cover, anime = series.id)
         Column(Modifier.weight(1f)) {
             Text(series.title, style = MaterialTheme.typography.labelLarge)
             Text(stringResource(R.string.rate_question), style = MaterialTheme.typography.bodySmall, color = Palette.Butter)

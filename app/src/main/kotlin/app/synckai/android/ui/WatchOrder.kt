@@ -1,5 +1,6 @@
 package app.synckai.android.ui
 
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.statusBarsPadding
 import app.synckai.android.core.list.preferring
 import androidx.compose.foundation.background
@@ -159,7 +160,7 @@ private fun half(left: Color, right: Color) = Brush.horizontalGradient(0f to lef
 @Composable
 private fun EntryRow(entry: FranchiseEntry, root: String, main: Boolean, current: Boolean, listed: ListEntry?, announced: AnnouncedState, last: Boolean, actions: OrderActions) =
     TimelineRow(listed?.status, main, entry.status == AiringStatus.NOT_YET_RELEASED, last) {
-        Row(Modifier.fillMaxWidth().padding(bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().clickable(role = Role.Button) { actions.onOpen(aniListPage(entry.id)) }.padding(bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     val period = if (entry.season != null && entry.seasonYear != null) periodText(entry.season, entry.seasonYear) else entry.year?.toString()
@@ -175,7 +176,6 @@ private fun EntryRow(entry: FranchiseEntry, root: String, main: Boolean, current
                     style = MaterialTheme.typography.labelLarge,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.clickable { actions.onOpen(aniListPage(entry.id)) },
                 )
                 // « Vu » est porté par la coche
                 if (listed != null && !listed.status.watched) Text(
@@ -185,7 +185,7 @@ private fun EntryRow(entry: FranchiseEntry, root: String, main: Boolean, current
                 )
                 if (main && (entry.status == AiringStatus.NOT_YET_RELEASED || entry.status == AiringStatus.RELEASING)) Sequel(entry, announced, actions)
             }
-            if (entry.status != AiringStatus.NOT_YET_RELEASED) entry.links.preferring(LocalPreferred.current).firstOrNull()?.let { PlatformButton(entry.title, it) { actions.onOpen(it.url) } }
+            if (entry.status != AiringStatus.NOT_YET_RELEASED) entry.links.preferring(LocalPreferred.current).firstOrNull()?.let { RowActions { PlatformButton(entry.title, it) { actions.onOpen(it.url) } } }
         }
     }
 
@@ -199,7 +199,7 @@ private fun Sequel(entry: FranchiseEntry, announced: AnnouncedState, actions: Or
         val date = LocalResources.current.releaseText(anime)
         Text(if (airing) date else stringResource(R.string.order_announced, date), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
-    if (unlisted != null) AddButton(unlisted, announced, Modifier.padding(top = 8.dp), actions.onAdd)
+    if (unlisted != null) RowActions(Modifier.padding(top = 8.dp)) { AddButton(unlisted, announced, onAdd = actions.onAdd) }
     if (entry.id in announced.notAdded) Text(stringResource(R.string.announced_not_added), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error)
 }
 

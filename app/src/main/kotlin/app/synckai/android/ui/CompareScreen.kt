@@ -1,5 +1,8 @@
 package app.synckai.android.ui
 
+import app.synckai.android.data.malPage
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.clickable
 import androidx.compose.runtime.remember
 import app.synckai.android.ui.theme.Palette
 import app.synckai.android.core.list.doubt
@@ -47,7 +50,7 @@ private val ListSide.tracker get() = if (this == ListSide.ANILIST) Tracker.ANILI
 private val ListSide.other get() = if (this == ListSide.ANILIST) ListSide.MAL else ListSide.ANILIST
 
 /** Actions de « Écarts AniList ↔ MAL ». */
-class CompareActions(val onAnalyze: () -> Unit = {}, val onAlign: (List<ListDiff>, ListSide) -> Unit = { _, _ -> }, val onStop: () -> Unit = {})
+class CompareActions(val onAnalyze: () -> Unit = {}, val onAlign: (List<ListDiff>, ListSide) -> Unit = { _, _ -> }, val onStop: () -> Unit = {}, val onOpen: (String) -> Unit = {})
 
 /** Écarts entre les deux listes. Tous les boutons suivent le sens choisi, AniList vers MyAnimeList au départ. */
 @Composable
@@ -104,7 +107,7 @@ fun CompareLists(state: CompareState, connected: Boolean, actions: CompareAction
         Text(stringResource(if (filter == null) texts.first else texts.second))
     }
     if (items.isEmpty()) Panel { Hint(stringResource(R.string.compare_filter_empty)) } else Panel {
-        items.take(limit).forEach { diff -> DiffRow(diff, source, state.busy) { confirming = listOf(diff) } }
+        items.take(limit).forEach { diff -> DiffRow(diff, source, state.busy, { actions.onOpen(diff.mediaId?.let(::aniListPage) ?: malPage(diff.malId)) }) { confirming = listOf(diff) } }
         if (items.size > limit) PlainButton(onClick = { limit += SHOWN }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.compare_more, items.size - limit)) }
     }
     confirming?.let { asked ->
@@ -172,14 +175,14 @@ private val CopyDoubt.text
     }
 
 @Composable
-private fun DiffRow(diff: ListDiff, source: ListSide, busy: Boolean, onKeep: () -> Unit) = Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+private fun DiffRow(diff: ListDiff, source: ListSide, busy: Boolean, onOpen: () -> Unit, onKeep: () -> Unit) = Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onOpen), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
     Portrait(diff.cover, Modifier.size(36.dp, 52.dp))
     Column(Modifier.weight(1f)) {
         Text(diff.title, style = MaterialTheme.typography.labelLarge)
         differences(diff).forEach { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         diff.doubt(source)?.let { Text(stringResource(it.text, source.other.tracker.label), style = MaterialTheme.typography.bodySmall, color = Palette.Butter) }
     }
-    if (diff.toCopy(source) != null) {
+    if (diff.toCopy(source) != null) RowActions {
         val label = stringResource(R.string.compare_keep_label, diff.title, source.tracker.label, source.other.tracker.label)
         PlainButton(onClick = onKeep, modifier = Modifier.semantics { contentDescription = label }, enabled = !busy) { Text(stringResource(if (source == ListSide.ANILIST) R.string.compare_keep else R.string.compare_keep_mal)) }
     }

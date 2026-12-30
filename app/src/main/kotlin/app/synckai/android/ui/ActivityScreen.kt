@@ -1,5 +1,6 @@
 package app.synckai.android.ui
 
+import androidx.compose.ui.semantics.Role
 import android.content.res.Resources
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -109,7 +110,7 @@ fun ActivityScreen(activity: Activity, entries: EntryAnswers, announced: Announc
         if (account.connected && series.toRate.isNotEmpty()) {
             item { SectionTitle(counted(R.string.activity_to_rate, series.toRate.size), color = Palette.Butter) }
             items(series.toRate, key = { "n${it.id}" }) { rated ->
-                RateCard(rated, series.canRate && rated.id !in series.busy, onIgnore = { actions.onIgnoreRating(rated) }) { actions.onRate(rated, it) }
+                RateCard(rated, series.canRate && rated.id !in series.busy, onIgnore = { actions.onIgnoreRating(rated) }, onOpen = { actions.onOpen(aniListPage(rated.id)) }) { actions.onRate(rated, it) }
                 if (series.notice?.result == SeriesNotice.Result.FAILED && series.notice.title == rated.title) Notice(series.notice)
             }
         }
@@ -193,9 +194,9 @@ private fun RecentRow(watched: Watched, entries: EntryAnswers, excluded: Boolean
     val sync = watched.sync ?: return@Surface
     val entry = entries.of(watched.platform, watched.series, watched.episode)?.entry?.takeIf { it.id == sync.mediaId }
     val title = episodeLabel(watched)
-    Row(Modifier.heightIn(min = 52.dp).padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+    Row(Modifier.clickable(role = Role.Button) { actions.onOpen(aniListPage(sync.mediaId)) }.heightIn(min = 52.dp).padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
         SmallIcon(R.drawable.ic_check, null, 14.dp, Palette.Mint)
-        Column(Modifier.weight(1f).clickable { actions.onOpen(aniListPage(sync.mediaId)) }, Arrangement.spacedBy(2.dp)) {
+        Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
             Text(title, style = MaterialTheme.typography.labelLarge)
             val name = sync.title ?: entry?.title
             val number = sync.progress ?: entry?.progress
@@ -212,7 +213,7 @@ private fun RecentRow(watched: Watched, entries: EntryAnswers, excluded: Boolean
         }
         if (excluded) {
             Pill(stringResource(R.string.activity_excluded), Modifier.padding(end = 8.dp))
-        } else {
+        } else RowActions {
             val label = stringResource(R.string.activity_correct_label, title)
             PlainButton(onClick = onCorrect, enabled = !correcting, modifier = Modifier.semantics { contentDescription = label }) {
                 if (correcting) Text(stringResource(R.string.activity_correcting), color = MaterialTheme.colorScheme.onSurfaceVariant) else Text(stringResource(R.string.activity_correct))

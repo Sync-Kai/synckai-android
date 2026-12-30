@@ -1,5 +1,7 @@
 package app.synckai.android.ui
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -47,7 +49,8 @@ fun NowPlayingCard(now: NowPlaying, answers: AnimeAnswers, entries: EntryAnswers
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-    EpisodeHeading(now.platform, series, episode)
+    val answer = entries.of(now.platform, series, episode)
+    EpisodeHeading(now.platform, series, episode, answer?.entry?.let { entry -> { actions.onOpen(aniListPage(entry.id)) } })
     val position = now.positionMs
     val duration = now.durationMs
     if (position != null && duration != null) {
@@ -68,7 +71,7 @@ fun NowPlayingCard(now: NowPlaying, answers: AnimeAnswers, entries: EntryAnswers
         else -> Unit
     }
     if (series != null && asking) AnimeQuestion { actions.onAnswer(now.platform, series, it) }
-    EntryLine(entries.of(now.platform, series, episode), actions.onOpen, actions.onSearch, actions.onChoose)
+    EntryLine(answer, actions.onOpen, actions.onSearch, actions.onChoose)
 }
 
 /** Posée seulement si ni la plateforme ni AniList n'ont pu répondre. */
@@ -80,9 +83,10 @@ private fun AnimeQuestion(onAnswer: (Boolean) -> Unit) = Row(verticalAlignment =
 }
 
 @Composable
-private fun EpisodeHeading(platform: Platform, series: String?, episode: Episode?) = Row(
-    horizontalArrangement = Arrangement.spacedBy(12.dp),
-    verticalAlignment = Alignment.CenterVertically,
+private fun EpisodeHeading(platform: Platform, series: String?, episode: Episode?, onOpen: (() -> Unit)?) = Row(
+    Modifier.fillMaxWidth().then(if (onOpen == null) Modifier else Modifier.clickable(role = Role.Button, onClick = onOpen)),
+    Arrangement.spacedBy(12.dp),
+    Alignment.CenterVertically,
 ) {
     PlatformLogo(platform)
     Column {

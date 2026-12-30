@@ -1081,6 +1081,10 @@ class ScreensTest {
         compose.onNodeWithText("Pas intéressé").performScrollTo().performClick()
         compose.onNodeWithText("Dungeon Meshi").performScrollTo().performClick()
         assertEquals(listOf("add", "another", "dismiss", "https://anilist.co/anime/2"), done)
+        // Toute la carte ouvre la fiche : ici, sur « Demons » dans la raison
+        done.clear()
+        compose.onNodeWithText("Demons").performScrollTo().performClick()
+        assertEquals(1, done.count { it.startsWith("https://anilist.co/anime/") })
         state = state.copy(added = ListStatus.PLANNING)
         compose.onNodeWithText("Dans ta liste · À regarder").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Pas intéressé").assertDoesNotExist()
@@ -1377,6 +1381,20 @@ class ScreensTest {
         compose.onNodeWithContentDescription(if (beside) "Fermer" else "Retour à En cours").performScrollTo().performClick()
         compose.onNodeWithText("Synopsis").assertDoesNotExist()
         compose.onNodeWithText("Dungeon Meshi").assertIsDisplayed()
+    }
+
+    /** La rangée entière ouvre la fiche, mais pas un bouton grisé ni l'espace entre − et +. */
+    @Test @Config(qualifiers = "fr-w411dp-h891dp-xhdpi") fun touchingARowAnywhereOpensThePage() {
+        var opened = 0
+        show("rows") { SeriesScreen(SeriesState(listOf(frieren.copy(progress = 0))), connected, SeriesSort.TITLE, now, SeriesActions(onDetails = { opened++ })) }
+        val minus = compose.onNodeWithContentDescription("Retirer le dernier épisode vu : Frieren")
+        minus.performTouchInput { click(center) }
+        minus.performTouchInput { click(Offset(width * 1.3f, centerY)) }
+        assertEquals(0, opened)
+        val row = compose.onNodeWithText("Frieren")
+        row.performTouchInput { click(Offset(8f, centerY)) }
+        row.performTouchInput { click(Offset(centerX, 4f)) }
+        assertEquals(2, opened)
     }
 
     /** L'affiche rejoint sa place dans la fiche, puis revient dans la liste. */

@@ -348,22 +348,21 @@ private fun DormantHeader(count: Int, days: Int, open: Boolean, onClick: () -> U
 
 @Composable
 private fun SeriesRow(series: Series, now: Long, busy: Boolean, excluded: Boolean, links: EntryLinks, actions: SeriesActions, onRate: () -> Unit, onRemove: () -> Unit, onStatus: (ListStatus) -> Unit) =
-    Row(Modifier.fillMaxWidth().heightIn(min = 80.dp).highlighted(series.id).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        // Le titre porte déjà l'action pour un lecteur d'écran
-        Cover(series, Modifier.clickable { actions.onDetails(series) }.clearAndSetSemantics {})
+    Row(Modifier.fillMaxWidth().heightIn(min = 80.dp).clickable(role = Role.Button) { actions.onDetails(series) }.highlighted(series.id).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Cover(series)
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
-            Column(Modifier.fillMaxWidth().clickable(role = Role.Button) { actions.onDetails(series) }) {
-                Text(series.title, style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                if (excluded) Pill(stringResource(R.string.activity_excluded)) else StatusLine(series, now)
-            }
+            Text(series.title, style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (excluded) Pill(stringResource(R.string.activity_excluded)) else StatusLine(series, now)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 ProgressStepper(series, busy, actions.onEdit)
                 Spacer(Modifier.weight(1f))
                 series.remainingMinutes(now).takeIf { it > 0 }?.let { TimeLeft(it) }
             }
         }
-        series.links.firstOrNull()?.let { PlatformButton(series.title, it) { actions.onOpen(it.url) } }
-        SeriesMenu(series, busy, excluded, links, actions, onRate, onRemove, onStatus)
+        RowActions {
+            series.links.firstOrNull()?.let { PlatformButton(series.title, it) { actions.onOpen(it.url) } }
+            SeriesMenu(series, busy, excluded, links, actions, onRate, onRemove, onStatus)
+        }
     }
 
 /** « Ép. 5 / 28 », − et +. */
@@ -377,17 +376,19 @@ fun RowScope.ProgressStepper(series: Series, busy: Boolean, onEdit: (Series, Lis
         maxLines = 1,
         modifier = Modifier.padding(end = 4.dp),
     )
-    RowButton(R.drawable.ic_minus, stringResource(R.string.series_minus, series.title), !busy && series.progress > 0, 24.dp) { onEdit(series, ListEdit.Step(-1)) }
-    // Un appui à côté changerait la liste : chacun a ses 40 dp
-    Spacer(Modifier.width(16.dp))
-    RowButton(R.drawable.ic_plus, stringResource(R.string.series_plus, series.title), !busy && (total == null || series.progress < total), 24.dp) { onEdit(series, ListEdit.Step(1)) }
+    RowActions {
+        RowButton(R.drawable.ic_minus, stringResource(R.string.series_minus, series.title), !busy && series.progress > 0, 24.dp) { onEdit(series, ListEdit.Step(-1)) }
+        // Un appui à côté changerait la liste : chacun a ses 40 dp
+        Spacer(Modifier.width(16.dp))
+        RowButton(R.drawable.ic_plus, stringResource(R.string.series_plus, series.title), !busy && (total == null || series.progress < total), 24.dp) { onEdit(series, ListEdit.Step(1)) }
+    }
 }
 
 @Composable
 fun progressText(progress: Int, total: Int?) = if (total == null) stringResource(R.string.series_progress, progress) else stringResource(R.string.series_progress_of, progress, total)
 
 @Composable
-private fun Cover(series: Series, modifier: Modifier) = Column(modifier.width(42.dp), Arrangement.spacedBy(3.dp)) {
+private fun Cover(series: Series) = Column(Modifier.width(42.dp), Arrangement.spacedBy(3.dp)) {
     // Décorative : le titre est écrit à côté
     AsyncImage(
         model = series.cover,

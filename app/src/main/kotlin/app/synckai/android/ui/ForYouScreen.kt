@@ -1,5 +1,7 @@
 package app.synckai.android.ui
 
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
 import coil3.request.crossfade
 import coil3.request.ImageRequest
 import androidx.compose.ui.platform.LocalContext
@@ -135,7 +137,8 @@ private fun Suggestion(item: RecoItem, state: RecoState, actions: ForYouActions)
         else -> stringResource(if (reason.score == null) R.string.reco_announce_watched else R.string.reco_announce_rated, card.title, reason.title)
     }
     Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
-        Column {
+        // Sans rien annoncer : « Ouvrir la fiche » le dit déjà à un lecteur d'écran
+        Column(Modifier.pointerInput(card.id) { detectTapGestures { actions.onOpen(aniListPage(card.id)) } }) {
             Banner(card.banner, card.color)
             Details(card, spoken, item.reason, state, actions)
         }
@@ -167,7 +170,7 @@ private fun Details(card: RecoCard, spoken: String, reason: RecoReason?, state: 
     }
     reason?.let { Reason(it, card.genres) }
     if (card.links.isNotEmpty()) Where(card.links, actions.onOpen)
-    if (state.dismissed) Dismissed(card.title, actions.onUndo) else Choices(card, state, actions)
+    RowActions { if (state.dismissed) Dismissed(card.title, actions.onUndo) else Choices(card, state, actions) }
 }
 
 /** Remonte sur ce qui précède, sans laisser de vide en dessous. */

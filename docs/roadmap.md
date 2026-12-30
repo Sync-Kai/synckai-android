@@ -42,6 +42,7 @@
    35. Covers, banners and portraits opened full screen (`feature/image-viewer`).
    36. The anime page in the colours of its cover, and the cover flying from the list to the page (`feature/page-color`).
    37. The week of the schedule as a manga page, on trial behind a button (`feature/manga-agenda`).
+   38. Touching a row or a suggestion anywhere opens its page (`feature/open-anywhere`).
 
    Not portable as they are: side panel, keyboard shortcuts, « On this page », history imports (they live in the browser).
 5. **Release**: [privacy policy](../PRIVACY.md), listing and declarations, [internal testing](play-testing.md).
