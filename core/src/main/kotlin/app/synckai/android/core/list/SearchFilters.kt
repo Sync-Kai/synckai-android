@@ -20,6 +20,8 @@ data class SearchFilters(
     val format: String? = null,
     val status: AiringStatus? = null,
     val sort: SearchSort = SearchSort.MATCH,
+    /** En anglais, comme AniList les écrit. */
+    val tags: Set<String> = emptySet(),
 ) {
     /** La pertinence ne veut rien dire sans mots. */
     fun sortFor(words: String): SearchSort = if (sort == SearchSort.MATCH && words.isBlank()) SearchSort.POPULAR else sort

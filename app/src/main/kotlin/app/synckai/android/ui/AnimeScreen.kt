@@ -1,5 +1,8 @@
 package app.synckai.android.ui
 
+import app.synckai.android.service.OriginState
+import app.synckai.android.service.Heart
+import app.synckai.android.core.list.Like
 import androidx.compose.foundation.ScrollState
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.derivedStateOf
@@ -101,13 +104,19 @@ class AnimeActions(
     val onAnime: (Int) -> Unit = {},
     /** Une autre fiche : personnage, équipe, studio. */
     val onPerson: (PersonKind, Int) -> Unit = { _, _ -> },
+    /** Les autres animes de ce tag. */
+    val onTag: (String) -> Unit = {},
+    /** Favoris et œuvre d'origine : `null` sans compte AniList. */
+    val onLove: ((Like) -> Unit)? = null,
+    val onPlanOrigin: ((Int) -> Unit)? = null,
+    val onDropOrigin: (Int) -> Unit = {},
     /** Hauteur de la barre du bas, 0 sans elle : ce qui flotte au-dessus de la page se pose plus haut. */
     val onFoot: (Int) -> Unit = {},
 )
 
 /** Fiche d'un anime, d'après la carte « En lecture » de l'extension. `series` : son entrée dans « Mes séries », `parent` : l'écran d'où l'on vient, `null` quand la fiche est à côté de lui, `format` : celui des notes de « Mes séries », `null` tant qu'il est inconnu. */
 @Composable
-fun AnimeScreen(state: AnimePageState, series: Series?, busy: Boolean, notice: SeriesNotice?, now: Long, parent: String?, links: EntryLinks, actions: AnimeActions, translation: SynopsisTranslation? = null, resume: Resume? = null, format: ScoreFormat? = null) = key(state.id) {
+fun AnimeScreen(state: AnimePageState, series: Series?, busy: Boolean, notice: SeriesNotice?, now: Long, parent: String?, links: EntryLinks, actions: AnimeActions, translation: SynopsisTranslation? = null, resume: Resume? = null, format: ScoreFormat? = null, heart: Heart? = null, origins: Map<Int, OriginState> = emptyMap()) = key(state.id) {
     // Affiche et titre de la liste d'où l'on vient, déjà là
     val flight = LocalCoverFlight.current
     val known = remember { flight?.known(state.id) }
@@ -131,13 +140,14 @@ fun AnimeScreen(state: AnimePageState, series: Series?, busy: Boolean, notice: S
             val addable = series == null && page.listed == null && page.canList && (links.aniList || links.mal)
             Column {
                 PageColumn(parent, actions.onBack, Modifier.weight(1f), scroll) {
-                    parts.Part(PagePart.HEADING) { Heading(page, cover, now, actions.onPerson) }
+                    parts.Part(PagePart.HEADING) { Heading(page, cover, now, heart, actions) }
                     if (addable) parts.Part(PagePart.ADD) { AddToList(state, page, notice, actions) }
                     else if (series != null || page.listed != null) parts.Part(PagePart.LIST) {
                         if (resume != null && series != null) ResumeBlock(resume, series, page.links, busy, actions.onOpen, actions.onEdit)
                         YourList(state, page, series, busy, notice, actions)
                     }
                     if (page.links.isNotEmpty() || page.details.trailer != null) parts.Part(if (page.links.isNotEmpty()) PagePart.WATCH else PagePart.TRAILER) { Watch(page, actions.onOpen) }
+                    page.details.origin?.let { parts.Part(PagePart.ORIGIN) { OriginCard(it, origins[it.id], actions.onPlanOrigin, actions.onDropOrigin, actions.onOpen) } }
                     page.synopsis?.let { parts.Part(PagePart.SYNOPSIS) { Synopsis(R.string.page_synopsis, it, translation, actions.onTranslate, actions.onKeepOriginal) } }
                     Details(page.details, parts, actions)
                     parts.Part(PagePart.INFO) {
@@ -179,7 +189,7 @@ fun PageTop(parent: String?, @StringRes title: Int, onBack: () -> Unit) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Heading(page: AnimePage, known: String?, now: Long, onPerson: (PersonKind, Int) -> Unit) = Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+private fun Heading(page: AnimePage, known: String?, now: Long, heart: Heart?, actions: AnimeActions) = Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
     Column {
         Enlargeable(page.banner, R.string.banner_open, page.title) { Banner(page.banner, page.color) }
         Column(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp), Arrangement.spacedBy(12.dp)) {
@@ -208,7 +218,7 @@ private fun Heading(page: AnimePage, known: String?, now: Long, onPerson: (Perso
                     val studio = page.details.studios.firstOrNull()
                     if (page.studio != null || origin != null) FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         // Le point suit le studio, pour ne pas commencer une ligne
-                        page.studio?.let { Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { Text(it, style = small, color = if (studio == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.secondary, modifier = if (studio == null) Modifier else Modifier.clickable(role = Role.Button) { onPerson(studio.kind, studio.id) })
+                        page.studio?.let { Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { Text(it, style = small, color = if (studio == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.secondary, modifier = if (studio == null) Modifier else Modifier.clickable(role = Role.Button) { actions.onPerson(studio.kind, studio.id) })
                             if (origin != null) Text("·", style = small, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         } }
                         origin?.let { Text(it, style = small, color = MaterialTheme.colorScheme.onSurfaceVariant) }
@@ -223,7 +233,7 @@ private fun Heading(page: AnimePage, known: String?, now: Long, onPerson: (Perso
                 FlowRow(Modifier.weight(1f), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) { page.genres.forEach { Pill(genreText(it)) } }
                 costumeOf(page.genres, page.details.tags)?.let { NamedKai(it, Modifier.size(56.dp)) }
             }
-            Figures(page)
+            Figures(page, heart, actions.onLove)
         }
     }
 }

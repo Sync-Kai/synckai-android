@@ -1,5 +1,10 @@
 package app.synckai.android.ui
 
+import app.synckai.android.ui.theme.Palette
+import androidx.compose.foundation.border
+import androidx.compose.foundation.selection.toggleable
+import app.synckai.android.service.Heart
+import app.synckai.android.core.list.Like
 import app.synckai.android.service.MemberState
 import androidx.compose.ui.res.pluralStringResource
 import app.synckai.android.core.sync.ListStatus
@@ -70,11 +75,13 @@ class PersonActions(
     val onHide: ((Boolean) -> Unit)? = null,
     /** Suivre ce membre et lui écrire ; `null` pour la personne elle-même, ou sans compte. */
     val bond: BondActions? = null,
+    /** Favoris ; `null` sans compte AniList. */
+    val onLove: ((Like) -> Unit)? = null,
 )
 
 /** Fiche d'un personnage, d'un membre d'une équipe, d'un studio ou d'un membre d'AniList. `parent` : comme pour la fiche d'un anime. */
 @Composable
-fun PersonScreen(state: PersonState, kind: PersonKind, parent: String?, actions: PersonActions, translation: SynopsisTranslation? = null, hidden: Boolean = false, bond: MemberState? = null) = key(state.page) {
+fun PersonScreen(state: PersonState, kind: PersonKind, parent: String?, actions: PersonActions, translation: SynopsisTranslation? = null, hidden: Boolean = false, bond: MemberState? = null, heart: Heart? = null) = key(state.page) {
     Column(
         Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal = if (kind == PersonKind.MEMBER) profileMargin() else sideMargin(), vertical = 16.dp),
         Arrangement.spacedBy(16.dp),
@@ -82,7 +89,7 @@ fun PersonScreen(state: PersonState, kind: PersonKind, parent: String?, actions:
         PageTop(parent, kind.title, actions.onBack)
         val person = state.person
         when {
-            person != null -> Content(person, state.voice, actions, translation, hidden, bond)
+            person != null -> Content(person, state.voice, actions, translation, hidden, bond, heart)
             state.failed -> StateCard(stringResource(R.string.page_failed), actions.onRetry)
             else -> KaiLoading(stringResource(R.string.page_loading))
         }
@@ -90,9 +97,9 @@ fun PersonScreen(state: PersonState, kind: PersonKind, parent: String?, actions:
 }
 
 @Composable
-private fun Content(person: Person, voice: Voice?, actions: PersonActions, translation: SynopsisTranslation?, hidden: Boolean, bond: MemberState?) {
+private fun Content(person: Person, voice: Voice?, actions: PersonActions, translation: SynopsisTranslation?, hidden: Boolean, bond: MemberState?, heart: Heart?) {
     if (person.kind == PersonKind.MEMBER) return Member(person, actions, hidden, bond)
-    Identity(person)
+    Identity(person, heart, actions.onLove)
     voice?.let { Heard(it, person.kind == PersonKind.CHARACTER, actions) }
     person.about?.let { Synopsis(R.string.person_about, it, translation, actions.onTranslate, actions.onKeepOriginal) }
     if (person.roles.isNotEmpty()) Folded(if (person.kind == PersonKind.STAFF) R.string.person_voices else R.string.person_appears, person.roles, FEW_ROLES) { Roles(it, actions) }
@@ -148,7 +155,7 @@ private fun Heard(voice: Voice, named: Boolean, actions: PersonActions) = Panel 
 }
 
 @Composable
-private fun Identity(person: Person) = Panel {
+private fun Identity(person: Person, heart: Heart?, onLove: ((Like) -> Unit)?) = Panel {
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         if (person.kind != PersonKind.STUDIO) Enlargeable(person.picture, R.string.image_open, person.name, Modifier.size(100.dp, 142.dp).clip(RoundedCornerShape(6.dp))) {
             Portrait(person.picture, Modifier.fillMaxSize())
@@ -157,12 +164,26 @@ private fun Identity(person: Person) = Panel {
             Text(person.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
             person.native?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             if (person.otherNames.isNotEmpty()) Text(person.otherNames.joinToString(", "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            person.favourites?.let { Info(R.string.page_favourites, numberText(it)) }
+            person.favourites?.takeIf { onLove == null }?.let { Info(R.string.page_favourites, numberText(it)) }
             person.birthday?.let { Info(R.string.person_birthday, birthdayText(it)) }
             person.age?.let { Info(R.string.person_age, it) }
             if (person.jobs.isNotEmpty()) Info(R.string.person_jobs, person.jobs.map { roleText(it) }.joinToString(", "))
+            if (onLove != null) HeartPill(heart?.like ?: Like(person.favourites ?: 0, person.loved), heart?.busy == true, onLove)
+            if (heart?.failed == true) Text(stringResource(R.string.entry_search_failed), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
         }
     }
+}
+
+/** Le nombre de favoris, et l'appui ajoute à ceux de la personne ou en retire. */
+@Composable
+private fun HeartPill(like: Like, busy: Boolean, onLove: (Like) -> Unit) = Row(
+    Modifier.padding(top = 4.dp).heightIn(min = 44.dp).clip(CircleShape).border(1.dp, if (like.mine) Palette.Sakura else MaterialTheme.colorScheme.outline, CircleShape).toggleable(like.mine, enabled = !busy, role = Role.Switch) { onLove(like) }.padding(horizontal = 16.dp),
+    Arrangement.spacedBy(8.dp),
+    Alignment.CenterVertically,
+) {
+    HeartIcon(like.mine, 18.dp)
+    Text(numberText(like.count), style = MaterialTheme.typography.labelLarge)
+    Text(stringResource(R.string.page_favourites).lowercase(), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 /** « 5 mars », ou « 5 mars 1990 ». */

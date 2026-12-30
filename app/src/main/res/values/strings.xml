@@ -1490,4 +1490,24 @@
         <item quantity="one">follows you</item>
         <item quantity="other">follow you</item>
     </plurals>
+    <string name="tag_show">See the anime with this tag</string>
+    <string name="tag_add">Add a tag</string>
+    <string name="tag_remove">Remove the tag %1$s</string>
+    <string name="origin_title">The original work</string>
+    <string name="origin_unknown">SyncKai can\'t tell which chapter to start from: AniList doesn\'t say.</string>
+    <string name="origin_planned">Plan to read</string>
+    <string name="origin_releasing">still publishing</string>
+    <string name="origin_finished">finished</string>
+    <string name="origin_upcoming">upcoming</string>
+    <string name="origin_hiatus">on hiatus</string>
+    <string name="origin_cancelled">cancelled</string>
+    <string name="news_83">A heart on every page: add an anime, a character, a voice or a studio to your AniList favorites\nTouch a tag on a page to see the other anime that have it\nThe manga or novel behind an anime, on its page, with “+ Plan to read”</string>
+    <plurals name="origin_chapters">
+        <item quantity="one">%1$d chapter</item>
+        <item quantity="other">%1$d chapters</item>
+    </plurals>
+    <plurals name="origin_volumes">
+        <item quantity="one">%1$d volume</item>
+        <item quantity="other">%1$d volumes</item>
+    </plurals>
 </resources>

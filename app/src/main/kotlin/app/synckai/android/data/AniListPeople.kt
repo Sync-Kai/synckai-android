@@ -14,7 +14,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 
-private const val PERSON = "id siteUrl name{full native alternative}image{large}favourites description(asHtml:false)age dateOfBirth{year month day}"
+private const val PERSON = "id siteUrl name{full native alternative}image{large}favourites isFavourite description(asHtml:false)age dateOfBirth{year month day}"
 private const val ANIME = "node{id isAdult title{userPreferred}coverImage{medium}seasonYear}"
 
 /** Fiches publiques, lues sans le compte. Les noms qui révèlent l'histoire (`alternativeSpoiler`) ne sont pas demandés. */
@@ -22,7 +22,7 @@ internal fun personQuery(kind: PersonKind): String = when (kind) {
     PersonKind.CHARACTER -> "query(\$id:Int){Character(id:\$id){$PERSON media(sort:POPULARITY_DESC,type:ANIME,perPage:25){edges{characterRole voiceActors(language:JAPANESE,sort:[RELEVANCE,ID]){id name{full}image{medium}}$ANIME}}}}"
     PersonKind.STAFF -> "query(\$id:Int){Staff(id:\$id){$PERSON primaryOccupations characterMedia(sort:POPULARITY_DESC,perPage:25){edges{characterRole characters{id name{full}image{medium}}$ANIME}}" +
         "staffMedia(sort:POPULARITY_DESC,type:ANIME,perPage:25){edges{staffRole $ANIME}}}}"
-    PersonKind.STUDIO -> "query(\$id:Int){Studio(id:\$id){id siteUrl name favourites media(sort:POPULARITY_DESC,isMain:true,perPage:25){edges{$ANIME}}}}"
+    PersonKind.STUDIO -> "query(\$id:Int){Studio(id:\$id){id siteUrl name favourites isFavourite media(sort:POPULARITY_DESC,isMain:true,perPage:25){edges{$ANIME}}}}"
     PersonKind.MEMBER -> MEMBER
 }
 
@@ -44,7 +44,7 @@ internal fun parsePerson(kind: PersonKind, data: JsonObject): Person? = when (ki
     PersonKind.CHARACTER -> data.read("Character", RawPerson.serializer())?.toPerson(kind)
     PersonKind.STAFF -> data.read("Staff", RawPerson.serializer())?.toPerson(kind)
     PersonKind.STUDIO -> data.read("Studio", RawStudioPage.serializer())?.run {
-        Person(kind, id, name, siteUrl.aniListPage(kind, id), favourites = favourites?.takeIf { it > 0 }, works = media.edges.mapNotNull { it.node?.toRole() }.distinctBy { it.anime })
+        Person(kind, id, name, siteUrl.aniListPage(kind, id), favourites = favourites?.takeIf { it > 0 }, loved = isFavourite == true, works = media.edges.mapNotNull { it.node?.toRole() }.distinctBy { it.anime })
     }
     PersonKind.MEMBER -> parseMember(data)
 }
@@ -78,7 +78,7 @@ private data class RoleEdge(val characterRole: String? = null, val staffRole: St
     )
 }
 
-@Serializable private data class RawStudioPage(val id: Int, val name: String, val siteUrl: String? = null, val favourites: Int? = null, val media: RoleEdges = RoleEdges())
+@Serializable private data class RawStudioPage(val id: Int, val name: String, val siteUrl: String? = null, val favourites: Int? = null, val isFavourite: Boolean? = null, val media: RoleEdges = RoleEdges())
 @Serializable private data class RawBirth(val year: Int? = null, val month: Int? = null, val day: Int? = null)
 
 @Serializable
@@ -88,6 +88,7 @@ private data class RawPerson(
     val name: RoleName = RoleName(),
     val image: RoleImage = RoleImage(),
     val favourites: Int? = null,
+    val isFavourite: Boolean? = null,
     val description: String? = null,
     /** Texte pour un personnage, nombre pour une personne. */
     val age: JsonPrimitive? = null,
@@ -106,6 +107,7 @@ private data class RawPerson(
         name.alternative.map { it.trim() }.filter { it.isNotEmpty() }.distinct().take(MAX_NAMES),
         image.large.image(),
         favourites?.takeIf { it > 0 },
+        isFavourite == true,
         dateOfBirth.run { if (month in 1..12 && day in 1..31) Birthday(month!!, day!!, year) else null },
         age?.contentOrNull?.trim()?.takeIf { it.isNotEmpty() },
         primaryOccupations.filter { it.isNotBlank() },

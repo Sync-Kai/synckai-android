@@ -5,8 +5,8 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 
 /** Publique ; `mediaListEntry` reste vide sans compte. Un filtre absent des variables est ignoré par AniList. */
-internal const val FIND_ANIME = "query(\$page:Int,\$search:String,\$genres:[String],\$year:Int,\$season:MediaSeason,\$format:MediaFormat,\$status:MediaStatus,\$sort:[MediaSort]){Page(page:\$page,perPage:30){pageInfo{hasNextPage}" +
-    "media(search:\$search,genre_in:\$genres,seasonYear:\$year,season:\$season,format:\$format,status:\$status,type:ANIME,isAdult:false,sort:\$sort){" +
+internal const val FIND_ANIME = "query(\$page:Int,\$search:String,\$genres:[String],\$tags:[String],\$year:Int,\$season:MediaSeason,\$format:MediaFormat,\$status:MediaStatus,\$sort:[MediaSort]){Page(page:\$page,perPage:30){pageInfo{hasNextPage}" +
+    "media(search:\$search,genre_in:\$genres,tag_in:\$tags,seasonYear:\$year,season:\$season,format:\$format,status:\$status,type:ANIME,isAdult:false,sort:\$sort){" +
     "id title{userPreferred english}coverImage{medium}format seasonYear startDate{year}episodes averageScore mediaListEntry{status}}}}"
 
 /** Résultat d'une recherche. `english` : seulement s'il diffère ; `listed` : statut dans la liste de la personne. */

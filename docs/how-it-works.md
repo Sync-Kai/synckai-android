@@ -91,9 +91,13 @@ The page takes the dominant colour of its cover, as AniList gives it (`ui/theme/
 
 Characters, voices, staff, studios and AniList members open the same way (`ui/PersonScreen.kt`). On these pages, touching the cover, the banner or the portrait opens it full screen (`ui/ImageViewer.kt`): pinch or double tap to zoom, tap or Back to close.
 
+With an AniList account, the number of favorites on these pages is a button (`HeartKeeper` in `service/PageKeepers.kt`): it adds the page to the person's AniList favorites, or takes it out. AniList only knows how to flip it, so its present state is read just before.
+
+The manga or novel an anime comes from (AniList's `SOURCE` relation) has its folded card, with « + Plan to read » (`OriginKeeper`). An entry already in the list is never changed, and only the one just added there can be removed. SyncKai does not say which chapter to start from: AniList has no such data.
+
 ### Search
 
-« Chercher », in the menu, finds an anime by its title, by filters (genres, year, season, format, status, sort) or both (`service/AnimeSearch.kt`). The words and the filters go to AniList and are not kept.
+« Chercher », in the menu, finds an anime by its title, by filters (genres, year, season, format, status, sort) or both (`service/AnimeSearch.kt`). The words and the filters go to AniList and are not kept. A tag touched on an anime page opens the search on it, with that anime's other tags to add; Back returns to the page and to the former search.
 
 ### Feed
 

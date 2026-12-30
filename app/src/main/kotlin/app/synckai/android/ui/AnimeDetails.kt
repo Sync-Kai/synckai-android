@@ -1,5 +1,19 @@
 package app.synckai.android.ui
 
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.expand
+import androidx.compose.ui.semantics.collapse
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.selection.toggleable
+import app.synckai.android.core.sync.ListStatus
+import app.synckai.android.service.OriginState
+import app.synckai.android.service.Heart
+import app.synckai.android.core.list.Origin
+import app.synckai.android.core.list.Like
+import app.synckai.android.core.list.AiringStatus
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.annotation.StringRes
@@ -67,20 +81,100 @@ private val CELL_PORTRAIT = Modifier.padding(bottom = 8.dp).fillMaxWidth().aspec
 
 /** Note, popularité et favoris sur une ligne, puis les classements. */
 @Composable
-fun Figures(page: AnimePage) {
+internal fun Figures(page: AnimePage, heart: Heart?, onLove: ((Like) -> Unit)?) {
     val details = page.details
     val tiles = listOfNotNull(
         page.score?.let { "★ ${numberText(it / 10.0)}" to R.string.profile_mean },
         details.popularity?.let { numberText(it) to R.string.page_popularity },
-        details.favourites?.let { numberText(it) to R.string.page_favourites },
+        details.favourites?.takeIf { onLove == null }?.let { numberText(it) to R.string.page_favourites },
     )
-    if (tiles.isNotEmpty()) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
+    if (tiles.isNotEmpty() || onLove != null) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
         tiles.forEach { (value, label) -> Tile(value, stringResource(label), Modifier.weight(1f)) }
+        if (onLove != null) HeartTile(heart?.like ?: Like(details.favourites ?: 0, details.loved), heart?.busy == true, Modifier.weight(1f), onLove)
         // Une case seule garde sa largeur ; à deux, elles se partagent la ligne
-        if (tiles.size == 1) Spacer(Modifier.weight(2f))
+        if (tiles.size + (if (onLove != null) 1 else 0) == 1) Spacer(Modifier.weight(2f))
     }
+    if (heart?.failed == true) Text(stringResource(R.string.entry_search_failed), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
     if (details.rankings.isNotEmpty()) Column { details.rankings.forEach { Text(rankingText(it), style = MaterialTheme.typography.labelMedium, color = Palette.Butter) } }
 }
+
+/** Le même nombre, et l'appui ajoute aux favoris d'AniList, ou en retire. */
+@Composable
+private fun HeartTile(like: Like, busy: Boolean, modifier: Modifier, onLove: (Like) -> Unit) = Column(
+    modifier.clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.surfaceVariant).toggleable(like.mine, enabled = !busy, role = Role.Switch) { onLove(like) }.padding(8.dp),
+    horizontalAlignment = Alignment.CenterHorizontally,
+) {
+    val style = MaterialTheme.typography.headlineSmall
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        HeartIcon(like.mine, 18.dp)
+        Text(numberText(like.count), style = style, maxLines = 1, autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = style.fontSize))
+    }
+    Text(stringResource(R.string.page_favourites), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+}
+
+@Composable
+internal fun HeartIcon(mine: Boolean, size: Dp) = SmallIcon(if (mine) R.drawable.ic_heart_full else R.drawable.ic_heart, null, size, if (mine) Palette.Sakura else MaterialTheme.colorScheme.onSurfaceVariant)
+
+/** Le manga ou le roman d'origine, replié. `onPlan` : `null` sans compte AniList. */
+@Composable
+internal fun OriginCard(origin: Origin, state: OriginState?, onPlan: ((Int) -> Unit)?, onDrop: (Int) -> Unit, onOpen: (String) -> Unit) = Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    val listed = if (state == null || state.busy && state.entry == null) origin.listed else state.listed
+    val small = MaterialTheme.typography.bodySmall
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    Column {
+        Row(
+            Modifier.fillMaxWidth().clickable(role = Role.Button) { open = !open }.semantics { if (open) collapse { open = false; true } else expand { open = true; true } }.padding(12.dp),
+            Arrangement.spacedBy(12.dp),
+            Alignment.CenterVertically,
+        ) {
+            Portrait(origin.cover, Modifier.size(44.dp, 62.dp))
+            Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
+                Text(stringResource(R.string.origin_title), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
+                Text(origin.title, style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                val format = when (origin.format) {
+                    "MANGA" -> stringResource(R.string.source_manga)
+                    "NOVEL" -> stringResource(R.string.source_light_novel)
+                    "ONE_SHOT" -> "one-shot"
+                    else -> null
+                }
+                Text(listOfNotNull(format?.replaceFirstChar { it.titlecase() }, origin.status?.let { stringResource(it.published) }).joinToString(" · "), style = small, color = muted)
+            }
+            Box(Modifier.rotate(if (open) 180f else 0f)) { SmallIcon(R.drawable.ic_chevron_down, null, 16.dp, muted) }
+        }
+        if (open) Column(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp), Arrangement.spacedBy(8.dp)) {
+            val years = listOfNotNull(origin.start, origin.end).distinct().joinToString(" – ").ifEmpty { null }
+            val facts = listOfNotNull(origin.chapters?.let { pluralStringResource(R.plurals.origin_chapters, it, it) }, origin.volumes?.let { pluralStringResource(R.plurals.origin_volumes, it, it) }, years)
+            if (facts.isNotEmpty()) Text(facts.joinToString(" · "), style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.origin_unknown), style = small, color = muted)
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+                val half = Modifier.weight(1f)
+                val planned = stringResource(R.string.origin_planned)
+                if (listed != null) Row(half, Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+                    SmallIcon(R.drawable.ic_check, null, 16.dp, Palette.Mint)
+                    Text(if (listed == ListStatus.PLANNING) planned else stringResource(listed.label), style = MaterialTheme.typography.labelLarge)
+                    if (state?.entry != null) PlainButton(onClick = { onDrop(origin.id) }, enabled = !state.busy) { Text(stringResource(R.string.series_remove_confirm)) }
+                } else if (onPlan != null) SecondaryButton(onClick = { onPlan(origin.id) }, half, enabled = state?.busy != true) { Text("+ $planned") }
+                val label = stringResource(R.string.series_open_title_on, origin.title, Tracker.ANILIST.label)
+                SecondaryButton(onClick = { onOpen("https://anilist.co/manga/${origin.id}") }, half.semantics { contentDescription = label }) {
+                    Text(Tracker.ANILIST.label, Modifier.padding(end = 8.dp))
+                    SmallIcon(R.drawable.ic_external, null, 14.dp, muted)
+                }
+            }
+            if (state?.failed == true) Text(stringResource(R.string.entry_search_failed), style = small, color = MaterialTheme.colorScheme.error)
+        }
+    }
+}
+
+/** D'un livre, pas d'une diffusion. */
+private val AiringStatus.published
+    get() = when (this) {
+        AiringStatus.RELEASING -> R.string.origin_releasing
+        AiringStatus.FINISHED -> R.string.origin_finished
+        AiringStatus.NOT_YET_RELEASED -> R.string.origin_upcoming
+        AiringStatus.HIATUS -> R.string.origin_hiatus
+        AiringStatus.CANCELLED -> R.string.origin_cancelled
+    }
 
 /** « N° 3 des plus populaires · Automne 2026 ». */
 @Composable
@@ -98,7 +192,7 @@ fun Watch(page: AnimePage, onOpen: (String) -> Unit) {
 /** Les blocs sous le synopsis. Un bloc sans donnée n'est pas affiché. */
 @Composable
 internal fun Details(details: AnimeDetails, parts: PageParts, actions: AnimeActions) {
-    if (details.tags.isNotEmpty()) parts.Part(PagePart.TAGS) { Tags(details.tags) }
+    if (details.tags.isNotEmpty()) parts.Part(PagePart.TAGS) { Tags(details.tags, actions.onTag) }
     if (details.characters.isNotEmpty()) parts.Part(PagePart.CHARACTERS) { PortraitGrid(R.string.page_characters, details.characters) { character, modifier -> Character(character, modifier, actions.onPerson) } }
     if (details.related.isNotEmpty()) parts.Part(PagePart.RELATED) {
         // Deux ou trois affiches laisseraient la grille presque vide
@@ -203,9 +297,9 @@ fun Portrait(url: String?, modifier: Modifier) = AsyncImage(url, null, modifier.
 /** Écrits en anglais par AniList. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Tags(tags: List<AnimeTag>) = Folded(R.string.page_tags, tags, FEW_TAGS) { shown ->
+private fun Tags(tags: List<AnimeTag>, onTag: (String) -> Unit) = Folded(R.string.page_tags, tags, FEW_TAGS) { shown ->
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        shown.forEach { Pill("${tagText(it.name)} · ${stringResource(R.string.percent, it.percent)}") }
+        shown.forEach { ChipShape("${tagText(it.name)} · ${stringResource(R.string.percent, it.percent)}", true, null, Role.Button, stringResource(R.string.tag_show)) { onTag(it.name) } }
     }
 }
 

@@ -1,5 +1,6 @@
 package app.synckai.android.data
 
+import app.synckai.android.core.list.Origin
 import app.synckai.android.core.list.AnimeList
 import app.synckai.android.core.list.ListAnime
 import app.synckai.android.core.list.MediaReview
@@ -95,5 +96,15 @@ class AniListPageTest {
         assertEquals(listOf(StaffMember("Keiichirou Saitou", "Director")), details.staff)
         assertEquals("https://www.youtube.com/watch?v=qgQY_UTtbCA", details.trailer)
         assertEquals(listOf(RelatedAnime(2, "Season 2", "https://x/2.jpg", Relation.SEQUEL)), details.related)
+        assertEquals("le manga d'origine", 9 to "Manga", details.origin?.let { it.id to it.title })
+        assertEquals("sans compte, ou pas aimé", false, details.loved)
+    }
+
+    @Test fun theOriginalWork() {
+        fun origin(node: String) = page("""{"id":1,"isFavourite":true,"relations":{"edges":[{"relationType":"SOURCE","node":$node}]}}""")!!.details
+        val details = origin("""{"id":9,"type":"MANGA","format":"NOVEL","status":"RELEASING","chapters":null,"volumes":12,"startDate":{"year":2019},"endDate":{"year":null},"title":{"userPreferred":"Roman"},"coverImage":{"large":"https://x/n.jpg"},"mediaListEntry":{"status":"PLANNING"}}""")
+        assertEquals(Origin(9, "Roman", "https://x/n.jpg", "NOVEL", AiringStatus.RELEASING, null, 12, 2019, null, ListStatus.PLANNING), details.origin)
+        assertEquals(true, details.loved)
+        assertNull("pour adultes", origin("""{"id":9,"type":"MANGA","isAdult":true}""").origin)
     }
 }

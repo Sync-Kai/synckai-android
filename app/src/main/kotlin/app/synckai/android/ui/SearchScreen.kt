@@ -36,11 +36,11 @@ import app.synckai.android.data.FoundAnime
 import app.synckai.android.R
 import app.synckai.android.service.SearchState
 
-class SearchActions(val onType: (String) -> Unit = {}, val onSearch: () -> Unit = {}, val onFilter: (SearchFilters) -> Unit = {}, val onMore: () -> Unit = {}, val onOpen: (String) -> Unit = {})
+class SearchActions(val onType: (String) -> Unit = {}, val onSearch: () -> Unit = {}, val onFilter: (SearchFilters) -> Unit = {}, val onMore: () -> Unit = {}, val onOpen: (String) -> Unit = {}, val onBack: () -> Unit = {})
 
 /** Recherche d'un anime, par son titre ou par des filtres ; chaque résultat ouvre sa fiche. */
 @Composable
-fun SearchScreen(state: SearchState, year: Int, actions: SearchActions) {
+fun SearchScreen(state: SearchState, year: Int, actions: SearchActions, from: String? = null) {
     val list = rememberLazyListState()
     val focus = LocalFocusManager.current
     // Le clavier couvre la liste : il se ferme dès qu'on la fait défiler
@@ -51,7 +51,7 @@ fun SearchScreen(state: SearchState, year: Int, actions: SearchActions) {
         contentPadding = PaddingValues(horizontal = sideMargin(), vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        item { ScreenTitle(stringResource(R.string.entry_search)) }
+        item { if (from == null) ScreenTitle(stringResource(R.string.entry_search)) else BackLine(from, stringResource(R.string.entry_search), actions.onBack) }
         item {
             val label = stringResource(R.string.search_anime)
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -62,7 +62,7 @@ fun SearchScreen(state: SearchState, year: Int, actions: SearchActions) {
                     }
                     if (state.query.isNotEmpty()) RowButton(R.drawable.ic_close, stringResource(R.string.action_clear), true, 48.dp) { actions.onType("") }
                 }
-                SearchFilterChips(state.filters, state.query, year, actions.onFilter)
+                SearchFilterChips(state.filters, state.query, year, state.offered, actions.onFilter)
             }
         }
         val results = state.results

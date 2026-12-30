@@ -65,6 +65,25 @@ class AnimeSearchTest {
         job.cancel()
     }
 
+    /** Un tag touché sur une fiche remplace la recherche, que « retour » remet. */
+    @Test fun aTagAndBack() = runBlocking {
+        val job = Job()
+        val calls = mutableListOf<Pair<String, Set<String>>>()
+        val search = AnimeSearch(CoroutineScope(coroutineContext + job)) { words, filters, _ -> calls += words to filters.tags; FoundPage(emptyList()) }
+        search.type("frieren")
+        delay(TYPING_MS + 200)
+        val before = search.state.value
+        search.openTag("Travel", listOf("Travel", "Elf"))
+        delay(100)
+        assertEquals(listOf("Travel", "Elf") to "", search.state.value.let { it.offered to it.query })
+        search.goBack()
+        assertEquals(before, search.state.value)
+        assertEquals(listOf("frieren" to emptySet(), "" to setOf("Travel")), calls)
+        search.goBack()
+        assertEquals("rien d'autre à remettre", SearchState(), search.state.value)
+        job.cancel()
+    }
+
     @Test fun results() {
         val data = apiJson.parseToJsonElement("""{"Page":{"media":[
             {"id":1,"title":{"userPreferred":"Hotaru no Yomeiri","english":"Firefly Wedding"},"coverImage":{"medium":"https://x/1.jpg"},"format":"TV","seasonYear":null,"startDate":{"year":2026},"episodes":12,"averageScore":78,"mediaListEntry":{"status":"CURRENT"}},

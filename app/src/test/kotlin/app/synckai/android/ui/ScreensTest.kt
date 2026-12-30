@@ -1,5 +1,8 @@
 package app.synckai.android.ui
 
+import app.synckai.android.service.OriginState
+import app.synckai.android.service.Heart
+import app.synckai.android.core.list.Origin
 import app.synckai.android.service.Members
 import app.synckai.android.core.list.Crowd
 import app.synckai.android.core.list.Circle
@@ -2305,6 +2308,52 @@ class ScreensTest {
         compose.onNodeWithText("Comédie").performClick()
         assertEquals("le menu reste ouvert", setOf("Adventure", "Comedy"), state.filters.genres)
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/search-filters.png")
+    }
+
+    @Test fun animesOfATag() {
+        var state by mutableStateOf(SearchState(filters = SearchFilters(tags = setOf("Tag 1")), results = emptyList(), offered = listOf("Tag 1", "Tag 2")))
+        var back = 0
+        show("search-tag") { SearchScreen(state, 2026, SearchActions(onFilter = { state = state.copy(filters = it) }, onBack = { back++ }), "Sousou no Frieren") }
+        compose.onNodeWithText("Ajouter un tag").performClick()
+        compose.onNodeWithText("Tag 2").performClick()
+        assertEquals(setOf("Tag 1", "Tag 2"), state.filters.tags)
+        compose.onNodeWithContentDescription("Retour à Sousou no Frieren").performClick()
+        assertEquals(1, back)
+    }
+
+    @Test @Config(qualifiers = "fr-w411dp-h2400dp-xhdpi") fun heartOriginAndTags() {
+        val done = mutableListOf<Any>()
+        val origin = Origin(9, "Frieren, le manga", null, "MANGA", AiringStatus.FINISHED, 147, 15, 2020, 2025, null)
+        val page = frierenPage.copy(details = frierenDetails.copy(favourites = 1200, origin = origin))
+        var heart by mutableStateOf<Heart?>(null)
+        var origins by mutableStateOf(emptyMap<Int, OriginState>())
+        show("anime-heart") {
+            AnimeScreen(
+                AnimePageState(1, page), null, false, null, now, "En cours", EntryLinks(),
+                AnimeActions(onTag = { done += it }, onLove = { done += it }, onPlanOrigin = { done += it }, onDropOrigin = { done += -it }, onOpen = { done += it }), heart = heart, origins = origins,
+            )
+        }
+        compose.onNodeWithText("Favoris").performClick()
+        assertEquals(listOf<Any>(Like(1200, false)), done)
+        heart = Heart(Like(1201, true))
+        compose.onNodeWithText("Favoris").assertIsOn()
+        compose.onNodeWithText("Frieren, le manga", useUnmergedTree = true).performScrollTo().performClick()
+        listOf("Manga · terminé", "147 chapitres · 15 tomes · 2020 – 2025").forEach { compose.onNodeWithText(it, useUnmergedTree = true).assertExists() }
+        compose.onNodeWithText("+ À lire").performScrollTo().performClick()
+        origins = mapOf(9 to OriginState(ListStatus.PLANNING, 70))
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/anime-heart-origin.png")
+        compose.onNodeWithText("Retirer").performClick()
+        compose.onNodeWithText("Tag 0", substring = true).performScrollTo().performClick()
+        assertEquals(listOf<Any>(9, -9), done.drop(1).take(2))
+        assertEquals(frierenDetails.tags.first().name, done.last())
+    }
+
+    @Test fun heartOfACharacter() {
+        val done = mutableListOf<Like>()
+        show("person-heart") { PersonScreen(PersonState("character/7", person), PersonKind.CHARACTER, null, PersonActions(onLove = done::add), heart = Heart(Like(23_117, true), failed = true)) }
+        compose.onNodeWithText("favoris").assertIsOn().performClick()
+        compose.onNodeWithText("AniList ne répond pas. Réessaie dans un instant.").assertExists()
+        assertEquals(listOf(Like(23_117, true)), done)
     }
 
     @Test fun similarSeries() {

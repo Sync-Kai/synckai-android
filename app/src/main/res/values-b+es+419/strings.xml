@@ -1528,4 +1528,26 @@
         <item quantity="many">te siguen</item>
         <item quantity="other">te siguen</item>
     </plurals>
+    <string name="tag_show">Ver los animes con esta etiqueta</string>
+    <string name="tag_add">Agregar una etiqueta</string>
+    <string name="tag_remove">Quitar la etiqueta %1$s</string>
+    <string name="origin_title">La obra original</string>
+    <string name="origin_unknown">SyncKai no sabe en qué capítulo continuar: AniList no lo indica.</string>
+    <string name="origin_planned">Por leer</string>
+    <string name="origin_releasing">en publicación</string>
+    <string name="origin_finished">terminado</string>
+    <string name="origin_upcoming">próximamente</string>
+    <string name="origin_hiatus">en pausa</string>
+    <string name="origin_cancelled">cancelado</string>
+    <string name="news_83">Un corazón en cada ficha: agrega un anime, un personaje, una voz o un estudio a tus favoritos de AniList\nToca una etiqueta en una ficha para ver los demás animes que la tienen\nEl manga o la novela en que se basa el anime, en su ficha, con “+ Por leer”</string>
+    <plurals name="origin_chapters">
+        <item quantity="one">%1$d capítulo</item>
+        <item quantity="many">%1$d capítulos</item>
+        <item quantity="other">%1$d capítulos</item>
+    </plurals>
+    <plurals name="origin_volumes">
+        <item quantity="one">%1$d tomo</item>
+        <item quantity="many">%1$d tomos</item>
+        <item quantity="other">%1$d tomos</item>
+    </plurals>
 </resources>

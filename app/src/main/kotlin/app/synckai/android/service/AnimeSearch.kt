@@ -15,13 +15,16 @@ import kotlinx.coroutines.launch
 internal const val TYPING_MS = 400L
 private const val MIN_LETTERS = 2
 
-/** `results` : `null` tant que rien n'est cherché ou pendant la première lecture. `next` : page suivante, `null` à la fin. */
-data class SearchState(val query: String = "", val filters: SearchFilters = SearchFilters(), val results: List<FoundAnime>? = null, val next: Int? = null, val searching: Boolean = false, val failed: Boolean = false)
+/** `offered` : les tags de la fiche d'où l'on vient. `results` : `null` tant que rien n'est cherché ou pendant la première lecture. `next` : page suivante, `null` à la fin. */
+data class SearchState(val query: String = "", val filters: SearchFilters = SearchFilters(), val results: List<FoundAnime>? = null, val next: Int? = null, val searching: Boolean = false, val failed: Boolean = false, val offered: List<String> = emptyList())
 
 /** Recherche d'un anime sur AniList, par son titre, par des filtres ou les deux. La demande n'est ni gardée ni notée. `find` : `null` en cas d'échec. */
 class AnimeSearch(private val scope: CoroutineScope, private val find: suspend (words: String, filters: SearchFilters, page: Int) -> FoundPage?) {
     private val shown = MutableStateFlow(SearchState())
     private var job: Job? = null
+
+    /** Ce qui était cherché avant chaque tag ouvert depuis une fiche. */
+    private val before = ArrayDeque<SearchState>()
     val state = shown.asStateFlow()
 
     fun type(text: String) {
@@ -37,8 +40,25 @@ class AnimeSearch(private val scope: CoroutineScope, private val find: suspend (
         search(TYPING_MS)
     }
 
+    /** Les animes qui ont ce tag, à la place de la recherche en cours, que `goBack` remet. */
+    fun openTag(tag: String, offered: List<String>) {
+        before += shown.value.copy(searching = false)
+        shown.value = SearchState(filters = SearchFilters(tags = setOf(tag)), offered = offered)
+        search(0)
+    }
+
+    fun goBack() {
+        job?.cancel()
+        shown.value = before.removeLastOrNull() ?: SearchState()
+        if (shown.value.results == null) search(0)
+    }
+
+    /** La personne est partie ailleurs : plus de retour. */
+    fun forget() = before.clear()
+
     fun clear() {
         job?.cancel()
+        before.clear()
         shown.value = SearchState()
     }
 
@@ -65,7 +85,7 @@ class AnimeSearch(private val scope: CoroutineScope, private val find: suspend (
         val words = query.trim()
         // Une seule lettre ne cherche rien, sauf si elle vient d'être effacée devant des filtres
         if (words.length < MIN_LETTERS && (words.isNotEmpty() || filters == SearchFilters())) {
-            shown.update { SearchState(it.query, it.filters) }
+            shown.update { SearchState(it.query, it.filters, offered = it.offered) }
             return
         }
         // Les résultats d'avant restent visibles pendant la recherche

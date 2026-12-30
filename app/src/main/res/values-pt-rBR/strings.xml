@@ -1529,4 +1529,26 @@
         <item quantity="many">seguem você</item>
         <item quantity="other">seguem você</item>
     </plurals>
+    <string name="tag_show">Ver os animes com esta tag</string>
+    <string name="tag_add">Adicionar uma tag</string>
+    <string name="tag_remove">Remover a tag %1$s</string>
+    <string name="origin_title">A obra original</string>
+    <string name="origin_unknown">O SyncKai não sabe de qual capítulo continuar: o AniList não informa.</string>
+    <string name="origin_planned">Quero ler</string>
+    <string name="origin_releasing">em publicação</string>
+    <string name="origin_finished">concluído</string>
+    <string name="origin_upcoming">em breve</string>
+    <string name="origin_hiatus">em hiato</string>
+    <string name="origin_cancelled">cancelado</string>
+    <string name="news_83">Um coração em cada página: adicione um anime, um personagem, uma voz ou um estúdio aos seus favoritos do AniList\nToque em uma tag na página para ver os outros animes que a têm\nO mangá ou romance que deu origem ao anime, na página dele, com “+ Quero ler”</string>
+    <plurals name="origin_chapters">
+        <item quantity="one">%1$d capítulo</item>
+        <item quantity="many">%1$d capítulos</item>
+        <item quantity="other">%1$d capítulos</item>
+    </plurals>
+    <plurals name="origin_volumes">
+        <item quantity="one">%1$d volume</item>
+        <item quantity="many">%1$d volumes</item>
+        <item quantity="other">%1$d volumes</item>
+    </plurals>
 </resources>

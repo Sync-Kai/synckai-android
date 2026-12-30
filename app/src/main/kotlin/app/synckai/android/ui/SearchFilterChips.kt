@@ -1,5 +1,6 @@
 package app.synckai.android.ui
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -36,10 +37,20 @@ import app.synckai.android.core.list.SearchFilters
 import app.synckai.android.core.list.SearchSort
 import app.synckai.android.R
 
-/** Un bouton par filtre, avec son choix ; `year` : l'année en cours. */
+/** Un bouton par filtre, avec son choix ; `year` : l'année en cours ; `offered` : les autres tags de la fiche d'où l'on vient. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun SearchFilterChips(filters: SearchFilters, query: String, year: Int, onFilter: (SearchFilters) -> Unit) = FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+fun SearchFilterChips(filters: SearchFilters, query: String, year: Int, offered: List<String>, onFilter: (SearchFilters) -> Unit) = FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    filters.tags.forEach { tag ->
+        val name = tagText(tag)
+        ChipShape(name, true, R.drawable.ic_close, Role.Button, stringResource(R.string.tag_remove, name)) { onFilter(filters.copy(tags = filters.tags - tag)) }
+    }
+    if (offered.any { it !in filters.tags }) Chip(stringResource(R.string.tag_add), null, icon = R.drawable.ic_plus) { _ ->
+        offered.forEach { tag ->
+            val on = tag in filters.tags
+            Choice(tagText(tag), on) { onFilter(filters.copy(tags = if (on) filters.tags - tag else filters.tags + tag)) }
+        }
+    }
     val genres = when (filters.genres.size) {
         0 -> null
         1 -> genreText(filters.genres.single())
@@ -83,21 +94,27 @@ private fun <T : Any> Choices(name: String, all: List<T>, chosen: T?, text: @Com
 
 /** `value` : le choix fait, `null` sans filtre. `content` reçoit de quoi fermer le menu. */
 @Composable
-private fun Chip(name: String, value: String?, active: Boolean = value != null, content: @Composable (close: () -> Unit) -> Unit) = Box {
+private fun Chip(name: String, value: String?, active: Boolean = value != null, @DrawableRes icon: Int = R.drawable.ic_chevron_down, content: @Composable (close: () -> Unit) -> Unit) = Box {
     var open by remember { mutableStateOf(false) }
+    ChipShape(value ?: name, active, icon, Role.DropdownList, name) { open = true }
+    Menu(open, onDismiss = { open = false }) { content { open = false } }
+}
+
+/** `label` : ce que fait l'appui. */
+@Composable
+internal fun ChipShape(text: String, active: Boolean, @DrawableRes icon: Int?, role: Role, label: String, onClick: () -> Unit) {
     val color = if (active) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
     Row(
         Modifier.heightIn(min = 36.dp).clip(CircleShape)
             .background(if (active) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent)
             .border(1.dp, if (active) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.outlineVariant, CircleShape)
-            .clickable(role = Role.DropdownList, onClickLabel = name) { open = true }.padding(horizontal = 12.dp),
+            .clickable(role = role, onClickLabel = label, onClick = onClick).padding(horizontal = 12.dp),
         Arrangement.spacedBy(8.dp),
         Alignment.CenterVertically,
     ) {
-        Text(value ?: name, style = MaterialTheme.typography.labelMedium, color = color)
-        SmallIcon(R.drawable.ic_chevron_down, null, 12.dp, color)
+        Text(text, style = MaterialTheme.typography.labelMedium, color = color)
+        if (icon != null) SmallIcon(icon, null, 12.dp, color)
     }
-    Menu(open, onDismiss = { open = false }) { content { open = false } }
 }
 
 @Composable

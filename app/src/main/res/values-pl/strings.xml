@@ -1568,4 +1568,28 @@
         <item quantity="many">obserwuje cię</item>
         <item quantity="other">obserwuje cię</item>
     </plurals>
+    <string name="tag_show">Zobacz anime z tym tagiem</string>
+    <string name="tag_add">Dodaj tag</string>
+    <string name="tag_remove">Usuń tag %1$s</string>
+    <string name="origin_title">Pierwowzór</string>
+    <string name="origin_unknown">SyncKai nie wie, od którego rozdziału zacząć: AniList tego nie podaje.</string>
+    <string name="origin_planned">Planuję</string>
+    <string name="origin_releasing">w trakcie wydawania</string>
+    <string name="origin_finished">zakończone</string>
+    <string name="origin_upcoming">zapowiedziane</string>
+    <string name="origin_hiatus">zawieszone</string>
+    <string name="origin_cancelled">przerwane</string>
+    <string name="news_83">Serce na każdej stronie: dodaj anime, postać, głos lub studio do ulubionych na AniList\nDotknij tagu na stronie, aby zobaczyć inne anime z tym tagiem\nManga lub powieść, na której oparto anime, na jego stronie, z „+ Planuję”</string>
+    <plurals name="origin_chapters">
+        <item quantity="one">%1$d rozdział</item>
+        <item quantity="few">%1$d rozdziały</item>
+        <item quantity="many">%1$d rozdziałów</item>
+        <item quantity="other">%1$d rozdziału</item>
+    </plurals>
+    <plurals name="origin_volumes">
+        <item quantity="one">%1$d tom</item>
+        <item quantity="few">%1$d tomy</item>
+        <item quantity="many">%1$d tomów</item>
+        <item quantity="other">%1$d tomu</item>
+    </plurals>
 </resources>

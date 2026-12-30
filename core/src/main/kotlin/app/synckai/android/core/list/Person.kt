@@ -23,6 +23,8 @@ data class Person(
     val otherNames: List<String> = emptyList(),
     val picture: String? = null,
     val favourites: Int? = null,
+    /** Dans les favoris de la personne ; `false` aussi sans compte. */
+    val loved: Boolean = false,
     val birthday: Birthday? = null,
     val age: String? = null,
     /** En anglais, comme AniList les écrit. */

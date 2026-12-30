@@ -1448,4 +1448,22 @@
     <plurals name="circle_followers">
         <item quantity="other">フォロワー</item>
     </plurals>
+    <string name="tag_show">このタグのアニメを見る</string>
+    <string name="tag_add">タグを追加</string>
+    <string name="tag_remove">タグ「%1$s」を外す</string>
+    <string name="origin_title">原作</string>
+    <string name="origin_unknown">どの章から読めばよいかはわかりません。AniListに情報がないためです。</string>
+    <string name="origin_planned">読みたい</string>
+    <string name="origin_releasing">連載中</string>
+    <string name="origin_finished">完結</string>
+    <string name="origin_upcoming">発売前</string>
+    <string name="origin_hiatus">休載中</string>
+    <string name="origin_cancelled">打ち切り</string>
+    <string name="news_83">各ページにハートを追加：アニメ、キャラクター、声優、スタジオをAniListのお気に入りに登録できます\nページのタグをタップすると、同じタグのアニメが見られます\nアニメの原作（漫画や小説）をページに表示。「+ 読みたい」で追加できます</string>
+    <plurals name="origin_chapters">
+        <item quantity="other">全%1$d話</item>
+    </plurals>
+    <plurals name="origin_volumes">
+        <item quantity="other">全%1$d巻</item>
+    </plurals>
 </resources>

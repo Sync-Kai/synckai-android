@@ -1,5 +1,8 @@
 package app.synckai.android
 
+import app.synckai.android.service.OriginKeeper
+import app.synckai.android.service.HeartKeeper
+import app.synckai.android.service.AniListPages
 import app.synckai.android.service.MembersReader
 import app.synckai.android.service.MemberReader
 import app.synckai.android.service.AniListMembers
@@ -240,6 +243,9 @@ class AppContainer(context: Context) {
             page.clear()
             member.clear()
             members.clear()
+            person.clear()
+            hearts.clear()
+            origins.clear()
             // Gagnée avec la liste du compte précédent. Sans compte avant, elle vient d'une copie : nouveau téléphone
             if (previous != 0L) settingsStore.updateData { it.copy(outfit = null, seenOutfits = null) }
             guessStore.updateData { GuessGame() }
@@ -252,7 +258,7 @@ class AppContainer(context: Context) {
         } }
     }
 
-    val person = PersonReader(scope, listApi) { id -> account.readSigned { listApi.voice(it, id) }?.let(::parseVoice) }
+    val person = PersonReader(scope, { kind, id -> account.readPublic { listApi.person(it, kind, id) } }) { id -> account.readSigned { listApi.voice(it, id) }?.let(::parseVoice) }
     val translator = SynopsisTranslator(scope, OnDeviceTranslator, journal)
     val similar = SimilarReader(scope, account, listApi, journal)
     val reco = RecoReader(scope, jsonStore(context, "reco.json", RecoCache.serializer(), RecoCache()), account, listApi, journal, announced::plan)
@@ -265,6 +271,11 @@ class AppContainer(context: Context) {
     }
     val franchise = FranchiseReader(scope, account, listApi, journal)
     val profile = ProfileReader(scope, account.account) { aniListProfile(it, account, listApi, journal) }
+    private val pageSource = AniListPages(account, listApi)
+
+    /** « Profil » montre les favoris. */
+    val hearts = HeartKeeper(scope, pageSource) { profile.refresh(force = true) }
+    val origins = OriginKeeper(scope, pageSource)
     val malProfile = ProfileReader(scope, malAccount.account, malList::profile)
     val list = ListSyncer(scope, historyStore, entries.answers, animes, settings, aniListService, malService, journal) { service, session, watched, entry, toRate ->
         val onAniList = service === aniListService

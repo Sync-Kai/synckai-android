@@ -145,8 +145,16 @@ class AniListList(private val api: AniListApi) {
         put("reset", open)
     }
 
-    /** Fiche publique, lue sans le compte. */
-    suspend fun person(kind: PersonKind, id: Int): ApiReply = api.query(personQuery(kind)) { put("id", id) }
+    /** Fiche publique ; avec le compte, elle dit aussi si la personne l'aime. */
+    suspend fun person(token: String?, kind: PersonKind, id: Int): ApiReply = api.query(personQuery(kind), token) { put("id", id) }
+
+    suspend fun loved(token: String, kind: String, id: Int): ApiReply = api.query(lovedQuery(kind), token) { put("id", id) }
+
+    suspend fun toggleLoved(token: String, kind: String, id: Int): ApiReply = api.query(toggleLovedQuery(kind), token) { put("id", id) }
+
+    suspend fun origin(token: String, id: Int): ApiReply = api.query(ORIGIN_ENTRY, token) { put("id", id) }
+
+    suspend fun planOrigin(token: String, id: Int): ApiReply = api.query(PLAN_ORIGIN, token) { put("id", id) }
 
     /** Rôles d'un doubleur dans la liste de la personne. */
     suspend fun voice(token: String, id: Int): ApiReply = api.query(VOICE, token) { put("id", id) }
@@ -155,6 +163,7 @@ class AniListList(private val api: AniListApi) {
         put("page", page)
         if (text.isNotEmpty()) put("search", text)
         if (filters.genres.isNotEmpty()) putJsonArray("genres") { filters.genres.forEach { add(it) } }
+        if (filters.tags.isNotEmpty()) putJsonArray("tags") { filters.tags.forEach { add(it) } }
         filters.year?.let { put("year", it) }
         filters.season?.let { put("season", it.name) }
         filters.format?.let { put("format", it) }

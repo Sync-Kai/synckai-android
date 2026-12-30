@@ -1488,4 +1488,24 @@
         <item quantity="one">folgt dir</item>
         <item quantity="other">folgen dir</item>
     </plurals>
+    <string name="tag_show">Anime mit diesem Tag ansehen</string>
+    <string name="tag_add">Tag hinzufügen</string>
+    <string name="tag_remove">Tag %1$s entfernen</string>
+    <string name="origin_title">Die Vorlage</string>
+    <string name="origin_unknown">SyncKai weiß nicht, bei welchem Kapitel es weitergeht: AniList gibt es nicht an.</string>
+    <string name="origin_planned">Geplant</string>
+    <string name="origin_releasing">erscheint noch</string>
+    <string name="origin_finished">abgeschlossen</string>
+    <string name="origin_upcoming">angekündigt</string>
+    <string name="origin_hiatus">pausiert</string>
+    <string name="origin_cancelled">abgebrochen</string>
+    <string name="news_83">Ein Herz auf jeder Seite: Füge einen Anime, eine Figur, eine Stimme oder ein Studio zu deinen AniList-Favoriten hinzu\nTippe auf einer Seite auf einen Tag, um die anderen Anime damit zu sehen\nDer Manga oder Roman hinter dem Anime, auf seiner Seite, mit „+ Geplant“</string>
+    <plurals name="origin_chapters">
+        <item quantity="one">%1$d Kapitel</item>
+        <item quantity="other">%1$d Kapitel</item>
+    </plurals>
+    <plurals name="origin_volumes">
+        <item quantity="one">%1$d Band</item>
+        <item quantity="other">%1$d Bände</item>
+    </plurals>
 </resources>

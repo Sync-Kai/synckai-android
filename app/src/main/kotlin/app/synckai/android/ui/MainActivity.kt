@@ -1,5 +1,6 @@
 package app.synckai.android.ui
 
+import app.synckai.android.core.list.Like
 import app.synckai.android.core.list.FeedItem
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.unit.IntOffset
@@ -396,14 +397,29 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
     // Un numéro par onglet : changé, l'onglet repart de zéro (position, semaine, texte cherché, blocs ouverts), et les autres gardent leur place
     var visits by rememberSaveable { mutableStateOf(List(Section.entries.size) { 0 }) }
     val visit = "${section.name}-${visits[section.ordinal]}"
+    // Repart de zéro à sa prochaine ouverture
+    val restart = { chosen: Section ->
+        screens.removeState("section-${chosen.name}-${visits[chosen.ordinal]}")
+        visits = visits.mapIndexed { index, count -> if (index == chosen.ordinal) count + 1 else count }
+    }
+    // D'où viennent les tags touchés sur une fiche : l'onglet, puis ses pages. « Retour » y ramène
+    var tagTrail by rememberSaveable { mutableStateOf(emptyList<List<String>>()) }
+    val openTag = { tag: String, offered: List<String> ->
+        tagTrail = tagTrail + listOf(listOf(section.name) + pages)
+        container.search.openTag(tag, offered)
+        restart(Section.SEARCH)
+        section = Section.SEARCH
+        pages = emptyList()
+    }
     val select = { chosen: Section ->
+        tagTrail = emptyList()
+        container.search.forget()
         // L'onglet déjà ouvert : retour à sa base
         if (chosen == section) {
             myLists = false
             tab = ActivityTab.SYNCKAI
             if (chosen == Section.SEARCH) container.search.clear()
-            screens.removeState("section-$visit")
-            visits = visits.mapIndexed { index, count -> if (index == section.ordinal) count + 1 else count }
+            restart(section)
         }
         section = chosen
         container.feed.closeTalk()
@@ -425,9 +441,7 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
     val openSettings = {
         if (section != Section.SETTINGS) beforeSettings = section
         // La roue ouvre toujours l'accueil des réglages, pas la page où l'on était
-        val settingsTab = Section.SETTINGS.ordinal
-        screens.removeState("section-${Section.SETTINGS.name}-${visits[settingsTab]}")
-        visits = visits.mapIndexed { index, count -> if (index == settingsTab) count + 1 else count }
+        restart(Section.SETTINGS)
         section = Section.SETTINGS
         pages = emptyList()
     }
@@ -475,7 +489,22 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
                 ListAndPage(peeked != null || (opened != null && (previewed == null || !alone)), peeked?.id ?: openedAnime, flight, list = { screens.SaveableStateProvider("section-$visit") { when (section) {
                     Section.SEARCH -> {
                         val search by container.search.state.collectAsStateWithLifecycle()
-                        SearchScreen(search, LocalDate.now().year, SearchActions(container.search::type, container.search::now, container.search::filter, container.search::more, openFromList))
+                        val trail = tagTrail.lastOrNull()
+                        val leaveTag = {
+                            if (trail != null) {
+                                container.search.goBack()
+                                tagTrail = tagTrail.dropLast(1)
+                                section = Section.valueOf(trail.first())
+                                pages = trail.drop(1)
+                            }
+                        }
+                        BackHandler(enabled = trail != null && pages.isEmpty(), onBack = leaveTag)
+                        SearchScreen(
+                            search,
+                            LocalDate.now().year,
+                            SearchActions(container.search::type, container.search::now, container.search::filter, container.search::more, openFromList, leaveTag),
+                            trail?.let { from -> from.last().animeId()?.let { container.page.recent(it)?.title } ?: stringResource(R.string.page_title) },
+                        )
                     }
                     Section.WATCHING -> if (forYou && duo && session.connected) {
                         val state by container.duo.state.collectAsStateWithLifecycle()
@@ -807,6 +836,7 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
                             container.member.open(someone.id)
                             onPauseOrDispose {}
                         }
+                        val hearts by container.hearts.state.collectAsStateWithLifecycle()
                         val chat = bond?.chat
                         if (someone != null && chat != null && session.connected) {
                             BackHandler { container.member.closeChat() }
@@ -828,15 +858,19 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
                                 onTranslate = { text, accepted -> container.translator.translate(opened, text, language, accepted) },
                                 onKeepOriginal = container.translator::close,
                                 bond = BondActions(container.member::follow, { container.member.open(number.toInt()) }, container.member::openChat).takeIf { someone != null && session.connected },
+                                onLove = { like: Like -> container.hearts.press(opened, like) }.takeIf { session.connected },
                                 onHide = someone?.let { member -> { on: Boolean -> hide(member.id, member.name.takeIf { on }) } },
                             ),
                             translated,
                             number.toInt() in settings.hidden,
                             bond,
+                            hearts[opened],
                         ) }
                         return@ListAndPage
                     }
                     val state by container.page.state.collectAsStateWithLifecycle()
+                    val hearts by container.hearts.state.collectAsStateWithLifecycle()
+                    val origins by container.origins.state.collectAsStateWithLifecycle()
                     val entry = series.series?.find { it.id == openedAnime }
                     val busy = openedAnime in series.busy
                     var changed by remember(openedAnime) { mutableStateOf(false) }
@@ -881,11 +915,17 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
                             onKeepOriginal = container.translator::close,
                             onAnime = { openEntry(aniListPage(it)) },
                             onPerson = openPerson,
+                            onTag = { tag -> openTag(tag, state?.takeIf { it.id == openedAnime }?.page?.details?.tags.orEmpty().map { it.name }) },
+                            onLove = { like: Like -> container.hearts.press(opened, like) }.takeIf { session.connected },
+                            onPlanOrigin = { id: Int -> container.origins.plan(id) }.takeIf { session.connected },
+                            onDropOrigin = container.origins::drop,
                             onFoot = { foot.intValue = it },
                         ),
                         translated,
                         remember(entry, finished, now) { entry?.resume(now, finished) },
                         series.format.takeIf { series.canRate },
+                        hearts[opened],
+                        origins,
                     ) }
                 }
                 similar?.let { open ->

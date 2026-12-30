@@ -91,6 +91,7 @@ internal enum class PagePart(@get:StringRes val label: Int?) {
     WATCH(R.string.reco_where),
     /** Sans plateforme. */
     TRAILER(R.string.page_trailer),
+    ORIGIN(R.string.origin_title),
     SYNOPSIS(R.string.page_synopsis),
     TAGS(R.string.page_tags),
     CHARACTERS(R.string.page_characters),

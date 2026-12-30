@@ -53,6 +53,8 @@ data class AnimeDetails(
     /** Nombre de listes où il figure. */
     val popularity: Int? = null,
     val favourites: Int? = null,
+    /** Dans les favoris de la personne ; `false` aussi sans compte. */
+    val loved: Boolean = false,
     val rankings: List<Ranking> = emptyList(),
     /** Sans ceux qui révèlent l'histoire. */
     val tags: List<AnimeTag> = emptyList(),
@@ -70,7 +72,11 @@ data class AnimeDetails(
     /** Nombre de membres par statut. */
     val statuses: Map<ListStatus, Int> = emptyMap(),
     val reviews: List<MediaReview> = emptyList(),
+    val origin: Origin? = null,
 )
+
+/** Le manga ou le roman dont l'anime est tiré. `format` : comme AniList l'écrit ; `start`, `end` : années ; `listed` : où il en est dans la liste de la personne. */
+data class Origin(val id: Int, val title: String, val cover: String?, val format: String?, val status: AiringStatus?, val chapters: Int?, val volumes: Int?, val start: Int?, val end: Int?, val listed: ListStatus?)
 
 /** Critique d'un membre, en anglais le plus souvent. `score` : sur 100. */
 data class MediaReview(val id: Int, val member: String, val summary: String, val score: Int?)
