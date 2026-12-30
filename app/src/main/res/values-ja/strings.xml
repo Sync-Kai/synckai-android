@@ -797,4 +797,18 @@
     <plurals name="widget_releases">
         <item quantity="other">%1$d話</item>
     </plurals>
+    <string name="kai_late">%1$sです。静かに更新するね。</string>
+    <string name="kai_last_one">これで最終話！</string>
+    <string name="kai_score_sad">うーん…。次に行こう。</string>
+    <string name="kai_score_grumpy">まあ、見てみないとね。</string>
+    <string name="kai_score_meh">うーん、どっちつかず。</string>
+    <string name="kai_score_content">いい作品だったね！</string>
+    <string name="kai_score_party">最高だったね！</string>
+    <string name="kai_score_love">ずっと心に残る一本だね。</string>
+    <plurals name="kai_in_a_row">
+        <item quantity="other">%1$d話連続</item>
+    </plurals>
+    <plurals name="kai_left">
+        <item quantity="other">最終話まであと%1$d話。</item>
+    </plurals>
 </resources>

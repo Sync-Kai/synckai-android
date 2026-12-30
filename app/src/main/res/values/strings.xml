@@ -826,4 +826,20 @@
         <item quantity="one">%1$d episode</item>
         <item quantity="other">%1$d episodes</item>
     </plurals>
+    <string name="kai_late">It\'s %1$s. I\'m refreshing quietly.</string>
+    <string name="kai_last_one">It\'s the last one!</string>
+    <string name="kai_score_sad">Ouch. On to the next one.</string>
+    <string name="kai_score_grumpy">Well. At least now you know.</string>
+    <string name="kai_score_meh">Meh. Neither yes nor no.</string>
+    <string name="kai_score_content">A good pick!</string>
+    <string name="kai_score_party">What a series!</string>
+    <string name="kai_score_love">This one you\'ll keep forever.</string>
+    <plurals name="kai_in_a_row">
+        <item quantity="one">%1$d episode in a row</item>
+        <item quantity="other">%1$d episodes in a row</item>
+    </plurals>
+    <plurals name="kai_left">
+        <item quantity="one">Only %1$d left before the end.</item>
+        <item quantity="other">Only %1$d left before the end.</item>
+    </plurals>
 </resources>

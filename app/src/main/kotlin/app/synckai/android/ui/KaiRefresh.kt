@@ -1,5 +1,8 @@
 package app.synckai.android.ui
 
+import java.time.LocalTime
+import androidx.compose.material3.Text
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
@@ -50,6 +53,12 @@ internal val LocalRefresh = staticCompositionLocalOf<(() -> Unit)?> { null }
 /** Place faite à Kai au-dessus de la page. */
 private val GAP = 64.dp
 
+/** Avec sa phrase en dessous. */
+private val LATE_GAP = 92.dp
+
+/** Jusqu'à 5 h, Kai dort. */
+private const val MORNING = 5
+
 /** Une lecture qui ne commence pas dans ce délai n'aura pas lieu : rien à relire. */
 private const val START_MS = 500L
 
@@ -61,13 +70,15 @@ private const val IDLE_MS = 900L
 
 /**
  * Tirer la page vers le bas la relit. Kai descend avec elle, sourit quand on peut lâcher, regarde sa flèche pendant la
- * lecture, puis fait un clin d'œil, ou grimace en cas d'échec. `onRefresh` : `null` quand il n'y a rien à relire.
+ * lecture, puis fait un clin d'œil, ou grimace en cas d'échec. Tard dans la nuit, il dort et le dit. `onRefresh` : `null` quand il n'y a rien à relire.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun KaiRefresh(loading: Boolean, failed: Boolean, onRefresh: (() -> Unit)?, content: @Composable () -> Unit) {
+fun KaiRefresh(loading: Boolean, failed: Boolean, onRefresh: (() -> Unit)?, time: LocalTime = LocalTime.now(), content: @Composable () -> Unit) {
     if (onRefresh == null) return content()
     val state = rememberPullToRefreshState()
+    val late = time.hour < MORNING
+    val gap = if (late) LATE_GAP else GAP
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
     val isLoading by rememberUpdatedState(loading)
@@ -98,11 +109,11 @@ fun KaiRefresh(loading: Boolean, failed: Boolean, onRefresh: (() -> Unit)?, cont
         if (visible || asked) {
             val label = stringResource(R.string.series_refresh)
             BlinkingKai(
-                outcome ?: if (asked) KaiFace.BUSY else if (reached) KaiFace.HAPPY else KaiFace.AWAKE,
+                outcome ?: if (late) KaiFace.DREAMING else if (asked) KaiFace.BUSY else if (reached) KaiFace.HAPPY else KaiFace.AWAKE,
                 Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.safeDrawing).padding(top = 12.dp).size(48.dp).graphicsLayer {
                     val shown = state.distanceFraction.coerceIn(0f, 1f)
                     // Au milieu de la place faite par la page
-                    translationY = (state.distanceFraction - 1f) * GAP.toPx() / 2
+                    translationY = (state.distanceFraction - 1f) * gap.toPx() / 2
                     scaleX = 0.5f + shown / 2
                     scaleY = scaleX
                     alpha = shown
@@ -112,9 +123,18 @@ fun KaiRefresh(loading: Boolean, failed: Boolean, onRefresh: (() -> Unit)?, cont
                     liveRegion = LiveRegionMode.Polite
                 } else Modifier),
             )
+            if (late) Text(
+                stringResource(R.string.kai_late, time.format(clock())),
+                Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.safeDrawing).padding(top = 64.dp).graphicsLayer {
+                    translationY = (state.distanceFraction - 1f) * gap.toPx() / 2
+                    alpha = state.distanceFraction.coerceIn(0f, 1f)
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }) {
-        Box(Modifier.graphicsLayer { translationY = state.distanceFraction * GAP.toPx() }) {
+        Box(Modifier.graphicsLayer { translationY = state.distanceFraction * gap.toPx() }) {
             CompositionLocalProvider(LocalRefresh provides refresh, content)
         }
     }

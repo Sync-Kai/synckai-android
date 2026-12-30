@@ -11,7 +11,8 @@
         android:layout_gravity="top|end"
         android:layout_marginEnd="20dp"
         android:contentDescription="@null"
-        android:src="@drawable/kai"
+        android:rotation="6"
+        android:src="@drawable/kai_waiting"
         android:visibility="gone" />
 
     <FrameLayout

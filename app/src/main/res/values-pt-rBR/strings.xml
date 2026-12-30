@@ -851,4 +851,22 @@
         <item quantity="many">%1$d lançamentos</item>
         <item quantity="other">%1$d lançamentos</item>
     </plurals>
+    <string name="kai_late">São %1$s. Atualizo sem fazer barulho.</string>
+    <string name="kai_last_one">É o último!</string>
+    <string name="kai_score_sad">Ai. Vamos para outra coisa.</string>
+    <string name="kai_score_grumpy">Bom. Pelo menos agora você sabe.</string>
+    <string name="kai_score_meh">Meh. Nem sim, nem não.</string>
+    <string name="kai_score_content">Boa escolha!</string>
+    <string name="kai_score_party">Que anime!</string>
+    <string name="kai_score_love">Esse você guarda para sempre.</string>
+    <plurals name="kai_in_a_row">
+        <item quantity="one">%1$d episódio seguido</item>
+        <item quantity="many">%1$d episódios seguidos</item>
+        <item quantity="other">%1$d episódios seguidos</item>
+    </plurals>
+    <plurals name="kai_left">
+        <item quantity="one">Só falta %1$d para o fim.</item>
+        <item quantity="many">Só faltam %1$d para o fim.</item>
+        <item quantity="other">Só faltam %1$d para o fim.</item>
+    </plurals>
 </resources>

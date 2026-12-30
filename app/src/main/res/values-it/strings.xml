@@ -851,4 +851,22 @@
         <item quantity="many">%1$d uscite</item>
         <item quantity="other">%1$d uscite</item>
     </plurals>
+    <string name="kai_late">Sono le %1$s. Aggiorno senza fare rumore.</string>
+    <string name="kai_last_one">È l\'ultimo!</string>
+    <string name="kai_score_sad">Ahi. Passiamo ad altro.</string>
+    <string name="kai_score_grumpy">Beh. Almeno ora lo sai.</string>
+    <string name="kai_score_meh">Mah. Né sì né no.</string>
+    <string name="kai_score_content">Un\'ottima scelta!</string>
+    <string name="kai_score_party">Che serie!</string>
+    <string name="kai_score_love">Questa te la tieni per sempre.</string>
+    <plurals name="kai_in_a_row">
+        <item quantity="one">%1$d episodio di fila</item>
+        <item quantity="many">%1$d episodi di fila</item>
+        <item quantity="other">%1$d episodi di fila</item>
+    </plurals>
+    <plurals name="kai_left">
+        <item quantity="one">Ne manca solo %1$d alla fine.</item>
+        <item quantity="many">Ne mancano solo %1$d alla fine.</item>
+        <item quantity="other">Ne mancano solo %1$d alla fine.</item>
+    </plurals>
 </resources>

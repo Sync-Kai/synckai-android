@@ -1,5 +1,8 @@
 package app.synckai.android.ui
 
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.FlowRow
+import java.time.LocalTime
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.hasScrollToIndexAction
 import app.synckai.android.service.ListsState
@@ -595,7 +598,7 @@ class ScreensTest {
     }
 
     @Test fun kaiFaces() {
-        show("splash-faces") { Column { KaiFace.entries.forEach { Kai(it, Modifier.size(160.dp)) } } }
+        show("splash-faces") { FlowRow { KaiFace.entries.forEach { Kai(it, Modifier.size(128.dp)) } } }
     }
 
     @Test fun aTapSkipsTheSplash() {
@@ -1030,6 +1033,7 @@ class ScreensTest {
         stars.performTouchInput { click(Offset(width * 0.83f, centerY)) }
         compose.onNodeWithText("8,5 / 10").assertIsDisplayed()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/activity-rate-chosen.png")
+        compose.onNodeWithText("Une bonne pioche !").assertIsDisplayed()
         assertEquals(emptyList<Double>(), rated)
         compose.onNodeWithText("Enregistrer la note").performClick()
         assertEquals(listOf(8.5), rated)
@@ -1210,7 +1214,7 @@ class ScreensTest {
             compose.mainClock.advanceTimeBy(300)
         }
         show("refresh-none") {
-            KaiRefresh(loading, failed, { asked++; loading = true }) { SeriesScreen(SeriesState(listOf(frieren)), connected, SeriesSort.TITLE, now, SeriesActions()) }
+            KaiRefresh(loading, failed, { asked++; loading = true }, LocalTime.NOON) { SeriesScreen(SeriesState(listOf(frieren)), connected, SeriesSort.TITLE, now, SeriesActions()) }
         }
         compose.onNodeWithContentDescription("Actualiser").assertDoesNotExist()
         compose.mainClock.autoAdvance = false
@@ -1238,6 +1242,35 @@ class ScreensTest {
         compose.waitForIdle()
         compose.mainClock.advanceTimeBy(400)
         picture("failed")
+    }
+
+    /** Après minuit, Kai dort et le dit. */
+    @Test fun pullToRefreshLate() {
+        show("refresh-late-none") { KaiRefresh(false, false, {}, LocalTime.of(0, 47)) { SeriesScreen(SeriesState(listOf(frieren)), connected, SeriesSort.TITLE, now, SeriesActions()) } }
+        compose.mainClock.autoAdvance = false
+        compose.onRoot().performTouchInput {
+            down(center)
+            repeat(10) { moveBy(Offset(0f, 60f)) }
+        }
+        compose.mainClock.advanceTimeBy(500)
+        compose.onNodeWithText("Il est 00:47. J'actualise sans bruit.").assertExists()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/refresh-late.png")
+    }
+
+    /** De 1 à 10, six humeurs. */
+    @Test fun kaiFollowsTheScore() {
+        assertEquals(null, scoreMood(0.0))
+        assertEquals(listOf("SAD", "SAD", "GRUMPY", "MEH", "CONTENT", "CONTENT", "PARTY", "PARTY", "LOVE"), listOf(0.5, 2.5, 3.0, 6.5, 7.0, 8.5, 9.0, 9.5, 10.0).map { scoreMood(it)?.name })
+        show("kai-scores") { FlowRow { ScoreMood.entries.forEach { mood -> Column(Modifier.width(180.dp)) { ScoreKai(mood, 96.dp); Text(scorePhrase(mood, R.string.rate_question)) } } } }
+    }
+
+    @Test fun kaiCountsTheEpisodes() {
+        val entry = EntryAnswer(Platform.CRUNCHYROLL, "Railgun", null, 10, EntryChoice(3, "Railgun", "TV", 12, 2009, 10), emptyList())
+        val playing = NowPlaying(Platform.CRUNCHYROLL, Verdict.Sure("Railgun", Episode(null, 10, null), Reason.PLAYER_SCREEN), true, 660_000, 1_426_000)
+        show("playing-in-a-row") { Column { listOf(3, 2).forEach { NowPlayingCard(playing, emptyMap(), emptyMap<String, EntryAnswer>().with(entry), NowPlayingActions(), it) } } }
+        compose.onNodeWithText("3 épisodes d'affilée").assertIsDisplayed()
+        compose.onNodeWithText("Plus que 2 avant la fin.").assertIsDisplayed()
+        compose.onNodeWithText("2 épisodes d'affilée").assertDoesNotExist()
     }
 
     @Test @Config(qualifiers = "fr-w411dp-h1400dp-xhdpi") fun activityComments() {

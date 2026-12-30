@@ -1,5 +1,7 @@
 package app.synckai.android.ui
 
+import app.synckai.android.core.tracking.episodeOrNull
+import app.synckai.android.core.tracking.inARow
 import app.synckai.android.core.list.Series
 import app.synckai.android.core.list.ownEntry
 import app.synckai.android.service.SeriesForm
@@ -423,6 +425,7 @@ private fun AppContent(container: AppContainer, requested: Section?, requestedAn
                                             animes,
                                             found,
                                             NowPlayingActions(container.anime::answer, { question, choice -> container.scope.launch { container.entries.choose(question, choice) } }, container.entries::search, openFromList),
+                                            finished.inARow(now.platform, now.verdict.seriesOrNull(), now.verdict.episodeOrNull(), System.currentTimeMillis()),
                                         )
                                     }
                                 }

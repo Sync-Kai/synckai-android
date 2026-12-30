@@ -1,5 +1,9 @@
 package app.synckai.android.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -31,6 +35,9 @@ import app.synckai.android.core.tracking.seriesOrNull
 import app.synckai.android.data.AnimeAnswers
 import app.synckai.android.data.verdictOf
 
+/** À partir de là, Kai s'en mêle. */
+private const val MIN_IN_A_ROW = 3
+
 class NowPlayingActions(
     val onAnswer: (Platform, String, Boolean) -> Unit = { _, _, _ -> },
     val onChoose: (EntryAnswer, EntryChoice) -> Unit = { _, _ -> },
@@ -38,9 +45,9 @@ class NowPlayingActions(
     val onOpen: (String) -> Unit = {},
 )
 
-/** L'épisode ouvert dans une application, à la place de la carte « Sur cette page » de l'extension. */
+/** L'épisode ouvert dans une application, à la place de la carte « Sur cette page » de l'extension. `inARow` : son rang dans la séance. */
 @Composable
-fun NowPlayingCard(now: NowPlaying, answers: AnimeAnswers, entries: EntryAnswers, actions: NowPlayingActions) = Panel {
+fun NowPlayingCard(now: NowPlaying, answers: AnimeAnswers, entries: EntryAnswers, actions: NowPlayingActions, inARow: Int = 1) = Panel {
     val verdict = now.verdict
     val series = verdict.seriesOrNull()
     val episode = verdict.episodeOrNull()
@@ -62,6 +69,7 @@ fun NowPlayingCard(now: NowPlaying, answers: AnimeAnswers, entries: EntryAnswers
             drawStopIndicator = {},
         )
     }
+    if (inARow >= MIN_IN_A_ROW) InARow(inARow, answer?.entry?.let { entry -> entry.episodes?.minus(entry.progress ?: return@let null) })
     // « Reconnu » contredirait la question qui suit
     val asking = series != null && answers.verdictOf(now.platform, series) == AnimeVerdict.UNKNOWN
     if (!asking) ConfidenceBadge(verdict.confidence())
@@ -72,6 +80,25 @@ fun NowPlayingCard(now: NowPlaying, answers: AnimeAnswers, entries: EntryAnswers
     }
     if (series != null && asking) AnimeQuestion { actions.onAnswer(now.platform, series, it) }
     EntryLine(answer, actions.onOpen, actions.onSearch, actions.onChoose)
+}
+
+/** Kai se prend au jeu. `left` : épisodes après celui-ci, `null` si on ne le sait pas. */
+@Composable
+private fun InARow(count: Int, left: Int?) = Row(
+    Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.small).padding(horizontal = 12.dp, vertical = 8.dp),
+    Arrangement.spacedBy(12.dp),
+    Alignment.CenterVertically,
+) {
+    BlinkingKai(KaiFace.DRIVEN, Modifier.size(48.dp))
+    Column {
+        Text(pluralStringResource(R.plurals.kai_in_a_row, count, count), style = MaterialTheme.typography.titleMedium)
+        val text = when {
+            left == null || left < 0 -> null
+            left == 0 -> stringResource(R.string.kai_last_one)
+            else -> pluralStringResource(R.plurals.kai_left, left, left)
+        }
+        if (text != null) Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
 }
 
 /** Posée seulement si ni la plateforme ni AniList n'ont pu répondre. */

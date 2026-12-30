@@ -878,4 +878,24 @@
         <item quantity="many">%1$d premier</item>
         <item quantity="other">%1$d premiery</item>
     </plurals>
+    <string name="kai_late">Jest %1$s. Odświeżam po cichu.</string>
+    <string name="kai_last_one">To już ostatni!</string>
+    <string name="kai_score_sad">Auć. Szybko do następnego.</string>
+    <string name="kai_score_grumpy">No cóż. Przynajmniej już wiesz.</string>
+    <string name="kai_score_meh">Meh. Ani tak, ani nie.</string>
+    <string name="kai_score_content">Dobry wybór!</string>
+    <string name="kai_score_party">Co za seria!</string>
+    <string name="kai_score_love">Ta zostanie z tobą na zawsze.</string>
+    <plurals name="kai_in_a_row">
+        <item quantity="one">%1$d odcinek z rzędu</item>
+        <item quantity="few">%1$d odcinki z rzędu</item>
+        <item quantity="many">%1$d odcinków z rzędu</item>
+        <item quantity="other">%1$d odcinka z rzędu</item>
+    </plurals>
+    <plurals name="kai_left">
+        <item quantity="one">Jeszcze tylko %1$d do końca.</item>
+        <item quantity="few">Jeszcze tylko %1$d do końca.</item>
+        <item quantity="many">Jeszcze tylko %1$d do końca.</item>
+        <item quantity="other">Jeszcze tylko %1$d do końca.</item>
+    </plurals>
 </resources>

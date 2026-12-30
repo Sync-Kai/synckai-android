@@ -850,4 +850,22 @@
         <item quantity="many">%1$d sorties</item>
         <item quantity="other">%1$d sorties</item>
     </plurals>
+    <string name="kai_late">Il est %1$s. J\'actualise sans bruit.</string>
+    <string name="kai_last_one">C\'est le dernier !</string>
+    <string name="kai_score_sad">Aïe. On passe vite à autre chose.</string>
+    <string name="kai_score_grumpy">Bon. Au moins, tu sais.</string>
+    <string name="kai_score_meh">Mouais. Ni oui, ni non.</string>
+    <string name="kai_score_content">Une bonne pioche !</string>
+    <string name="kai_score_party">Quelle série !</string>
+    <string name="kai_score_love">Celle-là, tu la gardes pour toujours.</string>
+    <plurals name="kai_in_a_row">
+        <item quantity="one">%1$d épisode d\'affilée</item>
+        <item quantity="many">%1$d épisodes d\'affilée</item>
+        <item quantity="other">%1$d épisodes d\'affilée</item>
+    </plurals>
+    <plurals name="kai_left">
+        <item quantity="one">Plus que %1$d avant la fin.</item>
+        <item quantity="many">Plus que %1$d avant la fin.</item>
+        <item quantity="other">Plus que %1$d avant la fin.</item>
+    </plurals>
 </resources>

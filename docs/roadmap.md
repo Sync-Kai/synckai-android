@@ -48,6 +48,7 @@
    41. Offline: a banner, − and + kept until the network is back (`feature/offline`).
    42. Touching the open tab again goes back to its start (`feature/tab-home`).
    43. Home screen widget in three sizes: next episode, catch-up, the week (`feature/widget`).
+   44. Kai in the app: asleep late at night, carried away at the third episode in a row, and six moods for the score (`feature/kai-moods`).
 
    Not portable as they are: side panel, keyboard shortcuts, « On this page », history imports (they live in the browser).
 5. **Release**: [privacy policy](../PRIVACY.md), listing and declarations, [internal testing](play-testing.md).
