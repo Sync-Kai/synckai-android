@@ -1540,7 +1540,7 @@
     <string name="fill_all_done">すべて完了。お見事！</string>
     <string name="fill_later">残りはまた今度。</string>
     <string name="fill_stop">ここまでにする</string>
-    <string name="fill_more">あと%1$d作品</string>
+    <string name="fill_more">あと%1$s作品</string>
     <string name="fill_hide">非表示</string>
     <string name="fill_hide_text">このカードは設定で再表示できます。</string>
     <string name="news_86">マイリスト：評価、追加日、長さ、AniListの評価で並べ替え、ジャンルで絞り込み、まず見たい作品を上に固定できます\nアクティビティ：過去の作品に評価や見終えた年を、5作品ずつ追加できます</string>

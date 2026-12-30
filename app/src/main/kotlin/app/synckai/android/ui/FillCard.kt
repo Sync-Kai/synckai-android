@@ -155,7 +155,7 @@ private fun Lot(gap: Gap, left: List<ListAnime>, actions: FillActions, onClose: 
         }
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp, Alignment.End), Alignment.CenterVertically) {
             PlainButton(onClick = onClose) { Text(stringResource(R.string.fill_stop)) }
-            if (left.isNotEmpty()) SecondaryButton(onClick = { round++ }) { Text(stringResource(R.string.fill_more, minOf(left.size, LOT))) }
+            if (left.isNotEmpty()) SecondaryButton(onClick = { round++ }) { Text(stringResource(R.string.fill_more, numberText(minOf(left.size, LOT)))) }
         }
     }
 }

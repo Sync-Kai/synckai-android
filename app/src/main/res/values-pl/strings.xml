@@ -1681,7 +1681,7 @@
     <string name="fill_all_done">Wszystko gotowe. Brawo!</string>
     <string name="fill_later">Pozostałe mogą poczekać.</string>
     <string name="fill_stop">Skończyć na dziś</string>
-    <string name="fill_more">Jeszcze %1$d</string>
+    <string name="fill_more">Jeszcze %1$s</string>
     <string name="fill_hide">Ukryj</string>
     <string name="fill_hide_text">Tę kartę można włączyć ponownie w Ustawieniach.</string>
     <string name="news_86">Moje listy: sortuj według oceny, daty, długości lub oceny AniList, filtruj według gatunku i trzymaj na górze to, co chcesz obejrzeć najpierw\nAktywność: uzupełniaj starsze serie, po pięć naraz, oceną lub rokiem ukończenia</string>

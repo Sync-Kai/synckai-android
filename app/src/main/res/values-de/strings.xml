@@ -1587,7 +1587,7 @@
     <string name="fill_all_done">Alles erledigt. Bravo!</string>
     <string name="fill_later">Die anderen können warten.</string>
     <string name="fill_stop">Hier aufhören</string>
-    <string name="fill_more">Noch %1$d</string>
+    <string name="fill_more">Noch %1$s</string>
     <string name="fill_hide">Ausblenden</string>
     <string name="fill_hide_text">Diese Karte lässt sich in den Einstellungen wieder einschalten.</string>
     <string name="news_86">Meine Listen: sortiere nach Bewertung, Datum, Länge oder AniList-Bewertung, filtere nach Genre und halte oben, was du zuerst sehen willst\nAktivität: ergänze deine älteren Serien, fünf auf einmal, mit einer Bewertung oder dem Jahr, in dem du sie beendet hast</string>

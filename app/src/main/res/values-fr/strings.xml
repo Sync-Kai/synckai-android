@@ -1634,7 +1634,7 @@
     <string name="fill_all_done">Tout est fait. Bravo !</string>
     <string name="fill_later">Les autres peuvent attendre.</string>
     <string name="fill_stop">M\'arrêter là</string>
-    <string name="fill_more">Encore %1$d</string>
+    <string name="fill_more">Encore %1$s</string>
     <string name="fill_hide">Masquer</string>
     <string name="fill_hide_text">Cette carte se rallume dans Réglages, Synchronisation.</string>
     <string name="news_86">Mes listes : trie par note, date d\'ajout, durée ou note AniList, filtre par genre, et garde en haut ce que tu veux voir en premier\nActivité : complète tes anciennes séries, cinq à la fois, avec une note ou l\'année où tu les as finies</string>

@@ -1634,7 +1634,7 @@
     <string name="fill_all_done">Tutto fatto. Bravo!</string>
     <string name="fill_later">Le altre possono aspettare.</string>
     <string name="fill_stop">Fermarmi qui</string>
-    <string name="fill_more">Altre %1$d</string>
+    <string name="fill_more">Altre %1$s</string>
     <string name="fill_hide">Nascondi</string>
     <string name="fill_hide_text">Puoi riattivare questa scheda nelle Impostazioni.</string>
     <string name="news_86">Le mie liste: ordina per voto, data, durata o voto AniList, filtra per genere e tieni in alto ciò che vuoi vedere per primo\nAttività: completa le tue vecchie serie, cinque alla volta, con un voto o l\'anno in cui le hai finite</string>

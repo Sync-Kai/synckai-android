@@ -1589,7 +1589,7 @@
     <string name="fill_all_done">All done. Well done!</string>
     <string name="fill_later">The others can wait.</string>
     <string name="fill_stop">Stop here</string>
-    <string name="fill_more">%1$d more</string>
+    <string name="fill_more">%1$s more</string>
     <string name="fill_hide">Hide</string>
     <string name="fill_hide_text">You can turn this card back on in Settings, Sync.</string>
     <string name="news_86">My lists: sort by score, date added, length or AniList score, filter by genre, and keep what you want to watch first on top\nActivity: complete your older series, five at a time, with a score or the year you finished them</string>

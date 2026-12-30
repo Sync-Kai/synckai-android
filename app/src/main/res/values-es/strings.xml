@@ -1634,7 +1634,7 @@
     <string name="fill_all_done">Todo hecho. ¡Bravo!</string>
     <string name="fill_later">Las demás pueden esperar.</string>
     <string name="fill_stop">Parar aquí</string>
-    <string name="fill_more">%1$d más</string>
+    <string name="fill_more">%1$s más</string>
     <string name="fill_hide">Ocultar</string>
     <string name="fill_hide_text">Puedes volver a activar esta tarjeta en Ajustes.</string>
     <string name="news_86">Mis listas: ordena por nota, fecha, duración o nota de AniList, filtra por género y deja arriba lo que quieres ver primero\nActividad: completa tus series antiguas, de cinco en cinco, con una nota o el año en que las terminaste</string>
