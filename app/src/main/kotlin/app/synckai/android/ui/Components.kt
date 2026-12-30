@@ -1,5 +1,10 @@
 package app.synckai.android.ui
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.interaction.InteractionSource
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.draw.alpha
@@ -172,18 +177,26 @@ fun Panel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> 
     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
 }
 
-/** Choix segmenté : options de même largeur, sélection neutre. */
+/** Cadre d'un onglet choisi. Sans surbrillance, il montre aussi où en est un clavier. */
+@Composable
+internal fun tabBorder(on: Boolean, source: InteractionSource): Color {
+    val focused by source.collectIsFocusedAsState()
+    return if (focused) MaterialTheme.colorScheme.secondary else if (on) MaterialTheme.colorScheme.outline else Color.Transparent
+}
+
+/** Choix segmenté : options de même largeur, sélection neutre, sans surbrillance au toucher. */
 @Composable
 fun Segmented(options: List<String>, selected: Int, enabled: Boolean = true, onSelect: (Int) -> Unit) = Row(
     Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background, CircleShape).border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape).padding(2.dp).alpha(if (enabled) 1f else 0.5f).selectableGroup(),
 ) {
     options.forEachIndexed { index, option ->
         val on = index == selected
+        val source = remember { MutableInteractionSource() }
         Box(
             Modifier.weight(1f).heightIn(min = 32.dp).clip(CircleShape)
                 .background(if (on) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent)
-                .border(1.dp, if (on) MaterialTheme.colorScheme.outline else Color.Transparent, CircleShape)
-                .selectable(on, enabled, Role.RadioButton) { onSelect(index) },
+                .border(1.dp, tabBorder(on, source), CircleShape)
+                .selectable(on, source, null, enabled, Role.RadioButton) { onSelect(index) },
             Alignment.Center,
         ) { Text(option, style = MaterialTheme.typography.labelMedium, color = if (on) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant) }
     }

@@ -1,5 +1,7 @@
 package app.synckai.android.ui
 
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.annotation.DrawableRes
@@ -91,8 +93,10 @@ fun SectionRail(selected: Section, toCheck: Int = 0, onSelect: (Section) -> Unit
 @Composable
 private fun Item(section: Section, selected: Boolean, count: Int, modifier: Modifier, onClick: () -> Unit) {
     val color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+    // Le cadre suffit : pas de surbrillance au toucher
+    val source = remember { MutableInteractionSource() }
     Column(
-        modifier.heightIn(min = 56.dp).selectable(selected, role = Role.Tab, onClick = onClick),
+        modifier.heightIn(min = 56.dp).selectable(selected, source, null, role = Role.Tab, onClick = onClick),
         Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
         Alignment.CenterHorizontally,
     ) {
@@ -101,7 +105,7 @@ private fun Item(section: Section, selected: Boolean, count: Int, modifier: Modi
             Modifier
                 .size(56.dp, 32.dp)
                 .background(if (selected) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent, shape)
-                .border(BorderStroke(1.dp, if (selected) MaterialTheme.colorScheme.outline else Color.Transparent), shape),
+                .border(BorderStroke(1.dp, tabBorder(selected, source)), shape),
             Alignment.Center,
         ) {
             Icon(painterResource(section.icon), contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
