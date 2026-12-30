@@ -115,7 +115,7 @@ class Widgets(private val app: Context, private val container: AppContainer, pri
         }
         var index = 0
         for (id in placed) {
-            val size = manager.getAppWidgetOptions(id).size()
+            val size = manager.getAppWidgetOptions(id).place()
             manager.updateAppWidget(id, widgetViews(context, size, if (size.large) 0 else index++, content, now, zone, ::cover))
         }
         // Sans réveiller le téléphone : un écran éteint n'a pas besoin d'être à l'heure
@@ -127,7 +127,7 @@ class Widgets(private val app: Context, private val container: AppContainer, pri
     }
 
     /** Taille en portrait ; celle du moyen quand l'écran d'accueil ne la dit pas. */
-    private fun Bundle.size() = WidgetSize(
+    private fun Bundle.place() = WidgetSize(
         getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH).takeIf { it > 0 } ?: 320,
         getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT).takeIf { it > 0 } ?: 160,
     )
