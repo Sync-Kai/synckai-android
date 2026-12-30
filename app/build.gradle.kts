@@ -13,9 +13,9 @@ android {
         applicationId = "app.synckai.android"
         minSdk = 29
         targetSdk = 36
-        // Google Play refuse deux fois le même numéro : celui du build sur GitHub monte tout seul
+        // Android refuse de revenir à un numéro plus petit : celui du build sur GitHub monte tout seul
         versionCode = 1000 + (providers.environmentVariable("GITHUB_RUN_NUMBER").orNull?.toInt() ?: 0)
-        versionName = "0.88.3"
+        versionName = "0.89.0"
         // Le nom vu dans Android ; celui écrit dans les écrans reste app_name
         manifestPlaceholders["label"] = "@string/app_name"
     }
@@ -23,12 +23,12 @@ android {
     signingConfigs {
         // Clé de développement partagée, sans valeur : chaque build s'installe par-dessus le précédent. La clé de publication n'est jamais dans le dépôt.
         getByName("debug") { storeFile = file("debug.keystore") }
-        // Clé d'envoi vers Google Play, fournie par les secrets du dépôt GitHub (docs/play-testing.md)
-        providers.environmentVariable("UPLOAD_KEYSTORE_FILE").orNull?.let { path ->
-            create("upload") {
+        // Clé de publication, fournie par les secrets du dépôt GitHub (docs/releasing.md)
+        providers.environmentVariable("RELEASE_KEYSTORE_FILE").orNull?.let { path ->
+            create("release") {
                 storeFile = file(path)
-                storePassword = providers.environmentVariable("UPLOAD_PASSWORD").get()
-                keyAlias = "upload"
+                storePassword = providers.environmentVariable("RELEASE_PASSWORD").get()
+                keyAlias = "synckai"
                 keyPassword = storePassword
             }
         }
@@ -36,13 +36,13 @@ android {
 
     buildTypes {
         debug {
-            // Cohabite avec le prototype et avec la version de Google Play, sous un autre nom
+            // Cohabite avec le prototype et avec la version publiée, sous un autre nom
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
             manifestPlaceholders["label"] = "SyncKai Test"
         }
         release {
-            signingConfig = signingConfigs.findByName("upload")
+            signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
@@ -61,8 +61,6 @@ android {
 
     // Android 13 et plus : la langue de SyncKai se choisit aussi dans les réglages du téléphone
     androidResources { generateLocaleConfig = true }
-    // Google Play n'installerait que la langue du téléphone, sans celle choisie dans SyncKai
-    bundle { language { enableSplit = false } }
 
     lint {
         warningsAsErrors = true
@@ -88,7 +86,6 @@ dependencies {
     implementation(libs.coil.compose)
     implementation(libs.coil.network)
     implementation(libs.mlkit.translate)
-    implementation(libs.play.update)
 
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     testImplementation(platform(libs.androidx.compose.bom))

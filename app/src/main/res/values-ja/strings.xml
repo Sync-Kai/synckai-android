@@ -1591,11 +1591,17 @@
     <string name="news_87">今年のアニメ：いちばん多く出会った声とスタジオ\n設定の「アカウント」：AniListで公開する内容、通知、メッセージを送れる人を選べます\n設定の「表示」：タイトルをローマ字、英語、日本語で表示</string>
     <string name="year_voice_tie">同じ作品数：%1$s</string>
     <string name="update_ready">新しいバージョンの準備ができました</string>
-    <string name="update_restart">再起動</string>
     <string name="update_later">あとで</string>
     <string name="update_now">SyncKaiを更新</string>
-    <string name="update_restart_long">再起動して更新</string>
     <string name="update_downloading">新しいバージョンをダウンロード中…</string>
     <string name="news_88">アプリ内でSyncKaiを更新：使っている間に新しいバージョンをダウンロードし、「再起動」でインストールします\nヘルプと情報：断った場合も、ボタンはここに残ります</string>
     <string name="permission_open">設定を開く</string>
+    <string name="update_new">新しいバージョンがあります</string>
+    <string name="update_start">更新</string>
+    <string name="update_install">インストール</string>
+    <string name="update_failed">更新できませんでした</string>
+    <string name="update_retry">再試行</string>
+    <string name="update_done">SyncKaiは最新です</string>
+    <string name="update_done_text">タップして新しいバージョンを開く</string>
+    <string name="news_89">SyncKaiはGitHubのページからダウンロードするようになりました。更新はこれまでどおりアプリ内で：「更新」でダウンロード、「インストール」でインストールします</string>
 </resources>

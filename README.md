@@ -24,7 +24,7 @@
 Example: you finish episode 14 of « Tokyo Revengers » season 2 on Disney+. AniList splits that season in two, so SyncKai saves episode 1 of the second entry.
 
 > [!NOTE]
-> The app is in development and not on Google Play yet. See [Try it](#try-it).
+> The app is in development. It is not on Google Play: see [Install](#install).
 
 ## Features
 
@@ -57,9 +57,18 @@ Your watch history stays on the phone. Titles are sent to AniList to find the ri
 - The streaming app must be in a language SyncKai can read: SyncKai's nine languages for Netflix, French and English for Prime Video and Crunchyroll, French for Disney+ and ADN. Details in the [roadmap](docs/roadmap.md#known-limits).
 - Except on Disney+, the name of the series has to appear on screen once, on its page or in the player. Without it, the episode is not saved.
 
-## Try it
+## Install
 
-Android 10 or later. Each [CI run of `develop`](https://github.com/Sync-Kai/synckai-android/actions/workflows/ci.yml?query=branch%3Adevelop) keeps a test build, `synckai-debug-apk` (a GitHub account is needed to download it). It installs next to the Google Play version, as « SyncKai Test » with a green icon; keep detection on in only one of the two. Only install a build that comes from this page.
+Android 10 or later.
+
+1. Download the latest `SyncKai-….apk` from the [releases page](https://github.com/Sync-Kai/synckai-android/releases/latest) and open it. Android asks once to let your browser install apps.
+2. Open SyncKai and allow notification access and screen reading. If Android refuses, open the app info, then the ⋮ menu, and choose [« Allow restricted settings »](https://support.google.com/android/answer/12623953).
+
+SyncKai then tells you when a new version is out, and installs it from the app.
+
+Google Play Protect may block the first installation: it [distrusts](https://developers.google.com/android/play-protect/warning-dev-guidance) any app from a browser that reads the screen or the notifications. SyncKai does both to recognize the episode, and its [privacy policy](PRIVACY.md) says what becomes of it. Only install an APK that comes from this repository.
+
+To try the next version, each [CI run of `develop`](https://github.com/Sync-Kai/synckai-android/actions/workflows/ci.yml?query=branch%3Adevelop) keeps a test build, `synckai-debug-apk` (a GitHub account is needed to download it). It installs next to SyncKai, as « SyncKai Test » with a green icon; keep detection on in only one of the two.
 
 ## Development
 
@@ -85,7 +94,7 @@ Requires JDK 17+ and the Android SDK (platform 37.1).
 ./gradlew :app:lintDebug :app:assembleDebug
 ```
 
-CI runs all of it on every push and keeps the debug APK as an artifact. A push to `main` also sends the release to the Google Play internal testing track ([docs/play-testing.md](docs/play-testing.md)).
+CI runs all of it on every push and keeps the debug APK as an artifact. A push to `main` also publishes the version ([docs/releasing.md](docs/releasing.md)).
 
 ### Signing
 

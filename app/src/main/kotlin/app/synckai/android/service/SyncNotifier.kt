@@ -32,6 +32,7 @@ private const val SEQUELS = "sequels"
 private const val EPISODES = "episodes"
 private const val SAVED = "saved"
 private const val REVIEW = "review"
+private const val UPDATED = "updated"
 
 /** Au-delà, les épisodes sortis tiennent dans une seule notification, comme dans l'extension. */
 private const val MAX_SINGLE = 3
@@ -98,6 +99,9 @@ class SyncNotifier(private val app: Context, private val container: AppContainer
             show(EPISODES, id, resources.getString(R.string.episode_new_title, episode, series.title), text, Section.AGENDA, EPISODES)
         }
     }
+
+    /** SyncKai vient de se mettre à jour, ce qui l'a fermé. */
+    fun updated() = show(UPDATED, 0, context.getString(R.string.update_done), context.getString(R.string.update_done_text), null)
 
     private fun ask(review: Review) =
         show(REVIEW, review.watched.at.hashCode(), context.getString(R.string.sync_to_check), context.resources.episodeLabel(review.watched), Section.ACTIVITY)

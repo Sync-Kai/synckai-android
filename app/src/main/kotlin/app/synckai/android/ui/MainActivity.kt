@@ -484,10 +484,8 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
     // Sa carte est déjà à l'écran dans « En cours »
     val following = playing?.takeIf { settings.playingEverywhere && (section != Section.WATCHING || forYou || myLists || (pages.isNotEmpty() && alone)) }
     val update by container.updater.state.collectAsStateWithLifecycle()
-    val askUpdate = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { container.updater.answered(it.resultCode) }
-    // Aussi au retour : le téléchargement a pu finir pendant ce temps
     LifecycleResumeEffect(container) {
-        container.updater.check(askUpdate, settings.refusedUpdate)
+        container.updater.check(settings.refusedUpdate)
         onPauseOrDispose {}
     }
     val bell by container.bell.state.collectAsStateWithLifecycle()
@@ -858,7 +856,7 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
                             translations = container.translator::languages,
                             onRemoveTranslation = container.translator::remove,
                             onOpen = context::openPage,
-                            onUpdate = { if (update.step == UpdateStep.READY) container.updater.restart() else container.updater.check(askUpdate, settings.refusedUpdate, pressed = true) },
+                            onUpdate = container.updater::advance,
                         ),
                         dismissed.size,
                         context.language,
@@ -1065,7 +1063,7 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
                 Column(Modifier.align(Alignment.BottomCenter).offset { IntOffset(0, -foot.intValue) }.windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = sideMargin(), vertical = 8.dp), Arrangement.spacedBy(8.dp)) {
                     // Hors ligne, un seul bandeau : AniList n'y est pour rien
                     if (online) BreatherBar()
-                    if (update.step == UpdateStep.READY && !update.later) UpdateBar(container.updater::restart, container.updater::later)
+                    if (update.step != UpdateStep.NONE && !update.later) UpdateBar(update.step, container.updater::advance, container.updater::later)
                     series.undo?.let { UndoBar(it, container.series::undo) }
                 }
             }

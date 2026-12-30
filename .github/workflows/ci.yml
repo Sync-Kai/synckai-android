@@ -64,9 +64,9 @@ jobs:
           name: synckai-debug-apk
           path: app/build/outputs/apk/debug/*.apk
 
-  # Release bundle, signed with the upload key when the secrets exist (docs/play-testing.md)
-  bundle:
-    name: Release bundle
+  # Release APK, signed when the secrets exist (docs/releasing.md)
+  release:
+    name: Release APK
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -83,53 +83,48 @@ jobs:
           cache-read-only: false
       - name: Build
         env:
-          UPLOAD_KEYSTORE: ${{ secrets.UPLOAD_KEYSTORE }}
-          UPLOAD_PASSWORD: ${{ secrets.UPLOAD_PASSWORD }}
+          RELEASE_KEYSTORE: ${{ secrets.RELEASE_KEYSTORE }}
+          RELEASE_PASSWORD: ${{ secrets.RELEASE_PASSWORD }}
         run: |
-          if [ -n "$UPLOAD_KEYSTORE" ]; then
-            export UPLOAD_KEYSTORE_FILE="$RUNNER_TEMP/upload.jks"
-            base64 -d <<< "$UPLOAD_KEYSTORE" > "$UPLOAD_KEYSTORE_FILE"
+          if [ -n "$RELEASE_KEYSTORE" ]; then
+            export RELEASE_KEYSTORE_FILE="$RUNNER_TEMP/release.jks"
+            base64 -d <<< "$RELEASE_KEYSTORE" > "$RELEASE_KEYSTORE_FILE"
           fi
-          ./gradlew --console=plain :app:bundleRelease
+          ./gradlew --console=plain :app:assembleRelease
+      # An unsigned APK has another name: it is kept nowhere and never published
+      - run: |
+          version=$(jq -er '.elements[0].versionName' app/build/outputs/apk/release/output-metadata.json)
+          mkdir out
+          cp app/build/outputs/apk/release/app-release.apk "out/SyncKai-$version.apk" || echo "::warning::No signing key"
       - uses: actions/upload-artifact@v7
         with:
-          name: synckai-release-bundle
-          path: app/build/outputs/bundle/release/app-release.aab
+          name: synckai-release-apk
+          path: out
 
-  # Sends the bundle to the internal testing track. Skipped until the two variables exist.
-  play:
-    name: Play internal testing
-    needs: [test, apk, bundle]
-    # Only main: a push to develop is tested, never sent
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.PLAY_IDENTITY_PROVIDER != ''
+  # Publishes the version on the releases page, where installed copies look for it
+  publish:
+    name: GitHub release
+    needs: [test, apk, release]
+    # Only main: a push to develop is tested, never published
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    concurrency: play
+    concurrency: publish
     permissions:
-      id-token: write
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
     steps:
       - uses: actions/download-artifact@v8
         with:
-          name: synckai-release-bundle
-      - id: auth
-        uses: google-github-actions/auth@v3
-        with:
-          workload_identity_provider: ${{ vars.PLAY_IDENTITY_PROVIDER }}
-          service_account: ${{ vars.PLAY_SERVICE_ACCOUNT }}
-          token_format: access_token
-          access_token_scopes: https://www.googleapis.com/auth/androidpublisher
-          access_token_lifetime: 600s
-          create_credentials_file: false
-      - name: Release to internal testing
-        env:
-          TOKEN: ${{ steps.auth.outputs.access_token }}
-        run: |
-          set -o pipefail
-          app=androidpublisher/v3/applications/app.synckai.android/edits
-          call() { curl --silent --show-error --fail-with-body --max-time 300 -H "Authorization: Bearer $TOKEN" "$@" | tee /dev/stderr; }
-          api=https://androidpublisher.googleapis.com
-          edit=$(call -X POST -H "Content-Length: 0" "$api/$app" | jq -er .id)
-          code=$(call -H "Content-Type: application/octet-stream" --data-binary @app-release.aab "$api/upload/$app/$edit/bundles?uploadType=media" | jq -er .versionCode)
-          call -X PUT -H "Content-Type: application/json" -d "{\"track\":\"internal\",\"releases\":[{\"status\":\"completed\",\"versionCodes\":[\"$code\"]}]}" "$api/$app/$edit/tracks/internal"
-          call -X POST -H "Content-Length: 0" "$api/$app/$edit:commit"
-          echo "Version code $code is on the internal testing track." >> "$GITHUB_STEP_SUMMARY"
+          name: synckai-release-apk
+      - run: |
+          apk=$(ls SyncKai-*.apk)
+          version=${apk#SyncKai-}
+          tag=v${version%.apk}
+          if gh release view "$tag" > /dev/null 2>&1; then
+            echo "$tag is already published." >> "$GITHUB_STEP_SUMMARY"
+            exit
+          fi
+          gh release create "$tag" "$apk" --target "$GITHUB_SHA" --title "SyncKai ${tag#v}" --notes "Android 10 or later. How to install it: [README](https://github.com/$GH_REPO#install). What's new: in the app, Settings › What's new."

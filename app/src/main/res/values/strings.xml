@@ -1642,11 +1642,17 @@
     <string name="news_87">Your year in anime: the voice and the studio you met the most\nSettings, Accounts: choose what your AniList account publishes, what rings and who can write to you\nSettings, Display: titles in romaji, English or Japanese</string>
     <string name="year_voice_tie">Tied with: %1$s</string>
     <string name="update_ready">The new version is ready</string>
-    <string name="update_restart">Restart</string>
     <string name="update_later">Later</string>
     <string name="update_now">Update SyncKai</string>
-    <string name="update_restart_long">Restart to update</string>
     <string name="update_downloading">The new version is downloading…</string>
     <string name="news_88">SyncKai updates from the app: the new version downloads while you use it, then « Restart » installs it\nHelp &amp; about: the button stays there if you said no</string>
     <string name="permission_open">Open settings</string>
+    <string name="update_new">A new version is available</string>
+    <string name="update_start">Update</string>
+    <string name="update_install">Install</string>
+    <string name="update_failed">The update did not go through</string>
+    <string name="update_retry">Try again</string>
+    <string name="update_done">SyncKai is up to date</string>
+    <string name="update_done_text">Tap to open the new version</string>
+    <string name="news_89">SyncKai is now downloaded from its GitHub page, and still updates from the app: « Update » downloads the new version, « Install » installs it</string>
 </resources>

@@ -58,7 +58,7 @@ data class Settings(
     val seenOutfits: Set<String>? = null,
     /** Dernière version dont la page « Nouveautés » a été ouverte : 63 pour la 0.63. */
     val seenNews: Int = 0,
-    /** Version de Google Play que la personne n'a pas voulue : elle n'est plus proposée à l'ouverture. */
+    /** Version de SyncKai (`versionNumber`) que la personne n'a pas voulue : elle n'est plus proposée à l'ouverture. */
     val refusedUpdate: Int = 0,
     /** L'épisode en lecture suit la personne d'un onglet à l'autre, au lieu de rester dans « En cours ». */
     val playingEverywhere: Boolean = true,

@@ -3369,19 +3369,23 @@ class ScreensTest {
         show("update") {
             Column {
                 Box(Modifier.weight(1f)) { SettingsScreen(Settings(), granted, emptyList(), emptyList(), SettingsActions(onUpdate = { pressed += step.name }), update = step) }
-                UpdateBar({ pressed += "restart" }) { pressed += "later" }
+                UpdateBar(step, { pressed += "bar $step" }) { pressed += "later" }
             }
         }
-        compose.onNodeWithText("Redémarrer").performClick()
+        compose.onNodeWithText("Mettre à jour").performClick()
         compose.onNodeWithContentDescription("Plus tard").performClick()
         compose.onNodeWithText("Aide & à propos", useUnmergedTree = true).performScrollTo().performClick()
         compose.onNodeWithText("Mettre SyncKai à jour").performScrollTo().performClick()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/update-help.png")
         step = UpdateStep.DOWNLOADING
-        compose.onNodeWithText("La nouvelle version se télécharge…").assertExists()
+        // Dans la page et dans le bandeau, sans rien à appuyer
+        compose.onAllNodesWithText("La nouvelle version se télécharge…").assertCountEquals(2)
+        step = UpdateStep.FAILED
+        compose.onAllNodesWithText("Réessayer").assertCountEquals(2)
         step = UpdateStep.READY
-        compose.onNodeWithText("Redémarrer pour mettre à jour").performClick()
-        assertEquals(listOf("restart", "later", "NEW", "READY"), pressed)
+        compose.onAllNodesWithText("Installer")[0].performClick()
+        compose.onAllNodesWithText("Installer")[1].performClick()
+        assertEquals(listOf("bar NEW", "later", "NEW", "READY", "bar READY"), pressed)
     }
 
     /** Un profil en notes entières, puis en trois visages : ce qui est montré est ce qui s'enregistre. */

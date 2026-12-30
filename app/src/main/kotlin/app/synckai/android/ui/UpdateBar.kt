@@ -19,22 +19,38 @@ import androidx.compose.ui.unit.dp
 import app.synckai.android.R
 import app.synckai.android.service.UpdateStep
 
-/** « La nouvelle version est prête », « Redémarrer ». */
+/** Un bandeau en bas de l'écran : la nouvelle version, et l'appui suivant. */
 @Composable
-internal fun UpdateBar(onRestart: () -> Unit, onLater: () -> Unit) = Row(
+internal fun UpdateBar(step: UpdateStep, onNext: () -> Unit, onLater: () -> Unit) = Row(
     Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.medium).border(1.dp, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.medium).padding(start = 16.dp),
     Arrangement.spacedBy(4.dp),
     Alignment.CenterVertically,
 ) {
-    Text(stringResource(R.string.update_ready), Modifier.weight(1f).padding(vertical = 8.dp).semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodyMedium)
-    PlainButton(onRestart) { Text(stringResource(R.string.update_restart), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary) }
+    Text(stringResource(step.text), Modifier.weight(1f).padding(vertical = 8.dp).semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodyMedium)
+    step.button?.let { PlainButton(onNext) { Text(stringResource(it), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary) } }
     RowButton(R.drawable.ic_close, stringResource(R.string.update_later), true, 48.dp, onClick = onLater)
 }
 
 /** Dans « Aide & à propos », sous le numéro de version. */
 @Composable
-internal fun UpdateLine(step: UpdateStep, onUpdate: () -> Unit) = when (step) {
-    UpdateStep.NONE -> Unit
-    UpdateStep.DOWNLOADING -> Hint(stringResource(R.string.update_downloading))
-    UpdateStep.NEW, UpdateStep.READY -> SecondaryButton(onUpdate, Modifier.fillMaxWidth()) { Text(stringResource(if (step == UpdateStep.NEW) R.string.update_now else R.string.update_restart_long)) }
+internal fun UpdateLine(step: UpdateStep, onNext: () -> Unit) {
+    if (step == UpdateStep.NONE) return
+    Hint(stringResource(step.text))
+    step.button?.let { SecondaryButton(onNext, Modifier.fillMaxWidth()) { Text(stringResource(if (step == UpdateStep.NEW) R.string.update_now else it)) } }
 }
+
+private val UpdateStep.text
+    get() = when (this) {
+        UpdateStep.NONE, UpdateStep.NEW -> R.string.update_new
+        UpdateStep.DOWNLOADING -> R.string.update_downloading
+        UpdateStep.READY -> R.string.update_ready
+        UpdateStep.FAILED -> R.string.update_failed
+    }
+
+private val UpdateStep.button
+    get() = when (this) {
+        UpdateStep.NEW -> R.string.update_start
+        UpdateStep.READY -> R.string.update_install
+        UpdateStep.FAILED -> R.string.update_retry
+        UpdateStep.NONE, UpdateStep.DOWNLOADING -> null
+    }

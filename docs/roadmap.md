@@ -76,7 +76,7 @@
    69. "Bedside Kai", an Android screen saver: a dim clock at night, a sunrise before the alarm, then the day's episodes in the sky; the gear always opens the first page of the settings; a sequel whose start is unknown is asked, never prefilled (`feature/bedside-kai`).
 
    Not portable as they are: side panel, keyboard shortcuts, « On this page », history imports (they live in the browser).
-5. **Release**: [privacy policy](../PRIVACY.md), listing and declarations, [internal testing](play-testing.md).
+5. **Release**: [APK on GitHub](releasing.md), updated from the app, with a [privacy policy](../PRIVACY.md). Google Play was dropped on 2026-12-30.
 
 ## Known limits
 
