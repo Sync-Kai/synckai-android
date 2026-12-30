@@ -33,7 +33,7 @@ class PageColorsTest {
     @Test fun keepsTheContrastsOfTheCharter() = listOf(colors, dayColors).forEach { colors ->
         val charter = contrasts(colors)
         listOf("#d6bb1a", "#5078e4", "#ff0000", "#00ff00", "#0000ff", "#e4a15d", "#1a0505", "#fffff0").forEach { hex ->
-            contrasts(colors.tinted(coverColor(hex)!!)).zip(charter).forEach { (tinted, expected) -> assertTrue("$hex : $tinted au lieu de $expected", tinted > expected * 0.93) }
+            contrasts(colors.tinted(coverColor(hex)!!)).zip(charter).forEach { (tinted, expected) -> assertTrue("$hex : $tinted au lieu de $expected", tinted > expected * 0.9 && tinted >= 4.5) }
         }
     }
 
