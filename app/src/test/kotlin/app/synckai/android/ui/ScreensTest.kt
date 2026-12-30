@@ -737,6 +737,23 @@ class ScreensTest {
         assertEquals(listOf("https://github.com/Sync-Kai/synckai-android/blob/HEAD/PRIVACY.md", "https://synckai.app"), opened)
     }
 
+    /** Le point disparaît une fois la page ouverte. */
+    @Test @Config(qualifiers = "fr-w411dp-h1600dp-xhdpi") fun whatsNew() {
+        var settings by mutableStateOf(Settings())
+        show("news-row") { CompositionLocalProvider(LocalOpenSettings provides {}, LocalFreshNews provides (settings.seenNews < NEWS.first().version)) {
+            SettingsScreen(settings, granted, emptyList(), emptyList(), SettingsActions(onChange = { settings = it(settings) }))
+        } }
+        compose.onNodeWithContentDescription("Réglages, Nouveautés").assertExists()
+        compose.onNodeWithText("Nouveautés", useUnmergedTree = true).performScrollTo().performClick()
+        compose.onNodeWithText("Version 0.${NEWS.first().version}").assertIsDisplayed()
+        compose.onNodeWithText("Installée").assertIsDisplayed()
+        compose.onNodeWithText("La garde-robe de Kai, dans le profil : 260 costumes à gagner en terminant des animes").assertExists()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/news.png")
+        assertEquals(NEWS.first().version, settings.seenNews)
+        compose.onNodeWithContentDescription("Retour à Réglages").performClick()
+        compose.onNodeWithContentDescription("Réglages").assertExists()
+    }
+
     @Test fun clearingTheHistoryAsksFirst() {
         var cleared = 0
         show("settings-clear") { SettingsScreen(Settings(), granted, emptyList(), emptyList(), SettingsActions(onClearHistory = { cleared++ })) }

@@ -49,6 +49,8 @@ data class Settings(
     val outfit: String? = null,
     /** Tenues déjà montrées dans la garde-robe, `null` avant la première visite. */
     val seenOutfits: Set<String>? = null,
+    /** Dernière version dont la page « Nouveautés » a été ouverte : 63 pour la 0.63. */
+    val seenNews: Int = 0,
 ) {
     val autoSync get() = askBefore != Long.MAX_VALUE
     val allDelays get() = Delays(delays, platformDelays)

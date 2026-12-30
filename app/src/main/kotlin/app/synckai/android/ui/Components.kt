@@ -89,6 +89,9 @@ import app.synckai.android.ui.theme.Palette
 /** Ouvre les réglages depuis le haut de chaque section. */
 val LocalOpenSettings = staticCompositionLocalOf<(() -> Unit)?> { null }
 
+/** Une version vient d'arriver, et sa page « Nouveautés » n'a pas été ouverte. */
+val LocalFreshNews = staticCompositionLocalOf { false }
+
 /** Plateforme ouverte en premier, choisie dans les réglages. */
 val LocalPreferred = staticCompositionLocalOf<Platform?> { null }
 
@@ -102,7 +105,14 @@ fun ScreenTitle(text: String, actions: @Composable RowScope.() -> Unit = {}) = R
         if (refresh != null) customActions = listOf(CustomAccessibilityAction(label) { refresh(); true })
     })
     actions()
-    LocalOpenSettings.current?.let { RowButton(R.drawable.ic_gear, stringResource(R.string.settings_title), true, 48.dp, it) }
+    LocalOpenSettings.current?.let { open ->
+        val settings = stringResource(R.string.settings_title)
+        if (LocalFreshNews.current) Box(contentAlignment = Alignment.TopEnd) {
+            RowButton(R.drawable.ic_gear, settings + ", " + stringResource(R.string.news_title), true, 48.dp, open)
+            // Discret : rien ne s'ouvre tout seul après une mise à jour
+            Box(Modifier.padding(10.dp).size(8.dp).background(MaterialTheme.colorScheme.primary, CircleShape))
+        } else RowButton(R.drawable.ic_gear, settings, true, 48.dp, open)
+    }
 }
 
 /** Retour à `parent`, le titre de la page au milieu. */

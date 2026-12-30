@@ -42,6 +42,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -116,6 +117,7 @@ private enum class Page(@StringRes val title: Int, val parent: Page? = null) {
     LANGUAGE(R.string.settings_language, HOME),
     DATA(R.string.settings_data, HOME),
     COMPARE(R.string.compare_title, DATA),
+    NEWS(R.string.news_title, HOME),
     HELP(R.string.settings_help, HOME),
 }
 
@@ -214,6 +216,10 @@ fun SettingsScreen(settings: Settings, permissions: Permissions, notAnime: List<
                     }
                 }
                 Page.COMPARE -> CompareLists(compare, profiles.size > 1 && profiles.all { it.account.connected }, actions.compare)
+                Page.NEWS -> {
+                    NewsPage()
+                    LaunchedEffect(Unit) { actions.onChange { it.copy(seenNews = NEWS.first().version) } }
+                }
                 Page.HELP -> Help(settings, actions)
             }
         }
@@ -269,6 +275,9 @@ private fun Home(settings: Settings, permissions: Permissions, profiles: List<Se
     }
     SettingsCard {
         SettingsRow(stringResource(Page.DATA.title), listOf(R.string.settings_history, R.string.backup_title).map { stringResource(it) }.joinToString(" · "), R.drawable.ic_folder, Palette.Muted) { onOpen(Page.DATA) }
+        RowDivider()
+        val new = settings.seenNews < NEWS.first().version
+        SettingsRow(stringResource(Page.NEWS.title), stringResource(NEWS.first().lines).lines().first(), R.drawable.ic_sparkles, if (new) MaterialTheme.colorScheme.primary else Palette.Butter, dot = new) { onOpen(Page.NEWS) }
         RowDivider()
         SettingsRow(stringResource(Page.HELP.title), stringResource(R.string.settings_version, BuildConfig.VERSION_NAME), R.drawable.ic_help, Palette.Muted) { onOpen(Page.HELP) }
     }

@@ -59,6 +59,7 @@
    52. Kai's wardrobe on the profile: the costumes given by the finished series, twelve achievements, and the one he wears at start-up (`feature/wardrobe`).
    53. A page opens at once with the title, cover, progress and score the list already knows; Kai only shows up after 0.2 s, and his place is kept (`feature/instant-page`).
    54. The pages and the weeks of the schedule already opened are kept for three days, shown at once and even offline; going back to a page no longer reads it again within five minutes (`feature/kept-pages`).
+   55. « What's new » in the settings: what each version brought, in the nine languages, with a dot on the gear after an update (`feature/whats-new`).
 
    Not portable as they are: side panel, keyboard shortcuts, « On this page », history imports (they live in the browser).
 5. **Release**: [privacy policy](../PRIVACY.md), listing and declarations, [internal testing](play-testing.md).
