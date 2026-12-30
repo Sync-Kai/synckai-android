@@ -141,7 +141,8 @@ class SeriesList(
 
     private fun chosen(): Shelf = if (mal.session != null && (settings.value?.malFirst == true || aniList.session == null)) mal else aniList
 
-    fun refresh(force: Boolean = false) {
+    /** `maxAge` : une liste plus récente n'est pas relue. */
+    fun refresh(force: Boolean = false, maxAge: Long = FRESH_MS) {
         val shelf = chosen()
         val session = shelf.session ?: return
         // Le bandeau le dit déjà ; la liste sera relue au retour du réseau
@@ -151,7 +152,7 @@ class SeriesList(
         scope.launch {
             // D'abord : la liste lue avant l'envoi montrerait l'ancienne progression
             sendWaiting()
-            val done = (!force && System.currentTimeMillis() - shelf.cache(session).at in 0 until FRESH_MS) || load(shelf, session, force)
+            val done = (!force && System.currentTimeMillis() - shelf.cache(session).at in 0 until maxAge) || load(shelf, session, force)
             shown.update { it.copy(loading = false, failed = !done) }
         }
     }

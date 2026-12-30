@@ -32,6 +32,10 @@ sealed interface ApiReply {
 class AniListApi {
     @Volatile private var pausedUntil = 0L
 
+    /** Fin de la dernière modification de la liste : ce qui a été lu avant n'est plus sûr. */
+    @Volatile var wroteAt = 0L
+        private set
+
     suspend fun query(query: String, token: String? = null, variables: JsonObjectBuilder.() -> Unit = {}): ApiReply = withContext(Dispatchers.IO) {
         if (System.currentTimeMillis() < pausedUntil) return@withContext ApiReply.Failed
         val body = buildJsonObject {
@@ -42,6 +46,8 @@ class AniListApi {
             send(body.toString(), token)
         } catch (_: IOException) {
             ApiReply.Failed
+        } finally {
+            if (query.startsWith("mutation")) wroteAt = System.currentTimeMillis()
         }
     }
 

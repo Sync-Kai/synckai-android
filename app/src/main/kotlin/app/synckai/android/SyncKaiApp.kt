@@ -25,6 +25,7 @@ import app.synckai.android.data.AniListCatalog
 import app.synckai.android.data.AniListList
 import app.synckai.android.data.AnimeAnswer
 import app.synckai.android.data.Journal
+import app.synckai.android.data.KeptAnswers
 import app.synckai.android.data.jsonStore
 import app.synckai.android.data.MalAccount
 import app.synckai.android.data.MalApi
@@ -79,6 +80,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
+import java.io.File
 
 class SyncKaiApp : Application() {
     val container: AppContainer by lazy { AppContainer(this) }
@@ -152,12 +154,19 @@ class AppContainer(context: Context) {
     )
     val lists = ListsReader(scope, account.account, aniListService::lists)
     val malLists = ListsReader(scope, malAccount.account, malList::lists)
-    val schedule = ReleaseSchedule(scope, listApi, journal)
+    private val kept = KeptAnswers(File(context.cacheDir, "anilist"))
+    val schedule = ReleaseSchedule(scope, kept, journal, listApi::releases)
     val syncNotifier = SyncNotifier(context, this)
     val nowPlayingNotifier = NowPlayingNotifier(context)
     val announced = AnnouncedReader(scope, jsonStore(context, "announced.json", AnnouncedCache.serializer(), AnnouncedCache()), account, listApi, malList, journal) { syncNotifier.sequels(it) }
     val alerts = EpisodeAlerts(jsonStore(context, "alerts.json", AlertCache.serializer(), AlertCache()), session, series, schedule, journal) { syncNotifier.episodes(it) }
-    val page = AnimePageReader(scope, account, listApi, malList, journal)
+    val page = AnimePageReader(
+        scope,
+        kept,
+        journal,
+        wroteAt = { maxOf(api.wroteAt, malApi.wroteAt) },
+        fill = { malList.session?.takeIf { account.account.value?.connected != true }?.let { session -> { page -> malList.fill(session, page) } } },
+    ) { id -> account.readPublic { listApi.page(it, id) } }
     val search = AnimeSearch(scope) { text, filters, page ->
         suspend fun find(words: String) = account.readPublic { listApi.find(it, words, filters, page) }?.let(::parseFound)
         // AniList range les accents à part : « pokémon » ne donne que deux titres mineurs, « pokemon » toute la série
@@ -171,8 +180,8 @@ class AppContainer(context: Context) {
 
     init {
         // Autre compte : son fil n'est plus à montrer. Pas depuis l'écran, qui l'effacerait à chaque rotation
-        scope.launch { account.account.filterNotNull().map { it.since }.distinctUntilChanged().drop(1).collect { feed.clear() } }
-        scope.launch { malAccount.account.filterNotNull().map { it.since }.distinctUntilChanged().drop(1).collect { malFeed.clear() } }
+        scope.launch { account.account.filterNotNull().map { it.since }.distinctUntilChanged().drop(1).collect { feed.clear(); page.clear() } }
+        scope.launch { malAccount.account.filterNotNull().map { it.since }.distinctUntilChanged().drop(1).collect { malFeed.clear(); page.clear() } }
     }
 
     val person = PersonReader(scope, listApi)

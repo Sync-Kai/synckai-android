@@ -100,6 +100,7 @@ import kotlinx.coroutines.launch
 private val ANILIST_PAGE = Regex("""^https://anilist\.co/((?:anime|character|staff|studio|user)/\d+)(?:/|$)""")
 private const val MAX_SHARED = 100_000
 private const val REFRESH_MS = 5_000L
+private const val LIST_BEHIND_MS = 15 * 60_000L
 
 /** Les délais avant une sortie sont écrits à la minute. */
 private const val CLOCK_MS = 60_000L
@@ -671,7 +672,8 @@ private fun AppContent(container: AppContainer, requested: Section?, requestedAn
                     // Relue aussi quand la série entre dans « Mes séries » ou en sort
                     LifecycleResumeEffect(openedAnime, session.since, malSession.since, entry != null) {
                         container.page.open(openedAnime)
-                        container.series.refresh()
+                        // Elle n'est pas à l'écran : une lecture par fiche ouverte ne servirait à rien
+                        container.series.refresh(maxAge = LIST_BEHIND_MS)
                         onPauseOrDispose {}
                     }
                     screens.SaveableStateProvider(pageKey(pages)) { AnimeScreen(

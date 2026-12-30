@@ -22,10 +22,18 @@ data class MalReply(val status: Int, val data: JsonObject? = null)
 class MalApi {
     @Volatile private var pausedUntil = 0L
 
+    /** Fin de la dernière modification de la liste : ce qui a été lu avant n'est plus sûr. */
+    @Volatile var wroteAt = 0L
+        private set
+
     /** Échange d'un code ou renouvellement, en client public : aucun secret. */
     suspend fun token(params: Map<String, String>): MalReply = send("POST", MAL_TOKEN, null, params + ("client_id" to MAL_CLIENT_ID))
 
-    suspend fun call(method: String, path: String, token: String, form: Map<String, String>? = null): MalReply = send(method, MAL_API + path, token, form)
+    suspend fun call(method: String, path: String, token: String, form: Map<String, String>? = null): MalReply = try {
+        send(method, MAL_API + path, token, form)
+    } finally {
+        if (method != "GET") wroteAt = System.currentTimeMillis()
+    }
 
     private suspend fun send(method: String, url: String, token: String?, form: Map<String, String>?): MalReply = withContext(Dispatchers.IO) {
         if (System.currentTimeMillis() < pausedUntil) return@withContext MalReply(0)

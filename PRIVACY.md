@@ -47,6 +47,7 @@ In the private storage of the app, which other apps cannot read:
 - the last 200 finished episodes at most, with the result of their sync;
 - the episode being played, for 12 hours at most, to recognise it after a restart;
 - copies of your list, of announced sequels and of suggestions, to show them faster;
+- the series pages and the weeks of the schedule you opened, for 3 days at most, to show them at once, even offline;
 - your access tokens, **encrypted** with a key kept by the Android Keystore. SyncKai never sees your password: you sign in on the AniList or MyAnimeList website;
 - the diagnostic log, **only if you turn it on**: what SyncKai recognised, never your tokens. It leaves your phone only if you share it yourself.
 
@@ -110,6 +111,7 @@ Dans l'espace privé de l'application, que les autres applications ne peuvent pa
 - les 200 derniers épisodes terminés au plus, avec le résultat de leur synchronisation ;
 - l'épisode en cours, 12 heures au plus, pour le reconnaître après un redémarrage ;
 - des copies de ta liste, des suites annoncées et des suggestions, pour les afficher plus vite ;
+- les fiches et les semaines de l'agenda que tu as ouvertes, 3 jours au plus, pour les afficher aussitôt, même sans réseau ;
 - tes jetons d'accès, **chiffrés** avec une clé gardée par le Keystore d'Android. SyncKai ne voit jamais ton mot de passe : la connexion se fait sur le site d'AniList ou de MyAnimeList ;
 - le journal de diagnostic, **seulement si tu l'actives** : ce que SyncKai a reconnu, jamais tes jetons. Il ne quitte ton téléphone que si tu le partages toi-même.
 
