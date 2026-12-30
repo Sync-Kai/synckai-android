@@ -1,6 +1,10 @@
 package app.synckai.android.ui
 
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.test.junit4.StateRestorationTester
+import app.synckai.android.core.profile.YearReview
 import app.synckai.android.core.profile.review
 import app.synckai.android.core.profile.YearEntry
 import androidx.compose.material3.Text
@@ -29,6 +33,7 @@ import app.synckai.android.service.Likers
 import androidx.compose.ui.test.longClick
 import androidx.compose.foundation.layout.size
 import app.synckai.android.core.list.ListSide
+import kotlinx.coroutines.delay
 import org.junit.Assert.assertNull
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.isDialog
@@ -1038,6 +1043,23 @@ class ScreensTest {
         compose.onNodeWithText("Sousou no Frieren").assertIsDisplayed()
         compose.onNodeWithContentDescription("Fermer").performClick()
         assertEquals(1, closed)
+    }
+
+    /** Tourner l'écran relit la liste, mais garde la page. */
+    @Test fun yearKeepsItsPage() {
+        val review = listOf(finished(1, "Sousou no Frieren", 9.5, 140, "Adventure")).review(2026, emptyList(), zone)
+        val tester = StateRestorationTester(compose)
+        tester.setContent {
+            var read by remember { mutableStateOf<YearReview?>(null) }
+            LaunchedEffect(Unit) { delay(300); read = review }
+            SyncKaiTheme { YearPages(2026, read, false, {}, {}) {} }
+        }
+        compose.mainClock.advanceTimeBy(500)
+        compose.onNodeWithText("Suivant").performClick()
+        compose.onNodeWithText("Ton genre de l'année : Aventure.").assertIsDisplayed()
+        tester.emulateSavedInstanceStateRestore()
+        compose.mainClock.advanceTimeBy(500)
+        compose.onNodeWithText("Ton genre de l'année : Aventure.").assertIsDisplayed()
     }
 
     @Test fun yearWithoutSeries() {

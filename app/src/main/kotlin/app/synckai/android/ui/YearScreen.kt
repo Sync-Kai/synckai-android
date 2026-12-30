@@ -150,7 +150,8 @@ internal fun YearPages(year: Int, review: YearReview?, failed: Boolean, onRetry:
             add(YearPage(Sky.MORNING) { Summary(review) })
         }
     }
-    val pager = rememberPagerState { pages.size }
+    // Deux états : relu après une rotation, le bilan n'a d'abord qu'une page, qui ferait oublier celle où on était
+    val pager = if (review == null) rememberPagerState { 1 } else rememberPagerState { pages.size }
     val sky = pages[pager.currentPage.coerceAtMost(pages.lastIndex)].sky
     val last = pager.currentPage >= pages.lastIndex
     Box(Modifier.fillMaxSize().background(sky.bottom)) {
