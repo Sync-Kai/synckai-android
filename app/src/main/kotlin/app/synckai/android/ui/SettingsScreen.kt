@@ -197,6 +197,8 @@ fun SettingsScreen(settings: Settings, permissions: Permissions, notAnime: List<
                         SwitchRow(stringResource(R.string.settings_auto_sync), settings.autoSync, stringResource(if (settings.autoSync) R.string.settings_auto_sync_on else R.string.settings_auto_sync_off)) { on -> actions.onChange { it.withAutoSync(on, System.currentTimeMillis()) } }
                         RowDivider()
                         SwitchRow(stringResource(R.string.settings_rating), settings.ratingPrompt, stringResource(R.string.settings_rating_text)) { on -> actions.onChange { it.copy(ratingPrompt = on) } }
+                        RowDivider()
+                        SwitchRow(stringResource(R.string.settings_fill), settings.fillPrompt, stringResource(R.string.settings_fill_text)) { on -> actions.onChange { it.copy(fillPrompt = on) } }
                     }
                     SectionTitle(stringResource(R.string.settings_threshold))
                     Panel { ThresholdSlider(settings.thresholdPercent) { value -> actions.onChange { it.copy(thresholdPercent = value) } } }

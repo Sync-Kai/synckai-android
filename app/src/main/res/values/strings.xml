@@ -1575,4 +1575,30 @@
         <item quantity="one">%1$s title</item>
         <item quantity="other">%1$s titles</item>
     </plurals>
+    <string name="settings_fill">Offer to complete my older series</string>
+    <string name="settings_fill_text">A card in Activity for completed series without a score or an end date</string>
+    <string name="fill_nothing">Nothing left to complete</string>
+    <string name="fill_feeling">Go with your gut.</string>
+    <string name="fill_year">Finished in which year? Roughly is fine.</string>
+    <string name="fill_released">Released in %1$s</string>
+    <string name="fill_finished">Finished in %1$s</string>
+    <string name="fill_before">Earlier</string>
+    <string name="fill_skip">I don\'t remember</string>
+    <string name="fill_skipped">Set aside</string>
+    <string name="fill_done">There, that\'s a good start!</string>
+    <string name="fill_all_done">All done. Well done!</string>
+    <string name="fill_later">The others can wait.</string>
+    <string name="fill_stop">Stop here</string>
+    <string name="fill_more">%1$d more</string>
+    <string name="fill_hide">Hide</string>
+    <string name="fill_hide_text">You can turn this card back on in Settings, Sync.</string>
+    <string name="news_86">My lists: sort by score, date added, length or AniList score, filter by genre, and keep what you want to watch first on top\nActivity: complete your older series, five at a time, with a score or the year you finished them</string>
+    <plurals name="fill_scores">
+        <item quantity="one">%1$s completed series without a score</item>
+        <item quantity="other">%1$s completed series without a score</item>
+    </plurals>
+    <plurals name="fill_dates">
+        <item quantity="one">%1$s without an end date</item>
+        <item quantity="other">%1$s without an end date</item>
+    </plurals>
 </resources>

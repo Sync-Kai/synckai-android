@@ -1,5 +1,6 @@
 package app.synckai.android.ui
 
+import app.synckai.android.core.list.Gap
 import app.synckai.android.core.list.ListSort
 import app.synckai.android.service.RecoSource
 import app.synckai.android.service.CritiqueState
@@ -3261,6 +3262,48 @@ class ScreensTest {
         compose.onNodeWithText("One Piece").assertIsDisplayed()
         state = ListsState(emptyList())
         compose.onNodeWithText("Tes listes sont encore vides.").assertIsDisplayed()
+    }
+
+    @Test @Config(qualifiers = "fr-w411dp-h1400dp-xhdpi") fun fillingOldSeries() {
+        var unrated by mutableStateOf(List(6) { ListAnime(it + 1, "Série ${it + 1}") })
+        var undated by mutableStateOf(listOf(ListAnime(9, "Orbite", year = 2000, dated = false)))
+        var works = false
+        var hidden = false
+        val done = mutableListOf<Any>()
+        val actions = FillActions(
+            onRate = { anime, score -> works.also { if (it) { done += anime.id to score; unrated = unrated - anime } } },
+            onYear = { anime, year -> done += anime.id to year; undated = undated - anime; true },
+            onSkip = { anime, gap -> done += anime.id to gap; unrated = unrated - anime },
+            onHide = { hidden = true },
+        )
+        show("fill-folded") { Column(Modifier.padding(16.dp)) { FillCard(unrated, undated, actions) } }
+        compose.onNodeWithText("1 sans date de fin").assertIsDisplayed()
+        compose.onNodeWithText("6 séries terminées sans note").performClick()
+        compose.onNodeWithText("Enregistrer la note").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Noter Série 1").performSemanticsAction(SemanticsActions.SetProgress) { it(16f) }
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/fill-score.png")
+        compose.onNodeWithText("Enregistrer la note").performClick()
+        compose.onNodeWithText("Série 1 n'a pas pu être modifiée", substring = true).assertExists()
+        works = true
+        compose.onNodeWithText("Enregistrer la note").performClick()
+        compose.onNodeWithText("★ 8 / 10").assertExists()
+        // La troisième d'abord, puis le reste du petit groupe
+        compose.onNodeWithText("Série 3").performClick()
+        repeat(4) { compose.onNodeWithText("Je ne sais plus").performClick() }
+        assertEquals(listOf<Any>(1 to 8.0, 3 to Gap.SCORE, 2 to Gap.SCORE, 4 to Gap.SCORE, 5 to Gap.SCORE), done)
+        compose.onNodeWithText("Et voilà, c'est déjà bien !").assertIsDisplayed()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/fill-rest.png")
+        compose.onNodeWithText("Encore 1").performClick()
+        compose.onNodeWithContentDescription("Noter Série 6").assertIsDisplayed()
+        compose.onNodeWithText("1 sans date de fin").performClick()
+        compose.onNodeWithText("2005").assertDoesNotExist()
+        compose.onNodeWithText("Avant").performClick()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/fill-date.png")
+        compose.onNodeWithText("2005").performClick()
+        assertEquals(9 to 2005, done.last())
+        compose.onNodeWithText("Tout est fait. Bravo !").assertIsDisplayed()
+        compose.onNodeWithText("Masquer").performClick()
+        assertTrue(hidden)
     }
 
     @Test @Config(qualifiers = "fr-w411dp-h1100dp-xhdpi") fun sortingAndFilteringMyLists() {

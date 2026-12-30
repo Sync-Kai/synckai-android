@@ -1,5 +1,7 @@
 package app.synckai.android
 
+import kotlinx.coroutines.async
+import app.synckai.android.core.list.ListAnime
 import app.synckai.android.service.CritiqueReader
 import app.synckai.android.service.AniListAround
 import app.synckai.android.service.AroundReader
@@ -339,6 +341,10 @@ class AppContainer(context: Context) {
     fun exclude(id: Int, title: String) {
         scope.launch { settingsStore.updateData { it.copy(excluded = it.excluded + (id to title)) } }
     }
+
+    /** « À compléter » : va au bout même si l'écran se ferme. `false` : rien n'a été écrit. */
+    suspend fun fill(lists: ListsReader, id: Int, change: (ListAnime) -> ListAnime, write: suspend SeriesList.() -> Boolean): Boolean =
+        scope.async { series.write().also { if (it) lists.amend(id, change) } }.await()
 
     /** Pour « Ton année en animes ». `null` en cas d'échec. */
     private var yearRead: Triple<Long, Long, List<YearEntry>>? = null

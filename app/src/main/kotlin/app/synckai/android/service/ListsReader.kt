@@ -1,5 +1,7 @@
 package app.synckai.android.service
 
+import app.synckai.android.core.list.amended
+import app.synckai.android.core.list.ListAnime
 import app.synckai.android.core.list.AnimeList
 import app.synckai.android.data.Account
 import kotlinx.coroutines.CoroutineScope
@@ -39,6 +41,9 @@ class ListsReader(private val scope: CoroutineScope, private val account: StateF
             shown.update { ListsState(lists ?: it.lists, failed = lists == null) }
         }
     }
+
+    /** Ce que la personne vient de changer elle-même, sans tout relire. */
+    fun amend(id: Int, change: (ListAnime) -> ListAnime) = shown.update { it.copy(lists = it.lists?.amended(id, change)) }
 
     /** Une entrée vient de changer : relue à la prochaine ouverture. */
     fun expire() {

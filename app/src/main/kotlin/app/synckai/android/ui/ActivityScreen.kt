@@ -73,9 +73,9 @@ class ActivityActions(
 /** Suites montrées avant « N autres suites annoncées ». */
 private const val COLLAPSED = 3
 
-/** `tabs` : le choix du fil, avec un compte AniList ; `unfinished` : épisodes laissés avant la fin. Sections de l'extension, dans son ordre : en attente, à vérifier, à noter, suites annoncées, dernières synchros. */
+/** `tabs` : le choix du fil, avec un compte AniList ; `unfinished` : épisodes laissés avant la fin ; `fill` : « À compléter ». Sections de l'extension, dans son ordre : en attente, à vérifier, à noter, suites annoncées, dernières synchros. */
 @Composable
-fun ActivityScreen(activity: Activity, entries: EntryAnswers, announced: AnnouncedState, isExcluded: (Watched) -> Boolean, account: Account, actions: ActivityActions, series: SeriesState = SeriesState(), service: Tracker = Tracker.ANILIST, tabs: (@Composable () -> Unit)? = null, threshold: Int = DEFAULT_THRESHOLD_PERCENT, unfinished: List<Watched> = emptyList()) {
+fun ActivityScreen(activity: Activity, entries: EntryAnswers, announced: AnnouncedState, isExcluded: (Watched) -> Boolean, account: Account, actions: ActivityActions, series: SeriesState = SeriesState(), service: Tracker = Tracker.ANILIST, tabs: (@Composable () -> Unit)? = null, threshold: Int = DEFAULT_THRESHOLD_PERCENT, unfinished: List<Watched> = emptyList(), fill: (@Composable () -> Unit)? = null) {
     // Synchros rouvertes par « Corriger »
     var correcting by remember { mutableStateOf(emptySet<Long>()) }
     var all by rememberSaveable { mutableStateOf(false) }
@@ -122,6 +122,7 @@ fun ActivityScreen(activity: Activity, entries: EntryAnswers, announced: Announc
                 if (series.notice?.result == SeriesNotice.Result.FAILED && series.notice.title == rated.title) Notice(series.notice)
             }
         }
+        if (fill != null) item("fill") { fill() }
         val sequels = announced.sequels
         if (sequels.isNotEmpty()) {
             item { SectionTitle(stringResource(R.string.announced_sequels), color = MaterialTheme.colorScheme.secondary) }

@@ -66,7 +66,7 @@ fun RateCard(series: ToRate, enabled: Boolean, onIgnore: () -> Unit, onOpen: () 
 
 /** Dix étoiles par demi-points, comme l'extension : la moitié gauche d'une étoile vaut un demi-point. */
 @Composable
-private fun Stars(halves: Int, label: String, value: String, onChange: (Int) -> Unit) = Row(
+internal fun Stars(halves: Int, label: String, value: String, onChange: (Int) -> Unit) = Row(
     Modifier.fillMaxWidth().heightIn(min = 48.dp)
         .pointerInput(Unit) { detectTapGestures { onChange(ceil(it.x / size.width * HALVES).toInt().coerceIn(1, HALVES)) } }
         .clearAndSetSemantics {

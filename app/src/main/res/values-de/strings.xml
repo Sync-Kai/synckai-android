@@ -1573,4 +1573,30 @@
         <item quantity="one">%1$s Titel</item>
         <item quantity="other">%1$s Titel</item>
     </plurals>
+    <string name="settings_fill">Ältere Serien ergänzen lassen</string>
+    <string name="settings_fill_text">Eine Karte unter Aktivität für abgeschlossene Serien ohne Wertung oder Enddatum</string>
+    <string name="fill_nothing">Nichts mehr zu ergänzen</string>
+    <string name="fill_feeling">Aus dem Bauch heraus reicht.</string>
+    <string name="fill_year">In welchem Jahr beendet? Ungefähr reicht.</string>
+    <string name="fill_released">Erschienen %1$s</string>
+    <string name="fill_finished">%1$s beendet</string>
+    <string name="fill_before">Früher</string>
+    <string name="fill_skip">Weiß ich nicht mehr</string>
+    <string name="fill_skipped">Beiseitegelegt</string>
+    <string name="fill_done">Das ist schon mal gut!</string>
+    <string name="fill_all_done">Alles erledigt. Bravo!</string>
+    <string name="fill_later">Die anderen können warten.</string>
+    <string name="fill_stop">Hier aufhören</string>
+    <string name="fill_more">Noch %1$d</string>
+    <string name="fill_hide">Ausblenden</string>
+    <string name="fill_hide_text">Diese Karte lässt sich in den Einstellungen wieder einschalten.</string>
+    <string name="news_86">Meine Listen: sortiere nach Bewertung, Datum, Länge oder AniList-Bewertung, filtere nach Genre und halte oben, was du zuerst sehen willst\nAktivität: ergänze deine älteren Serien, fünf auf einmal, mit einer Bewertung oder dem Jahr, in dem du sie beendet hast</string>
+    <plurals name="fill_scores">
+        <item quantity="one">%1$s abgeschlossene Serie ohne Wertung</item>
+        <item quantity="other">%1$s abgeschlossene Serien ohne Wertung</item>
+    </plurals>
+    <plurals name="fill_dates">
+        <item quantity="one">%1$s ohne Enddatum</item>
+        <item quantity="other">%1$s ohne Enddatum</item>
+    </plurals>
 </resources>

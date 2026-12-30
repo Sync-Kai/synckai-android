@@ -1,5 +1,6 @@
 package app.synckai.android.service
 
+import app.synckai.android.core.list.PartialDate
 import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Job
@@ -321,6 +322,28 @@ class SeriesList(
 
     /** `score` : sur 10. */
     fun rate(series: Series, score: Double) = rate(series, score, chosen())
+
+    /** « À compléter » : la note d'une ancienne série. Une note déjà là, sur ce compte ou sur l'autre, est gardée. `false` : rien n'a été écrit. */
+    suspend fun fillScore(series: ToRate, score: Double): Boolean = fill(series) { shelf, session, entry, _ ->
+        if (entry.score > 0) return@fill SeriesNotice.Result.UNCHANGED
+        val format = shelf.viewer(session, fresh = true)?.mediaListOptions?.scoreFormat ?: return@fill null
+        if (!shelf.service.rate(session, series.id, score, format)) return@fill null
+        if (shelf === aniList) shelf.update(session) { cache -> cache.copy(toRate = cache.toRate.filterNot { it.id == series.id }) }
+        SeriesNotice.Result.RATED
+    }
+
+    /** L'année où elle a été terminée. Sur ce compte seulement : l'autre a peut-être le jour exact. */
+    suspend fun fillYear(series: ToRate, year: Int): Boolean = fill(series) { shelf, session, entry, main ->
+        if (!main) return@fill SeriesNotice.Result.UNCHANGED
+        val format = shelf.viewer(session)?.mediaListOptions?.scoreFormat ?: return@fill null
+        val before = OwnEntry(entry.status, entry.progress)
+        if (shelf.service.edit(session, series.id, null, before, before.copy(finished = PartialDate(year)), format)) SeriesNotice.Result.EDITED else null
+    }
+
+    private suspend fun fill(series: ToRate, write: suspend (Shelf, Account, ListEntry, Boolean) -> SeriesNotice.Result?): Boolean = Series(series.id, series.title, series.cover).let { one ->
+        // La liste montrée est celle d'AniList dès que son compte est connecté
+        perform(one, if (aniList.session != null) aniList else chosen()) { shelf, session, main -> onEntry(shelf, session, one, main) { entry, _ -> write(shelf, session, entry, main) } } != null
+    }
 
     private fun rate(series: Series, score: Double, first: Shelf) = act(series, first) { shelf, session, main ->
         onEntry(shelf, session, series, main) { _, _ ->

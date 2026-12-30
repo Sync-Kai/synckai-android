@@ -1,5 +1,6 @@
 package app.synckai.android.service
 
+import app.synckai.android.core.list.PartialDate
 import app.synckai.android.core.list.OwnEntry
 import androidx.datastore.core.DataStore
 import androidx.test.core.app.ApplicationProvider
@@ -47,6 +48,7 @@ private class FakeService(override val name: String, var format: ScoreFormat, va
     override val writing = Mutex()
     val rated = mutableMapOf<Int, Double>()
     val comments = mutableMapOf<Int, String>()
+    val finished = mutableMapOf<Int, PartialDate>()
     val formats = mutableListOf<ScoreFormat>()
     var down = false
     var refuses = false
@@ -70,6 +72,7 @@ private class FakeService(override val name: String, var format: ScoreFormat, va
         if (refuses) return false
         update?.let { listed[mediaId] = listed.getValue(mediaId).copy(status = it.status, progress = it.progress, repeat = it.repeat ?: listed.getValue(mediaId).repeat) }
         if (after.score != before.score) rated[mediaId] = after.score ?: 0.0
+        after.finished?.let { finished[mediaId] = it }
         return true
     }
     override suspend fun notes(session: Account, mediaId: Int) = comments[mediaId].orEmpty()
@@ -405,6 +408,22 @@ class SeriesListTest {
         mal.refuses = true
         assertEquals(SeriesNotice.Result.OTHER_FAILED, list.fill { copy(progress = 9) })
         assertEquals(9, aniList.listed.getValue(1).progress)
+    }
+
+    @Test fun fillsOnlyWhatIsMissing() = runBlocking {
+        settings.value = Settings()
+        val list = open()
+        list.read()
+        mal.listed[1] = ListEntry(ListStatus.COMPLETED, 12, score = 7.0)
+        assertEquals(true, list.fillScore(ToRate(1, "Un"), 8.0))
+        assertEquals("la note de l'autre compte est gardée", listOf(8.0, null), listOf(aniList, mal).map { it.rated[1] })
+        assertEquals(true, list.fillYear(ToRate(1, "Un"), 2021))
+        assertEquals(listOf(PartialDate(2021), null), listOf(aniList, mal).map { it.finished[1] })
+        aniList.listed[1] = ListEntry(ListStatus.COMPLETED, 12, score = 80.0)
+        list.fillScore(ToRate(1, "Un"), 5.0)
+        assertEquals("notée ailleurs entre-temps", 8.0, aniList.rated[1])
+        aniList.down = true
+        assertEquals(false, list.fillScore(ToRate(1, "Un"), 5.0))
     }
 
     @Test fun ratesInTheCurrentFormatOfTheProfile() {

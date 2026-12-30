@@ -15,6 +15,8 @@ data class AnimeList(val status: ListStatus? = null, val name: String? = null, v
 data class ListAnime(
     val id: Int, val title: String, val cover: String? = null, val progress: Int = 0, val episodes: Int? = null, val score: Double = 0.0, val english: String? = null,
     val minutes: Int? = null, val format: String? = null, val genres: List<String> = emptyList(), val average: Int? = null, val added: Long = 0,
+    /** Année de sortie, et si la personne a noté quand elle l'a fini : MyAnimeList ne le dit pas ici. */
+    val year: Int? = null, val dated: Boolean = true,
 ) {
     /** Du premier au dernier épisode, `null` tant que leur nombre n'est pas connu. */
     val length: Int? get() = if (minutes == null || episodes == null) null else minutes * episodes
@@ -59,3 +61,17 @@ fun List<AnimeList>.arranged(names: List<String>, compareTitles: (String, String
 /** Listes personnalisées à enregistrer : celles de l'entrée relue (`there`), avec ce que la personne a coché ou décoché. AniList remplace toute la sélection. */
 fun OwnEntry.listsFor(before: OwnEntry, there: Map<String, Boolean>): List<String> =
     there.keys.filter { name -> if ((name in lists) != (name in before.lists)) name in lists else there.getValue(name) }
+
+/** Ce qui manque à une série terminée. */
+enum class Gap { SCORE, DATE }
+
+/** « À compléter » : les séries terminées où `gap` manque, sans celles que la personne a laissées de côté (`skipped`). */
+fun List<AnimeList>.missing(gap: Gap, skipped: Set<Int>): List<ListAnime> = find { it.status == ListStatus.COMPLETED }?.animes.orEmpty().filter {
+    it.id !in skipped && when (gap) {
+        Gap.SCORE -> it.score <= 0
+        Gap.DATE -> !it.dated
+    }
+}
+
+/** Les mêmes listes, un anime changé dans chacune. */
+fun List<AnimeList>.amended(id: Int, change: (ListAnime) -> ListAnime): List<AnimeList> = map { list -> list.copy(animes = list.animes.map { if (it.id == id) change(it) else it }) }

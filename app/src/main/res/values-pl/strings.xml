@@ -1667,4 +1667,34 @@
         <item quantity="many">%1$s tytułów</item>
         <item quantity="other">%1$s tytułu</item>
     </plurals>
+    <string name="settings_fill">Proponuj uzupełnianie starszych serii</string>
+    <string name="settings_fill_text">Karta w Aktywności dla ukończonych serii bez oceny lub daty zakończenia</string>
+    <string name="fill_nothing">Nic więcej do uzupełnienia</string>
+    <string name="fill_feeling">Na wyczucie wystarczy.</string>
+    <string name="fill_year">W którym roku ukończona? W przybliżeniu wystarczy.</string>
+    <string name="fill_released">Premiera: %1$s</string>
+    <string name="fill_finished">Ukończona: %1$s</string>
+    <string name="fill_before">Wcześniej</string>
+    <string name="fill_skip">Nie pamiętam</string>
+    <string name="fill_skipped">Odłożona</string>
+    <string name="fill_done">I proszę, już jest dobrze!</string>
+    <string name="fill_all_done">Wszystko gotowe. Brawo!</string>
+    <string name="fill_later">Pozostałe mogą poczekać.</string>
+    <string name="fill_stop">Skończyć na dziś</string>
+    <string name="fill_more">Jeszcze %1$d</string>
+    <string name="fill_hide">Ukryj</string>
+    <string name="fill_hide_text">Tę kartę można włączyć ponownie w Ustawieniach.</string>
+    <string name="news_86">Moje listy: sortuj według oceny, daty, długości lub oceny AniList, filtruj według gatunku i trzymaj na górze to, co chcesz obejrzeć najpierw\nAktywność: uzupełniaj starsze serie, po pięć naraz, oceną lub rokiem ukończenia</string>
+    <plurals name="fill_scores">
+        <item quantity="one">%1$s ukończona seria bez oceny</item>
+        <item quantity="few">%1$s ukończone serie bez oceny</item>
+        <item quantity="many">%1$s ukończonych serii bez oceny</item>
+        <item quantity="other">%1$s ukończonej serii bez oceny</item>
+    </plurals>
+    <plurals name="fill_dates">
+        <item quantity="one">%1$s bez daty zakończenia</item>
+        <item quantity="few">%1$s bez daty zakończenia</item>
+        <item quantity="many">%1$s bez daty zakończenia</item>
+        <item quantity="other">%1$s bez daty zakończenia</item>
+    </plurals>
 </resources>

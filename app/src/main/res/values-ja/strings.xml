@@ -1526,4 +1526,28 @@
     <plurals name="lists_titles">
         <item quantity="other">%1$s作品</item>
     </plurals>
+    <string name="settings_fill">過去の作品の補完を提案</string>
+    <string name="settings_fill_text">評価や視聴終了日のない作品があると「アクティビティ」にカードを表示</string>
+    <string name="fill_nothing">補完するものはありません</string>
+    <string name="fill_feeling">感覚で大丈夫。</string>
+    <string name="fill_year">何年に見終えましたか？だいたいで大丈夫。</string>
+    <string name="fill_released">%1$s年公開</string>
+    <string name="fill_finished">%1$s年に視聴終了</string>
+    <string name="fill_before">それ以前</string>
+    <string name="fill_skip">覚えていない</string>
+    <string name="fill_skipped">保留</string>
+    <string name="fill_done">いい感じです！</string>
+    <string name="fill_all_done">すべて完了。お見事！</string>
+    <string name="fill_later">残りはまた今度。</string>
+    <string name="fill_stop">ここまでにする</string>
+    <string name="fill_more">あと%1$d作品</string>
+    <string name="fill_hide">非表示</string>
+    <string name="fill_hide_text">このカードは設定で再表示できます。</string>
+    <string name="news_86">マイリスト：評価、追加日、長さ、AniListの評価で並べ替え、ジャンルで絞り込み、まず見たい作品を上に固定できます\nアクティビティ：過去の作品に評価や見終えた年を、5作品ずつ追加できます</string>
+    <plurals name="fill_scores">
+        <item quantity="other">評価のない視聴済み作品：%1$s</item>
+    </plurals>
+    <plurals name="fill_dates">
+        <item quantity="other">視聴終了日なし：%1$s</item>
+    </plurals>
 </resources>

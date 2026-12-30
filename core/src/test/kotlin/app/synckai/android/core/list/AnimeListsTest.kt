@@ -44,4 +44,14 @@ class AnimeListsTest {
         assertEquals(ListSort.entries, animes.sorts())
         assertEquals("comme sur MyAnimeList", listOf(ListSort.SCORE, ListSort.TITLE), animes.takeLast(1).sorts())
     }
+
+    @Test fun whatIsMissing() {
+        val lists = listOf(
+            AnimeList(ListStatus.COMPLETED, animes = listOf(anime(1, "A", 8.0), anime(2, "B").copy(dated = false), anime(3, "C"), anime(4, "D", 9.0).copy(dated = false))),
+            AnimeList(ListStatus.CURRENT, animes = listOf(anime(5, "E"))),
+        )
+        assertEquals(listOf(2, 3), lists.missing(Gap.SCORE, emptySet()).map { it.id })
+        assertEquals("laissée de côté", listOf(4), lists.missing(Gap.DATE, setOf(2)).map { it.id })
+        assertEquals(listOf(3), lists.amended(2) { it.copy(score = 7.0) }.missing(Gap.SCORE, emptySet()).map { it.id })
+    }
 }

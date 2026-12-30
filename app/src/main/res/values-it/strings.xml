@@ -1620,4 +1620,32 @@
         <item quantity="many">%1$s titoli</item>
         <item quantity="other">%1$s titoli</item>
     </plurals>
+    <string name="settings_fill">Proponi di completare le vecchie serie</string>
+    <string name="settings_fill_text">Una scheda in Attività per le serie finite senza voto o senza data di fine</string>
+    <string name="fill_nothing">Niente altro da completare</string>
+    <string name="fill_feeling">A sensazione, basta così.</string>
+    <string name="fill_year">Finita in che anno? Anche all\'incirca va bene.</string>
+    <string name="fill_released">Uscita nel %1$s</string>
+    <string name="fill_finished">Finita nel %1$s</string>
+    <string name="fill_before">Prima</string>
+    <string name="fill_skip">Non mi ricordo</string>
+    <string name="fill_skipped">Messa da parte</string>
+    <string name="fill_done">Ecco, va già bene così!</string>
+    <string name="fill_all_done">Tutto fatto. Bravo!</string>
+    <string name="fill_later">Le altre possono aspettare.</string>
+    <string name="fill_stop">Fermarmi qui</string>
+    <string name="fill_more">Altre %1$d</string>
+    <string name="fill_hide">Nascondi</string>
+    <string name="fill_hide_text">Puoi riattivare questa scheda nelle Impostazioni.</string>
+    <string name="news_86">Le mie liste: ordina per voto, data, durata o voto AniList, filtra per genere e tieni in alto ciò che vuoi vedere per primo\nAttività: completa le tue vecchie serie, cinque alla volta, con un voto o l\'anno in cui le hai finite</string>
+    <plurals name="fill_scores">
+        <item quantity="one">%1$s serie finita senza voto</item>
+        <item quantity="many">%1$s serie finite senza voto</item>
+        <item quantity="other">%1$s serie finite senza voto</item>
+    </plurals>
+    <plurals name="fill_dates">
+        <item quantity="one">%1$s senza data di fine</item>
+        <item quantity="many">%1$s senza data di fine</item>
+        <item quantity="other">%1$s senza data di fine</item>
+    </plurals>
 </resources>

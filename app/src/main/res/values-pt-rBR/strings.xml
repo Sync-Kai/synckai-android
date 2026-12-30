@@ -1621,4 +1621,32 @@
         <item quantity="many">%1$s títulos</item>
         <item quantity="other">%1$s títulos</item>
     </plurals>
+    <string name="settings_fill">Sugerir completar meus animes antigos</string>
+    <string name="settings_fill_text">Um cartão em Atividade para animes terminados sem nota ou sem data de término</string>
+    <string name="fill_nothing">Nada mais para completar</string>
+    <string name="fill_feeling">Pelo feeling, já basta.</string>
+    <string name="fill_year">Terminou em que ano? Aproximado já serve.</string>
+    <string name="fill_released">Lançado em %1$s</string>
+    <string name="fill_finished">Terminado em %1$s</string>
+    <string name="fill_before">Antes</string>
+    <string name="fill_skip">Não lembro mais</string>
+    <string name="fill_skipped">Deixado de lado</string>
+    <string name="fill_done">Pronto, já está ótimo!</string>
+    <string name="fill_all_done">Tudo feito. Parabéns!</string>
+    <string name="fill_later">Os outros podem esperar.</string>
+    <string name="fill_stop">Parar por aqui</string>
+    <string name="fill_more">Mais %1$d</string>
+    <string name="fill_hide">Ocultar</string>
+    <string name="fill_hide_text">Você pode reativar este cartão nas Configurações.</string>
+    <string name="news_86">Minhas listas: ordene por nota, data, duração ou nota do AniList, filtre por gênero e deixe no topo o que quer ver primeiro\nAtividade: complete seus animes antigos, cinco por vez, com uma nota ou o ano em que terminou</string>
+    <plurals name="fill_scores">
+        <item quantity="one">%1$s anime terminado sem nota</item>
+        <item quantity="many">%1$s animes terminados sem nota</item>
+        <item quantity="other">%1$s animes terminados sem nota</item>
+    </plurals>
+    <plurals name="fill_dates">
+        <item quantity="one">%1$s sem data de término</item>
+        <item quantity="many">%1$s sem data de término</item>
+        <item quantity="other">%1$s sem data de término</item>
+    </plurals>
 </resources>

@@ -1,5 +1,8 @@
 package app.synckai.android.ui
 
+import app.synckai.android.service.ToRate
+import app.synckai.android.core.list.Gap
+import app.synckai.android.core.list.missing
 import app.synckai.android.service.RecoSource
 import app.synckai.android.service.CritiqueState
 import app.synckai.android.core.list.without
@@ -686,6 +689,23 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
                             container.series.refresh()
                             onPauseOrDispose {}
                         }
+                        val fillable = if (session.connected) container.lists else container.malLists
+                        // Une lecture suffit : ce qui est complété ici est changé sur place
+                        LaunchedEffect(mainSession.since, settings.fillPrompt) { if (settings.fillPrompt && mainSession.connected && fillable.state.value.lists == null) fillable.refresh() }
+                        val filled by fillable.state.collectAsStateWithLifecycle()
+                        val waiting = remember(series.toRate) { series.toRate.map { it.id }.toSet() }
+                        val fillCard = filled.lists?.takeIf { settings.fillPrompt && mainSession.connected }?.let { lists -> @Composable {
+                            FillCard(
+                                lists.missing(Gap.SCORE, settings.unknownScores + waiting),
+                                lists.missing(Gap.DATE, settings.unknownDates),
+                                FillActions(
+                                    onRate = { anime, score -> container.fill(fillable, anime.id, { it.copy(score = score) }) { fillScore(ToRate(anime.id, anime.title, anime.cover), score) } },
+                                    onYear = { anime, year -> container.fill(fillable, anime.id, { it.copy(dated = true) }) { fillYear(ToRate(anime.id, anime.title, anime.cover), year) } },
+                                    onSkip = { anime, gap -> container.scope.launch { container.settingsStore.updateData { if (gap == Gap.SCORE) it.copy(unknownScores = it.unknownScores + anime.id) else it.copy(unknownDates = it.unknownDates + anime.id) } } },
+                                    onHide = { container.scope.launch { container.settingsStore.updateData { it.copy(fillPrompt = false) } } },
+                                ),
+                            )
+                        } }
                         ActivityScreen(
                             activity,
                             found,
@@ -721,6 +741,7 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
                             if (session.connected || malSession.connected) ({ ActivityTabs(ActivityTab.SYNCKAI, !session.connected, activityBubble) { tab = it } }) else null,
                             settings.thresholdPercent,
                             remember(left, finished, animes, settings.thresholdPercent) { left.unfinished(finished, settings.thresholdPercent, System.currentTimeMillis()).filter { verdict(it) == AnimeVerdict.ANIME } },
+                            fillCard,
                         )
                     }
                     Section.AGENDA -> Agenda(container, series, settings, listSession, if (listSession === malSession) Tracker.MAL else Tracker.ANILIST, { if (it == Tracker.MAL) signInMal() else signIn() }, openFromList)

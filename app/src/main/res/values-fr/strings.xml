@@ -1620,4 +1620,32 @@
         <item quantity="many">%1$s titres</item>
         <item quantity="other">%1$s titres</item>
     </plurals>
+    <string name="settings_fill">Proposer de compléter mes anciennes séries</string>
+    <string name="settings_fill_text">Une carte dans Activité pour les séries terminées sans note ou sans date de fin</string>
+    <string name="fill_nothing">Plus rien à compléter</string>
+    <string name="fill_feeling">Au feeling, ça suffit.</string>
+    <string name="fill_year">Terminée en quelle année ? À peu près, c\'est déjà bien.</string>
+    <string name="fill_released">Sortie en %1$s</string>
+    <string name="fill_finished">Terminée en %1$s</string>
+    <string name="fill_before">Avant</string>
+    <string name="fill_skip">Je ne sais plus</string>
+    <string name="fill_skipped">Laissée de côté</string>
+    <string name="fill_done">Et voilà, c\'est déjà bien !</string>
+    <string name="fill_all_done">Tout est fait. Bravo !</string>
+    <string name="fill_later">Les autres peuvent attendre.</string>
+    <string name="fill_stop">M\'arrêter là</string>
+    <string name="fill_more">Encore %1$d</string>
+    <string name="fill_hide">Masquer</string>
+    <string name="fill_hide_text">Cette carte se rallume dans Réglages, Synchronisation.</string>
+    <string name="news_86">Mes listes : trie par note, date d\'ajout, durée ou note AniList, filtre par genre, et garde en haut ce que tu veux voir en premier\nActivité : complète tes anciennes séries, cinq à la fois, avec une note ou l\'année où tu les as finies</string>
+    <plurals name="fill_scores">
+        <item quantity="one">%1$s série terminée sans note</item>
+        <item quantity="many">%1$s séries terminées sans note</item>
+        <item quantity="other">%1$s séries terminées sans note</item>
+    </plurals>
+    <plurals name="fill_dates">
+        <item quantity="one">%1$s sans date de fin</item>
+        <item quantity="many">%1$s sans date de fin</item>
+        <item quantity="other">%1$s sans date de fin</item>
+    </plurals>
 </resources>

@@ -70,6 +70,8 @@ fun Settings.restoredFrom(file: Settings): Settings = file.copy(
     dormantDays = file.dormantDays.coerceAtLeast(0),
     excluded = file.excluded + excluded,
     pinned = file.pinned + pinned,
+    unknownScores = file.unknownScores + unknownScores,
+    unknownDates = file.unknownDates + unknownDates,
     askBefore = maxOf(askBefore, file.askBefore),
 )
 

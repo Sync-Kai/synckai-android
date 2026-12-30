@@ -28,6 +28,7 @@ internal fun settingEntries(settings: Settings, dismissed: Int, translations: Bo
     entry(Page.ACCOUNTS, stringResource(R.string.accounts_default), stringResource(R.string.accounts_default_text)),
     entry(Page.SYNC, stringResource(R.string.settings_auto_sync), stringResource(if (settings.autoSync) R.string.settings_auto_sync_on else R.string.settings_auto_sync_off)),
     entry(Page.SYNC, stringResource(R.string.settings_rating), stringResource(R.string.settings_rating_text)),
+    entry(Page.SYNC, stringResource(R.string.settings_fill), stringResource(R.string.settings_fill_text)),
     // « Seuil » et « pourcentage » ne sont écrits nulle part à l'écran
     entry(Page.SYNC, stringResource(R.string.settings_threshold), stringResource(R.string.settings_threshold_text, settings.thresholdPercent), stringResource(R.string.settings_threshold_words)),
     entry(Page.MATCHES, stringResource(R.string.settings_matches_title), stringResource(R.string.settings_matches), stringResource(R.string.settings_matches_row)),
