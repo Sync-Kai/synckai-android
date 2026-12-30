@@ -37,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
@@ -64,6 +65,7 @@ import app.synckai.android.service.SynopsisTranslation
 import app.synckai.android.service.TranslationStep
 import app.synckai.android.ui.theme.CoverTheme
 import app.synckai.android.ui.theme.Palette
+import coil3.compose.AsyncImage
 
 private const val FOLDED_LINES = 5
 private val COVER = DpSize(100.dp, 142.dp)
