@@ -19,8 +19,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-private const val TYPING_MS = 400L
-
 /** `null` : échec, ou pas de compte AniList. Rien ici n'écrit sans un appui de la personne. */
 interface MemberSource {
     suspend fun bond(member: Int): Bond?
