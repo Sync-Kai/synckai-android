@@ -2899,6 +2899,20 @@ class ScreensTest {
         compose.onNodeWithText("Mes listes").assertIsDisplayed()
     }
 
+    /** Chaque service a son propre écran, recréé en changeant : la bulle partagée doit partir de l'ancien. */
+    @Test fun theDropSlidesBetweenTheServices() {
+        var service by mutableStateOf(Tracker.ANILIST)
+        val bubble = Bubble(service.ordinal)
+        compose.mainClock.autoAdvance = false
+        show("lists-service-drop") { key(service) { ListsTabs(service, true, { service = it }, serviceBubble = bubble) {} } }
+        compose.onNodeWithText("MyAnimeList").performClick()
+        compose.mainClock.advanceTimeBy(120)
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/lists-service-drop-sliding.png")
+        assertTrue("en chemin, étirée : ${bubble.span}", bubble.span.start < 1f && bubble.span.endInclusive > bubble.span.start)
+        compose.mainClock.advanceTimeBy(1_000)
+        assertEquals(1f..1f, bubble.span)
+    }
+
     @Test fun listsInThreeFormats() {
         val animes = List(13) { ListAnime(it + 1, "Anime ${it + 1}", if (it == 0) null else "https://exemple/$it.jpg", score = if (it < 4) 9.5 - it else 0.0) }
         var format by mutableStateOf(ListFormat.ROWS)

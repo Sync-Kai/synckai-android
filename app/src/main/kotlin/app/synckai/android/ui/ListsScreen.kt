@@ -65,9 +65,9 @@ fun WatchingTabs(lists: Boolean, bubble: Bubble = remember { Bubble(if (lists) 1
 
 /** Les mêmes onglets, puis le service dont les listes sont montrées, quand les deux comptes sont connectés. */
 @Composable
-fun ListsTabs(shown: Tracker, both: Boolean, onService: (Tracker) -> Unit, bubble: Bubble = remember { Bubble(1) }, onSelect: (Boolean) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+fun ListsTabs(shown: Tracker, both: Boolean, onService: (Tracker) -> Unit, bubble: Bubble = remember { Bubble(1) }, serviceBubble: Bubble = remember { Bubble(shown.ordinal) }, onSelect: (Boolean) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
     WatchingTabs(true, bubble, onSelect)
-    if (both) Segmented(Tracker.entries.map { it.label }, shown.ordinal) { onService(Tracker.entries[it]) }
+    if (both) Segmented(Tracker.entries.map { it.label }, shown.ordinal, bubble = serviceBubble) { onService(Tracker.entries[it]) }
 }
 
 /** Les listes de la personne : les siennes d'abord, qui n'existent que sur AniList, puis une par statut. */

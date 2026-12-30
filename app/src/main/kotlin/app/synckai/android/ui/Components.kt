@@ -254,6 +254,9 @@ class Bubble(index: Int) {
     private val left = Animatable(index.toFloat())
     private val right = Animatable(index.toFloat())
 
+    /** D'un bord à l'autre, en options. */
+    internal val span get() = left.value..right.value
+
     internal suspend fun slideTo(index: Int) = coroutineScope {
         val onward = index > (left.value + right.value) / 2
         launch { left.animateTo(index.toFloat(), if (onward) BEHIND else AHEAD) }

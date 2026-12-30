@@ -374,6 +374,7 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
     }
     // Partagées par les écrans de chaque onglet, pour glisser de l'un à l'autre
     val watchingBubble = remember { Bubble(if (myLists) 1 else 0) }
+    val serviceBubble = remember { Bubble(listsService.ordinal) }
     val activityBubble = remember { Bubble(tab.ordinal) }
     val leave = { section = if (section == Section.SETTINGS) beforeSettings else home }
     BackHandler(enabled = section != home) { leave() }
@@ -511,7 +512,7 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
                                 val openListed: (Int) -> Unit = { id ->
                                     if (id > 0) openFromList(aniListPage(id)) else container.scope.launch { container.malList.mediaId(-id)?.let { openFromList(aniListPage(it)) } ?: context.openPage(malPage(-id)) }
                                 }
-                                ListsScreen(lists, openListed, settings.listFormat, { format -> container.scope.launch { container.settingsStore.updateData { it.copy(listFormat = format) } } }) { ListsTabs(listsService, bothConnected, { chosenService = it }, watchingBubble) { myLists = it } }
+                                ListsScreen(lists, openListed, settings.listFormat, { format -> container.scope.launch { container.settingsStore.updateData { it.copy(listFormat = format) } } }) { ListsTabs(listsService, bothConnected, { chosenService = it }, watchingBubble, serviceBubble) { myLists = it } }
                             }
                         }
                     } else {
