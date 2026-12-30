@@ -78,7 +78,7 @@ fun ConnectScreen(onPrivacy: () -> Unit = {}, onConnect: (Tracker) -> Unit) = Co
 }
 
 @Composable
-private fun ConnectButton(service: Tracker, onClick: () -> Unit) = Row(
+internal fun ConnectButton(service: Tracker, onClick: () -> Unit) = Row(
     Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surface).border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
         .clickable(role = Role.Button, onClick = onClick).padding(start = 12.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
     Arrangement.spacedBy(12.dp),

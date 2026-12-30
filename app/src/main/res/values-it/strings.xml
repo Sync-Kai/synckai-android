@@ -1447,4 +1447,23 @@
     <string name="sequel_hint">Tocca il numero di %1$s che è l\'episodio 1 di “%2$s”.</string>
     <string name="sequel_next" tools:ignore="PluralsCandidate">Prossimo: l\'episodio %1$d andrà su “%2$s”, episodio %3$d.</string>
     <string name="sequel_from">dall\'episodio %1$d</string>
+    <string name="welcome_copy">Ho già un backup di SyncKai</string>
+    <string name="moving_title">Apriamo gli scatoloni</string>
+    <string name="moving_done">È tutto come prima.</string>
+    <string name="moving_copy">Il tuo backup</string>
+    <string name="moving_accounts_text">Mai nel backup: ricollega quelli che usi.</string>
+    <string name="moving_choose">Scegli il mio backup</string>
+    <string name="moving_step_done">Fatto</string>
+    <string name="moving_step_todo">Da fare</string>
+    <string name="auto_copy">Backup automatico</string>
+    <string name="auto_copy_text">Ogni settimana, nella cartella che scegli. Vengono conservati gli ultimi quattro.</string>
+    <string name="auto_copy_last">Ultimo backup: %1$s</string>
+    <string name="auto_copy_lost">La cartella non è più accessibile</string>
+    <string name="auto_copy_failed">Impossibile scrivere l\'ultimo backup. SyncKai riproverà.</string>
+    <string name="auto_copy_folder">Scegli un\'altra cartella</string>
+    <plurals name="moving_left">
+        <item quantity="one">Ancora %1$d passaggio e tutto sarà come prima.</item>
+        <item quantity="many">Ancora %1$d passaggi e tutto sarà come prima.</item>
+        <item quantity="other">Ancora %1$d passaggi e tutto sarà come prima.</item>
+    </plurals>
 </resources>

@@ -15,7 +15,7 @@ private const val JOB = 1
 
 private const val PERIOD_MS = 3_600_000L
 
-/** Cherche les épisodes sortis, une fois par jour les suites annoncées, et tient le widget à jour, sans que l'application soit ouverte. */
+/** Cherche les épisodes sortis, une fois par jour les suites annoncées, tient le widget à jour et fait la copie de la semaine, sans que l'application soit ouverte. */
 class AlertJob : JobService() {
     override fun onStartJob(params: JobParameters): Boolean {
         val app = container
@@ -26,6 +26,7 @@ class AlertJob : JobService() {
             // La liste lue dans la journée n'est pas relue
             if (settings.sequelNotification) app.announced.refresh()?.join()
             app.widgets.refresh()
+            app.autoCopy.copyIfDue(System.currentTimeMillis())
             jobFinished(params, false)
         }
         return true

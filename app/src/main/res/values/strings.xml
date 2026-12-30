@@ -1412,4 +1412,22 @@
     <string name="sequel_hint">Tap the %1$s number that is episode 1 of “%2$s”.</string>
     <string name="sequel_next" tools:ignore="PluralsCandidate">Next: episode %1$d will go to “%2$s”, episode %3$d.</string>
     <string name="sequel_from">from episode %1$d</string>
+    <string name="welcome_copy">I already have a SyncKai backup</string>
+    <string name="moving_title">Let\'s unpack</string>
+    <string name="moving_done">Everything is back in place.</string>
+    <string name="moving_copy">Your backup</string>
+    <string name="moving_accounts_text">Never in the backup: sign in again to the ones you use.</string>
+    <string name="moving_choose">Choose my backup</string>
+    <string name="moving_step_done">Done</string>
+    <string name="moving_step_todo">To do</string>
+    <string name="auto_copy">Automatic backup</string>
+    <string name="auto_copy_text">Every week, in the folder of your choice. The last four are kept.</string>
+    <string name="auto_copy_last">Last backup on %1$s</string>
+    <string name="auto_copy_lost">The folder is no longer accessible</string>
+    <string name="auto_copy_failed">The last backup couldn\'t be written. SyncKai will try again.</string>
+    <string name="auto_copy_folder">Choose another folder</string>
+    <plurals name="moving_left">
+        <item quantity="one">%1$d more step and everything is back in place.</item>
+        <item quantity="other">%1$d more steps and everything is back in place.</item>
+    </plurals>
 </resources>

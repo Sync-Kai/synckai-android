@@ -9,6 +9,8 @@ import app.synckai.android.core.model.Episode
 import app.synckai.android.core.model.Platform
 import app.synckai.android.core.tracking.Confidence
 import app.synckai.android.core.tracking.Watched
+import app.synckai.android.service.AutoCopyState
+import kotlinx.serialization.descriptors.SerialDescriptor
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -30,6 +32,22 @@ class BackupTest {
         assertEquals("les choix de la personne seulement", listOf("The Boys") to listOf(7), backup.animes.values.map { it.series } to backup.entries.values.map { it.entry?.id })
         assertEquals(listOf(seen), backup.history)
         assertEquals(1_000L to "0.32.0", backup.exportedAt to backup.app)
+    }
+
+    /** Tous les champs possibles, vides ou non : un champ ajouté plus tard est vu aussi. */
+    private fun fields(of: SerialDescriptor, seen: MutableSet<String> = mutableSetOf()): Set<String> {
+        if (seen.add(of.serialName)) for (index in 0 until of.elementsCount) fields(of.getElementDescriptor(index), seen).let { seen += "." + of.getElementName(index) }
+        return seen
+    }
+
+    /** Ni compte, ni jeton, ni dossier de la copie automatique : la copie peut être rangée n'importe où. */
+    @Test fun neverASignInNorTheChosenFolder() {
+        val copied = Backup.serializer().descriptor
+        assertEquals(listOf("format", "version", "exportedAt", "appVersion", "settings", "animes", "entries", "history"), List(copied.elementsCount, copied::getElementName))
+        val fields = fields(copied)
+        assertTrue("les réglages sont bien parcourus", ".thresholdPercent" in fields)
+        assertEquals("champs d'un compte ou de la copie automatique", emptySet<String>(), fields intersect (fields(Account.serializer().descriptor) + fields(AutoCopyState.serializer().descriptor)).filter { it.startsWith(".") && it != ".0" }.toSet())
+        assertEquals(emptyList<String>(), fields.filter { name -> listOf("token", "account", "session", "password", "folder", "uri").any { name.contains(it, ignoreCase = true) } })
     }
 
     @Test fun anythingElseIsRefused() {

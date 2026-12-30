@@ -1447,4 +1447,23 @@
     <string name="sequel_hint">Toca el número de %1$s que es el episodio 1 de «%2$s».</string>
     <string name="sequel_next" tools:ignore="PluralsCandidate">Siguiente: el episodio %1$d irá a «%2$s», episodio %3$d.</string>
     <string name="sequel_from">desde el episodio %1$d</string>
+    <string name="welcome_copy">Ya tengo una copia de SyncKai</string>
+    <string name="moving_title">A desembalar</string>
+    <string name="moving_done">Todo está como antes.</string>
+    <string name="moving_copy">Tu copia de seguridad</string>
+    <string name="moving_accounts_text">Nunca en la copia: vuelve a conectar las que uses.</string>
+    <string name="moving_choose">Elegir mi copia</string>
+    <string name="moving_step_done">Hecho</string>
+    <string name="moving_step_todo">Pendiente</string>
+    <string name="auto_copy">Copia automática</string>
+    <string name="auto_copy_text">Cada semana, en la carpeta que elijas. Se guardan las cuatro últimas.</string>
+    <string name="auto_copy_last">Última copia: %1$s</string>
+    <string name="auto_copy_lost">Ya no se puede acceder a la carpeta</string>
+    <string name="auto_copy_failed">No se ha podido guardar la última copia. SyncKai lo intentará de nuevo.</string>
+    <string name="auto_copy_folder">Elegir otra carpeta</string>
+    <plurals name="moving_left">
+        <item quantity="one">Falta %1$d paso y todo estará como antes.</item>
+        <item quantity="many">Faltan %1$d pasos y todo estará como antes.</item>
+        <item quantity="other">Faltan %1$d pasos y todo estará como antes.</item>
+    </plurals>
 </resources>

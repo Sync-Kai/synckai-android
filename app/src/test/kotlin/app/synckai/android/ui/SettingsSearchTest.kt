@@ -56,6 +56,7 @@ class SettingsSearchTest {
         assertEquals(listOf("Thème"), found("sombre"))
         assertEquals(listOf("Thème"), found("theme"))
         assertEquals(listOf("Netflix"), found("netflix"))
+        assertEquals(listOf("Copie automatique"), found("copie"))
         assertEquals(emptyList<String>(), found("réafficher"))
     }
 

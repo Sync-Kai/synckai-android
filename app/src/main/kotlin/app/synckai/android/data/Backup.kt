@@ -15,6 +15,7 @@ import kotlinx.serialization.Serializable
 /** Différent de celui de l'extension, dont les correspondances ne sont pas rangées de la même façon. */
 private const val FORMAT = "synckai-android-backup"
 private const val VERSION = 1
+const val BACKUP_TYPE = "application/json"
 const val BACKUP_MAX_BYTES = 5 * 1024 * 1024
 private const val MAX_HISTORY = 200
 

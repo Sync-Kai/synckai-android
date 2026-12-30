@@ -65,6 +65,8 @@ import app.synckai.android.data.Backup
 import app.synckai.android.service.Aligning
 import app.synckai.android.service.Aligned
 import app.synckai.android.service.CompareState
+import app.synckai.android.service.AutoCopyState
+import app.synckai.android.service.CopyProblem
 import app.synckai.android.core.list.Comparison
 import app.synckai.android.core.list.Difference
 import app.synckai.android.core.list.ListDiff
@@ -257,6 +259,50 @@ class ScreensTest {
         // Le consentement passe avant les réglages d'Android
         compose.onNodeWithText("Autoriser").performScrollTo().performClick()
         compose.onNodeWithText("J'accepte").assertIsDisplayed()
+    }
+
+    @Test fun aCopyFromTheWelcomePage() {
+        var moving = false
+        compose.setContent { SyncKaiTheme { WelcomeScreen(Permissions(playback = true, screen = false), { moving = true }) {} } }
+        compose.onNodeWithText("J'ai déjà une copie de SyncKai").performScrollTo().performClick()
+        assertTrue(moving)
+    }
+
+    @Test fun kaiLeavesHisBox() {
+        var state by mutableStateOf(BackupState())
+        var connected by mutableStateOf(emptySet<Tracker>())
+        var permissions by mutableStateOf(Permissions(playback = false, screen = false))
+        val asked = mutableListOf<Tracker>()
+        var chosen = 0
+        var done = 0
+        show("moving-start") { MovingScreen(state, BackupActions(onImport = { chosen++ }), permissions, connected, asked::add, {}) { done++ } }
+        compose.onNodeWithText("Encore 3 étapes et tout est comme avant.").assertIsDisplayed()
+        compose.onNodeWithText("Choisir ma copie").performScrollTo().performClick()
+        assertEquals(1, chosen)
+        state = BackupState(BackupError.OTHER_FILE.message, failed = true)
+        compose.onNodeWithText("Ce fichier n'est pas une sauvegarde SyncKai.").assertExists()
+        state = BackupState(R.string.backup_done)
+        compose.onNodeWithText("Choisir ma copie").assertDoesNotExist()
+        compose.onNodeWithText("Encore 2 étapes et tout est comme avant.").assertExists()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/moving-accounts.png")
+        compose.onNodeWithText("Connecter AniList").performScrollTo().performClick()
+        assertEquals(listOf(Tracker.ANILIST), asked)
+        // Le message disparaît, l'étape reste faite
+        state = BackupState()
+        connected = setOf(Tracker.ANILIST)
+        compose.onNodeWithText("Encore 1 étape et tout est comme avant.").assertExists()
+        compose.onNodeWithText("Connecter MyAnimeList").assertExists()
+        compose.onNodeWithText("Commencer").assertDoesNotExist()
+        permissions = granted
+        compose.onNodeWithText("Tout est comme avant.").assertExists()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/moving-done.png")
+        compose.onNodeWithText("Commencer").performScrollTo().performClick()
+        assertEquals(1, done)
+    }
+
+    @Test fun kaiInHisBoxOnALightPage() {
+        show("light-moving", light = true) { MovingScreen(BackupState(), BackupActions(), granted, emptySet(), {}, {}) {} }
+        compose.onNodeWithText("Encore 2 étapes et tout est comme avant.").assertIsDisplayed()
     }
 
     @Test fun connectingAnAccount() {
@@ -671,6 +717,23 @@ class ScreensTest {
         assertEquals(false, restored)
         state = BackupState(BackupError.CORRUPTED.message, failed = true)
         compose.onNodeWithText("La sauvegarde est incomplète ou corrompue.").assertIsDisplayed()
+    }
+
+    @Test fun automaticCopy() {
+        var auto by mutableStateOf(AutoCopyState())
+        val asked = mutableListOf<Boolean>()
+        show("auto-copy") { Column { BackupPanel(BackupState(), BackupActions(onAuto = asked::add), auto) } }
+        compose.onNodeWithText("Copie automatique").assertIsOff().performClick()
+        assertEquals("éteinte tant qu'aucun dossier n'est choisi", listOf(true), asked)
+        auto = AutoCopyState(on = true, folder = "x", last = 1_798_340_000_000L)
+        compose.onNodeWithText("Dernière copie le 27 décembre 2026", substring = true).assertIsOn()
+        compose.onNodeWithText("Choisir un autre dossier").assertDoesNotExist()
+        auto = auto.copy(problem = CopyProblem.LOST)
+        compose.onNodeWithText("Le dossier n'est plus accessible").assertIsDisplayed()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/auto-copy-lost.png")
+        compose.onNodeWithText("Choisir un autre dossier").performClick()
+        compose.onNodeWithText("Copie automatique").performClick()
+        assertEquals(listOf(true, true, false), asked)
     }
 
     @Test fun kaiWakesUpThenLeaves() {

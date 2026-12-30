@@ -35,7 +35,7 @@ An episode is sent without asking only when the series and the entry are both su
 
 Settings › My data compares the two full lists (`core/list/Compare.kt`, `ListComparer`). On request, one list is aligned on the other, in the direction the user picks (AniList to MyAnimeList at first), as in the extension. Both lists are read again first, each entry once more just before its write, and nothing is ever removed.
 
-The same page exports a backup file and reads it back (`data/Backup.kt`): settings, matches and exclusions made by the user, finished episodes. Never the sign-ins. An import adds to what is there, and its episodes are never sent to a list.
+The same page exports a backup file and reads it back (`data/Backup.kt`): settings, matches and exclusions made by the user, finished episodes. Never the sign-ins. An import adds to what is there, and its episodes are never sent to a list. « Copie automatique » writes the same file every week, from the hourly job, to a folder picked with Android's picker (`service/AutoCopy.kt`). The four latest are kept: only a file this phone wrote, still under its name, is ever deleted (`core/backup/AutoCopy.kt`). On a new phone, the welcome page opens « On défait les cartons » (`ui/MovingScreen.kt`), which reads a backup, then lists what it does not hold: accounts and permissions.
 
 The Internet access serves AniList and, once its account is connected, MyAnimeList. For the searches, titles, and the ids of the entries found, are sent to AniList's public API, without any account. The answers are kept: per season, or per episode when the season is unknown.
 

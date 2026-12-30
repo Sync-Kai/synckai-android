@@ -53,7 +53,7 @@ In the private storage of the app, which other apps cannot read:
 - your access tokens, **encrypted** with a key kept by the Android Keystore. SyncKai never sees your password: you sign in on the AniList or MyAnimeList website;
 - the diagnostic log, **only if you turn it on**: what SyncKai recognised, never your tokens. It leaves your phone only if you share it yourself.
 
-Nothing is included in Android's cloud backup or device transfer. The backup file you can export contains your settings, matches and history, never your tokens; you choose where it is saved.
+Nothing is included in Android's cloud backup or device transfer. The backup file you can export contains your settings, matches and history, never your tokens; you choose where it is saved. If you turn on the automatic backup, the same file is written every week to the folder you pick; SyncKai only deletes its own older copies. These files stay in the folder until you delete them.
 
 ### Deleting your data
 
@@ -119,7 +119,7 @@ Dans l'espace privé de l'application, que les autres applications ne peuvent pa
 - tes jetons d'accès, **chiffrés** avec une clé gardée par le Keystore d'Android. SyncKai ne voit jamais ton mot de passe : la connexion se fait sur le site d'AniList ou de MyAnimeList ;
 - le journal de diagnostic, **seulement si tu l'actives** : ce que SyncKai a reconnu, jamais tes jetons. Il ne quitte ton téléphone que si tu le partages toi-même.
 
-Rien n'est inclus dans la sauvegarde en ligne d'Android ni dans le transfert vers un autre appareil. Le fichier de sauvegarde que tu peux exporter contient tes réglages, tes correspondances et ton historique, jamais tes jetons ; tu choisis où l'enregistrer.
+Rien n'est inclus dans la sauvegarde en ligne d'Android ni dans le transfert vers un autre appareil. Le fichier de sauvegarde que tu peux exporter contient tes réglages, tes correspondances et ton historique, jamais tes jetons ; tu choisis où l'enregistrer. Si tu actives la copie automatique, le même fichier est écrit chaque semaine dans le dossier que tu choisis ; SyncKai n'y efface que ses propres copies plus anciennes. Ces fichiers restent dans le dossier jusqu'à ce que tu les supprimes.
 
 ### Supprimer tes données
 
@@ -184,7 +184,7 @@ Im privaten Speicher der App, den andere Apps nicht lesen können:
 - deine Zugriffstoken, **verschlüsselt** mit einem Schlüssel aus dem Android Keystore. SyncKai sieht dein Passwort nie: Du meldest dich auf der Website von AniList oder MyAnimeList an;
 - das Diagnoseprotokoll, **nur wenn du es einschaltest**: was SyncKai erkannt hat, nie deine Token. Es verlässt dein Handy nur, wenn du es selbst teilst.
 
-Nichts davon gelangt in die Cloud-Sicherung von Android oder die Übertragung auf ein anderes Gerät. Die Sicherungsdatei, die du exportieren kannst, enthält Einstellungen, Zuordnungen und Verlauf, nie deine Token; du wählst, wo sie gespeichert wird.
+Nichts davon gelangt in die Cloud-Sicherung von Android oder die Übertragung auf ein anderes Gerät. Die Sicherungsdatei, die du exportieren kannst, enthält Einstellungen, Zuordnungen und Verlauf, nie deine Token; du wählst, wo sie gespeichert wird. Wenn du die automatische Sicherung einschaltest, wird dieselbe Datei jede Woche in den Ordner geschrieben, den du auswählst; SyncKai löscht dort nur seine eigenen älteren Kopien. Diese Dateien bleiben im Ordner, bis du sie löschst.
 
 ### Deine Daten löschen
 

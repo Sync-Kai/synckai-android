@@ -1,6 +1,9 @@
 package app.synckai.android
 
 import app.synckai.android.service.AniListDuo
+import app.synckai.android.service.AutoCopy
+import app.synckai.android.service.AutoCopyState
+import app.synckai.android.service.PhoneFolders
 import app.synckai.android.service.DuoReader
 import app.synckai.android.core.profile.GuessGame
 import app.synckai.android.data.parseVoice
@@ -84,6 +87,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
@@ -219,12 +223,16 @@ class AppContainer(context: Context) {
 
     init {
         // Autre compte : son fil n'est plus à montrer. Pas depuis l'écran, qui l'effacerait à chaque rotation
-        scope.launch { account.account.filterNotNull().map { it.since }.distinctUntilChanged().drop(1).collect {
+        var before: Long? = null
+        scope.launch { account.account.filterNotNull().map { it.since }.distinctUntilChanged().collect { since ->
+            val previous = before
+            before = since
+            if (previous == null) return@collect
             feed.clear()
             bell.clear()
             page.clear()
-            // Gagnée avec la liste du compte précédent
-            settingsStore.updateData { it.copy(outfit = null, seenOutfits = null) }
+            // Gagnée avec la liste du compte précédent. Sans compte avant, elle vient d'une copie : nouveau téléphone
+            if (previous != 0L) settingsStore.updateData { it.copy(outfit = null, seenOutfits = null) }
             guessStore.updateData { GuessGame() }
         } }
         scope.launch { malAccount.account.filterNotNull().map { it.since }.distinctUntilChanged().drop(1).collect {
@@ -257,10 +265,11 @@ class AppContainer(context: Context) {
         journal.log("écarts", "Alignement sur $source : ${result.updated} écrites, ${result.changed} ignorées, ${result.failed} échecs")
     })
 
-    fun backup(): String? {
-        val now = settings.value ?: return null
-        return backupOf(now, anime.answers.value ?: return null, entries.answers.value ?: return null, history.value ?: return null, BuildConfig.VERSION_NAME, System.currentTimeMillis())
-    }
+    /** Attend que tout soit lu : `AlertJob` vient peut-être de lancer l'application. */
+    suspend fun backup(): String =
+        backupOf(settings.filterNotNull().first(), anime.answers.filterNotNull().first(), entries.answers.filterNotNull().first(), history.filterNotNull().first(), BuildConfig.VERSION_NAME, System.currentTimeMillis())
+
+    val autoCopy = AutoCopy(scope, jsonStore(context, "auto-copy.json", AutoCopyState.serializer(), AutoCopyState()), PhoneFolders(context), ::backup)
 
     /** Ajoute le contenu du fichier à ce qui est déjà là. L'historique d'abord : aucun de ses épisodes ne part. */
     suspend fun restore(backup: Backup, withSettings: Boolean) {

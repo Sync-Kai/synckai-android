@@ -47,6 +47,7 @@ internal fun settingEntries(settings: Settings, dismissed: Int): List<SettingEnt
     entry(Page.LANGUAGE, stringResource(R.string.settings_language)),
     entry(Page.COMPARE, stringResource(R.string.compare_title), stringResource(R.string.compare_filter_progress), stringResource(R.string.compare_filter_status), stringResource(R.string.compare_filter_score)),
     entry(Page.DATA, stringResource(R.string.backup_title), stringResource(R.string.backup_help), stringResource(R.string.backup_export), stringResource(R.string.backup_import)),
+    entry(Page.DATA, stringResource(R.string.auto_copy), stringResource(R.string.auto_copy_text)),
     entry(Page.DATA, stringResource(R.string.settings_history), stringResource(R.string.settings_clear_history)),
 ) + listOfNotNull(
     // Seulement s'il y a des suggestions à réafficher, comme sur la page

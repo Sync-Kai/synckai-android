@@ -23,7 +23,7 @@ import app.synckai.android.R
 import app.synckai.android.service.Permissions
 
 @Composable
-fun WelcomeScreen(permissions: Permissions, onContinue: () -> Unit) = Column(
+fun WelcomeScreen(permissions: Permissions, onMove: () -> Unit = {}, onContinue: () -> Unit) = Column(
     modifier = Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal = sideMargin(FORM_WIDTH, menu = false), vertical = 16.dp),
     verticalArrangement = Arrangement.spacedBy(16.dp),
 ) {
@@ -37,4 +37,5 @@ fun WelcomeScreen(permissions: Permissions, onContinue: () -> Unit) = Column(
     } else {
         PlainButton(onClick = onContinue, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.welcome_later)) }
     }
+    PlainButton(onClick = onMove, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.welcome_copy)) }
 }

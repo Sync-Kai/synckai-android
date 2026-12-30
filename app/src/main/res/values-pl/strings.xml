@@ -1484,4 +1484,24 @@
     <string name="sequel_hint">Dotknij numeru z %1$s, który jest 1. odcinkiem „%2$s”.</string>
     <string name="sequel_next" tools:ignore="PluralsCandidate">Następny: odcinek %1$d trafi do „%2$s”, odcinek %3$d.</string>
     <string name="sequel_from">od odcinka %1$d</string>
+    <string name="welcome_copy">Mam już kopię SyncKai</string>
+    <string name="moving_title">Rozpakowujemy kartony</string>
+    <string name="moving_done">Wszystko jest jak dawniej.</string>
+    <string name="moving_copy">Twoja kopia zapasowa</string>
+    <string name="moving_accounts_text">Nigdy w kopii: połącz ponownie te, których używasz.</string>
+    <string name="moving_choose">Wybierz moją kopię</string>
+    <string name="moving_step_done">Gotowe</string>
+    <string name="moving_step_todo">Do zrobienia</string>
+    <string name="auto_copy">Automatyczna kopia</string>
+    <string name="auto_copy_text">Co tydzień, w wybranym folderze. Zachowywane są cztery ostatnie.</string>
+    <string name="auto_copy_last">Ostatnia kopia: %1$s</string>
+    <string name="auto_copy_lost">Folder nie jest już dostępny</string>
+    <string name="auto_copy_failed">Nie udało się zapisać ostatniej kopii. SyncKai spróbuje ponownie.</string>
+    <string name="auto_copy_folder">Wybierz inny folder</string>
+    <plurals name="moving_left">
+        <item quantity="one">Jeszcze %1$d krok i wszystko będzie jak dawniej.</item>
+        <item quantity="few">Jeszcze %1$d kroki i wszystko będzie jak dawniej.</item>
+        <item quantity="many">Jeszcze %1$d kroków i wszystko będzie jak dawniej.</item>
+        <item quantity="other">Jeszcze %1$d kroku i wszystko będzie jak dawniej.</item>
+    </plurals>
 </resources>

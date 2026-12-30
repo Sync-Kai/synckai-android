@@ -16,6 +16,10 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.compose.rememberLauncherForActivityResult
 import app.synckai.android.data.BACKUP_MAX_BYTES
+import app.synckai.android.data.BACKUP_TYPE
+import app.synckai.android.service.AutoCopyState
+import app.synckai.android.service.CopyProblem
+import app.synckai.android.service.write
 import app.synckai.android.data.readBackup
 import app.synckai.android.data.BackupReading
 import app.synckai.android.AppContainer
@@ -25,6 +29,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
@@ -51,8 +56,8 @@ import java.util.Date
 /** `note` : issue du dernier export ou import ; `pending` : fichier lu, à confirmer. */
 data class BackupState(@param:StringRes val note: Int? = null, val failed: Boolean = false, val pending: Backup? = null)
 
-/** `onRestore` : avec ou sans les réglages du fichier. */
-class BackupActions(val onExport: () -> Unit = {}, val onImport: () -> Unit = {}, val onRestore: (Boolean) -> Unit = {}, val onCancel: () -> Unit = {})
+/** `onRestore` : avec ou sans les réglages du fichier ; `onAuto` : copie automatique, `true` demande toujours un dossier. */
+class BackupActions(val onExport: () -> Unit = {}, val onImport: () -> Unit = {}, val onRestore: (Boolean) -> Unit = {}, val onCancel: () -> Unit = {}, val onAuto: (Boolean) -> Unit = {})
 
 val BackupError.message
     get() = when (this) {
@@ -64,15 +69,29 @@ val BackupError.message
     }
 
 @Composable
-fun BackupPanel(state: BackupState, actions: BackupActions) {
+fun BackupPanel(state: BackupState, actions: BackupActions, auto: AutoCopyState = AutoCopyState()) {
     Panel {
         Hint(stringResource(R.string.backup_help))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SecondaryButton(onClick = actions.onExport, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.backup_export)) }
             SecondaryButton(onClick = actions.onImport, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.backup_import)) }
         }
-        state.note?.let { Notice(stringResource(it), if (state.failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface) }
+        BackupResult(state, actions)
     }
+    SettingsCard {
+        val text = if (auto.on && auto.last > 0) stringResource(R.string.auto_copy_last, DateFormat.getDateInstance(DateFormat.LONG).format(Date(auto.last))) else stringResource(R.string.auto_copy_text)
+        SwitchRow(stringResource(R.string.auto_copy), auto.on, text, onChange = actions.onAuto)
+        if (auto.on && auto.problem != null) Column(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp), Arrangement.spacedBy(8.dp)) {
+            Notice(stringResource(if (auto.problem == CopyProblem.LOST) R.string.auto_copy_lost else R.string.auto_copy_failed), MaterialTheme.colorScheme.error)
+            SecondaryButton(onClick = { actions.onAuto(true) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.auto_copy_folder)) }
+        }
+    }
+}
+
+/** Issue de l'export ou de l'import, et confirmation du fichier lu. */
+@Composable
+internal fun BackupResult(state: BackupState, actions: BackupActions) {
+    state.note?.let { Notice(stringResource(it), if (state.failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface) }
     state.pending?.let { RestoreDialog(it, actions) }
 }
 
@@ -108,10 +127,10 @@ fun rememberBackup(container: AppContainer, onState: (BackupState) -> Unit): Bac
     val context = LocalContext.current
     val show by rememberUpdatedState(onState)
     val pending = remember { mutableStateOf<Backup?>(null) }
-    val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(JSON)) { uri ->
+    val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(BACKUP_TYPE)) { uri ->
         if (uri != null) container.scope.launch {
             val text = container.backup()
-            val written = text != null && withContext(Dispatchers.IO) { context.write(uri, text) }
+            val written = withContext(Dispatchers.IO) { context.write(uri, text) }
             show(BackupState(if (written) R.string.backup_exported else R.string.backup_export_failed, failed = !written))
         }
     }
@@ -127,6 +146,9 @@ fun rememberBackup(container: AppContainer, onState: (BackupState) -> Unit): Bac
                 },
             )
         }
+    }
+    val folder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) container.autoCopy.choose(uri.toString(), System.currentTimeMillis())
     }
     val name = stringResource(R.string.backup_file, LocalDate.now().toString())
     return BackupActions(
@@ -147,24 +169,15 @@ fun rememberBackup(container: AppContainer, onState: (BackupState) -> Unit): Bac
             }
         },
         onCancel = { show(BackupState()) },
+        onAuto = { on -> if (on) folder.open(null) { show(BackupState(R.string.backup_export_failed, failed = true)) } else container.autoCopy.stop() },
     )
 }
-
-private const val JSON = "application/json"
 
 /** Un appareil peut n'avoir aucun sélecteur de fichiers. */
 private fun <T> ActivityResultLauncher<T>.open(input: T, onMissing: () -> Unit) = try {
     launch(input)
 } catch (_: ActivityNotFoundException) {
     onMissing()
-}
-
-private fun Context.write(uri: Uri, text: String): Boolean = try {
-    contentResolver.openOutputStream(uri, "wt")?.use { it.write(text.encodeToByteArray()) } != null
-} catch (_: IOException) {
-    false
-} catch (_: SecurityException) {
-    false
 }
 
 /** Pas plus d'un octet au-delà de la limite : `readBackup` refuse alors le fichier. */

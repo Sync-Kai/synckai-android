@@ -261,24 +261,31 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
     val comparison by container.compare.state.collectAsStateWithLifecycle()
     var backup by remember { mutableStateOf(BackupState()) }
     val backupActions = rememberBackup(container) { backup = it }
+    val autoCopy by container.autoCopy.state.collectAsStateWithLifecycle()
 
     // Sans nom, le membre est réaffiché
     val hide: (Int, String?) -> Unit = { id, name -> container.scope.launch { container.settingsStore.updateData { it.copy(hidden = if (name == null) it.hidden - id else it.hidden + (id to name)) } } }
     val signIn = { context.openPage(container.account.signInPage().toString()) }
     val signInMal = { context.openPage(container.malAccount.signInPage().toString()) }
+    val connect: (Tracker) -> Unit = { if (it == Tracker.MAL) signInMal() else signIn() }
 
     if (!settings.welcomed) {
-        WelcomeScreen(permissions) {
+        var moving by rememberSaveable { mutableStateOf(false) }
+        val start = {
             if (!permissions.notifications && Build.VERSION.SDK_INT >= 33) askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+            backup = BackupState()
             container.scope.launch { container.settingsStore.updateData { it.copy(welcomed = true, seenNews = NEWS.first().version) } }
+            Unit
         }
+        val connected = setOfNotNull(Tracker.ANILIST.takeIf { account?.connected == true }, Tracker.MAL.takeIf { mal?.connected == true })
+        if (moving) MovingScreen(backup, backupActions, permissions, connected, connect, { moving = false }, start) else WelcomeScreen(permissions, { moving = true }, start)
         return
     }
     val session = account ?: return
     val malSession = mal ?: return
     // Aucun compte, pas même expiré : rien d'autre à montrer
     if (session.since == 0L && malSession.since == 0L) {
-        ConnectScreen({ context.openPage(PRIVACY_PAGE) }) { if (it == Tracker.MAL) signInMal() else signIn() }
+        ConnectScreen({ context.openPage(PRIVACY_PAGE) }, connect)
         return
     }
     // AniList d'abord ; MyAnimeList le remplace quand il est le seul
@@ -731,7 +738,8 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
                         found.chosen(),
                         backup,
                         comparison,
-                        pulseReport(container, finished, found, animes, session, malSession, settings.askBefore),
+                        pulse = pulseReport(container, finished, found, animes, session, malSession, settings.askBefore),
+                        autoCopy = autoCopy,
                     )
                 } } }) { beside ->
                     if (peeked != null) {

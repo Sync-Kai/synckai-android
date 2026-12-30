@@ -4,6 +4,7 @@ import app.synckai.android.core.matching.from
 import androidx.compose.ui.platform.LocalFocusManager
 import app.synckai.android.data.ThemeChoice
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import app.synckai.android.service.AutoCopyState
 import app.synckai.android.service.CompareState
 import androidx.compose.foundation.layout.widthIn
 import app.synckai.android.core.list.DELAYS
@@ -127,7 +128,7 @@ internal enum class Page(@StringRes val title: Int, val parent: Page? = null) {
 
 /** `from` : la section d'où l'on vient. */
 @Composable
-fun SettingsScreen(settings: Settings, permissions: Permissions, notAnime: List<AnimeAnswer>, profiles: List<ServiceProfile>, actions: SettingsActions, dismissed: Int = 0, language: String? = null, phoneLanguage: String = "en", from: String? = null, onBack: () -> Unit = {}, matches: List<EntryAnswer> = emptyList(), backup: BackupState = BackupState(), compare: CompareState = CompareState(), pulse: PulseReport = PulseReport()) {
+fun SettingsScreen(settings: Settings, permissions: Permissions, notAnime: List<AnimeAnswer>, profiles: List<ServiceProfile>, actions: SettingsActions, dismissed: Int = 0, language: String? = null, phoneLanguage: String = "en", from: String? = null, onBack: () -> Unit = {}, matches: List<EntryAnswer> = emptyList(), backup: BackupState = BackupState(), compare: CompareState = CompareState(), pulse: PulseReport = PulseReport(), autoCopy: AutoCopyState = AutoCopyState()) {
     var page by rememberSaveable { mutableStateOf(Page.HOME) }
     val parent = page.parent
     // En revenant d'une page, la précédente est là où elle avait été laissée
@@ -230,7 +231,7 @@ fun SettingsScreen(settings: Settings, permissions: Permissions, notAnime: List<
                         SettingsRow(stringResource(R.string.compare_title), listOf(R.string.compare_filter_progress, R.string.compare_filter_status, R.string.compare_filter_score).map { stringResource(it) }.joinToString(" · "), summary = compare.comparison?.items?.size?.let { numberText(it) }) { page = Page.COMPARE }
                     }
                     SectionTitle(stringResource(R.string.backup_title))
-                    BackupPanel(backup, actions.backup)
+                    BackupPanel(backup, actions.backup, autoCopy)
                     SectionTitle(stringResource(R.string.settings_history))
                     ClearHistoryButton(actions.onClearHistory)
                     if (dismissed > 0) {
@@ -504,7 +505,7 @@ internal fun SettingsRow(title: String, description: String, @DrawableRes icon: 
 }
 
 @Composable
-private fun SwitchRow(label: String, checked: Boolean, description: String? = null, logo: (@Composable () -> Unit)? = null, onChange: (Boolean) -> Unit) = Row(
+internal fun SwitchRow(label: String, checked: Boolean, description: String? = null, logo: (@Composable () -> Unit)? = null, onChange: (Boolean) -> Unit) = Row(
     modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).toggleable(checked, role = Role.Switch, onValueChange = onChange).padding(horizontal = 12.dp, vertical = 8.dp),
     horizontalArrangement = Arrangement.spacedBy(12.dp),
     verticalAlignment = Alignment.CenterVertically,

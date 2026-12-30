@@ -1,0 +1,8 @@
+<!-- Fond du carton, derrière Kai -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="260dp"
+    android:height="196dp"
+    android:viewportWidth="260"
+    android:viewportHeight="196">
+    <path android:pathData="M40,100H220V120H40Z" android:fillColor="#4A3120" />
+</vector>

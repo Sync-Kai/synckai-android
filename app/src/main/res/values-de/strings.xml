@@ -1410,4 +1410,22 @@
     <string name="sequel_hint">Tippe auf die Nummer bei %1$s, die Folge 1 von „%2$s“ ist.</string>
     <string name="sequel_next" tools:ignore="PluralsCandidate">Als Nächstes: Folge %1$d kommt zu „%2$s“, Folge %3$d.</string>
     <string name="sequel_from">ab Folge %1$d</string>
+    <string name="welcome_copy">Ich habe schon eine SyncKai-Sicherung</string>
+    <string name="moving_title">Kisten auspacken</string>
+    <string name="moving_done">Alles ist wieder wie vorher.</string>
+    <string name="moving_copy">Deine Sicherung</string>
+    <string name="moving_accounts_text">Nie in der Sicherung: Melde dich bei denen, die du nutzt, neu an.</string>
+    <string name="moving_choose">Meine Sicherung auswählen</string>
+    <string name="moving_step_done">Erledigt</string>
+    <string name="moving_step_todo">Noch offen</string>
+    <string name="auto_copy">Automatische Sicherung</string>
+    <string name="auto_copy_text">Jede Woche, im Ordner deiner Wahl. Die letzten vier werden behalten.</string>
+    <string name="auto_copy_last">Letzte Sicherung am %1$s</string>
+    <string name="auto_copy_lost">Der Ordner ist nicht mehr zugänglich</string>
+    <string name="auto_copy_failed">Die letzte Sicherung konnte nicht geschrieben werden. SyncKai versucht es erneut.</string>
+    <string name="auto_copy_folder">Anderen Ordner auswählen</string>
+    <plurals name="moving_left">
+        <item quantity="one">Noch %1$d Schritt, dann ist alles wie vorher.</item>
+        <item quantity="other">Noch %1$d Schritte, dann ist alles wie vorher.</item>
+    </plurals>
 </resources>

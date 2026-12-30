@@ -1373,4 +1373,21 @@
     <string name="sequel_hint">%1$sの番号のうち、「%2$s」の第1話にあたるものをタップしてください。</string>
     <string name="sequel_next" tools:ignore="PluralsCandidate">次回：第%1$d話は「%2$s」の第%3$d話に記録されます。</string>
     <string name="sequel_from">第%1$d話から</string>
+    <string name="welcome_copy">SyncKaiのバックアップを持っています</string>
+    <string name="moving_title">荷ほどきをしよう</string>
+    <string name="moving_done">すべて元どおりです。</string>
+    <string name="moving_copy">バックアップ</string>
+    <string name="moving_accounts_text">バックアップには含まれません。使っているアカウントに再ログインしてください。</string>
+    <string name="moving_choose">バックアップを選ぶ</string>
+    <string name="moving_step_done">完了</string>
+    <string name="moving_step_todo">未完了</string>
+    <string name="auto_copy">自動バックアップ</string>
+    <string name="auto_copy_text">毎週、選んだフォルダに保存します。最新の4つを残します。</string>
+    <string name="auto_copy_last">前回のバックアップ：%1$s</string>
+    <string name="auto_copy_lost">フォルダにアクセスできなくなりました</string>
+    <string name="auto_copy_failed">前回のバックアップを書き込めませんでした。SyncKaiが再試行します。</string>
+    <string name="auto_copy_folder">別のフォルダを選ぶ</string>
+    <plurals name="moving_left">
+        <item quantity="other">あと%1$dステップで元どおりです。</item>
+    </plurals>
 </resources>
