@@ -1397,4 +1397,7 @@
     <string name="feed_to_read">Chce przeczytać</string>
     <string name="news_76">Z dzwonka wszystko otwiera się w aplikacji: polubienia, odpowiedzi, wiadomości, aktywności z mangą i wątki na forum</string>
     <string name="anilist_breather">AniList łapie oddech, jeszcze %1$d s</string>
+    <string name="settings_search">Szukaj ustawienia</string>
+    <string name="settings_search_none">Nie znaleziono ustawienia</string>
+    <string name="settings_threshold_words">próg procent</string>
 </resources>

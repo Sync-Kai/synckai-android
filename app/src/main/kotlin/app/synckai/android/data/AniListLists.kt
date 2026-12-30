@@ -21,10 +21,13 @@ internal fun parseOwnLists(data: JsonObject): List<AnimeList>? = data.read("Medi
     }.arranged(all.user?.mediaListOptions?.animeList?.customLists.orEmpty(), Collator.getInstance()::compare)
 }
 
-/** Ceux dont le titre, affiché ou anglais, contient tous les mots cherchés, sans tenir compte des accents ni des majuscules. */
-internal fun List<ListAnime>.matching(query: String): List<ListAnime> {
+/** Ceux dont le titre, affiché ou anglais, contient tous les mots cherchés. */
+internal fun List<ListAnime>.matching(query: String): List<ListAnime> = matching(query) { listOfNotNull(it.title, it.english) }
+
+/** Ceux dont un des textes contient tous les mots cherchés, sans tenir compte des accents ni des majuscules. */
+internal fun <T> List<T>.matching(query: String, texts: (T) -> List<String>): List<T> {
     val words = query.withoutAccents().split(' ').filter { it.isNotBlank() }
-    return if (words.isEmpty()) this else filter { anime -> listOfNotNull(anime.title, anime.english).any { title -> title.withoutAccents().let { plain -> words.all { plain.contains(it, ignoreCase = true) } } } }
+    return if (words.isEmpty()) this else filter { one -> texts(one).any { text -> text.withoutAccents().let { plain -> words.all { plain.contains(it, ignoreCase = true) } } } }
 }
 
 /** « { "nom" : true } » : toutes les listes personnalisées, et si l'anime y est. Sans liste, AniList rend un tableau vide. */

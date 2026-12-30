@@ -1362,4 +1362,7 @@
     <string name="feed_to_read">Quiere leer</string>
     <string name="news_76">Desde la campana, todo se abre en la aplicación: me gusta, respuestas, mensajes, actividades de manga y temas del foro</string>
     <string name="anilist_breather">AniList toma aire, faltan %1$d s</string>
+    <string name="settings_search">Buscar un ajuste</string>
+    <string name="settings_search_none">Ningún ajuste encontrado</string>
+    <string name="settings_threshold_words">umbral porcentaje</string>
 </resources>

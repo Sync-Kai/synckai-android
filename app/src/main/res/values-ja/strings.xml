@@ -1292,4 +1292,7 @@
     <string name="feed_to_read">読む予定</string>
     <string name="news_76">ベルから、いいね、返信、メッセージ、マンガのアクティビティ、フォーラムのスレッドがすべてアプリ内で開きます</string>
     <string name="anilist_breather">AniListがひと息ついています。あと%1$d秒</string>
+    <string name="settings_search">設定を検索</string>
+    <string name="settings_search_none">設定が見つかりません</string>
+    <string name="settings_threshold_words">しきい値 割合 パーセント</string>
 </resources>

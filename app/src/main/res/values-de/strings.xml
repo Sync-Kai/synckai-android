@@ -1327,4 +1327,7 @@
     <string name="feed_to_read">Möchte lesen</string>
     <string name="news_76">Über die Glocke öffnet sich alles in der App: Likes, Antworten, Nachrichten, Manga-Aktivitäten und Forenthemen</string>
     <string name="anilist_breather">AniList holt kurz Luft, noch %1$d s</string>
+    <string name="settings_search">Einstellung suchen</string>
+    <string name="settings_search_none">Keine Einstellung gefunden</string>
+    <string name="settings_threshold_words">Schwelle Prozentsatz</string>
 </resources>

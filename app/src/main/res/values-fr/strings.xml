@@ -1361,4 +1361,7 @@
     <string name="feed_to_read">Veut lire</string>
     <string name="news_76">Depuis la cloche, tout s\'ouvre dans l\'application : « J\'aime », réponses, messages, activités de manga et sujets du forum</string>
     <string name="anilist_breather">AniList souffle, encore %1$d s</string>
+    <string name="settings_search">Chercher un réglage</string>
+    <string name="settings_search_none">Aucun réglage trouvé</string>
+    <string name="settings_threshold_words">seuil pourcentage</string>
 </resources>

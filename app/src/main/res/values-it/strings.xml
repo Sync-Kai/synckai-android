@@ -1362,4 +1362,7 @@
     <string name="feed_to_read">Vuole leggere</string>
     <string name="news_76">Dalla campanella si apre tutto nell\'app: mi piace, risposte, messaggi, attività sui manga e discussioni del forum</string>
     <string name="anilist_breather">AniList riprende fiato, ancora %1$d s</string>
+    <string name="settings_search">Cerca un\'impostazione</string>
+    <string name="settings_search_none">Nessuna impostazione trovata</string>
+    <string name="settings_threshold_words">soglia percentuale</string>
 </resources>

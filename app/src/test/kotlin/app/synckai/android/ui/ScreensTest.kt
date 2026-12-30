@@ -535,8 +535,8 @@ class ScreensTest {
         var reactivated: AnimeAnswer? = null
         show("settings-permission") { SettingsScreen(Settings(), Permissions(playback = true, screen = false), listOf(excluded), emptyList(), SettingsActions(onShowAgain = { reactivated = it })) }
         compose.onNodeWithText("Aucun compte connecté", useUnmergedTree = true).assertIsDisplayed()
-        compose.onNodeWithText("Il manque une autorisation", useUnmergedTree = true).assertIsDisplayed()
-        compose.onNodeWithText("Synchronisation", useUnmergedTree = true).performClick()
+        compose.onNodeWithText("Il manque une autorisation", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Synchronisation", useUnmergedTree = true).performScrollTo().performClick()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/settings-sync.png")
         compose.onNodeWithText("Séries exclues", useUnmergedTree = true).performScrollTo().performClick()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/settings-excluded.png")

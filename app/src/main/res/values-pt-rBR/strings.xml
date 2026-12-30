@@ -1362,4 +1362,7 @@
     <string name="feed_to_read">Quer ler</string>
     <string name="news_76">Pelo sino, tudo abre no aplicativo: curtidas, respostas, mensagens, atividades de mangá e tópicos do fórum</string>
     <string name="anilist_breather">O AniList está tomando fôlego, faltam %1$d s</string>
+    <string name="settings_search">Buscar configuração</string>
+    <string name="settings_search_none">Nenhuma configuração encontrada</string>
+    <string name="settings_threshold_words">limite porcentagem</string>
 </resources>

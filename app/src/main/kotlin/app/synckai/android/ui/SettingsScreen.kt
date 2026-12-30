@@ -1,5 +1,6 @@
 package app.synckai.android.ui
 
+import androidx.compose.ui.platform.LocalFocusManager
 import app.synckai.android.data.ThemeChoice
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import app.synckai.android.service.CompareState
@@ -105,7 +106,7 @@ private const val SITE = "synckai.app"
 internal const val PRIVACY_PAGE = "https://github.com/Sync-Kai/synckai-android/blob/HEAD/PRIVACY.md"
 
 /** Pages des réglages, comme dans l'extension. `parent` : où ramène la flèche. */
-private enum class Page(@StringRes val title: Int, val parent: Page? = null) {
+internal enum class Page(@StringRes val title: Int, val parent: Page? = null) {
     HOME(R.string.settings_title),
     ACCOUNTS(R.string.settings_accounts, HOME),
     SYNC(R.string.settings_sync, HOME),
@@ -134,6 +135,9 @@ fun SettingsScreen(settings: Settings, permissions: Permissions, notAnime: List<
         page = parent ?: Page.HOME
     }
     BackHandler(enabled = parent != null, onBack = up)
+    var query by rememberSaveable { mutableStateOf("") }
+    val focus = LocalFocusManager.current
+    BackHandler(enabled = parent == null && query.isNotEmpty()) { query = "" }
     pages.SaveableStateProvider(page.name) {
         Column(
             modifier = Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal = sideMargin(), vertical = 16.dp),
@@ -141,7 +145,18 @@ fun SettingsScreen(settings: Settings, permissions: Permissions, notAnime: List<
         ) {
             if (parent == null) { if (from == null) ScreenTitle(stringResource(page.title)) else BackLine(from, stringResource(page.title), onBack) } else BackLine(stringResource(parent.title), stringResource(page.title), up)
             when (page) {
-                Page.HOME -> Home(settings, permissions, profiles, actions, languageSummary(language, phoneLanguage)) { page = it }
+                Page.HOME -> {
+                    val label = stringResource(R.string.settings_search)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        CompactField(query, { query = it }, Modifier.weight(1f).semantics { contentDescription = label }, label, action = ImeAction.Search, icon = R.drawable.ic_search) { focus.clearFocus() }
+                        if (query.isNotEmpty()) RowButton(R.drawable.ic_close, stringResource(R.string.action_clear), true, 48.dp) { query = "" }
+                    }
+                    if (query.isBlank()) Home(settings, permissions, profiles, actions, languageSummary(language, phoneLanguage)) { page = it } else FoundSettings(settingEntries(settings, dismissed).matching(query) { listOf(it.words) }) {
+                        focus.clearFocus()
+                        // Le réglage est sur cet accueil : la recherche s'efface pour le montrer
+                        if (it == Page.HOME) query = "" else page = it
+                    }
+                }
                 Page.ACCOUNTS -> {
                     SectionTitle(stringResource(R.string.accounts_lists))
                     profiles.forEach { AccountCard(it) }
@@ -202,7 +217,11 @@ fun SettingsScreen(settings: Settings, permissions: Permissions, notAnime: List<
                     PlatformChoices(settings, actions.onChange)
                 }
                 Page.PERMISSIONS -> PermissionCards(permissions)
-                Page.LANGUAGE -> LanguagePage(language, phoneLanguage, actions.onLanguage)
+                Page.LANGUAGE -> LanguagePage(language, phoneLanguage) {
+                    // Des mots de l'ancienne langue ne trouveraient plus rien au retour
+                    query = ""
+                    actions.onLanguage(it)
+                }
                 Page.DATA -> {
                     SettingsCard {
                         SettingsRow(stringResource(R.string.compare_title), listOf(R.string.compare_filter_progress, R.string.compare_filter_status, R.string.compare_filter_score).map { stringResource(it) }.joinToString(" · "), summary = compare.comparison?.items?.size?.let { numberText(it) }) { page = Page.COMPARE }
@@ -224,6 +243,15 @@ fun SettingsScreen(settings: Settings, permissions: Permissions, notAnime: List<
                 Page.HELP -> Help(settings, actions)
             }
         }
+    }
+}
+
+/** Nom de chaque réglage trouvé, et où il se trouve. */
+@Composable
+private fun FoundSettings(found: List<SettingEntry>, onOpen: (Page) -> Unit) = if (found.isEmpty()) Panel { Hint(stringResource(R.string.settings_search_none)) } else SettingsCard {
+    found.forEachIndexed { index, entry ->
+        if (index > 0) RowDivider()
+        SettingsRow(entry.title, entry.place) { onOpen(entry.page) }
     }
 }
 
