@@ -1,5 +1,8 @@
 package app.synckai.android.ui
 
+import app.synckai.android.service.Members
+import app.synckai.android.core.list.Crowd
+import app.synckai.android.core.list.Circle
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.saveable.SaveableStateHolder
@@ -97,6 +100,9 @@ private val FACE = 64.dp
 private val KAI = 84.dp
 private const val ACROSS = 4
 private const val LARGE_TEXT = 1.4f
+
+/** AniList ne compte pas au-delà. */
+private const val MOST = 5000
 private const val FEW = ACROSS * 2
 
 /** Marge du profil : plus large qu'une page ordinaire dès que ses rubriques tiennent côte à côte. */
@@ -193,10 +199,9 @@ private fun FoldTitle(part: ProfilePart, on: Boolean, toggle: () -> Unit) = Row(
     Box(Modifier.rotate(if (on) 180f else 0f)) { SmallIcon(R.drawable.ic_chevron_down, null, 16.dp, MaterialTheme.colorScheme.onSurfaceVariant) }
 }
 
-/** Bannière, image, nom et les trois nombres. `spoken` : ce que dit le lien vers la page du service ; `onMembers` : les personnes suivies ; `kai` : le Kai habillé, dans le coin. */
-@OptIn(ExperimentalLayoutApi::class)
+/** Bannière, image, nom et les trois nombres. `spoken` : ce que dit le lien vers la page du service ; `circle` : qui suit la personne et qui elle suit ; `kai` : le Kai habillé, dans le coin. */
 @Composable
-internal fun ProfileHead(name: String, picture: String?, banner: String?, service: Tracker, spoken: String, stats: ProfileStats?, onPage: () -> Unit, onMembers: (() -> Unit)? = null, kai: (@Composable () -> Unit)? = null) = Surface(
+internal fun ProfileHead(name: String, picture: String?, banner: String?, service: Tracker, spoken: String, stats: ProfileStats?, onPage: () -> Unit, circle: CircleActions? = null, kai: (@Composable () -> Unit)? = null) = Surface(
     Modifier.fillMaxWidth(),
     shape = MaterialTheme.shapes.medium,
     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
@@ -218,16 +223,13 @@ internal fun ProfileHead(name: String, picture: String?, banner: String?, servic
                 }
                 Column(Modifier.weight(1f).padding(top = 24.dp)) {
                     Text(name, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Row(
-                            Modifier.heightIn(min = 40.dp).clip(MaterialTheme.shapes.small).clickable(role = Role.Button, onClick = onPage).semantics { contentDescription = spoken },
-                            Arrangement.spacedBy(8.dp),
-                            Alignment.CenterVertically,
-                        ) {
-                            Text(service.label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            SmallIcon(R.drawable.ic_external, null, 14.dp, MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        if (onMembers != null) SmallButton(stringResource(R.string.members_title), onMembers, Modifier.align(Alignment.CenterVertically))
+                    Row(
+                        Modifier.heightIn(min = 40.dp).clip(MaterialTheme.shapes.small).clickable(role = Role.Button, onClick = onPage).semantics { contentDescription = spoken },
+                        Arrangement.spacedBy(8.dp),
+                        Alignment.CenterVertically,
+                    ) {
+                        Text(service.label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        SmallIcon(R.drawable.ic_external, null, 14.dp, MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
                 if (kai != null) Spacer(Modifier.width(KAI))
@@ -246,6 +248,43 @@ internal fun ProfileHead(name: String, picture: String?, banner: String?, servic
                 }
             }
         }
+        if (circle != null) {
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            CircleRow(circle)
+        }
+    }
+}
+
+/** `circle` : `null` tant qu'il n'est pas lu ; la ligne reste, elle mène aux listes. */
+class CircleActions(val circle: Circle?, val onOpen: (Members) -> Unit)
+
+/** « te suivent » et « que tu suis » : trois visages, le nombre, et la liste d'une touche. L'un sous l'autre en très grand texte. */
+@Composable
+private fun CircleRow(actions: CircleActions) {
+    val halves: @Composable (Modifier) -> Unit = { half ->
+        val followers = actions.circle?.followers
+        val following = actions.circle?.following
+        CrowdLink(followers, if (followers == null) stringResource(R.string.members_followers) else pluralStringResource(R.plurals.circle_followers, followers.total), half) { actions.onOpen(Members.FOLLOWERS) }
+        CrowdLink(following, stringResource(if (following == null) R.string.feed_following else R.string.circle_following), half) { actions.onOpen(Members.FOLLOWED) }
+    }
+    if (LocalDensity.current.fontScale < LARGE_TEXT) Row(Modifier.fillMaxWidth()) { halves(Modifier.weight(1f)) } else Column { halves(Modifier.fillMaxWidth()) }
+}
+
+@Composable
+private fun CrowdLink(crowd: Crowd?, label: String, modifier: Modifier, onClick: () -> Unit) = Row(
+    modifier.heightIn(min = 56.dp).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 12.dp, vertical = 8.dp),
+    Arrangement.spacedBy(8.dp),
+    Alignment.CenterVertically,
+) {
+    val faces = crowd?.members.orEmpty().take(3)
+    // Décoratifs : les noms sont dans la liste
+    Row(horizontalArrangement = Arrangement.spacedBy((-10).dp)) {
+        faces.forEach { AsyncImage(it.picture, null, Modifier.size(32.dp).border(2.dp, MaterialTheme.colorScheme.surface, CircleShape).padding(2.dp).clip(CircleShape).background(MaterialTheme.colorScheme.outlineVariant), contentScale = ContentScale.Crop) }
+        if (faces.isEmpty()) SmallIcon(R.drawable.ic_user, null, 20.dp, MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    Column(Modifier.weight(1f)) {
+        if (crowd != null) Text(numberText(crowd.total.coerceAtMost(MOST)) + if (crowd.total >= MOST) "+" else "", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold), maxLines = 1)
+        Text(label, style = if (crowd == null) MaterialTheme.typography.labelLarge else MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

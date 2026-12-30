@@ -1,5 +1,8 @@
 package app.synckai.android.ui
 
+import app.synckai.android.service.Members
+import app.synckai.android.core.list.Crowd
+import app.synckai.android.core.list.Circle
 import app.synckai.android.service.MembersState
 import app.synckai.android.service.MemberState
 import app.synckai.android.service.Chat
@@ -1404,9 +1407,30 @@ class ScreensTest {
         compose.onNodeWithText("Déconnecter").assertDoesNotExist()
     }
 
+    private fun crowd(total: Int, faces: Int) = Crowd(total, List(faces) { PersonLink(PersonKind.MEMBER, it, "Membre $it") })
+
+    @Test fun theFacesOpenTheirList() {
+        val opened = mutableListOf<Members>()
+        show("profile-circle") { FullProfile(Circle(crowd(6200, 3), crowd(0, 0)), opened) }
+        compose.onNodeWithText(numberText(5000) + "+", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("te suivent").performClick()
+        compose.onNodeWithText("que tu suis").performClick()
+        assertEquals(listOf(Members.FOLLOWERS, Members.FOLLOWED), opened)
+        // MyAnimeList ne donne pas les abonnés
+        compose.onNodeWithText("MAL").performClick()
+        compose.onNodeWithText("te suivent").assertDoesNotExist()
+    }
+
+    @Test fun theFacesNotReadYet() {
+        val opened = mutableListOf<Members>()
+        show("profile-circle-unread") { FullProfile(null, opened) }
+        compose.onNodeWithText("Abonnés").performClick()
+        assertEquals(listOf(Members.FOLLOWERS), opened)
+    }
+
     /** Le profil entier, avec ce qu'AniList donne : `account` change d'un essai à l'autre. */
     @Composable
-    private fun FullProfile() {
+    private fun FullProfile(circle: Circle? = Circle(crowd(24, 3), crowd(31, 5)), opened: MutableList<Members> = mutableListOf()) {
         fun face(id: Int, name: String) = PersonLink(PersonKind.CHARACTER, id, name)
         val stats = ProfileStats(
             258, 13940, 154.0, ScoreFormat.POINT_10, 76.2, deviation = 12.4,
@@ -1423,14 +1447,14 @@ class ScreensTest {
         val profile = Profile("Exemple", null, "https://anilist.co/user/Exemple", stats, favourites)
         ProfileScreen(
             listOf(profileOf(connected, ProfileState(profile)), profileOf(connected, ProfileState(profile), service = Tracker.MAL)), emptyList(), listOf(600, 180), sunday, zone,
-            year = YearActions({ null }) {}, wardrobe = WardrobeActions({ dressing }, "PIRATES", null, {}, {}), guess = GuessActions({ emptyList() }, GuessGame(), {}, {}), onMembers = {},
+            year = YearActions({ null }) {}, wardrobe = WardrobeActions({ dressing }, "PIRATES", null, {}, {}), guess = GuessActions({ emptyList() }, GuessGame(), {}, {}), circle = CircleActions(circle) { opened += it },
         )
     }
 
     /** Tout tient sur un écran : la dernière entrée est visible sans défiler, même en 891 dp de haut. */
     @Test fun theWholeProfileOnOneScreen() {
         show("profile-full") { Column { Box(Modifier.weight(1f)) { FullProfile() }; SectionBar(Section.PROFILE) {} } }
-        listOf("Favoris", "Membres", "Ton ciel", "Ton année en animes").forEach { compose.onNodeWithText(it).assertIsDisplayed() }
+        listOf("Favoris", "te suivent", "que tu suis", "Ton ciel", "Ton année en animes").forEach { compose.onNodeWithText(it).assertIsDisplayed() }
         compose.onNodeWithContentDescription("Ta garde-robe").assertIsDisplayed()
         unfold("Favoris")
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/profile-full-favourites.png")

@@ -1520,4 +1520,11 @@
     <string name="news_81">Suis un membre d\'AniList depuis son profil, ou arrête de le suivre\nÉcris-lui un message, privé au départ, et retrouve ce que vous vous êtes écrit\nProfil › Membres : qui tu suis, qui te suit, et une recherche</string>
     <string name="chat_keep_private">Message privé</string>
     <string name="chat_unconfirmed">AniList n\'a pas confirmé ton message. Ton texte est gardé : ouvre « Message » pour vérifier.</string>
+    <string name="circle_following">que tu suis</string>
+    <string name="news_82">Ton profil montre qui te suit et qui tu suis : quelques visages, les deux nombres, et la liste en une touche</string>
+    <plurals name="circle_followers">
+        <item quantity="one">te suit</item>
+        <item quantity="many">te suivent</item>
+        <item quantity="other">te suivent</item>
+    </plurals>
 </resources>

@@ -1521,4 +1521,11 @@
     <string name="news_81">Sigue a un miembro de AniList desde su perfil, o deja de seguirlo\nEscríbele un mensaje, privado de entrada, y encuentra lo que se han escrito\nPerfil › Miembros: a quién sigues, quién te sigue y un buscador</string>
     <string name="chat_keep_private">Mensaje privado</string>
     <string name="chat_unconfirmed">AniList no confirmó tu mensaje. Tu texto sigue ahí: abre «Mensaje» para revisarlo.</string>
+    <string name="circle_following">sigues</string>
+    <string name="news_82">Tu perfil muestra quién te sigue y a quién sigues: algunas caras, los dos números y la lista con un toque</string>
+    <plurals name="circle_followers">
+        <item quantity="one">te sigue</item>
+        <item quantity="many">te siguen</item>
+        <item quantity="other">te siguen</item>
+    </plurals>
 </resources>

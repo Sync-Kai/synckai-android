@@ -671,17 +671,20 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
                         val now by minuteClock()
                         LifecycleResumeEffect(session, malSession) {
                             container.profile.refresh()
+                            if (session.connected) container.members.count()
                             container.malProfile.refresh()
                             container.series.refresh()
                             onPauseOrDispose {}
                         }
                         val readAll = {
                             container.profile.refresh(force = true)
+                            if (session.connected) container.members.count(force = true)
                             container.malProfile.refresh(force = true)
                             // Le temps qu'il reste à rattraper
                             container.series.refresh(force = true)
                         }
                         KaiRefresh(profile.loading || malProfile.loading || series.loading, profile.failed || malProfile.failed || series.failed, readAll.takeIf { profiles.any { it.account.connected } }) {
+                            val circle by container.members.circle.collectAsStateWithLifecycle()
                             val game by container.guessStore.data.collectAsStateWithLifecycle(GuessGame())
                             // Au retour de « Membres », ses rubriques sont restées ouvertes
                             screens.SaveableStateProvider("profile-$visit") { ProfileScreen(
@@ -702,7 +705,10 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
                                     onSeen = { names -> container.scope.launch { container.settingsStore.updateData { it.copy(seenOutfits = names) } } },
                                 ),
                                 guess = GuessActions(container::readYear, game, { change -> container.scope.launch { container.guessStore.updateData { change(it) } } }) { openFromList(aniListPage(it)) },
-                                onMembers = { people = true },
+                                circle = CircleActions(circle?.without(settings.hidden.keys)) {
+                                    container.members.show(it)
+                                    people = true
+                                },
                             ) }
                         }
                     }

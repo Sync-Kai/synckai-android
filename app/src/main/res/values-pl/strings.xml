@@ -1560,4 +1560,12 @@
     <string name="news_81">Obserwuj użytkownika AniList z jego profilu albo przestań\nNapisz do niego wiadomość, domyślnie prywatną, i znajdź waszą rozmowę\nProfil › Użytkownicy: kogo obserwujesz, kto obserwuje ciebie i wyszukiwarka</string>
     <string name="chat_keep_private">Prywatna wiadomość</string>
     <string name="chat_unconfirmed">AniList nie potwierdził wiadomości. Tekst został zachowany: otwórz „Wiadomość” i sprawdź.</string>
+    <string name="circle_following">obserwujesz</string>
+    <string name="news_82">Twój profil pokazuje, kto cię obserwuje i kogo obserwujesz: kilka twarzy, obie liczby i lista jednym dotknięciem</string>
+    <plurals name="circle_followers">
+        <item quantity="one">obserwuje cię</item>
+        <item quantity="few">obserwują cię</item>
+        <item quantity="many">obserwuje cię</item>
+        <item quantity="other">obserwuje cię</item>
+    </plurals>
 </resources>

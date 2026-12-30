@@ -1,6 +1,7 @@
 package app.synckai.android.service
 
 import app.synckai.android.core.list.Bond
+import app.synckai.android.core.list.Circle
 import app.synckai.android.core.list.FeedItem
 import app.synckai.android.core.list.LikerPage
 import app.synckai.android.core.list.PersonLink
@@ -8,6 +9,7 @@ import app.synckai.android.data.AniListAccount
 import app.synckai.android.data.AniListList
 import app.synckai.android.data.parseBond
 import app.synckai.android.data.parseChat
+import app.synckai.android.data.parseCircle
 import app.synckai.android.data.parseFollowed
 import app.synckai.android.data.parseMembers
 import app.synckai.android.data.parseSentMessage
@@ -28,6 +30,7 @@ interface MemberSource {
     suspend fun chat(member: Int): List<FeedItem>?
     suspend fun send(member: Int, text: String, private: Boolean): FeedItem?
     suspend fun members(kind: Members, text: String, page: Int): LikerPage?
+    suspend fun circle(): Circle?
 }
 
 class AniListMembers(private val account: AniListAccount, private val api: AniListList, private val me: suspend () -> Int?) : MemberSource {
@@ -40,6 +43,7 @@ class AniListMembers(private val account: AniListAccount, private val api: AniLi
         val me = me() ?: return null
         return if (kind == Members.FOLLOWED) account.readSigned { api.followed(it, me, page) }?.let(::parseFollowed) else account.readSigned { api.followers(it, me, page) }?.let(::parseMembers)
     }
+    override suspend fun circle(): Circle? = me()?.let { me -> account.readSigned { api.circle(it, me) }?.let(::parseCircle) }
 }
 
 /** `bond` : `null` tant qu'il n'est pas lu. `busy` : un appui est en route. `chat` : ouvert par la personne. `unsent` : un message n'est pas confirmé. */
@@ -141,11 +145,35 @@ enum class Members { FOLLOWED, FOLLOWERS }
 /** `text` : cherché parmi tous les membres ; vide, la liste `kind`. `items` : `null` pendant la première lecture ; `next` : page suivante. */
 data class MembersState(val kind: Members = Members.FOLLOWED, val text: String = "", val items: List<PersonLink>? = null, val next: Int? = null, val loading: Boolean = false, val failed: Boolean = false)
 
+private const val HOUR = 3_600_000L
+
 /** Personnes suivies, abonnés et recherche d'un membre. En mémoire seulement. */
-class MembersReader(private val scope: CoroutineScope, private val source: MemberSource) {
+class MembersReader(private val scope: CoroutineScope, private val source: MemberSource, private val clock: () -> Long = System::currentTimeMillis) {
+    private val around = MutableStateFlow<Circle?>(null)
+    private var counting: Job? = null
+    private var countedAt = 0L
+
+    /** Pour la carte du profil. `null` tant qu'il n'est pas lu. */
+    val circle = around.asStateFlow()
     private val shown = MutableStateFlow(MembersState())
     private var reading: Job? = null
     val state = shown.asStateFlow()
+
+    /** Relu au plus une fois par heure, comme le profil. `force` : la personne le demande, ou suit quelqu'un de plus. */
+    fun count(force: Boolean = false) {
+        if (!force && (counting?.isActive == true || around.value != null && clock() - countedAt < HOUR)) return
+        counting?.cancel()
+        counting = scope.launch {
+            val found = source.circle() ?: return@launch
+            countedAt = clock()
+            around.value = found
+        }
+    }
+
+    /** Depuis le profil : la bonne liste, sans la relire si elle est déjà là. */
+    fun show(kind: Members) {
+        if (shown.value.kind != kind) choose(kind)
+    }
 
     fun open() {
         if (shown.value.items == null && !shown.value.loading) read(1)
@@ -171,6 +199,8 @@ class MembersReader(private val scope: CoroutineScope, private val source: Membe
 
     fun clear() {
         reading?.cancel()
+        counting?.cancel()
+        around.value = null
         shown.value = MembersState()
     }
 
@@ -183,6 +213,7 @@ class MembersReader(private val scope: CoroutineScope, private val source: Membe
 
     /** Une personne de plus ou de moins : la liste sera relue. Une recherche en cours ne dépend pas d'elle. */
     fun forget() {
+        count(force = true)
         if (shown.value.text.isNotBlank()) return
         reading?.cancel()
         shown.update { MembersState(it.kind) }

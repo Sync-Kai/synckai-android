@@ -1,5 +1,8 @@
 package app.synckai.android.service
 
+import app.synckai.android.data.parseCircle
+import app.synckai.android.core.list.Crowd
+import app.synckai.android.core.list.Circle
 import app.synckai.android.core.list.Bond
 import app.synckai.android.core.list.FeedAction
 import app.synckai.android.core.list.FeedItem
@@ -26,6 +29,7 @@ class MemberReaderTest {
     private var arrives = true
     private var answer: CompletableDeferred<Unit>? = null
     private var followed = 0
+    private var circle: Circle? = null
     private val done = mutableListOf<String>()
     private val someone = PersonLink(PersonKind.MEMBER, 5, "Membre")
     private fun message(id: Int, text: String) = FeedItem(id, id * 1000L, someone, FeedAction.STATUS, null, 0, "", null, true, text = text, private = true)
@@ -43,6 +47,7 @@ class MemberReaderTest {
             return message(2, text).takeIf { arrives }
         }
         override suspend fun members(kind: Members, text: String, page: Int): LikerPage? = LikerPage(listOf(someone.copy(id = page)), page == 1).also { done += "$kind $page" }
+        override suspend fun circle(): Circle? = circle.also { done += "nombres" }
     }
     private val scope = CoroutineScope(Dispatchers.Unconfined)
     private val reader = MemberReader(scope, source) { followed++ }
@@ -143,7 +148,40 @@ class MemberReaderTest {
         assertEquals(MembersState(Members.FOLLOWERS), members.state.value)
     }
 
+    @Test fun theCircleIsReadOnceAnHour() {
+        var now = 10_000_000L
+        val members = MembersReader(scope, source) { now }
+        members.count()
+        assertNull("un échec n'affiche rien", members.circle.value)
+        circle = Circle(Crowd(1, listOf(someone)), Crowd(0, emptyList()))
+        members.count()
+        members.count()
+        assertEquals(circle, members.circle.value)
+        assertEquals(2, done.size)
+        circle = null
+        now += 3_600_000
+        members.count()
+        assertEquals("un échec garde les nombres", 1, members.circle.value?.followers?.total)
+        circle = Circle(Crowd(1, listOf(someone)), Crowd(1, listOf(someone)))
+        members.forget()
+        assertEquals("relu après un abonnement", 1, members.circle.value?.following?.total)
+        assertEquals("un visage masqué, le nombre reste", Crowd(1, emptyList()), members.circle.value?.without(setOf(someone.id))?.followers)
+        members.clear()
+        assertNull(members.circle.value)
+    }
+
+    @Test fun theProfileOpensTheRightList() {
+        val members = MembersReader(scope, source)
+        members.show(Members.FOLLOWERS)
+        members.open()
+        members.show(Members.FOLLOWERS)
+        assertEquals(listOf("FOLLOWERS 1"), done)
+    }
+
     @Test fun answersOfAniList() {
+        val circle = parseCircle(json("""{"followers":{"pageInfo":{"total":658},"members":[{"id":7,"name":"Membre"},null]},"following":{"pageInfo":{"total":0},"members":[]}}"""))
+        assertEquals(Triple(658, listOf(7), 0), circle?.let { Triple(it.followers.total, it.followers.members.map { one -> one.id }, it.following.total) })
+        assertNull(parseCircle(json("""{"followers":{"pageInfo":{"total":658},"members":[]},"following":null}""")))
         assertEquals(Bond(following = true), parseBond(json("""{"User":{"isFollowing":true,"isFollower":null}}""")))
         assertEquals(Bond(following = false, requested = true), parseBond(json("""{"ToggleFollow":{"isFollowing":false,"isFollowRequested":true}}""")))
         assertEquals(listOf(7) to false, parseMembers(json("""{"Page":{"members":[{"id":7,"name":"Membre"},null]}}"""))?.let { page -> page.items.map { it.id } to page.more })

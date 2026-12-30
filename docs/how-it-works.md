@@ -107,4 +107,6 @@ With MyAnimeList alone, the tab shows the latest change of the 50 series the per
 
 « Profil » shows the AniList profile and its statistics, with the extension's Stats blocks (`core/profile/`): what SyncKai added to the list per day or per month (from the phone's history of 200 episodes), the time left to catch up, then the statistics of the account. It is read at most once an hour, kept in memory only and forgotten on sign-out; nothing of it goes to the log.
 
+Under the numbers, one row of the AniList card shows who follows the person and who they follow (`CircleRow` in `ui/ProfileParts.kt`): three faces, the number, and the list in one tap. `MembersReader.count` reads both in one request, at most once an hour, and again after following or unfollowing someone. AniList stops counting at 5,000, shown as « 5,000+ »; hidden members lose their face, not their place in the number.
+
 « Your year in anime » (`core/profile/YearReview.kt`, `ui/YearScreen.kt`) covers the current year from December 1st, the previous one until then. AniList does not say how many episodes were seen in a year, only when a series was finished: everything is counted on the series finished that year. The list is read once, when it opens. The image is built on the phone and leaves it only through Android's share sheet. AniList accounts only.

@@ -1484,4 +1484,10 @@
     <string name="news_81">Follow or unfollow an AniList member from their profile\nWrite them a message, private by default, and find what you wrote to each other\nProfile › Members: who you follow, who follows you, and a search</string>
     <string name="chat_keep_private">Private message</string>
     <string name="chat_unconfirmed">AniList didn\'t confirm your message. Your text is kept: open Message to check.</string>
+    <string name="circle_following">you follow</string>
+    <string name="news_82">Your profile shows who follows you and who you follow: a few faces, both numbers, and the list in one tap</string>
+    <plurals name="circle_followers">
+        <item quantity="one">follows you</item>
+        <item quantity="other">follow you</item>
+    </plurals>
 </resources>

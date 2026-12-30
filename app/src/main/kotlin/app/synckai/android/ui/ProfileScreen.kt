@@ -63,7 +63,7 @@ import java.time.ZoneId
 
 /** « Tout sur un écran » : le compte et ses nombres, puis des rubriques à déplier. `remaining` : minutes à rattraper de chaque série en cours. */
 @Composable
-fun ProfileScreen(profiles: List<ServiceProfile>, history: List<Watched>, remaining: List<Int>, today: LocalDate, zone: ZoneId, default: Tracker = Tracker.ANILIST, onAnime: (Int) -> Unit = {}, onPerson: (PersonKind, Int) -> Unit = { _, _ -> }, year: YearActions? = null, wardrobe: WardrobeActions? = null, guess: GuessActions? = null, onMembers: (() -> Unit)? = null) = Column(
+fun ProfileScreen(profiles: List<ServiceProfile>, history: List<Watched>, remaining: List<Int>, today: LocalDate, zone: ZoneId, default: Tracker = Tracker.ANILIST, onAnime: (Int) -> Unit = {}, onPerson: (PersonKind, Int) -> Unit = { _, _ -> }, year: YearActions? = null, wardrobe: WardrobeActions? = null, guess: GuessActions? = null, circle: CircleActions? = null) = Column(
     modifier = Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal = profileMargin(), vertical = 16.dp),
     verticalArrangement = Arrangement.spacedBy(12.dp),
 ) {
@@ -96,7 +96,7 @@ fun ProfileScreen(profiles: List<ServiceProfile>, history: List<Watched>, remain
         },
     ) {
         if (profile == null) AccountCard(shown, signOut = false)
-        else ProfileHead(profile.name, profile.picture, profile.banner, shown.service, stringResource(R.string.profile_open), profile.stats, { shown.actions.onOpen(profile.page) }, onMembers.takeIf { own }, wardrobe?.takeIf { own }?.let { { WardrobeKai(it) } })
+        else ProfileHead(profile.name, profile.picture, profile.banner, shown.service, stringResource(R.string.profile_open), profile.stats, { shown.actions.onOpen(profile.page) }, circle.takeIf { own }, wardrobe?.takeIf { own }?.let { { WardrobeKai(it) } })
         if (profile != null && shown.state.failed) StateCard(stringResource(R.string.profile_failed, shown.service.label), shown.actions.onRetry)
         if (guess != null && own) GuessCard(today, guess)
     }

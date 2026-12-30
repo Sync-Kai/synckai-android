@@ -1482,4 +1482,10 @@
     <string name="news_81">Folge einem AniList-Mitglied direkt im Profil, oder hör damit auf\nSchreib eine Nachricht, zunächst privat, und finde wieder, was ihr euch geschrieben habt\nProfil › Mitglieder: wem du folgst, wer dir folgt, und eine Suche</string>
     <string name="chat_keep_private">Private Nachricht</string>
     <string name="chat_unconfirmed">AniList hat deine Nachricht nicht bestätigt. Dein Text ist noch da: Öffne „Nachricht“ und sieh nach.</string>
+    <string name="circle_following">folgst du</string>
+    <string name="news_82">Dein Profil zeigt, wer dir folgt und wem du folgst: ein paar Gesichter, beide Zahlen und die Liste mit einem Tippen</string>
+    <plurals name="circle_followers">
+        <item quantity="one">folgt dir</item>
+        <item quantity="other">folgen dir</item>
+    </plurals>
 </resources>

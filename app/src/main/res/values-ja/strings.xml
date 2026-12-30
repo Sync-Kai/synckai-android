@@ -1443,4 +1443,9 @@
     <string name="news_81">AniListメンバーのプロフィールからフォロー・フォロー解除ができます\nメッセージも送れます。最初は非公開で、これまでのやり取りも見られます\nプロフィール › メンバー：フォロー中、フォロワー、検索</string>
     <string name="chat_keep_private">非公開メッセージ</string>
     <string name="chat_unconfirmed">AniListからメッセージの確認がありません。文章は残っています。「メッセージ」を開いて確認してください。</string>
+    <string name="circle_following">フォロー中</string>
+    <string name="news_82">プロフィールにフォロワーとフォロー中のメンバーが表示されます。アイコンと人数を見て、タップで一覧へ</string>
+    <plurals name="circle_followers">
+        <item quantity="other">フォロワー</item>
+    </plurals>
 </resources>

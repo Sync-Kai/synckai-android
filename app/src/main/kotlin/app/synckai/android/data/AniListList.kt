@@ -189,6 +189,8 @@ class AniListList(private val api: AniListApi) {
         put("page", page)
     }
 
+    suspend fun circle(token: String, userId: Int): ApiReply = api.query(CIRCLE, token) { put("me", userId) }
+
     suspend fun members(token: String?, text: String, page: Int): ApiReply = api.query(FIND_MEMBERS, token) {
         put("text", text)
         put("page", page)
