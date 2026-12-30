@@ -93,7 +93,7 @@ private fun slanted(falling: Boolean, end: Boolean): Shape {
 
 @Composable
 private fun Panel(item: ScheduledEpisode, today: LocalDate, modifier: Modifier, shape: Shape, slant: Dp, end: Boolean, onOpen: () -> Unit) = Box(
-    modifier.perch(item.series.id, item.series.cover, color = item.series.color).clip(shape).background(MaterialTheme.colorScheme.surfaceVariant).clickable(role = Role.Button, onClick = onOpen).border(3.dp, MaterialTheme.colorScheme.onSurface, shape),
+    modifier.perch(item.series.id, item.series.cover, color = item.series.color, title = item.series.title).clip(shape).background(MaterialTheme.colorScheme.surfaceVariant).clickable(role = Role.Button, onClick = onOpen).border(3.dp, MaterialTheme.colorScheme.onSurface, shape),
     if (end) Alignment.BottomEnd else Alignment.BottomStart,
 ) {
     AsyncImage(item.series.cover, null, Modifier.fillMaxSize(), alignment = FACES, contentScale = ContentScale.Crop)

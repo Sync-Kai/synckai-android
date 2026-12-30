@@ -90,7 +90,7 @@ private fun FoundRow(anime: FoundAnime, onClick: () -> Unit) = Row(
     Arrangement.spacedBy(12.dp),
     Alignment.CenterVertically,
 ) {
-    SmallCover(anime.cover, anime = anime.id)
+    SmallCover(anime.cover, anime = anime.id, title = anime.title)
     Column(Modifier.weight(1f)) {
         val small = MaterialTheme.typography.bodySmall
         Text(anime.title, style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)

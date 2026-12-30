@@ -128,7 +128,7 @@ private fun nameOf(list: AnimeList): String = list.name ?: list.status?.let { st
 @Composable
 private fun ListedRow(anime: ListAnime, onClick: () -> Unit) = Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
     // Décorative : le titre est écrit à côté
-    SmallCover(anime.cover, anime = anime.id)
+    SmallCover(anime.cover, anime = anime.id, title = anime.title)
     Column(Modifier.weight(1f)) {
         Text(anime.title, style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
         if (anime.progress > 0) Text(progressText(anime.progress, anime.episodes), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -9,11 +9,13 @@ import app.synckai.android.core.list.doubt
 import app.synckai.android.core.list.CopyDoubt
 import app.synckai.android.core.list.ListSide
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.AlertDialog
@@ -82,7 +84,8 @@ fun CompareLists(state: CompareState, connected: Boolean, actions: CompareAction
         if (aligning != null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(stringResource(R.string.compare_running, aligning.done, aligning.total), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
             SecondaryButton(onClick = actions.onStop) { Text(stringResource(R.string.compare_stop)) }
-        } else if (state.reading) KaiLoading(stringResource(R.string.compare_analyzing), KaiFace.SEARCHING, small = true)
+        // La hauteur du bouton qu'il remplace
+        } else if (state.reading) Box(Modifier.heightIn(min = 48.dp), Alignment.CenterStart) { KaiLoading(stringResource(R.string.compare_analyzing), KaiFace.SEARCHING, small = true) }
         else {
             val label = if (comparison == null) R.string.compare_analyze else R.string.compare_rerun
             if (comparison == null) PrimaryButton(onClick = actions.onAnalyze, enabled = !state.busy) { Text(stringResource(label)) }

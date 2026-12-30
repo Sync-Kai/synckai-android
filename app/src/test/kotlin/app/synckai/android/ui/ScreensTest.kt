@@ -78,6 +78,8 @@ import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertLeftPositionInRootIsEqualTo
 import androidx.compose.ui.test.assertWidthIsEqualTo
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasProgressBarRangeInfo
@@ -1866,6 +1868,57 @@ class ScreensTest {
         compose.onNodeWithText("Sousou no Frieren 2nd Season").performScrollTo().performClick()
         compose.onNodeWithText("Bande-annonce").performScrollTo().performClick()
         assertEquals(listOf<Any>(182255, "https://www.youtube.com/watch?v=x"), opened)
+    }
+
+    /** Ce que la liste sait déjà s'affiche sans attendre, et reste là si la lecture échoue. */
+    @Test @Config(qualifiers = "fr-w411dp-h891dp-xhdpi") fun thePageOpensWithWhatTheListKnows() {
+        var state by mutableStateOf(AnimePageState(1))
+        show("anime-instant") { AnimeScreen(state, frieren.copy(title = "Sousou no Frieren", progress = 7, episodes = 28, score = 80.0), false, null, now, "En cours", EntryLinks(), AnimeActions(), format = ScoreFormat.POINT_100) }
+        fun top() = compose.onNodeWithText("Sousou no Frieren").getUnclippedBoundsInRoot().top
+        listOf("Sousou no Frieren", "En cours · Ép. 7 / 28", "Ta note · 8 / 10", "Chargement de la fiche…").forEach { compose.onNodeWithText(it).assertIsDisplayed() }
+        val before = top()
+        state = AnimePageState(1, failed = true)
+        listOf("Sousou no Frieren", "Réessayer").forEach { compose.onNodeWithText(it).assertIsDisplayed() }
+        compose.onNodeWithText("Chargement de la fiche…").assertDoesNotExist()
+        state = AnimePageState(1, frierenPage)
+        compose.onNodeWithText("Synopsis").assertExists()
+        assertEquals("le titre ne bouge pas", before, top())
+    }
+
+    /** Traduire ne déplace pas la suite de la fiche ; lire le profil ne fait pas descendre ce qui suit la carte. */
+    @Test @Config(qualifiers = "fr-w411dp-h1100dp-xhdpi") fun waitingMovesNothing() {
+        var step by mutableStateOf<TranslationStep?>(null)
+        var profile by mutableStateOf(ProfileState(loading = true))
+        show("waiting-in-place") {
+            Column {
+                Synopsis(R.string.page_synopsis, "The adventure is over.", step?.let { SynopsisTranslation("anime/1", "fr", it) }, { _, _ -> }) {}
+                AccountCard(ServiceProfile(Tracker.ANILIST, connected, profile, ProfileActions()), signOut = false)
+                Text("La suite")
+            }
+        }
+        fun top(text: String) = compose.onNodeWithText(text).getUnclippedBoundsInRoot().top
+        val source = top("Source : AniList, en anglais")
+        val rest = top("La suite")
+        listOf(TranslationStep.DOWNLOADING, TranslationStep.TRANSLATING).forEach {
+            step = it
+            compose.waitForIdle()
+            assertEquals("$it", source, top("Source : AniList, en anglais"))
+        }
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/waiting-in-place-translating.png")
+        profile = ProfileState(Profile("Exemple", null, "https://anilist.co/user/Exemple", ProfileStats()))
+        compose.waitForIdle()
+        assertEquals("le profil", rest, top("La suite"))
+    }
+
+    /** Une réponse rapide n'a pas le temps de montrer Kai. */
+    @Test fun kaiWaitsBeforeShowingUp() {
+        compose.mainClock.autoAdvance = false
+        show("kai-late-none") { KaiLoading("Chargement") }
+        fun colours(): Int = compose.onRoot().captureToImage().toPixelMap().let { map -> (0 until map.width step 7).flatMap { x -> (0 until map.height step 7).map { y -> map[x, y] } }.toSet().size }
+        compose.mainClock.advanceTimeBy(150)
+        assertEquals("rien à 0,15 s", 1, colours())
+        compose.mainClock.advanceTimeBy(350)
+        assertTrue("Kai à 0,5 s", colours() > 1)
     }
 
     @Test @Config(qualifiers = "fr-w411dp-h1100dp-xhdpi") fun translatingTheSynopsis() {

@@ -272,7 +272,7 @@ private fun Previous(items: List<RecoItem>, onOpen: (String) -> Unit) {
             Arrangement.spacedBy(12.dp),
             Alignment.CenterVertically,
         ) {
-            SmallCover(card.cover, anime = card.id)
+            SmallCover(card.cover, anime = card.id, title = card.title)
             Text(card.title, style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         }
     }

@@ -8,8 +8,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -83,7 +85,7 @@ fun AccountCard(shown: ServiceProfile, signOut: Boolean = true) = Panel {
     val waiting = profile == null && account.connected && shown.state.loading
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         // À la même taille : la carte ne bouge pas quand le profil arrive
-        if (waiting) WaitingKai(KaiFace.BUSY, Modifier.size(48.dp)) else Avatar(shown, profile?.picture)
+        if (waiting) WaitingKai(KaiFace.BUSY, Modifier.size(48.dp).late()) else Avatar(shown, profile?.picture)
         Column(Modifier.weight(1f)) {
             Text(shown.service.label, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             val (text, tone) = when {
@@ -110,13 +112,15 @@ fun AccountCard(shown: ServiceProfile, signOut: Boolean = true) = Panel {
             Hint(stringResource(R.string.profile_failed, shown.service.label))
             SecondaryButton(onClick = actions.onRetry, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.action_retry)) }
         }
-        if (profile != null || signOut) {
+        if (profile != null || signOut || waiting) {
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                 if (profile != null) SecondaryButton(onClick = { actions.onOpen(profile.page) }) {
                     Text(stringResource(R.string.profile_open), Modifier.padding(end = 8.dp))
                     SmallIcon(R.drawable.ic_external, null, 14.dp)
                 }
+                // La place du bouton à venir : ce qui suit la carte ne descend pas quand le profil arrive
+                if (waiting) Spacer(Modifier.height(48.dp))
                 if (signOut) PlainButton(onClick = actions.onSignOut) {
                     SmallIcon(R.drawable.ic_logout, null, 14.dp, MaterialTheme.colorScheme.error)
                     Text(stringResource(R.string.account_sign_out), Modifier.padding(start = 8.dp), color = MaterialTheme.colorScheme.error)

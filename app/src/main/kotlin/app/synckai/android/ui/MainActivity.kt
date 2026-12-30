@@ -699,6 +699,7 @@ private fun AppContent(container: AppContainer, requested: Section?, requestedAn
                         ),
                         translated,
                         remember(entry, finished, now) { entry?.resume(now, finished) },
+                        series.format.takeIf { series.canRate },
                     ) }
                 }
                 similar?.let { open ->

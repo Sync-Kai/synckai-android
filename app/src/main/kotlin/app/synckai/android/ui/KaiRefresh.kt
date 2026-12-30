@@ -78,6 +78,10 @@ private const val START_MS = 500L
 /** Le temps de voir comment la lecture s'est terminée. */
 private const val OUTCOME_MS = 600L
 
+/** Une attente plus courte se passe de Kai : il ne ferait que clignoter. */
+private const val LATE_MS = 200
+private const val ARRIVAL_MS = 120
+
 /** Kai cligne des yeux pendant une longue lecture. */
 private const val IDLE_MS = 900L
 private val WAITING = setOf(KaiFace.BUSY, KaiFace.SEARCHING)
@@ -175,10 +179,10 @@ internal fun BlinkingKai(face: KaiFace, modifier: Modifier, costume: Painter? = 
     Kai(shown, modifier, costume) { open.value }
 }
 
-/** Attente d'un écran ou d'une feuille ; `small` : d'un panneau, d'un en-tête ou d'une petite fenêtre. Un lecteur d'écran n'en dit que le texte. */
+/** Attente d'un écran ou d'une feuille ; `small` : d'un panneau, d'un en-tête ou d'une petite fenêtre. Un lecteur d'écran n'en dit que le texte. Sa place est prise dès le début : rien ne bouge quand il arrive. */
 @Composable
 internal fun KaiLoading(text: String, face: KaiFace = KaiFace.BUSY, small: Boolean = false) {
-    val spoken = Modifier.semantics(mergeDescendants = true) {
+    val spoken = Modifier.late().semantics(mergeDescendants = true) {
         progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate
         liveRegion = LiveRegionMode.Polite
     }
@@ -189,6 +193,14 @@ internal fun KaiLoading(text: String, face: KaiFace = KaiFace.BUSY, small: Boole
         WaitingKai(face, Modifier.size(96.dp))
         Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
     }
+}
+
+/** Invisible le temps d'une attente courte. */
+@Composable
+internal fun Modifier.late(): Modifier {
+    val shown = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { shown.animateTo(1f, tween(ARRIVAL_MS, delayMillis = LATE_MS)) }
+    return graphicsLayer { alpha = shown.value }
 }
 
 /** S'efface quand on tire la page : un seul Kai à la fois. */

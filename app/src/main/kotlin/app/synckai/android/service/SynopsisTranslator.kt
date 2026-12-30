@@ -15,7 +15,9 @@ import kotlinx.coroutines.withTimeout
 private const val DOWNLOAD_MS = 180_000L
 private const val TRANSLATE_MS = 30_000L
 
-enum class TranslationStep { ASKING, DOWNLOADING, TRANSLATING, FAILED, DONE }
+enum class TranslationStep { ASKING, DOWNLOADING, TRANSLATING, FAILED, DONE;
+    val waiting get() = this == DOWNLOADING || this == TRANSLATING
+}
 
 /** Traduction du texte de la fiche `page` (`anime/12`) vers `language`. `text` : une fois faite. */
 data class SynopsisTranslation(val page: String, val language: String, val step: TranslationStep, val text: String? = null)

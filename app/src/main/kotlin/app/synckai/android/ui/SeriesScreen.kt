@@ -426,7 +426,7 @@ private fun Cover(series: Series) = Column(Modifier.width(42.dp), Arrangement.sp
     AsyncImage(
         model = series.cover,
         contentDescription = null,
-        modifier = Modifier.size(42.dp, 57.dp).perch(series.id, series.cover, color = series.color).clip(RoundedCornerShape(6.dp)).background(MaterialTheme.colorScheme.surfaceVariant),
+        modifier = Modifier.size(42.dp, 57.dp).perch(series.id, series.cover, color = series.color, title = series.title).clip(RoundedCornerShape(6.dp)).background(MaterialTheme.colorScheme.surfaceVariant),
         contentScale = ContentScale.Crop,
     )
     val total = series.episodes ?: return@Column

@@ -50,7 +50,7 @@ fun RateCard(series: ToRate, enabled: Boolean, onIgnore: () -> Unit, onOpen: () 
     val mood = scoreMood(halves / 2.0)
     Box(Modifier.fillMaxWidth(), Alignment.Center) { ScoreKai(mood, 88.dp) }
     Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onOpen), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-        SmallCover(series.cover, anime = series.id)
+        SmallCover(series.cover, anime = series.id, title = series.title)
         Column(Modifier.weight(1f)) {
             Text(series.title, style = MaterialTheme.typography.labelLarge)
             Text(scorePhrase(mood, R.string.rate_question), style = MaterialTheme.typography.bodySmall, color = Palette.Butter)

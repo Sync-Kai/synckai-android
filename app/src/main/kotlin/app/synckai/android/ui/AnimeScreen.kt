@@ -64,7 +64,9 @@ import app.synckai.android.core.list.Badge
 import app.synckai.android.core.list.ListEdit
 import app.synckai.android.core.list.PersonKind
 import app.synckai.android.core.list.Resume
+import app.synckai.android.core.list.ScoreFormat
 import app.synckai.android.core.list.Series
+import app.synckai.android.core.list.decode
 import app.synckai.android.data.malPage
 import app.synckai.android.service.AnimePageState
 import app.synckai.android.service.SeriesNotice
@@ -100,12 +102,13 @@ class AnimeActions(
     val onPerson: (PersonKind, Int) -> Unit = { _, _ -> },
 )
 
-/** Fiche d'un anime, d'après la carte « En lecture » de l'extension. `series` : son entrée dans « Mes séries », `parent` : l'écran d'où l'on vient, `null` quand la fiche est à côté de lui. */
+/** Fiche d'un anime, d'après la carte « En lecture » de l'extension. `series` : son entrée dans « Mes séries », `parent` : l'écran d'où l'on vient, `null` quand la fiche est à côté de lui, `format` : celui des notes de « Mes séries », `null` tant qu'il est inconnu. */
 @Composable
-fun AnimeScreen(state: AnimePageState, series: Series?, busy: Boolean, notice: SeriesNotice?, now: Long, parent: String?, links: EntryLinks, actions: AnimeActions, translation: SynopsisTranslation? = null, resume: Resume? = null) = key(state.id) {
-    // Affiche de la liste d'où l'on vient, déjà chargée
+fun AnimeScreen(state: AnimePageState, series: Series?, busy: Boolean, notice: SeriesNotice?, now: Long, parent: String?, links: EntryLinks, actions: AnimeActions, translation: SynopsisTranslation? = null, resume: Resume? = null, format: ScoreFormat? = null) = key(state.id) {
+    // Affiche et titre de la liste d'où l'on vient, déjà là
     val flight = LocalCoverFlight.current
     val known = remember { flight?.known(state.id) }
+    val cover = remember { known?.cover ?: series?.cover }
     val fade = remember { Animatable(if (state.page == null) 0f else 1f) }
     // Lue pendant le vol, elle attend l'atterrissage : la composer d'un coup le ferait sauter
     val waiting by remember { derivedStateOf { fade.value < 1f } }
@@ -113,15 +116,14 @@ fun AnimeScreen(state: AnimePageState, series: Series?, busy: Boolean, notice: S
     LaunchedEffect(page != null) { if (page != null) fade.animateTo(1f, tween(FADE_MS)) }
     Box {
         // Reste dessous pendant le fondu : l'affiche, à la même place, ne pâlit pas
-        if (waiting) PageColumn(known?.color, parent, actions.onBack) {
-            when {
-                state.failed -> StateCard(stringResource(R.string.page_failed), actions.onRetry)
-                known != null -> LoadingHeading(state.id, known)
-                else -> KaiLoading(stringResource(R.string.page_loading))
-            }
+        if (waiting) PageColumn(known?.color ?: series?.color, parent, actions.onBack) {
+            val title = series?.title ?: known?.title
+            if (title != null) LoadingHeading(state.id, title, cover ?: series?.cover, known?.color ?: series?.color, series, format, !state.failed)
+            else if (!state.failed) KaiLoading(stringResource(R.string.page_loading))
+            if (state.failed) StateCard(stringResource(R.string.page_failed), actions.onRetry)
         }
         if (page != null) PageColumn(page.color, parent, actions.onBack, Modifier.graphicsLayer { alpha = fade.value }) {
-            Heading(page, known?.cover, now, actions.onPerson)
+            Heading(page, cover, now, actions.onPerson)
             if (resume != null && series != null) ResumeBlock(resume, series, page.links, busy, actions.onOpen, actions.onEdit)
             YourList(state, page, series, busy, notice, links, actions)
             Watch(page, actions.onOpen)
@@ -201,14 +203,22 @@ private fun Heading(page: AnimePage, known: String?, now: Long, onPerson: (Perso
     }
 }
 
-/** Même place pour l'affiche que dans `Heading` : elle ne bouge plus quand la fiche arrive. */
+/** Ce que la liste sait déjà. Même place pour l'affiche et le titre que dans `Heading` : ils ne bougent plus quand la fiche arrive. */
 @Composable
-private fun LoadingHeading(anime: Int, known: Perch) = Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+private fun LoadingHeading(anime: Int, title: String, cover: String?, color: String?, series: Series?, format: ScoreFormat?, loading: Boolean) = Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
     Column {
-        Banner(null, known.color)
+        Banner(null, color)
         Row(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp), Arrangement.spacedBy(12.dp)) {
-            Portrait(known.cover, Modifier.raised(36.dp).size(COVER).perch(anime, known.cover, page = true))
-            Box(Modifier.weight(1f).padding(top = 8.dp)) { KaiLoading(stringResource(R.string.page_loading), small = true) }
+            Portrait(cover, Modifier.raised(36.dp).size(COVER).perch(anime, cover, page = true))
+            Column(Modifier.weight(1f).padding(top = 8.dp), Arrangement.spacedBy(4.dp)) {
+                Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+                if (series != null) {
+                    val small = MaterialTheme.typography.bodySmall
+                    Text(stringResource(series.status.label) + " · " + progressText(series.progress, series.episodes), style = small, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (format != null) series.score?.let(format::decode)?.let { Text(stringResource(R.string.page_your_score) + " · " + stringResource(R.string.series_score_value, numberText(it)), style = small, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                }
+                if (loading) KaiLoading(stringResource(R.string.page_loading), small = true)
+            }
         }
     }
 }
@@ -303,9 +313,14 @@ fun Synopsis(@StringRes title: Int, original: String, translation: SynopsisTrans
             LocalConfiguration.current.locales[0].language == "en" -> {}
             translated != null -> PlainButton(onClick = { showOriginal = !showOriginal }) { Text(stringResource(if (showOriginal) R.string.page_translated else R.string.page_original)) }
             translation == null -> PlainButton(onClick = { onTranslate(original, false) }) { Text(stringResource(R.string.page_translate)) }
+            // À la place du bouton : la page ne bouge pas
+            translation.step.waiting -> Box(Modifier.padding(start = 12.dp).heightIn(min = 48.dp), Alignment.CenterStart) {
+                val downloading = translation.step == TranslationStep.DOWNLOADING
+                KaiLoading(stringResource(if (downloading) R.string.page_translate_downloading else R.string.page_translating), if (downloading) KaiFace.BUSY else KaiFace.THINKING, small = true)
+            }
         }
     }
-    if (translation != null && translated == null) TranslationStatus(translation.step, { onTranslate(original, it) }, onKeepOriginal)
+    if (translation != null && translated == null && !translation.step.waiting) TranslationStatus(translation.step, { onTranslate(original, it) }, onKeepOriginal)
     Text(stringResource(if (text === original) R.string.page_source else R.string.page_source_translated), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
@@ -314,24 +329,19 @@ private fun TranslationStatus(step: TranslationStep, onTranslate: (Boolean) -> U
     // Les boutons s'ouvrent souvent sous le bas de l'écran
     val view = remember { BringIntoViewRequester() }
     LaunchedEffect(step) { view.bringIntoView() }
-    // L'attente s'annonce elle-même
-    val live = if (step == TranslationStep.ASKING || step == TranslationStep.FAILED) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier
-    Column(Modifier.bringIntoViewRequester(view).padding(bottom = 12.dp).then(live), Arrangement.spacedBy(8.dp)) { when (step) {
-        TranslationStep.ASKING -> {
+    Column(Modifier.bringIntoViewRequester(view).padding(bottom = 12.dp).semantics { liveRegion = LiveRegionMode.Polite }, Arrangement.spacedBy(8.dp)) {
+        if (step == TranslationStep.ASKING) {
             Hint(stringResource(R.string.page_translate_ask))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SecondaryButton(onClick = { onTranslate(true) }) { Text(stringResource(R.string.page_translate_download)) }
                 PlainButton(onClick = onCancel) { Text(stringResource(R.string.action_cancel)) }
             }
-        }
-        TranslationStep.FAILED -> {
+        } else {
             Text(stringResource(R.string.page_translate_failed), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error)
             // La langue déjà là, rien n'est redemandé
             SecondaryButton(onClick = { onTranslate(false) }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.action_retry)) }
         }
-        TranslationStep.DOWNLOADING -> KaiLoading(stringResource(R.string.page_translate_downloading), small = true)
-        TranslationStep.TRANSLATING, TranslationStep.DONE -> KaiLoading(stringResource(R.string.page_translating), KaiFace.THINKING, small = true)
-    } }
+    }
 }
 
 /** Une ligne par action : leurs noms, de longueurs très différentes selon la langue, ne tiendraient pas côte à côte. */
