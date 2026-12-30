@@ -571,7 +571,7 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
                         feeds.SaveableStateProvider(if (talk == null) "feed-$global" else "talk-${talk.item.forum}-${talk.item.id}") {
                             if (talk == null) {
                                 val shown = feed.takeIf { it.global == global } ?: FeedState(global)
-                                KaiRefresh(shown.loading, shown.failed, actions.onRefresh) { FeedScreen(shown, now, actions, if (malOnly) stringResource(R.string.feed_mal_hint) else null, malProfile.profile?.picture) { ActivityTabs(tab, malOnly, activityBubble) { tab = it } } }
+                                KaiRefresh(shown.loading, shown.failed, actions.onRefresh) { FeedScreen(shown, now, actions, if (malOnly) stringResource(R.string.feed_mal_hint) else null, malProfile.profile?.picture, settings.feedByAnime, { on: Boolean -> container.scope.launch { container.settingsStore.updateData { it.copy(feedByAnime = on) } }; Unit }.takeIf { !malOnly }) { ActivityTabs(tab, malOnly, activityBubble) { tab = it } } }
                             } else {
                                 BackHandler { container.feed.closeTalk() }
                                 val talks = TalkActions(container.feed::closeTalk, container.feed::draft, container.feed::send, { container.feed.like(it) }, { container.feed.openLikers(it) }, container.feed::delete, container.feed::moreReplies, context::openPage) { hide(it.id, it.name) }

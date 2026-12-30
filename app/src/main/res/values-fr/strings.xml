@@ -1364,4 +1364,12 @@
     <string name="settings_search">Chercher un réglage</string>
     <string name="settings_search_none">Aucun réglage trouvé</string>
     <string name="settings_threshold_words">seuil pourcentage</string>
+    <string name="feed_by_anime">Par anime</string>
+    <string name="feed_in_order">Dans l\'ordre</string>
+    <string name="feed_ahead">Devant toi : %1$s</string>
+    <string name="feed_level">Au même épisode que toi : %1$s</string>
+    <string name="feed_leading">Tu es devant</string>
+    <string name="feed_not_listed">Pas dans ta liste</string>
+    <string name="talk_gone">Cette publication est introuvable : elle a peut-être été supprimée, ou AniList ne répond pas.</string>
+    <string name="news_77">L\'activité par anime : qui en est où, d\'un coup d\'œil, ou dans l\'ordre comme avant\nSur tablette, l\'aperçu s\'ouvre à droite, à côté de ta liste\nQuand AniList demande une pause, Kai compte les secondes et réessaie tout seul\nUne recherche dans les réglages</string>
 </resources>

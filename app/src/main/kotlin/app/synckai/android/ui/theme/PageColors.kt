@@ -17,7 +17,7 @@ private val HEX = Regex("#[0-9a-fA-F]{6}")
 private const val MAX_CHROMA = 24.0
 
 /** Sur un fond clair, la même teinte saute aux yeux : une affiche jaune rendait la page jaune vif. */
-private const val LIGHT_CHROMA = 5.0
+private const val LIGHT_CHROMA = 2.0
 private const val LIGHT = 80
 private const val WHITE = 99
 

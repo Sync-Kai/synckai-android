@@ -71,6 +71,7 @@
    64. A status or a message opened from the bell, with its likes and comments, instead of the website (`feature/status`).
    65. Light theme, chosen in Settings › Display: dark, light or like the phone (`feature/light-theme`). The start-up, "Your sky" and the widgets stay dark.
    66. Every like, reply, mention and forum notification opens in the app, manga activities and forum threads included (`feature/bell-opens-here`).
+   67. The AniList feed by anime: who is where, one card open at a time, or in order as before; on a tablet, the preview of a series shows in the right-hand pane; a countdown while AniList asks for a pause, then the screen reads again by itself; a search in the settings (`feature/activity-by-anime`).
 
    Not portable as they are: side panel, keyboard shortcuts, « On this page », history imports (they live in the browser).
 5. **Release**: [privacy policy](../PRIVACY.md), listing and declarations, [internal testing](play-testing.md).

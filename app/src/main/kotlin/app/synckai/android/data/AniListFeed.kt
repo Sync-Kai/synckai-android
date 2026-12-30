@@ -18,7 +18,7 @@ import kotlinx.serialization.Serializable
 private const val FEED_SIZE = 30
 
 /** Changements de liste seulement : les messages libres des membres ne sont pas demandés. */
-internal const val ACTIVITY = "{... on ListActivity{id createdAt status progress likeCount isLiked replyCount isLocked user{id name avatar{medium}}media{id type isAdult title{userPreferred}coverImage{medium}mediaListEntry{status progress}}}}"
+internal const val ACTIVITY = "{... on ListActivity{id createdAt status progress likeCount isLiked replyCount isLocked user{id name avatar{medium}}media{id type isAdult episodes title{userPreferred}coverImage{medium}mediaListEntry{status progress}}}}"
 
 /** Texte d'un message sous le même nom que celui d'un statut. */
 internal const val MESSAGE = "id createdAt text:message likeCount isLiked replyCount isLocked isPrivate user:messenger{id name avatar{medium}}"
@@ -118,7 +118,7 @@ private val MANGA_ACTIONS = mapOf(
     fun toLink() = PersonLink(PersonKind.MEMBER, id, name, avatar?.medium.image())
 }
 
-@Serializable internal data class FeedMedia(val id: Int, val type: String? = null, val isAdult: Boolean? = null, val title: RoleTitle = RoleTitle(), val coverImage: RoleImage = RoleImage(), val mediaListEntry: ListEntry? = null)
+@Serializable internal data class FeedMedia(val id: Int, val type: String? = null, val isAdult: Boolean? = null, val episodes: Int? = null, val title: RoleTitle = RoleTitle(), val coverImage: RoleImage = RoleImage(), val mediaListEntry: ListEntry? = null)
 
 @Serializable
 internal data class RawActivity(val id: Int = 0, val createdAt: Long? = null, val status: String? = null, val progress: String? = null, val user: RawMember? = null, val media: FeedMedia? = null, val likeCount: Int = 0, val isLiked: Boolean = false, val replyCount: Int = 0, val isLocked: Boolean = false, val text: String? = null, val isPrivate: Boolean = false) {
@@ -128,7 +128,7 @@ internal data class RawActivity(val id: Int = 0, val createdAt: Long? = null, va
         val action = ACTIONS[status?.trim()?.lowercase()] ?: return null
         val anime = media?.takeIf { it.isAdult != true && it.type != "MANGA" } ?: return null
         if (user == null || createdAt == null) return null
-        return FeedItem(id, createdAt * 1000, user.toLink(), action, progress?.trim()?.ifEmpty { null }, anime.id, anime.title.userPreferred ?: "#${anime.id}", anime.coverImage.medium.image(), user.id == me, Like(likeCount, isLiked), replyCount, isLocked, user.id != me && isAhead(action, progress, anime.mediaListEntry?.status, anime.mediaListEntry?.progress ?: 0))
+        return FeedItem(id, createdAt * 1000, user.toLink(), action, progress?.trim()?.ifEmpty { null }, anime.id, anime.title.userPreferred ?: "#${anime.id}", anime.coverImage.medium.image(), user.id == me, Like(likeCount, isLiked), replyCount, isLocked, user.id != me && isAhead(action, progress, anime.mediaListEntry?.status, anime.mediaListEntry?.progress ?: 0), total = anime.episodes, seen = anime.mediaListEntry?.progress)
     }
 
     /** Depuis une notification : un manga aussi, sans fiche à ouvrir, puisqu'il s'agit de l'activité de la personne. */

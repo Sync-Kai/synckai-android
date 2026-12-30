@@ -1295,4 +1295,12 @@
     <string name="settings_search">設定を検索</string>
     <string name="settings_search_none">設定が見つかりません</string>
     <string name="settings_threshold_words">しきい値 割合 パーセント</string>
+    <string name="feed_by_anime">アニメ別</string>
+    <string name="feed_in_order">新しい順</string>
+    <string name="feed_ahead">先に進んでいる人：%1$s</string>
+    <string name="feed_level">同じ話まで見た人：%1$s</string>
+    <string name="feed_leading">あなたが一番進んでいます</string>
+    <string name="feed_not_listed">リストにありません</string>
+    <string name="talk_gone">この投稿は見つかりません。削除されたか、AniListが応答していません。</string>
+    <string name="news_77">アニメ別のアクティビティ：誰がどこまで見たかがひと目でわかります。これまでの順番にも戻せます\nタブレットでは、プレビューがリストの右側に開きます\nAniListが休憩を求めると、Kaiが秒を数えて自動でやり直します\n設定の中を検索できます</string>
 </resources>

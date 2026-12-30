@@ -1579,6 +1579,33 @@ class ScreensTest {
         assertEquals(listOf(1, 101) to ActivityTab.GLOBAL, opened to tab)
     }
 
+    /** Rangé par anime : replié au départ, une seule carte ouverte, et l'ordre d'avant à un appui. */
+    @Test @Config(qualifiers = "fr-w411dp-h1600dp-xhdpi") fun feedByAnime() {
+        val opened = mutableListOf<String>()
+        fun item(id: Int, member: String, action: FeedAction, episodes: String?, anime: Int, seen: Int?, mine: Boolean = false) =
+            FeedItem(id, now - id * 60_000L, PersonLink(PersonKind.MEMBER, 100 + member.length, member), action, episodes, anime, "Anime $anime", null, mine, total = 12, seen = seen)
+        val items = listOf(item(1, "Léa", FeedAction.WATCHED, "10", 1, 8), item(2, "Nora", FeedAction.WATCHED, "10", 1, 8), item(3, "Sacha", FeedAction.WATCHED, "9", 1, 8), item(4, "Moi-même", FeedAction.WATCHED, "8", 1, 8, mine = true), item(5, "Sacha", FeedAction.COMPLETED, null, 2, null), item(6, "Léa", FeedAction.WATCHED, "3", 3, 3), item(7, "Nora", FeedAction.PLANNED, null, 4, null))
+        var byAnime by mutableStateOf(true)
+        val actions = FeedActions(onAnime = { opened += "anime $it" }, onMember = { opened += "membre $it" }, onTalk = { opened += "commentaires ${it.id}" })
+        show("activity-by-anime") { FeedScreen(FeedState(items = items), now, actions, byAnime = byAnime, onByAnime = { byAnime = it }) { ActivityTabs(ActivityTab.FOLLOWING) {} } }
+        listOf("Devant toi : Léa, Nora +1", "Pas dans ta liste", "Au même épisode que toi : Léa", "Veut regarder").forEach { compose.onNodeWithText(it, useUnmergedTree = true).assertExists() }
+        compose.onNodeWithText("Ouvrir la fiche").assertDoesNotExist()
+        compose.onNodeWithText("Anime 1", useUnmergedTree = true).performClick()
+        compose.onNodeWithText("Toi", useUnmergedTree = true).assertExists()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/activity-by-anime-open.png")
+        compose.onNodeWithText("Nora", useUnmergedTree = true).performClick()
+        compose.onAllNodesWithContentDescription("Commentaires", useUnmergedTree = true)[0].performClick()
+        compose.onNodeWithText("Ouvrir la fiche").performScrollTo().performClick()
+        // Une seule à la fois
+        compose.onNodeWithText("Anime 3", useUnmergedTree = true).performScrollTo().performClick()
+        compose.onNodeWithText("Toi", useUnmergedTree = true).assertDoesNotExist()
+        compose.onAllNodesWithText("Ouvrir la fiche").assertCountEquals(1)
+        compose.onNodeWithText("Dans l'ordre").performScrollTo().performClick()
+        compose.onNodeWithText("Ouvrir la fiche").assertDoesNotExist()
+        assertEquals(listOf("membre 104", "commentaires 1", "anime 1"), opened)
+        assertEquals(false, byAnime)
+    }
+
     /** MyAnimeList seul : ses propres changements, à son nom, sans « J'aime » ni commentaires. */
     @Test fun malFeed() {
         val opened = mutableListOf<Int>()

@@ -1400,4 +1400,12 @@
     <string name="settings_search">Szukaj ustawienia</string>
     <string name="settings_search_none">Nie znaleziono ustawienia</string>
     <string name="settings_threshold_words">próg procent</string>
+    <string name="feed_by_anime">Według anime</string>
+    <string name="feed_in_order">Po kolei</string>
+    <string name="feed_ahead">Dalej niż ty: %1$s</string>
+    <string name="feed_level">Ten sam odcinek co ty: %1$s</string>
+    <string name="feed_leading">Jesteś najdalej</string>
+    <string name="feed_not_listed">Nie ma na twojej liście</string>
+    <string name="talk_gone">Nie znaleziono tego wpisu: mógł zostać usunięty albo AniList nie odpowiada.</string>
+    <string name="news_77">Aktywność według anime: kto gdzie jest, na pierwszy rzut oka, albo po kolei jak dawniej\nNa tablecie podgląd otwiera się po prawej, obok twojej listy\nGdy AniList prosi o przerwę, Kai odlicza sekundy i sam próbuje ponownie\nWyszukiwarka w ustawieniach</string>
 </resources>

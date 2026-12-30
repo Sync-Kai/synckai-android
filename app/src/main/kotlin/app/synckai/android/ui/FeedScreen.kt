@@ -1,5 +1,23 @@
 package app.synckai.android.ui
 
+import androidx.compose.ui.semantics.expand
+import androidx.compose.ui.semantics.collapse
+import androidx.compose.foundation.layout.Box
+import kotlin.math.roundToInt
+import app.synckai.android.core.list.spread
+import app.synckai.android.core.list.byAnime
+import app.synckai.android.core.list.FeedStep
+import app.synckai.android.core.list.FeedGroup
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.border
 import app.synckai.android.ui.theme.Palette
 import app.synckai.android.core.list.readableReply
 import app.synckai.android.core.list.hasSpoiler
@@ -73,27 +91,135 @@ fun ActivityTabs(shown: ActivityTab, mal: Boolean = false, bubble: Bubble = reme
     Segmented(listOf(stringResource(R.string.app_name)) + feeds, shown.ordinal.coerceAtMost(feeds.size), bubble = bubble) { onSelect(ActivityTab.entries[it]) }
 }
 
-/** Fil d'activité. `tabs` : le choix du fil, sous le titre ; `hint` : ce que montre ce fil ; `picture` : l'image de la personne, quand le fil ne la donne pas. */
+/** Fil d'activité. `tabs` : le choix du fil, sous le titre ; `hint` : ce que montre ce fil ; `picture` : l'image de la personne, quand le fil ne la donne pas ; `onByAnime` : `null` quand le fil n'a que la personne, sans rien à ranger. */
 @Composable
-fun FeedScreen(state: FeedState, now: Long, actions: FeedActions, hint: String? = null, picture: String? = null, tabs: @Composable () -> Unit) = LazyColumn(
-    modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
-    contentPadding = PaddingValues(horizontal = sideMargin(), vertical = 16.dp),
-    verticalArrangement = Arrangement.spacedBy(8.dp),
-) {
-    item { ScreenTitle(stringResource(R.string.nav_activity)) }
-    item { tabs() }
-    if (hint != null) item { Hint(hint) }
-    val items = state.items
-    if (items == null && !state.failed) item { KaiLoading(stringResource(R.string.feed_loading)) }
-    if (state.failed && items == null) item { StateCard(stringResource(R.string.entry_search_failed), actions.onRefresh) }
-    if (items?.isEmpty() == true) item { Hint(stringResource(R.string.feed_empty)) }
-    items(items.orEmpty(), key = { it.id }) { FeedRow(it, now, actions, picture) }
-    if (state.failed && items != null) item {
-        Hint(stringResource(R.string.entry_search_failed))
-        // En bas du fil, c'est la suite qui manque
-        RetryAfterBreather(if (state.before != null) actions.onMore else actions.onRefresh)
+fun FeedScreen(state: FeedState, now: Long, actions: FeedActions, hint: String? = null, picture: String? = null, byAnime: Boolean = false, onByAnime: ((Boolean) -> Unit)? = null, tabs: @Composable () -> Unit) {
+    val groups = remember(state.items, byAnime) { if (byAnime) state.items?.byAnime() else null }
+    // Un seul anime ouvert à la fois
+    var open by rememberSaveable { mutableStateOf<Int?>(null) }
+    LazyColumn(
+        modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
+        contentPadding = PaddingValues(horizontal = sideMargin(), vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        item { ScreenTitle(stringResource(R.string.nav_activity)) }
+        item { tabs() }
+        if (hint != null) item { Hint(hint) }
+        if (onByAnime != null) item {
+            Row(Modifier.selectableGroup(), Arrangement.spacedBy(8.dp)) {
+                ChoiceChip(stringResource(R.string.feed_by_anime), byAnime) { onByAnime(true) }
+                ChoiceChip(stringResource(R.string.feed_in_order), !byAnime) { onByAnime(false) }
+            }
+        }
+        val items = state.items
+        if (items == null && !state.failed) item { KaiLoading(stringResource(R.string.feed_loading)) }
+        if (state.failed && items == null) item { StateCard(stringResource(R.string.entry_search_failed), actions.onRefresh) }
+        if (items?.isEmpty() == true) item { Hint(stringResource(R.string.feed_empty)) }
+        if (groups != null) items(groups, key = { it.last.anime }) { group -> FeedGroupCard(group, now, actions, group.last.anime == open) { open = group.last.anime.takeIf { it != open } } }
+        else items(items.orEmpty(), key = { it.id }) { FeedRow(it, now, actions, picture) }
+        if (state.failed && items != null) item {
+            Hint(stringResource(R.string.entry_search_failed))
+            // En bas du fil, c'est la suite qui manque
+            RetryAfterBreather(if (state.before != null) actions.onMore else actions.onRefresh)
+        }
+        if (state.before != null) item { SecondaryButton(onClick = actions.onMore, Modifier.fillMaxWidth(), enabled = !state.loading) { Text(stringResource(if (state.loading) R.string.feed_loading else R.string.feed_more)) } }
     }
-    if (state.before != null) item { SecondaryButton(onClick = actions.onMore, Modifier.fillMaxWidth(), enabled = !state.loading) { Text(stringResource(if (state.loading) R.string.feed_loading else R.string.feed_more)) } }
+}
+
+private val AVATAR = 28.dp
+
+/** Un anime et ceux qui le regardent, replié : qui en est où. Ouvert, chacun a sa ligne. */
+@Composable
+private fun FeedGroupCard(group: FeedGroup, now: Long, actions: FeedActions, open: Boolean, onToggle: () -> Unit) = Surface(
+    Modifier.fillMaxWidth(),
+    shape = MaterialTheme.shapes.medium,
+    color = if (isOpen(group.last.anime)) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surface,
+    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+) {
+    Column {
+        val muted = MaterialTheme.colorScheme.onSurfaceVariant
+        Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onToggle).semantics {
+            val toggle = { onToggle(); true }
+            if (open) collapse(action = toggle) else expand(action = toggle)
+        }.padding(12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+            SmallCover(group.last.cover, Modifier.align(Alignment.Top), anime = group.last.anime, title = group.last.title)
+            Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(group.last.title, style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                    group.total?.let { Text(stringResource(R.string.review_episodes, it), style = MaterialTheme.typography.labelSmall, color = muted) }
+                }
+                Track(group)
+                Text(standing(group), style = MaterialTheme.typography.bodySmall, color = muted)
+            }
+            Box(Modifier.rotate(if (open) 180f else 0f)) { SmallIcon(R.drawable.ic_chevron_down, null, 16.dp, muted) }
+        }
+        if (open) Column(Modifier.padding(start = 12.dp, end = 4.dp)) {
+            group.steps.forEach { step ->
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                Step(step.item, now, actions)
+            }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            PlainButton(onClick = { actions.onAnime(group.last.anime) }) { Text(stringResource(R.string.series_open_entry)) }
+        }
+    }
+}
+
+/** Les images des membres, à leur épisode, le long de la série. Décoratif : la phrase du dessous et les lignes disent la même chose. */
+@Composable
+private fun Track(group: FeedGroup) {
+    val shown = group.steps.filter { it.episode != null }.sortedBy { it.episode }
+    if (shown.isEmpty()) return
+    val end = maxOf(group.total ?: 0, group.seen ?: 0, shown.last().episode ?: 0, 2)
+    val seen = group.seen
+    val line = MaterialTheme.colorScheme.outlineVariant
+    val done = MaterialTheme.colorScheme.secondary
+    val ground = MaterialTheme.colorScheme.surface
+    fun share(episode: Int) = (episode - 1).coerceAtLeast(0) / (end - 1f)
+    Layout(
+        content = {
+            shown.forEach { step ->
+                AsyncImage(step.item.member?.picture, null, Modifier.size(AVATAR).border(2.dp, if (step.item.mine) done else ground, CircleShape).padding(2.dp).clip(CircleShape).background(line), contentScale = ContentScale.Crop)
+            }
+        },
+        modifier = Modifier.fillMaxWidth().height(AVATAR).drawBehind {
+            val (thick, half) = 4.dp.toPx() to AVATAR.toPx() / 2
+            drawLine(line, Offset(half, half), Offset(size.width - half, half), thick, StrokeCap.Round)
+            if (seen != null && seen > 0) drawLine(done, Offset(half, half), Offset(half + (size.width - 2 * half) * share(seen), half), thick, StrokeCap.Round)
+        },
+    ) { images, constraints ->
+        val width = constraints.maxWidth
+        val placed = images.map { it.measure(Constraints()) }
+        val places = shown.map { share(it.episode ?: 0) * (width - AVATAR.roundToPx()) }.spread(18.dp.toPx(), (width - AVATAR.roundToPx()).toFloat())
+        layout(width, AVATAR.roundToPx()) { placed.forEachIndexed { i, image -> image.placeRelative(places[i].roundToInt(), 0) } }
+    }
+}
+
+/** « Devant toi : Léa, Nora +1 », ou ce que le dernier a fait quand aucun épisode n'est connu. */
+@Composable
+private fun standing(group: FeedGroup): String {
+    val names: (List<FeedStep>) -> String = { steps -> steps.take(2).joinToString(", ") { it.item.member?.name.orEmpty() } + if (steps.size > 2) " +${steps.size - 2}" else "" }
+    return when {
+        group.others.none { it.episode != null } -> actionText(group.last)
+        group.seen == null -> stringResource(R.string.feed_not_listed)
+        group.ahead.isNotEmpty() -> stringResource(R.string.feed_ahead, names(group.ahead))
+        group.level.isNotEmpty() -> stringResource(R.string.feed_level, names(group.level))
+        else -> stringResource(R.string.feed_leading)
+    }
+}
+
+@Composable
+private fun Step(item: FeedItem, now: Long, actions: FeedActions) = Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    val member = item.member ?: return@Row
+    Row(Modifier.weight(1f).heightIn(min = 48.dp).clip(MaterialTheme.shapes.small).clickable(role = Role.Button) { actions.onMember(member.id) }.padding(vertical = 4.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+        AsyncImage(member.picture, null, Modifier.size(AVATAR).clip(CircleShape).background(MaterialTheme.colorScheme.outlineVariant), contentScale = ContentScale.Crop)
+        Column {
+            Text(if (item.mine) stringResource(R.string.feed_you) else member.name, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text("${actionText(item)} · ${agoText(now - item.at, LocalConfiguration.current.locales[0])}", style = MaterialTheme.typography.bodySmall, color = muted)
+        }
+    }
+    LikeButton(item.like, { actions.onLikers(item) }) { actions.onLike(item) }
+    CountButton(R.drawable.ic_comment, item.replies, stringResource(R.string.feed_comments), muted, Modifier.clickable(role = Role.Button) { actions.onTalk(item) })
 }
 
 /** `onTalk` : `null` dans la page des commentaires. */

@@ -63,6 +63,8 @@ data class Settings(
     val spoilerShield: Boolean = true,
     val listFormat: ListFormat = ListFormat.ROWS,
     val theme: ThemeChoice = ThemeChoice.DARK,
+    /** Fil d'AniList rangé par anime plutôt que dans l'ordre. */
+    val feedByAnime: Boolean = true,
 ) {
     val autoSync get() = askBefore != Long.MAX_VALUE
     val allDelays get() = Delays(delays, platformDelays)

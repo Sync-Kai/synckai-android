@@ -1330,4 +1330,12 @@
     <string name="settings_search">Einstellung suchen</string>
     <string name="settings_search_none">Keine Einstellung gefunden</string>
     <string name="settings_threshold_words">Schwelle Prozentsatz</string>
+    <string name="feed_by_anime">Nach Anime</string>
+    <string name="feed_in_order">Chronologisch</string>
+    <string name="feed_ahead">Weiter als du: %1$s</string>
+    <string name="feed_level">Gleiche Folge wie du: %1$s</string>
+    <string name="feed_leading">Du bist am weitesten</string>
+    <string name="feed_not_listed">Nicht in deiner Liste</string>
+    <string name="talk_gone">Dieser Beitrag wurde nicht gefunden: Vielleicht wurde er gelöscht, oder AniList antwortet nicht.</string>
+    <string name="news_77">Aktivität nach Anime: wer wo ist, auf einen Blick, oder chronologisch wie bisher\nAuf dem Tablet öffnet sich die Vorschau rechts neben deiner Liste\nWenn AniList um eine Pause bittet, zählt Kai die Sekunden und versucht es selbst erneut\nEine Suche in den Einstellungen</string>
 </resources>

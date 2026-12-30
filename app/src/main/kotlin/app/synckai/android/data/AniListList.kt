@@ -130,7 +130,7 @@ class AniListList(private val api: AniListApi) {
     /** `parent` : le commentaire auquel la personne répond. */
     suspend fun sendComment(token: String, thread: Int, parent: Int?, text: String): ApiReply = api.query(SEND_COMMENT, token) {
         put("id", thread)
-        put("parent", parent)
+        if (parent != null) put("parent", parent)
         put("text", text)
     }
 

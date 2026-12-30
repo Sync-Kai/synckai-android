@@ -1365,4 +1365,12 @@
     <string name="settings_search">Cerca un\'impostazione</string>
     <string name="settings_search_none">Nessuna impostazione trovata</string>
     <string name="settings_threshold_words">soglia percentuale</string>
+    <string name="feed_by_anime">Per anime</string>
+    <string name="feed_in_order">In ordine</string>
+    <string name="feed_ahead">Più avanti di te: %1$s</string>
+    <string name="feed_level">Al tuo stesso episodio: %1$s</string>
+    <string name="feed_leading">Sei più avanti</string>
+    <string name="feed_not_listed">Non è nella tua lista</string>
+    <string name="talk_gone">Post non trovato: forse è stato eliminato, o AniList non risponde.</string>
+    <string name="news_77">L\'attività per anime: a che punto è ognuno, a colpo d\'occhio, o in ordine come prima\nSul tablet l\'anteprima si apre a destra, accanto alla tua lista\nQuando AniList chiede una pausa, Kai conta i secondi e riprova da solo\nUna ricerca nelle impostazioni</string>
 </resources>
