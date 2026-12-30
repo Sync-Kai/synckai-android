@@ -46,6 +46,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -63,7 +64,6 @@ import app.synckai.android.core.profile.COLLECTION
 import app.synckai.android.core.profile.YearEntry
 import app.synckai.android.core.profile.wardrobe
 import app.synckai.android.ui.theme.Palette
-import java.time.LocalDate
 
 /** `load` : toute la liste AniList, `null` en cas d'échec. `worn` : tenue portée au démarrage ; `seen` : tenues déjà montrées, `null` avant la première visite. */
 class WardrobeActions(val load: suspend () -> List<YearEntry>?, val worn: String?, val seen: Set<String>?, val onWear: (String?) -> Unit, val onSeen: (Set<String>) -> Unit)
@@ -126,7 +126,7 @@ private class Outfit(val name: String, @param:DrawableRes val image: Int, val wo
 private fun wonOn(date: PartialDate?): String {
     val month = date?.month
     val day = date?.day
-    return if (month == null || day == null) stringResource(R.string.wardrobe_won) else stringResource(R.string.wardrobe_won_on, LocalDate.of(date.year, month, day).format(dateFormatter("dMMMMyyyy")))
+    return if (month == null || day == null) stringResource(R.string.wardrobe_won) else stringResource(R.string.wardrobe_won_on, LocalResources.current.dateText(date))
 }
 
 /** Les costumes gagnés d'abord : les autres sont des ombres à trouver. */
@@ -172,15 +172,15 @@ private fun WardrobeDialog(actions: WardrobeActions, onClose: () -> Unit) = Dial
     var attempt by remember { mutableIntStateOf(0) }
     var list by remember { mutableStateOf<List<YearEntry>?>(null) }
     var failed by remember { mutableStateOf(false) }
-    // Ce qui était déjà montré à l'ouverture : les nouveautés restent marquées jusqu'à la fermeture
-    val seen = remember { actions.seen }
+    // Ce qui était déjà montré à l'ouverture : les nouveautés restent marquées jusqu'à la fermeture, même si l'écran tourne
+    val seen = rememberSaveable { actions.seen?.let { ArrayList(it) } }
     LaunchedEffect(attempt) {
         failed = false
         list = actions.load()
         failed = list == null
         list?.let { read -> actions.onSeen((costumes(read) + achievements(read)).filter { it.won }.map { it.name }.toSet()) }
     }
-    Wardrobe(list, failed, actions.worn, seen, { attempt++ }, actions.onWear, onClose)
+    Wardrobe(list, failed, actions.worn, seen?.toSet(), { attempt++ }, actions.onWear, onClose)
 }
 
 /** `list` : `null` pendant la lecture. */

@@ -98,6 +98,8 @@ class SyncKaiApp : Application() {
     }
 }
 
+private const val YEAR_FRESH_MS = 10 * 60_000L
+
 /** Objets partagés par l'interface et les deux services, qui vivent dans le même processus. */
 class AppContainer(context: Context) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -180,8 +182,16 @@ class AppContainer(context: Context) {
 
     init {
         // Autre compte : son fil n'est plus à montrer. Pas depuis l'écran, qui l'effacerait à chaque rotation
-        scope.launch { account.account.filterNotNull().map { it.since }.distinctUntilChanged().drop(1).collect { feed.clear(); page.clear() } }
-        scope.launch { malAccount.account.filterNotNull().map { it.since }.distinctUntilChanged().drop(1).collect { malFeed.clear(); page.clear() } }
+        scope.launch { account.account.filterNotNull().map { it.since }.distinctUntilChanged().drop(1).collect {
+            feed.clear()
+            page.clear()
+            // Gagnée avec la liste du compte précédent
+            settingsStore.updateData { it.copy(outfit = null, seenOutfits = null) }
+        } }
+        scope.launch { malAccount.account.filterNotNull().map { it.since }.distinctUntilChanged().drop(1).collect {
+            malFeed.clear()
+            page.clear()
+        } }
     }
 
     val person = PersonReader(scope, listApi)
@@ -244,7 +254,15 @@ class AppContainer(context: Context) {
     }
 
     /** Pour « Ton année en animes ». `null` en cas d'échec. */
-    suspend fun readYear(): List<YearEntry>? = account.account.value?.takeIf { it.connected }?.let { aniListService.year(it) }
+    private var yearRead: Triple<Long, Long, List<YearEntry>>? = null
+
+    /** Toute la liste, pour le bilan et la garde-robe. Relue après dix minutes, un changement de compte ou de la liste. */
+    suspend fun readYear(): List<YearEntry>? {
+        val session = account.account.value?.takeIf { it.connected } ?: return null
+        val now = System.currentTimeMillis()
+        yearRead?.let { (since, at, list) -> if (since == session.since && at > api.wroteAt && now - at in 0 until YEAR_FRESH_MS) return list }
+        return aniListService.year(session)?.also { yearRead = Triple(session.since, now, it) }
+    }
 
     /** Réactivée, une série est suivie dès le prochain épisode : ceux vus entre-temps ne partent pas. */
     fun reactivate(id: Int) {

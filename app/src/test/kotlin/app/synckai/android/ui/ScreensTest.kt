@@ -669,13 +669,15 @@ class ScreensTest {
     }
 
     /** La tenue choisie arrive avec les réglages, un instant après l'ouverture. */
+    /** Même un jour de fête : c'est la personne qui l'a choisie. */
     @Test fun kaiWearsTheChosenOutfitAtStartUp() {
         var done = 0
         var outfit by mutableStateOf<Int?>(null)
         compose.mainClock.autoAdvance = false
-        show("splash-outfit-start") { SplashScreen(SPRING, outfit) { done++ } }
-        outfit = outfitNamed("PIRATES")
-        compose.mainClock.advanceTimeBy(1_600)
+        show("splash-outfit-start") { SplashScreen(LocalDate.of(2026, 12, 24), outfit) { done++ } }
+        compose.runOnIdle { outfit = outfitNamed("PIRATES") }
+        // Image par image : sans recomposition entre deux, la tenue arriverait trop tard
+        repeat(100) { compose.waitForIdle(); compose.mainClock.advanceTimeByFrame() }
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/splash-outfit.png")
         assertEquals("encore à l'écran", 0, done)
         compose.mainClock.advanceTimeBy(1_500)
@@ -731,7 +733,8 @@ class ScreensTest {
         show("settings-help") { SettingsScreen(Settings(), granted, emptyList(), emptyList(), SettingsActions(onOpen = opened::add)) }
         compose.onNodeWithText("Aide & à propos", useUnmergedTree = true).performScrollTo().performClick()
         compose.onNodeWithText("Confidentialité").performScrollTo().performClick()
-        assertEquals(listOf("https://github.com/Sync-Kai/synckai-android/blob/HEAD/PRIVACY.md"), opened)
+        compose.onNodeWithText("synckai.app").performScrollTo().performClick()
+        assertEquals(listOf("https://github.com/Sync-Kai/synckai-android/blob/HEAD/PRIVACY.md", "https://synckai.app"), opened)
     }
 
     @Test fun clearingTheHistoryAsksFirst() {
@@ -1166,6 +1169,18 @@ class ScreensTest {
         failed = true
         compose.onNodeWithText("Réessayer").performClick()
         assertEquals(1, retried)
+    }
+
+    /** L'écran qui tourne ne fait pas oublier ce qui vient d'être gagné. */
+    @Test fun newOutfitsStayMarkedWhenTheScreenTurns() {
+        val tester = StateRestorationTester(compose)
+        var seen by mutableStateOf<Set<String>?>(setOf("PIRATES"))
+        tester.setContent { SyncKaiTheme { WardrobeCard(WardrobeActions({ dressing }, null, seen, {}, { seen = it })) } }
+        compose.onNodeWithText("Ta garde-robe").performClick()
+        fun assertNew() = compose.onNodeWithContentDescription("Volley-ball").assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Nouveau"))
+        assertNew()
+        tester.emulateSavedInstanceStateRestore()
+        assertNew()
     }
 
     @Test fun wardrobeCard() {

@@ -99,6 +99,7 @@ class SettingsActions(
     val onOpen: (String) -> Unit = {},
 )
 
+private const val SITE = "synckai.app"
 internal const val PRIVACY_PAGE = "https://github.com/Sync-Kai/synckai-android/blob/HEAD/PRIVACY.md"
 
 /** Pages des réglages, comme dans l'extension. `parent` : où ramène la flèche. */
@@ -404,6 +405,10 @@ private fun Help(settings: Settings, actions: SettingsActions) {
     Panel {
         Text(stringResource(R.string.settings_version, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.titleMedium)
         Hint(stringResource(R.string.settings_affiliation))
+        SecondaryButton(onClick = { actions.onOpen("https://$SITE") }, modifier = Modifier.fillMaxWidth()) {
+            Text(SITE, Modifier.padding(end = 8.dp))
+            SmallIcon(R.drawable.ic_external, null, 14.dp)
+        }
         SecondaryButton(onClick = { actions.onOpen(PRIVACY_PAGE) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.settings_privacy)) }
         Text(stringResource(R.string.google_translate_disclaimer), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }

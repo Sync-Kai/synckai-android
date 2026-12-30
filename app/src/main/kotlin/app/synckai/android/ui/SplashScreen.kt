@@ -140,12 +140,12 @@ private fun Holiday.scenes() = listOf(KaiFace.ASLEEP to 250L, KaiFace.AWAKE to 4
 
 /**
  * Suite de l'écran de démarrage d'Android (`ic_splash`), au même endroit et à la même taille : Kai se réveille, fait un clin
- * d'œil et sourit pendant que l'application se charge dessous. Un appui passe à la suite. `outfit` : la tenue choisie, sauf un jour de fête.
+ * d'œil et sourit pendant que l'application se charge dessous. Un appui passe à la suite. `outfit` : la tenue choisie, qui passe avant celle d'une fête.
  */
 @Composable
 fun SplashScreen(today: LocalDate = LocalDate.now(), @DrawableRes outfit: Int? = null, onDone: () -> Unit) {
     val holiday = remember { holidayOn(today) }
-    val costume = (holiday?.outfit ?: outfit)?.let { painterResource(it) }
+    val costume = (outfit ?: holiday?.outfit)?.let { painterResource(it) }
     // Les réglages arrivent un instant après l'ouverture, pendant que Kai dort encore
     val chosen by rememberUpdatedState(outfit)
     val dressed = remember { Animatable(0f) }
@@ -156,7 +156,7 @@ fun SplashScreen(today: LocalDate = LocalDate.now(), @DrawableRes outfit: Int? =
     val shown = remember { Animatable(1f) }
     LaunchedEffect(Unit) {
         delay(SCENES.first().second)
-        for ((next, duration) in (holiday?.scenes() ?: if (chosen != null) DRESSED else SCENES).drop(1)) {
+        for ((next, duration) in (if (chosen != null) DRESSED else holiday?.scenes() ?: SCENES).drop(1)) {
             if (next != face) {
                 open.animateTo(0.1f, tween(BLINK_MS))
                 face = next
