@@ -1,7 +1,7 @@
 <!-- Avant du carton, devant Kai : rabats, face, ruban adhésif, bord -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="260dp"
-    android:height="196dp"
+    android:width="195dp"
+    android:height="147dp"
     android:viewportWidth="260"
     android:viewportHeight="196">
     <path android:pathData="M40,104L8,84L30,72L52,100ZM220,104L252,84L230,72L208,100Z" android:fillColor="#DCB07F" />

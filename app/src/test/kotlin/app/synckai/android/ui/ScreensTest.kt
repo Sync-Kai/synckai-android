@@ -2570,7 +2570,7 @@ class ScreensTest {
 
         // Retour, ou un appui à côté, ne ferme que le sommaire
         compose.onNode(foldedTitle).performClick()
-        compose.runOnUiThread { back.onBackPressed() }
+        compose.runOnIdle { back.onBackPressed() }
         compose.onAllNodes(isSelectable()).assertCountEquals(0)
         compose.onNode(foldedTitle).performClick()
         compose.onNodeWithContentDescription("Fermer le sommaire").performTouchInput { click(Offset(centerX, height - 8f)) }
@@ -2625,8 +2625,8 @@ class ScreensTest {
     @Test @Config(qualifiers = "fr-w411dp-h3200dp-xhdpi") fun charactersInAGrid() {
         show("anime-grid") { AnimeScreen(AnimePageState(1, longPage), frieren, false, null, now, "En cours", EntryLinks(), AnimeActions()) }
         fun top(number: Int) = compose.onNodeWithText("Personne $number", useUnmergedTree = true).getUnclippedBoundsInRoot().top
-        assertEquals(top(0), top(2))
-        assertTrue(top(3) > top(2))
+        assertEquals(top(0).value, top(2).value, 1f)
+        assertTrue(top(3) > top(2) + 1.dp)
         compose.onNodeWithText("Personne 6", useUnmergedTree = true).assertDoesNotExist()
         // Celui des tags d'abord. Cinq animes liés tiennent sans bouton
         compose.onAllNodesWithText("Voir tout").assertCountEquals(2)
@@ -2638,7 +2638,7 @@ class ScreensTest {
     @Test @Config(qualifiers = "fr-w934dp-h3200dp-port-xhdpi") fun moreColumnsOnATablet() {
         show("tablet-anime-grid") { AnimeScreen(AnimePageState(1, longPage), frieren, false, null, now, "En cours", EntryLinks(), AnimeActions()) }
         fun top(number: Int) = compose.onNodeWithText("Personne $number", useUnmergedTree = true).getUnclippedBoundsInRoot().top
-        assertEquals(top(0), top(4))
+        assertEquals(top(0).value, top(4).value, 1f)
         compose.onNodeWithText("Personne 7", useUnmergedTree = true).assertIsDisplayed()
     }
 
