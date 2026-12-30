@@ -153,7 +153,7 @@ private fun achievements(list: List<YearEntry>): List<Outfit> = Achievement.entr
 fun WardrobeCard(actions: WardrobeActions) {
     var open by rememberSaveable { mutableStateOf(false) }
     // Ce qui était déjà montré à l'ouverture : les nouveautés restent marquées jusqu'à la fermeture, même si l'écran tourne
-    val seen by rememberSaveable(open) { mutableStateOf(actions.seen?.let { ArrayList(it) }) }
+    val seen by rememberSaveable(open) { mutableStateOf<List<String>?>(actions.seen?.toList()) }
     Row(
         Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(MaterialTheme.colorScheme.surface).border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.medium).clickable(role = Role.Button) { open = true }.padding(12.dp),
         Arrangement.spacedBy(12.dp),
