@@ -178,7 +178,10 @@ fun SeriesScreen(state: SeriesState, account: Account, sort: SeriesSort, now: Lo
         }
         item { SeriesHeading(state, sort, now, actions) { planning = true } }
         state.notice?.let { notice -> item { Notice(notice) } }
-        if (state.failed) item { Hint(stringResource(R.string.series_failed)) }
+        if (state.failed) item {
+            Hint(stringResource(R.string.series_failed))
+            LocalRefresh.current?.let { RetryAfterBreather(it) }
+        }
         if (state.series == null && !state.failed) item { KaiLoading(stringResource(R.string.series_loading)) }
         if (state.series?.isEmpty() == true) item {
             Panel {

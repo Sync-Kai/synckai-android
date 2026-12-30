@@ -110,6 +110,7 @@ fun AccountCard(shown: ServiceProfile, signOut: Boolean = true) = Panel {
     if (account.connected) {
         if (shown.state.failed) {
             Hint(stringResource(R.string.profile_failed, shown.service.label))
+            if (shown.service == Tracker.ANILIST) RetryAfterBreather(actions.onRetry)
             SecondaryButton(onClick = actions.onRetry, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.action_retry)) }
         }
         if (profile != null || signOut || waiting) {

@@ -337,13 +337,16 @@ fun CompactField(
     }
 }
 
-/** Rien à montrer, ou un échec (`onRetry`). */
+/** Rien à montrer, ou l'échec d'une lecture (`onRetry`), relancée après une pause d'AniList. */
 @Composable
 fun StateCard(text: String, onRetry: (() -> Unit)? = null) = Panel {
     Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
         if (onRetry == null) SmallIcon(R.drawable.ic_calendar, null, 20.dp, MaterialTheme.colorScheme.secondary) else SmallIcon(R.drawable.ic_alert, null, 20.dp, MaterialTheme.colorScheme.error)
         Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-        if (onRetry != null) SecondaryButton(onClick = onRetry) { Text(stringResource(R.string.action_retry)) }
+        if (onRetry != null) {
+            RetryAfterBreather(onRetry)
+            SecondaryButton(onClick = onRetry) { Text(stringResource(R.string.action_retry)) }
+        }
     }
 }
 

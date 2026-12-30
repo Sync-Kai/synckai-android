@@ -99,7 +99,10 @@ fun ListsScreen(state: ListsState, onOpen: (Int) -> Unit, format: ListFormat = L
     ) {
         item { ScreenTitle(stringResource(R.string.nav_watching)) }
         item { tabs() }
-        if (state.failed) item { Hint(stringResource(R.string.series_failed)) }
+        if (state.failed) item {
+            Hint(stringResource(R.string.series_failed))
+            LocalRefresh.current?.let { RetryAfterBreather(it) }
+        }
         if (state.lists == null && !state.failed) item { KaiLoading(stringResource(R.string.lists_loading)) }
         if (state.lists?.isEmpty() == true) item { Panel { Hint(stringResource(R.string.lists_none)) } }
         val (custom, statuses) = lists.partition { it.name != null }

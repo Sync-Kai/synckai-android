@@ -1326,4 +1326,5 @@
     <string name="feed_read">Hat Kapitel %1$s gelesen</string>
     <string name="feed_to_read">Möchte lesen</string>
     <string name="news_76">Über die Glocke öffnet sich alles in der App: Likes, Antworten, Nachrichten, Manga-Aktivitäten und Forenthemen</string>
+    <string name="anilist_breather">AniList holt kurz Luft, noch %1$d s</string>
 </resources>

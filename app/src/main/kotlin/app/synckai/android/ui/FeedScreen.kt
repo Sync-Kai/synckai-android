@@ -88,7 +88,11 @@ fun FeedScreen(state: FeedState, now: Long, actions: FeedActions, hint: String? 
     if (state.failed && items == null) item { StateCard(stringResource(R.string.entry_search_failed), actions.onRefresh) }
     if (items?.isEmpty() == true) item { Hint(stringResource(R.string.feed_empty)) }
     items(items.orEmpty(), key = { it.id }) { FeedRow(it, now, actions, picture) }
-    if (state.failed && items != null) item { Hint(stringResource(R.string.entry_search_failed)) }
+    if (state.failed && items != null) item {
+        Hint(stringResource(R.string.entry_search_failed))
+        // En bas du fil, c'est la suite qui manque
+        RetryAfterBreather(if (state.before != null) actions.onMore else actions.onRefresh)
+    }
     if (state.before != null) item { SecondaryButton(onClick = actions.onMore, Modifier.fillMaxWidth(), enabled = !state.loading) { Text(stringResource(if (state.loading) R.string.feed_loading else R.string.feed_more)) } }
 }
 

@@ -200,6 +200,7 @@ private fun ColumnScope.Waiting(failed: Boolean, onRetry: () -> Unit) {
     BlinkingKai(if (failed) KaiFace.HURT else KaiFace.BUSY, Modifier.align(Alignment.CenterHorizontally).padding(top = 48.dp).size(160.dp).dark().semantics { if (!failed) contentDescription = label })
     if (failed) {
         Body(stringResource(R.string.profile_failed, Tracker.ANILIST.label))
+        RetryAfterBreather(onRetry)
         SkyButton(stringResource(R.string.action_retry), Sky.SUNSET.ink, Color.White, onRetry)
     }
 }

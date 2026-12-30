@@ -1396,4 +1396,5 @@
     <string name="feed_read">Przeczytany rozdział %1$s</string>
     <string name="feed_to_read">Chce przeczytać</string>
     <string name="news_76">Z dzwonka wszystko otwiera się w aplikacji: polubienia, odpowiedzi, wiadomości, aktywności z mangą i wątki na forum</string>
+    <string name="anilist_breather">AniList łapie oddech, jeszcze %1$d s</string>
 </resources>

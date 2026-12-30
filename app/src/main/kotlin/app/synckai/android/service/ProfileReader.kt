@@ -41,7 +41,8 @@ class ProfileReader(private val scope: CoroutineScope, private val account: Stat
             val profile = load(session)
             // Le compte a changé pendant la lecture : la réponse n'est plus la sienne
             if (account.value?.connected != true || account.value?.since != session.since) return@launch
-            if (profile != null) readAt = System.currentTimeMillis()
+            // Après un échec, « Réessayer » relit même un profil récent
+            readAt = if (profile != null) System.currentTimeMillis() else 0
             shown.update { ProfileState(profile ?: it.profile, failed = profile == null) }
         }
     }

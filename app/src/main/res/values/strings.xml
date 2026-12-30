@@ -1328,4 +1328,5 @@
     <string name="feed_read">Read chapter %1$s</string>
     <string name="feed_to_read">Plans to read</string>
     <string name="news_76">From the bell, everything opens in the app: likes, replies, messages, manga activities and forum threads</string>
+    <string name="anilist_breather">AniList is catching its breath, back in %1$d s</string>
 </resources>

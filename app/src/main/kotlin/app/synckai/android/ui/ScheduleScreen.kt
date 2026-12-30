@@ -154,6 +154,7 @@ private fun Week(week: List<LocalDate>, days: List<ScheduleDay>?, today: LocalDa
     var editing by remember(week) { mutableStateOf<Int?>(null) }
     Column {
         if (failed) {
+            RetryAfterBreather(actions.onRetry)
             Row(Modifier.padding(horizontal = sideMargin()), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                 Text(stringResource(R.string.schedule_stale), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, modifier = Modifier.weight(1f))
                 PlainButton(onClick = actions.onRetry) { Text(stringResource(R.string.action_retry)) }

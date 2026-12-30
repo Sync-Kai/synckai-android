@@ -2605,6 +2605,37 @@ class ScreensTest {
         compose.onNodeWithText("en attente du réseau").assertIsDisplayed()
     }
 
+    /** La barre compte, mais un lecteur d'écran n'entend que son arrivée. */
+    @Test fun aniListCatchesItsBreath() {
+        val left = mutableIntStateOf(40)
+        show("breather") { CompositionLocalProvider(LocalBreather provides left) { Box(Modifier.padding(16.dp)) { BreatherBar() } } }
+        val spoken = "AniList souffle, encore 40 s"
+        compose.onNodeWithContentDescription(spoken).assertIsDisplayed()
+        compose.runOnIdle { left.intValue = 12 }
+        compose.onNodeWithContentDescription(spoken).assertIsDisplayed()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/breather-12.png")
+        compose.runOnIdle { left.intValue = 0 }
+        compose.onNodeWithContentDescription(spoken).assertDoesNotExist()
+    }
+
+    @Test fun aFailureIsReadAgainOnceAfterTheBreather() {
+        val left = mutableIntStateOf(0)
+        var state by mutableStateOf(SearchState("frieren", failed = true))
+        var asked = 0
+        show("breather-search") { CompositionLocalProvider(LocalBreather provides left) { SearchScreen(state, 2026, SearchActions(onSearch = { asked++ })) } }
+        compose.runOnIdle { assertEquals("un échec sans pause attend la personne", 0, asked) }
+        compose.runOnIdle { left.intValue = 2 }
+        compose.runOnIdle { left.intValue = 1 }
+        compose.runOnIdle { assertEquals("rien pendant la pause", 0, asked) }
+        compose.runOnIdle { left.intValue = 0 }
+        compose.runOnIdle { assertEquals(1, asked) }
+        // Un écran sans échec n'est pas relu
+        compose.runOnIdle { state = SearchState("frieren", results = emptyList()) }
+        compose.runOnIdle { left.intValue = 2 }
+        compose.runOnIdle { left.intValue = 0 }
+        compose.runOnIdle { assertEquals(1, asked) }
+    }
+
     @Test fun whereIWas() {
         val done = mutableListOf<Any>()
         val left = frieren.copy(progress = 7, updatedAt = now - 36 * 86_400_000L)

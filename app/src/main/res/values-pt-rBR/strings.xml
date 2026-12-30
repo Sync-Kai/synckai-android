@@ -1361,4 +1361,5 @@
     <string name="feed_read">Leu o capítulo %1$s</string>
     <string name="feed_to_read">Quer ler</string>
     <string name="news_76">Pelo sino, tudo abre no aplicativo: curtidas, respostas, mensagens, atividades de mangá e tópicos do fórum</string>
+    <string name="anilist_breather">O AniList está tomando fôlego, faltam %1$d s</string>
 </resources>

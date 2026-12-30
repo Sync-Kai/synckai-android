@@ -127,6 +127,7 @@ class AppContainer(context: Context) {
     val tracking = TrackingCoordinator(scope, settings, historyStore, jsonStore(context, "playing.json", ListSerializer(Remembered.serializer()), emptyList()), journal)
     val network = NetworkWatcher(context)
     private val api = AniListApi()
+    val aniListPause = api.pausedUntil
     private val catalog = AniListCatalog(api)
     val anime = AnimeRecognizer(
         scope,

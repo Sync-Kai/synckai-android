@@ -77,7 +77,10 @@ fun SearchScreen(state: SearchState, year: Int, actions: SearchActions) {
             results != null -> item { Hint(stringResource(R.string.search_none)) }
             else -> item { Hint(stringResource(R.string.search_hint)) }
         }
-        if (state.failed && results != null) item { Hint(stringResource(R.string.entry_search_failed)) }
+        if (state.failed && results != null) item {
+            Hint(stringResource(R.string.entry_search_failed))
+            RetryAfterBreather(actions.onMore)
+        }
         if (state.next != null && !results.isNullOrEmpty()) item {
             SecondaryButton(onClick = actions.onMore, Modifier.fillMaxWidth(), enabled = !state.searching) { Text(stringResource(if (state.searching) R.string.entry_searching else R.string.feed_more)) }
         }

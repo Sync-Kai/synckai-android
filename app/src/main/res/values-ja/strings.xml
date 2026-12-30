@@ -1291,4 +1291,5 @@
     <string name="feed_read">第%1$s話を読了</string>
     <string name="feed_to_read">読む予定</string>
     <string name="news_76">ベルから、いいね、返信、メッセージ、マンガのアクティビティ、フォーラムのスレッドがすべてアプリ内で開きます</string>
+    <string name="anilist_breather">AniListがひと息ついています。あと%1$d秒</string>
 </resources>

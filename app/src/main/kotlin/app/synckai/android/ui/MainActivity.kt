@@ -1,5 +1,6 @@
 package app.synckai.android.ui
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.isSystemInDarkTheme
 import app.synckai.android.data.ThemeChoice
 import androidx.compose.ui.unit.dp
@@ -148,10 +149,13 @@ class MainActivity : ComponentActivity() {
             }
             SyncKaiTheme(light) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    AppContent(container, requested, requestedShortcut, requestedAnime) {
-                        requested = null
-                        requestedShortcut = null
-                        requestedAnime = null
+                    val pausedUntil by container.aniListPause.collectAsStateWithLifecycle()
+                    CompositionLocalProvider(LocalBreather provides rememberBreather(pausedUntil)) {
+                        AppContent(container, requested, requestedShortcut, requestedAnime) {
+                            requested = null
+                            requestedShortcut = null
+                            requestedAnime = null
+                        }
                     }
                     if (starting) SplashScreen(outfit = outfitNamed(settings?.outfit)) { starting = false }
                 }
@@ -811,7 +815,11 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
                 }
                 order?.let { WatchOrderSheet(it, announced, OrderActions({ container.franchise.open(it.id, it.title) }, openEntry, container.announced::add), container.franchise::close) }
                 // Au-dessus de toutes les sections : l'épisode part même si la personne change d'onglet
-                series.undo?.let { UndoBar(it, container.series::undo, Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = sideMargin(), vertical = 8.dp)) }
+                Column(Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = sideMargin(), vertical = 8.dp), Arrangement.spacedBy(8.dp)) {
+                    // Hors ligne, un seul bandeau : AniList n'y est pour rien
+                    if (online) BreatherBar()
+                    series.undo?.let { UndoBar(it, container.series::undo) }
+                }
             }
             if (following != null) NowPlayingBar(following, if (wide) Modifier.navigationBarsPadding() else Modifier) {
                 select(Section.WATCHING)

@@ -1,6 +1,10 @@
 package app.synckai.android.data
 
+import app.synckai.android.core.sync.secondsLeft
+import app.synckai.android.core.sync.waitSeconds
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
@@ -17,7 +21,6 @@ import java.net.URL
 private const val API = "https://graphql.anilist.co"
 private const val TIMEOUT_MS = 10_000
 private const val TOO_MANY_REQUESTS = 429
-private const val DEFAULT_WAIT_S = 60L
 
 /** Un champ `null` prend sa valeur par défaut. */
 internal val apiJson = Json { ignoreUnknownKeys = true; coerceInputValues = true }
@@ -30,14 +33,17 @@ sealed interface ApiReply {
 
 /** Seul accès au réseau de l'application. Le jeton ne part que vers AniList et n'est jamais noté. */
 class AniListApi {
-    @Volatile private var pausedUntil = 0L
+    private val pause = MutableStateFlow(0L)
+
+    /** Date de fin de la pause demandée par AniList, 0 s'il n'en a pas demandé. Passée, elle ne compte plus : `secondsLeft`. */
+    val pausedUntil = pause.asStateFlow()
 
     /** Fin de la dernière modification de la liste : ce qui a été lu avant n'est plus sûr. */
     @Volatile var wroteAt = 0L
         private set
 
     suspend fun query(query: String, token: String? = null, variables: JsonObjectBuilder.() -> Unit = {}): ApiReply = withContext(Dispatchers.IO) {
-        if (System.currentTimeMillis() < pausedUntil) return@withContext ApiReply.Failed
+        if (secondsLeft(pause.value, System.currentTimeMillis()) > 0) return@withContext ApiReply.Failed
         val body = buildJsonObject {
             put("query", query)
             putJsonObject("variables", variables)
@@ -63,10 +69,7 @@ class AniListApi {
             if (token != null) connection.setRequestProperty("Authorization", "Bearer $token")
             connection.outputStream.use { it.write(body.encodeToByteArray()) }
             val status = connection.responseCode
-            if (status == TOO_MANY_REQUESTS) {
-                val wait = connection.getHeaderField("Retry-After")?.toLongOrNull() ?: DEFAULT_WAIT_S
-                pausedUntil = System.currentTimeMillis() + wait * 1000
-            }
+            if (status == TOO_MANY_REQUESTS) pause.value = System.currentTimeMillis() + waitSeconds(connection.getHeaderField("Retry-After")) * 1000
             val stream = if (status < HttpURLConnection.HTTP_BAD_REQUEST) connection.inputStream else connection.errorStream
             return parseReply(status, stream?.use { it.readBytes().decodeToString() }.orEmpty(), token != null)
         } finally {
