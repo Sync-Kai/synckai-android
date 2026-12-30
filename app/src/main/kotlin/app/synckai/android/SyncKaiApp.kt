@@ -1,5 +1,7 @@
 package app.synckai.android
 
+import app.synckai.android.data.parseVoice
+import app.synckai.android.service.readSigned
 import app.synckai.android.service.OwnBell
 import app.synckai.android.service.KeptBell
 import app.synckai.android.service.BellReader
@@ -222,7 +224,7 @@ class AppContainer(context: Context) {
         } }
     }
 
-    val person = PersonReader(scope, listApi)
+    val person = PersonReader(scope, listApi) { id -> account.readSigned { listApi.voice(it, id) }?.let(::parseVoice) }
     val translator = SynopsisTranslator(scope, OnDeviceTranslator, journal)
     val similar = SimilarReader(scope, account, listApi, journal)
     val reco = RecoReader(scope, jsonStore(context, "reco.json", RecoCache.serializer(), RecoCache()), account, listApi, journal, announced::plan)

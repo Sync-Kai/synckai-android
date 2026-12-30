@@ -38,6 +38,16 @@ class AniListPeopleTest {
         assertEquals(listOf(PersonRole(1, "A", job = "Director, Storyboard (ep 1)")), person.works)
     }
 
+    /** Seulement ses rôles dans les séries commencées ; deux rôles dans la même série ne comptent qu'une fois. */
+    @Test fun voice() {
+        fun edge(anime: Int, character: Int, entry: String) = """{"characterRole":"MAIN","characters":[{"id":$character,"name":{"full":"P$character"}}],"node":{"id":$anime,"title":{"userPreferred":"A$anime"},"mediaListEntry":$entry}}"""
+        val edges = listOf(edge(1, 7, """{"status":"COMPLETED","progress":28}"""), edge(1, 8, """{"status":"COMPLETED","progress":28}"""), edge(2, 9, """{"status":"CURRENT","progress":5}"""), edge(3, 10, """{"status":"PLANNING","progress":0}"""), edge(4, 11, "null"))
+        val voice = parseVoice(apiJson.parseToJsonElement("""{"Staff":{"id":3,"name":{"full":"Atsumi Tanezaki"},"characterMedia":{"pageInfo":{"hasNextPage":false},"edges":[${edges.joinToString()}]}}}""").jsonObject)!!
+        assertEquals(PersonLink(PersonKind.STAFF, 3, "Atsumi Tanezaki"), voice.actor)
+        assertEquals(listOf("P7", "P8", "P9"), voice.roles.map { it.role.link?.name })
+        assertEquals(33 to false, voice.episodes to voice.more)
+    }
+
     @Test fun studio() {
         val person = read(PersonKind.STUDIO, """{"Studio":{"id":11,"name":"MADHOUSE","favourites":5,"media":{"edges":[{"node":{"id":1,"title":{"userPreferred":"A"},"seasonYear":2023}}]}}}""")!!
         assertEquals(listOf(PersonRole(1, "A", year = 2023)), person.works)

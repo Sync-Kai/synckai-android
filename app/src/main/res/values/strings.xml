@@ -1267,4 +1267,14 @@
     <string name="bell_other">Something new to read on AniList</string>
     <string name="news_70">A bell next to the settings: your AniList notifications, with the number of unread ones
 With MyAnimeList alone, the bell shows the new episodes and sequels SyncKai has spotted</string>
+    <string name="voice_known">You know this voice!</string>
+    <string name="voice_actor">Voice</string>
+    <string name="voice_heard_more">More than %1$s episodes heard already.</string>
+    <string name="voice_also">In your series, also the voice of</string>
+    <string name="voice_roles">In your series, the voice of</string>
+    <string name="news_71">“You know this voice!”: on a character or a voice actor, the other roles you have already heard in your series</string>
+    <plurals name="voice_heard">
+        <item quantity="one">Heard for %1$d episode already.</item>
+        <item quantity="other">Heard for %1$d episodes already.</item>
+    </plurals>
 </resources>

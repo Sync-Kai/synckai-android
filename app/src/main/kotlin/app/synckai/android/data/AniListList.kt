@@ -135,6 +135,9 @@ class AniListList(private val api: AniListApi) {
     /** Fiche publique, lue sans le compte. */
     suspend fun person(kind: PersonKind, id: Int): ApiReply = api.query(personQuery(kind)) { put("id", id) }
 
+    /** Rôles d'un doubleur dans la liste de la personne. */
+    suspend fun voice(token: String, id: Int): ApiReply = api.query(VOICE, token) { put("id", id) }
+
     suspend fun find(token: String?, text: String, filters: SearchFilters, page: Int): ApiReply = api.query(FIND_ANIME, token) {
         put("page", page)
         if (text.isNotEmpty()) put("search", text)

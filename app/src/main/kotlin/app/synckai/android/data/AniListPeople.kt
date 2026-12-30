@@ -1,5 +1,8 @@
 package app.synckai.android.data
 
+import app.synckai.android.core.sync.ListEntry
+import app.synckai.android.core.list.Voice
+import app.synckai.android.core.list.HeardRole
 import app.synckai.android.core.list.Birthday
 import app.synckai.android.core.list.Person
 import app.synckai.android.core.list.PersonKind
@@ -21,6 +24,19 @@ internal fun personQuery(kind: PersonKind): String = when (kind) {
         "staffMedia(sort:POPULARITY_DESC,type:ANIME,perPage:25){edges{staffRole $ANIME}}}}"
     PersonKind.STUDIO -> "query(\$id:Int){Studio(id:\$id){id siteUrl name favourites media(sort:POPULARITY_DESC,isMain:true,perPage:25){edges{$ANIME}}}}"
     PersonKind.MEMBER -> MEMBER
+}
+
+/** Rôles d'un doubleur dans la liste de la personne. */
+internal const val VOICE = "query(\$id:Int){Staff(id:\$id){id name{full}image{medium}characterMedia(onList:true,sort:POPULARITY_DESC,perPage:25){pageInfo{hasNextPage}" +
+    "edges{characterRole characters{id name{full}image{medium}}node{id isAdult title{userPreferred}coverImage{medium}seasonYear mediaListEntry{status progress}}}}}}"
+
+/** Seulement ce qu'elle a commencé à regarder. */
+internal fun parseVoice(data: JsonObject): Voice? = data.read("Staff", RawVoice.serializer())?.run {
+    val heard = characterMedia.edges.mapNotNull { edge ->
+        val entry = edge.node?.mediaListEntry?.takeIf { it.progress > 0 } ?: return@mapNotNull null
+        edge.toRole()?.let { HeardRole(it, entry.status, entry.progress) }
+    }
+    RolePerson(id, name, image).toLink(PersonKind.STAFF)?.let { Voice(it, heard, characterMedia.pageInfo.hasNextPage) }
 }
 
 /** `null` si la réponse n'a pas la forme attendue. */
@@ -47,11 +63,12 @@ internal data class RolePerson(val id: Int, val name: RoleName = RoleName(), val
 }
 
 @Serializable
-internal data class RoleMedia(val id: Int, val isAdult: Boolean? = null, val title: RoleTitle = RoleTitle(), val coverImage: RoleImage = RoleImage(), val seasonYear: Int? = null) {
+internal data class RoleMedia(val id: Int, val isAdult: Boolean? = null, val title: RoleTitle = RoleTitle(), val coverImage: RoleImage = RoleImage(), val seasonYear: Int? = null, val mediaListEntry: ListEntry? = null) {
     fun toRole(): PersonRole? = if (isAdult == true) null else PersonRole(id, title.userPreferred ?: "#$id", coverImage.medium.image(), seasonYear)
 }
 
-@Serializable private data class RoleEdges(val edges: List<RoleEdge> = emptyList())
+@Serializable private data class RoleEdges(val edges: List<RoleEdge> = emptyList(), val pageInfo: RawNext = RawNext())
+@Serializable private data class RawVoice(val id: Int, val name: RoleName = RoleName(), val image: RoleImage? = null, val characterMedia: RoleEdges = RoleEdges())
 @Serializable
 private data class RoleEdge(val characterRole: String? = null, val staffRole: String? = null, val voiceActors: List<RolePerson>? = null, val characters: List<RolePerson?>? = null, val node: RoleMedia? = null) {
     fun toRole(): PersonRole? = node?.toRole()?.copy(

@@ -1265,4 +1265,14 @@
     <string name="bell_other">Es gibt Neues auf AniList</string>
     <string name="news_70">Eine Glocke neben den Einstellungen: deine AniList-Benachrichtigungen mit der Zahl der ungelesenen
 Nur mit MyAnimeList zeigt die Glocke neue Folgen und Fortsetzungen, die SyncKai entdeckt hat</string>
+    <string name="voice_known">Diese Stimme kennst du!</string>
+    <string name="voice_actor">Stimme</string>
+    <string name="voice_heard_more">Schon mehr als %1$s Folgen gehört.</string>
+    <string name="voice_also">In deinen Serien auch die Stimme von</string>
+    <string name="voice_roles">In deinen Serien die Stimme von</string>
+    <string name="news_71">„Diese Stimme kennst du!“: Auf der Seite einer Figur oder Synchronstimme siehst du weitere Rollen aus deinen Serien</string>
+    <plurals name="voice_heard">
+        <item quantity="one">Schon %1$d Folge lang gehört.</item>
+        <item quantity="other">Schon %1$d Folgen lang gehört.</item>
+    </plurals>
 </resources>

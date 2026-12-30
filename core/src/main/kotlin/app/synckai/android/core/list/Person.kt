@@ -1,6 +1,7 @@
 package app.synckai.android.core.list
 
 import app.synckai.android.core.profile.ProfileStats
+import app.synckai.android.core.sync.ListStatus
 
 /** Ce qui a une fiche sur AniList, à part les animes. `path` : son adresse, aussi le nom de sa page dans SyncKai. */
 enum class PersonKind(val path: String) { CHARACTER("character"), STAFF("staff"), STUDIO("studio"), MEMBER("user") }
@@ -41,3 +42,12 @@ data class Person(
 )
 
 data class Birthday(val month: Int, val day: Int, val year: Int? = null)
+
+/** Rôle entendu dans une série de la personne. `progress` : épisodes qu'elle a vus. */
+data class HeardRole(val role: PersonRole, val status: ListStatus, val progress: Int)
+
+/** Ce que la personne a déjà entendu d'un doubleur. `more` : il y en a d'autres, pas comptés. */
+data class Voice(val actor: PersonLink, val roles: List<HeardRole>, val more: Boolean = false) {
+    /** Deux rôles dans la même série ne comptent ses épisodes qu'une fois. */
+    val episodes get() = roles.distinctBy { it.role.anime }.sumOf { it.progress }
+}

@@ -1,5 +1,8 @@
 package app.synckai.android.ui
 
+import androidx.compose.ui.res.pluralStringResource
+import app.synckai.android.core.sync.ListStatus
+import app.synckai.android.core.list.Voice
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -51,6 +54,7 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
 private const val FEW_ROLES = 8
+private const val FEW_VOICES = 3
 private const val LEAP_YEAR = 2024
 
 class PersonActions(
@@ -75,7 +79,7 @@ fun PersonScreen(state: PersonState, kind: PersonKind, parent: String?, actions:
         PageTop(parent, kind.title, actions.onBack)
         val person = state.person
         when {
-            person != null -> Content(person, actions, translation, hidden)
+            person != null -> Content(person, state.voice, actions, translation, hidden)
             state.failed -> StateCard(stringResource(R.string.page_failed), actions.onRetry)
             else -> KaiLoading(stringResource(R.string.page_loading))
         }
@@ -83,8 +87,9 @@ fun PersonScreen(state: PersonState, kind: PersonKind, parent: String?, actions:
 }
 
 @Composable
-private fun Content(person: Person, actions: PersonActions, translation: SynopsisTranslation?, hidden: Boolean) {
+private fun Content(person: Person, voice: Voice?, actions: PersonActions, translation: SynopsisTranslation?, hidden: Boolean) {
     Identity(person)
+    voice?.let { Heard(it, person.kind == PersonKind.CHARACTER, actions) }
     person.stats?.let { Tiles(it) }
     person.about?.let { Synopsis(R.string.person_about, it, translation, actions.onTranslate, actions.onKeepOriginal) }
     if (person.roles.isNotEmpty()) Folded(if (person.kind == PersonKind.STAFF) R.string.person_voices else R.string.person_appears, person.roles, FEW_ROLES) { Roles(it, actions) }
@@ -102,6 +107,32 @@ private fun Content(person: Person, actions: PersonActions, translation: Synopsi
     var reporting by rememberSaveable { mutableStateOf(false) }
     PlainButton(onClick = { if (hidden) onHide(false) else reporting = true }, Modifier.fillMaxWidth()) { Text(stringResource(if (hidden) R.string.member_show else R.string.report_or_hide)) }
     if (reporting) ReportDialog(person.name, { actions.onOpen(person.page) }, { onHide(true) }) { reporting = false }
+}
+
+/** « Tu connais cette voix » : les autres rôles du doubleur dans les séries de la personne. */
+@Composable
+private fun Heard(voice: Voice, named: Boolean, actions: PersonActions) = Panel {
+    Text(stringResource(R.string.voice_known), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+    if (named) LinkRow(R.string.voice_actor, voice.actor) { actions.onPerson(voice.actor.kind, voice.actor.id) }
+    Hint(if (voice.more) stringResource(R.string.voice_heard_more, numberText(voice.episodes)) else pluralStringResource(R.plurals.voice_heard, voice.episodes, voice.episodes))
+    var all by rememberSaveable { mutableStateOf(false) }
+    Text(stringResource(if (named) R.string.voice_also else R.string.voice_roles), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    (if (all) voice.roles else voice.roles.take(FEW_VOICES)).forEach { (role, status, progress) ->
+        val link = role.link
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(MaterialTheme.shapes.small).clickable(role = Role.Button) { if (link != null) actions.onPerson(link.kind, link.id) else actions.onAnime(role.anime) },
+            Arrangement.spacedBy(12.dp),
+            Alignment.CenterVertically,
+        ) {
+            // Décoratif : le nom est écrit à côté
+            AsyncImage(link?.picture ?: role.cover, null, Modifier.size(44.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant), contentScale = ContentScale.Crop, alignment = Alignment.TopCenter)
+            Column(Modifier.weight(1f)) {
+                Text(link?.name ?: role.title, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(listOfNotNull(role.title.takeIf { link != null }, stringResource(status.label), stringResource(R.string.episode_short, progress).takeIf { status != ListStatus.COMPLETED }).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+    if (!all && voice.roles.size > FEW_VOICES) PlainButton(onClick = { all = true }) { Text(stringResource(R.string.page_show_all)) }
 }
 
 /** Favoris d'un membre, ou de la personne sur son profil. */

@@ -1296,4 +1296,15 @@
     <string name="bell_other">Du nouveau à lire sur AniList</string>
     <string name="news_70">Une cloche à côté des réglages : tes notifications AniList, avec le nombre de non lues
 Avec MyAnimeList seul, la cloche montre les nouveaux épisodes et les suites que SyncKai a repérés</string>
+    <string name="voice_known">Tu connais cette voix !</string>
+    <string name="voice_actor">Voix</string>
+    <string name="voice_heard_more">Déjà plus de %1$s épisodes entendus.</string>
+    <string name="voice_also">Dans tes séries, c\'est aussi la voix de</string>
+    <string name="voice_roles">Dans tes séries, c\'est la voix de</string>
+    <string name="news_71">« Tu connais cette voix ! » : sur la page d\'un personnage ou d\'un doubleur, ses autres rôles déjà entendus dans tes séries</string>
+    <plurals name="voice_heard">
+        <item quantity="one">Déjà entendue pendant %1$d épisode.</item>
+        <item quantity="many">Déjà entendue pendant %1$d d\'épisodes.</item>
+        <item quantity="other">Déjà entendue pendant %1$d épisodes.</item>
+    </plurals>
 </resources>

@@ -1297,4 +1297,15 @@
     <string name="bell_other">Há novidades no AniList</string>
     <string name="news_70">Um sino ao lado das configurações: suas notificações do AniList, com o número das não lidas
 Só com o MyAnimeList, o sino mostra os novos episódios e sequências que o SyncKai encontrou</string>
+    <string name="voice_known">Você conhece esta voz!</string>
+    <string name="voice_actor">Voz</string>
+    <string name="voice_heard_more">Mais de %1$s episódios já ouvidos.</string>
+    <string name="voice_also">Nas suas séries, também é a voz de</string>
+    <string name="voice_roles">Nas suas séries, é a voz de</string>
+    <string name="news_71">“Você conhece esta voz!”: na página de um personagem ou dublador, os outros papéis que você já ouviu nas suas séries</string>
+    <plurals name="voice_heard">
+        <item quantity="one">Já ouvida em %1$d episódio.</item>
+        <item quantity="many">Já ouvida em %1$d de episódios.</item>
+        <item quantity="other">Já ouvida em %1$d episódios.</item>
+    </plurals>
 </resources>

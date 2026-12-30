@@ -1,5 +1,7 @@
 package app.synckai.android.ui
 
+import app.synckai.android.core.list.Voice
+import app.synckai.android.core.list.HeardRole
 import app.synckai.android.service.BellState
 import app.synckai.android.core.list.BellKind
 import app.synckai.android.core.list.BellItem
@@ -1437,6 +1439,23 @@ class ScreensTest {
         compose.onNodeWithText("Sousou no Frieren, partie 9").performScrollTo().performClick()
         compose.onAllNodesWithText("Atsumi Tanezaki")[0].performScrollTo().performClick()
         assertEquals(listOf<Any>(9, PersonKind.STAFF to 3), opened)
+    }
+
+    @Test @Config(qualifiers = "fr-w411dp-h1600dp-xhdpi") fun knownVoice() {
+        val opened = mutableListOf<Any>()
+        fun heard(anime: Int, title: String, character: String, status: ListStatus, progress: Int) = HeardRole(PersonRole(anime, title, link = PersonLink(PersonKind.CHARACTER, 20 + anime, character)), status, progress)
+        val voice = Voice(PersonLink(PersonKind.STAFF, 3, "Atsumi Tanezaki"), listOf(
+            heard(1, "SPY×FAMILY", "Anya Forger", ListStatus.COMPLETED, 25), heard(2, "Dungeon Meshi", "Une fée", ListStatus.CURRENT, 5),
+            heard(3, "Dandadan", "Momo", ListStatus.PAUSED, 1), heard(4, "Yofukashi no Uta", "Akira", ListStatus.COMPLETED, 13),
+        ))
+        var kind by mutableStateOf(PersonKind.CHARACTER)
+        show("person-voice") { PersonScreen(PersonState("p/$kind", person.copy(kind = kind), voice = voice), kind, null, PersonActions(onPerson = { k, id -> opened += k to id })) }
+        listOf("Tu connais cette voix !", "Déjà entendue pendant 44 épisodes.", "Dans tes séries, c'est aussi la voix de", "SPY×FAMILY · Terminé", "Dungeon Meshi · En cours · E5").forEach { compose.onNodeWithText(it, useUnmergedTree = true).assertExists() }
+        compose.onNodeWithText("Akira", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithText("Anya Forger").performClick()
+        assertEquals(listOf<Any>(PersonKind.CHARACTER to 21), opened)
+        kind = PersonKind.STAFF
+        compose.onNodeWithText("Dans tes séries, c'est la voix de").assertExists()
     }
 
     @Test @Config(qualifiers = "fr-w411dp-h1600dp-xhdpi") fun staffAndStudioPages() {

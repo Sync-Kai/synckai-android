@@ -65,6 +65,7 @@
    58. The episode being watched follows from tab to tab, or stays in "Watching" (Settings › Display); "My lists" as rows, covers or a mosaic; four shortcuts on the app's icon; a quick settings tile (`feature/everywhere`).
    59. Spoiler shield: comments about an episode not seen yet stay hidden until tapped (Settings › Display); "For you" also draws from "Plan to watch" (`feature/dice-shield`).
    60. A bell next to the settings: AniList notifications, marked as read when opened; with MyAnimeList alone, whose API has none, the episodes and sequels SyncKai announced (`feature/bell`).
+   61. "You know this voice": on a character or a voice actor, their other roles in the series the person watched (`feature/voice`).
 
    Not portable as they are: side panel, keyboard shortcuts, « On this page », history imports (they live in the browser).
 5. **Release**: [privacy policy](../PRIVACY.md), listing and declarations, [internal testing](play-testing.md).

@@ -1297,4 +1297,15 @@
     <string name="bell_other">Ci sono novità su AniList</string>
     <string name="news_70">Una campanella accanto alle impostazioni: le tue notifiche di AniList, con il numero di quelle non lette
 Con il solo MyAnimeList, la campanella mostra i nuovi episodi e i sequel individuati da SyncKai</string>
+    <string name="voice_known">Conosci questa voce!</string>
+    <string name="voice_actor">Voce</string>
+    <string name="voice_heard_more">Già più di %1$s episodi ascoltati.</string>
+    <string name="voice_also">Nelle tue serie, è anche la voce di</string>
+    <string name="voice_roles">Nelle tue serie, è la voce di</string>
+    <string name="news_71">«Conosci questa voce!»: nella pagina di un personaggio o di un doppiatore, gli altri ruoli già sentiti nelle tue serie</string>
+    <plurals name="voice_heard">
+        <item quantity="one">Già sentita per %1$d episodio.</item>
+        <item quantity="many">Già sentita per %1$d di episodi.</item>
+        <item quantity="other">Già sentita per %1$d episodi.</item>
+    </plurals>
 </resources>

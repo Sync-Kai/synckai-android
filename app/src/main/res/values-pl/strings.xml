@@ -1329,4 +1329,16 @@
     <string name="bell_other">Coś nowego na AniList</string>
     <string name="news_70">Dzwonek obok ustawień: twoje powiadomienia z AniList z liczbą nieprzeczytanych
 Z samym MyAnimeList dzwonek pokazuje nowe odcinki i kontynuacje znalezione przez SyncKai</string>
+    <string name="voice_known">Znasz ten głos!</string>
+    <string name="voice_actor">Głos</string>
+    <string name="voice_heard_more">Znasz go już z ponad %1$s odcinków.</string>
+    <string name="voice_also">W twoich seriach to także głos postaci</string>
+    <string name="voice_roles">W twoich seriach to głos postaci</string>
+    <string name="news_71">„Znasz ten głos!”: na stronie postaci lub aktora głosowego inne role, które znasz ze swoich serii</string>
+    <plurals name="voice_heard">
+        <item quantity="one">Znasz go już z %1$d odcinka.</item>
+        <item quantity="few">Znasz go już z %1$d odcinków.</item>
+        <item quantity="many">Znasz go już z %1$d odcinków.</item>
+        <item quantity="other">Znasz go już z %1$d odcinka.</item>
+    </plurals>
 </resources>
