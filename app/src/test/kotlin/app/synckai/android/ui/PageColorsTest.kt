@@ -1,5 +1,6 @@
 package app.synckai.android.ui
 
+import kotlin.math.hypot
 import app.synckai.android.ui.theme.DAY
 import app.synckai.android.ui.theme.dayColors
 import androidx.compose.material3.ColorScheme
@@ -41,6 +42,15 @@ class PageColorsTest {
         val tinted = colors.tinted(Color(0xFFD6BB1A))
         assertNotEquals(colors.background, tinted.background)
         assertEquals(colors.primary, tinted.primary)
+    }
+
+    @Test fun aLightPageStaysAlmostWhite() = listOf("#d6bb1a", "#ff69b4", "#5078e4").forEach { hex ->
+        val tinted = dayColors.tinted(coverColor(hex)!!)
+        assertEquals(hex, dayColors.surface, tinted.surface)
+        listOf(tinted.background, tinted.surfaceVariant, tinted.outlineVariant).forEach { ground ->
+            val lab = DoubleArray(3).also { ColorUtils.colorToLAB(ground.toArgb(), it) }
+            assertTrue("$hex : ${lab.toList()}", hypot(lab[1], lab[2]) in 2.0..6.5)
+        }
     }
 
     @Test fun keepsTheCharterForAGreyCover() = assertEquals(colors.background, colors.tinted(Color(0xFF808080)).background)

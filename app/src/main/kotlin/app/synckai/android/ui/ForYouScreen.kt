@@ -221,7 +221,7 @@ private fun Reason(reason: RecoReason, genres: List<String>) = Column(
                 genreText(label),
                 style = MaterialTheme.typography.labelSmall,
                 color = Palette.Lavender,
-                modifier = Modifier.background(Palette.Lavender.copy(alpha = 0.16f), CircleShape).padding(horizontal = 8.dp, vertical = 2.dp),
+                modifier = Modifier.background(Palette.Lavender.copy(alpha = if (Palette.light) 0.08f else 0.16f), CircleShape).padding(horizontal = 8.dp, vertical = 2.dp),
             )
         }
     }

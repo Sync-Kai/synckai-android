@@ -141,7 +141,11 @@ class MainActivity : ComponentActivity() {
             val light = theme == ThemeChoice.LIGHT || (theme == ThemeChoice.PHONE && !isSystemInDarkTheme())
             var starting by rememberSaveable { mutableStateOf(animated) }
             // Le démarrage reste sombre
-            LaunchedEffect(light, starting) { styleBars(light && !starting) }
+            // Refait à chaque retour : après une rotation, Android oubliait parfois les icônes foncées
+            LifecycleResumeEffect(light, starting) {
+                styleBars(light && !starting)
+                onPauseOrDispose {}
+            }
             SyncKaiTheme(light) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     AppContent(container, requested, requestedShortcut, requestedAnime) {

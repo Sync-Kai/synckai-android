@@ -876,10 +876,11 @@ class ScreensTest {
                 1 -> SettingsScreen(Settings(), granted, emptyList(), listOf(profileOf(connected)), SettingsActions())
                 2 -> ForYouScreen(RecoState(loading = false, current = suggestion, genres = listOf("Action", "Drama")), ForYouActions())
                 3 -> Column { KaiFace.entries.chunked(4).forEach { row -> Row { row.forEach { Kai(it, Modifier.size(88.dp)) } } } }
-                else -> Column { Costume.entries.take(24).chunked(4).forEach { row -> Row { row.forEach { DressedKai(it, Modifier.size(88.dp)) } } } }
+                5 -> AnimeScreen(AnimePageState(1, frierenPage.copy(color = "#d6bb1a")), null, false, null, now, "En cours", EntryLinks(), AnimeActions())
+                else -> Column { (listOf(Costume.ANGELS, Costume.GEKIGA, Costume.GHOST, Costume.COOKING) + Costume.entries.take(20)).chunked(4).forEach { row -> Row { row.forEach { DressedKai(it, Modifier.size(88.dp)) } } } }
             }
         }
-        listOf("settings", "for-you", "kai", "costumes").forEachIndexed { index, name ->
+        listOf("settings", "for-you", "kai", "costumes", "yellow-page").forEachIndexed { index, name ->
             page = index + 1
             compose.onRoot().captureRoboImage("build/outputs/roborazzi/light-$name.png")
         }

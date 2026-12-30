@@ -16,6 +16,11 @@ private val HEX = Regex("#[0-9a-fA-F]{6}")
 /** Au-delà, un fond sombre devient criard. */
 private const val MAX_CHROMA = 24.0
 
+/** Sur un fond clair, la même teinte saute aux yeux : une affiche jaune rendait la page jaune vif. */
+private const val LIGHT_CHROMA = 5.0
+private const val LIGHT = 80
+private const val WHITE = 99
+
 /** Textes : à peine teintés. */
 private const val TEXT_CHROMA = 12.0
 
@@ -32,7 +37,8 @@ fun ColorScheme.tinted(cover: Color): ColorScheme {
     if (chroma < MIN_CHROMA) return this
     fun Color.like(limit: Double): Color {
         val light = DoubleArray(3).also { ColorUtils.colorToLAB(toArgb(), it) }[0]
-        val part = min(chroma, limit) / chroma
+        if (light > WHITE) return this
+        val part = min(chroma, if (light > LIGHT) LIGHT_CHROMA else limit) / chroma
         return Color(ColorUtils.LABToColor(light, lab[1] * part, lab[2] * part))
     }
     return copy(

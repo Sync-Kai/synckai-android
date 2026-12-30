@@ -81,6 +81,7 @@ class FeedReaderTest {
     }
 
     @Test fun forum() {
+        fun json(text: String) = apiJson.parseToJsonElement(text).jsonObject
         val user = """"user":{"id":2,"name":"B"}"""
         val topic = parseThread(json("""{"Thread":{"id":3,"title":"Titre","body":"Texte","createdAt":9,"likeCount":2,"replyCount":4,$user}}"""), 2)!!
         assertEquals(listOf("Titre\n\nTexte", true, true, 4), listOf(topic.text, topic.mine, topic.forum, topic.replies))
@@ -139,7 +140,7 @@ class FeedReaderTest {
         fun member(id: Int) = PersonLink(PersonKind.MEMBER, id, "M$id")
         fun by(id: Int, mine: Boolean = false) = item(id).copy(member = member(id), mine = mine)
         val replies = listOf(Reply(1, 0, member(2), ""), Reply(2, 0, member(4), ""))
-        val state = FeedState(items = listOf(by(1), by(2), by(3, mine = true), item(4).copy(member = null)), talk = Talk(by(1), replies), likers = Likers(1, false, 2, listOf(member(1), member(2))))
+        val state = FeedState(items = listOf(by(1), by(2), by(3, mine = true), item(4).copy(member = null)), talk = Talk(by(1), replies), likers = Likers(1, Likeable.ACTIVITY, 2, listOf(member(1), member(2))))
         val shown = state.without(setOf(2, 3))
         assertEquals(listOf(1, 3, 4), shown.items?.map { it.id })
         assertEquals(listOf(2), shown.talk?.replies?.map { it.id })

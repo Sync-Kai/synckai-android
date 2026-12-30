@@ -137,7 +137,7 @@ fun ScreenTitle(text: String, actions: @Composable RowScope.() -> Unit = {}) = R
         if (LocalFreshNews.current) Box(contentAlignment = Alignment.TopEnd) {
             RowButton(R.drawable.ic_gear, settings + ", " + stringResource(R.string.news_title), true, 48.dp, open)
             // Discret : rien ne s'ouvre tout seul après une mise à jour
-            Box(Modifier.padding(10.dp).size(8.dp).background(MaterialTheme.colorScheme.primary, CircleShape))
+            Box(Modifier.padding(10.dp).size(8.dp).background(Palette.Sakura, CircleShape))
         } else RowButton(R.drawable.ic_gear, settings, true, 48.dp, open)
     }
 }

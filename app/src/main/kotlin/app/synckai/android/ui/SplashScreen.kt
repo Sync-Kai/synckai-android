@@ -1,5 +1,8 @@
 package app.synckai.android.ui
 
+import app.synckai.android.ui.theme.DAY
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.ColorFilter
 import app.synckai.android.ui.theme.NIGHT
 import app.synckai.android.ui.theme.Palette
 import android.content.Context
@@ -93,6 +96,9 @@ private val HELMET = path("M106,62V70A36,36 0,0 1,70 106H58A36,36 0,0 1,22 70V66
 private val PLAY = path("M75,18L93,30L75,42Z")
 private val GRADIENT = Brush.linearGradient(0f to Color(0xFFFFB38A), 0.5f to Color(0xFFF58AC4), 1f to Color(0xFF8E7BFF), start = Offset(24f, 26f), end = Offset(106f, 108f))
 
+private val OUTLINE = listOf(-1f to -1f, 1f to -1f, -1f to 1f, 1f to 1f)
+private val EDGE = ColorFilter.tint(DAY.muted)
+
 /** Hauteur des yeux : ils se ferment et s'ouvrent autour. */
 private const val EYE_LINE = 70f
 
@@ -114,7 +120,12 @@ private fun DrawScope.kai(face: KaiFace?, open: Float, costume: Painter?, dresse
         drawPath(PLAY, GRADIENT, style = stroke(5f))
     }
     // Déjà réduit dans son dessin : le chapeau dépasse de la tête, pas du cadre
-    if (costume != null && dressed > 0f) with(costume) { draw(size, dressed.coerceAtMost(1f)) }
+    if (costume != null && dressed > 0f) with(costume) {
+        val shown = dressed.coerceAtMost(1f)
+        // Sur un fond clair, un liseré sombre : sans lui, une aile ou une toque blanche disparaît
+        if (visor) OUTLINE.forEach { (x, y) -> translate(x * size.width / VIEWPORT, y * size.height / VIEWPORT) { draw(size, shown, EDGE) } }
+        draw(size, shown)
+    }
     if (face != null) head {
         fun draw(eye: Eye) {
             if (eye.filled) drawPath(eye.shape, eye.color)
