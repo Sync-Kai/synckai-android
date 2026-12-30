@@ -95,22 +95,22 @@ private const val COVERS = 4
 
 /** Entrée du bilan dans le profil. La liste n'est lue qu'à l'ouverture. */
 @Composable
-fun YearCard(today: LocalDate, history: List<Watched>, zone: ZoneId, actions: YearActions) {
+fun YearCard(today: LocalDate, history: List<Watched>, zone: ZoneId, actions: YearActions, modifier: Modifier = Modifier) {
     var open by rememberSaveable { mutableStateOf(false) }
     val year = reviewYear(today)
     val sky = Sky.SUNSET
-    Row(
-        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(Brush.horizontalGradient(listOf(sky.top, sky.middle, sky.bottom))).clickable(role = Role.Button) { open = true }.padding(12.dp),
-        Arrangement.spacedBy(12.dp),
-        Alignment.CenterVertically,
-    ) {
-        Kai(KaiFace.HAPPY, Modifier.size(48.dp).background(sky.ink, RoundedCornerShape(10.dp)).padding(6.dp))
-        Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.year_title), style = MaterialTheme.typography.titleMedium, color = sky.ink)
-            Text(stringResource(R.string.year_open, year.toString()), style = MaterialTheme.typography.bodySmall, color = sky.ink)
-        }
-    }
+    MemoryTile(stringResource(R.string.year_title), stringResource(R.string.year_open, year.toString()), Brush.horizontalGradient(listOf(sky.top, sky.middle, sky.bottom)), sky.ink, modifier) { open = true }
     if (open) YearDialog(year, history, zone, actions) { open = false }
+}
+
+/** Petite entrée colorée du profil. */
+@Composable
+internal fun MemoryTile(title: String, text: String, sky: Brush, ink: Color, modifier: Modifier, onClick: () -> Unit) = Column(
+    modifier.clip(MaterialTheme.shapes.medium).background(sky).clickable(role = Role.Button, onClick = onClick).heightIn(min = 60.dp).padding(12.dp),
+    Arrangement.Center,
+) {
+    Text(title, style = MaterialTheme.typography.labelLarge, color = ink)
+    Text(text, style = MaterialTheme.typography.bodySmall, color = ink)
 }
 
 @Composable

@@ -22,6 +22,8 @@ data class Person(
     val native: String? = null,
     val otherNames: List<String> = emptyList(),
     val picture: String? = null,
+    /** Membre d'AniList. */
+    val banner: String? = null,
     val favourites: Int? = null,
     val birthday: Birthday? = null,
     val age: String? = null,

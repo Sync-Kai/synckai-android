@@ -316,7 +316,6 @@
     <string name="stats_all">Tutto</string>
     <string name="stats_since">dal %1$s</string>
     <string name="stats_empty">Nessun episodio sincronizzato in questo periodo</string>
-    <string name="stats_all_time">Dall’inizio</string>
     <plurals name="settings_platforms_summary">
         <item quantity="one">%1$d su %2$d attiva</item>
         <item quantity="many">%1$d su %2$d attive</item>
@@ -516,8 +515,6 @@
     <string name="person_birthday">Compleanno</string>
     <string name="person_age">Età</string>
     <string name="person_jobs">Professioni</string>
-    <string name="person_favourite_anime">Anime preferiti</string>
-    <string name="person_favourite_characters">Personaggi preferiti</string>
     <string name="feed_following">Seguiti</string>
     <string name="feed_global">Globale</string>
     <string name="feed_loading">Caricamento delle attività…</string>
@@ -574,8 +571,6 @@
     <string name="profile_started">Per anno di visione</string>
     <string name="profile_voices">Doppiatori</string>
     <string name="profile_deviation">Deviazione standard: %1$s</string>
-    <string name="person_favourite_staff">Persone preferite</string>
-    <string name="person_favourite_studios">Studi preferiti</string>
     <string name="page_statuses">Nelle liste dei membri di AniList</string>
     <string name="page_mean">Media non ponderata</string>
     <string name="page_your_score">Il tuo voto</string>
@@ -1188,7 +1183,6 @@
     <string name="theme_yuri">Yuri</string>
     <string name="theme_zombie">Zombie</string>
     <string name="wardrobe_title">Il tuo guardaroba</string>
-    <string name="wardrobe_open">Finisci un anime: i suoi temi vestono Kai</string>
     <string name="wardrobe_loading">Lettura della tua lista…</string>
     <string name="wardrobe_count">%1$s su %2$s</string>
     <string name="wardrobe_costumes">Costumi</string>
@@ -1492,4 +1486,12 @@
         <item quantity="many">%1$d attività precedenti</item>
         <item quantity="other">%1$d attività precedenti</item>
     </plurals>
+    <string name="profile_lists">Liste</string>
+    <string name="profile_tastes">Gusti</string>
+    <string name="profile_crew">Studi, voci, staff</string>
+    <string name="profile_favourites">Preferiti</string>
+    <string name="profile_years">Anni</string>
+    <string name="guess_play">Gioca</string>
+    <string name="guess_again">Rivedi</string>
+    <string name="news_80">Il tuo profilo sta in una schermata: il banner, i tuoi numeri, poi sezioni da aprire una alla volta\nKai e il suo costume sono nell\'angolo della tua scheda: toccali per aprire il guardaroba\nIl profilo dei membri ha lo stesso aspetto\nSu un tablet è tutto aperto, fianco a fianco</string>
 </resources>

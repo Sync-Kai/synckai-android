@@ -25,13 +25,13 @@ private const val STATS = "mediaListOptions{scoreFormat}statistics{anime{" +
 private val COUNTRY = Regex("[A-Z]{2}")
 private const val FAVOURITES = "favourites{anime(perPage:25){nodes{id isAdult title{userPreferred}coverImage{medium}seasonYear}}characters(perPage:25){nodes{id name{full}image{medium}}}" +
     "staff(perPage:25){nodes{id name{full}image{medium}}}studios(perPage:25){nodes{id name}}}"
-internal const val PROFILE = "{Viewer{id name siteUrl avatar{medium}$STATS$FAVOURITES}}"
+internal const val PROFILE = "{Viewer{id name siteUrl bannerImage avatar{medium large}$STATS$FAVOURITES}}"
 
 /** Public. Le texte libre du membre n'est pas demandé. */
-internal const val MEMBER = "query(\$id:Int){User(id:\$id){id name siteUrl avatar{medium large}$STATS$FAVOURITES}}"
+internal const val MEMBER = "query(\$id:Int){User(id:\$id){id name siteUrl bannerImage avatar{medium large}$STATS$FAVOURITES}}"
 
 /** Profil de la personne sur un service, `favourites` chez AniList seulement : privé, jamais noté dans le journal ni gardé sur le téléphone. */
-data class Profile(val name: String, val picture: String?, val page: String, val stats: ProfileStats, val favourites: Person? = null)
+data class Profile(val name: String, val picture: String?, val page: String, val stats: ProfileStats, val favourites: Person? = null, val banner: String? = null)
 
 internal fun parseMember(data: JsonObject): Person? = data.read("User", RawProfile.serializer())?.toPerson()
 
@@ -109,6 +109,7 @@ private data class RawProfile(
     val id: Int,
     val name: String,
     val siteUrl: String? = null,
+    val bannerImage: String? = null,
     val avatar: RawPicture = RawPicture(),
     val mediaListOptions: RawOptions = RawOptions(),
     val statistics: RawStatistics = RawStatistics(),
@@ -122,6 +123,7 @@ private data class RawProfile(
         name,
         page,
         picture = (avatar.large ?: avatar.medium).image(),
+        banner = bannerImage.image(),
         works = favourites.anime.nodes.mapNotNull { it.toRole() },
         characters = favourites.characters.nodes.mapNotNull { it.toLink(PersonKind.CHARACTER) },
         people = favourites.staff.nodes.mapNotNull { it.toLink(PersonKind.STAFF) },
@@ -131,9 +133,10 @@ private data class RawProfile(
 
     fun toProfile() = Profile(
         name = name,
-        picture = avatar.medium?.takeIf { it.startsWith("https://") },
+        picture = (avatar.large ?: avatar.medium).image(),
         page = page,
         stats = statistics.anime.toStats(mediaListOptions.scoreFormat),
         favourites = toPerson(),
+        banner = bannerImage.image(),
     )
 }

@@ -1,5 +1,6 @@
 package app.synckai.android.ui
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -148,22 +149,18 @@ private fun achievements(list: List<YearEntry>): List<Outfit> = Achievement.entr
     Outfit(achievement.name, achievement.outfit, won, { achievement.label() }, { if (won) stringResource(R.string.wardrobe_won) else stringResource(R.string.wardrobe_count, numberText(progress), numberText(achievement.goal)) }, { achievement.text() })
 }
 
-/** Entrée de la garde-robe dans le profil. La liste n'est lue qu'à l'ouverture. */
+/** Entrée de la garde-robe : Kai, avec sa tenue, dans le coin de la carte du profil. La liste n'est lue qu'à l'ouverture. */
 @Composable
-fun WardrobeCard(actions: WardrobeActions) {
+fun WardrobeKai(actions: WardrobeActions) {
     var open by rememberSaveable { mutableStateOf(false) }
     // Ce qui était déjà montré à l'ouverture : les nouveautés restent marquées jusqu'à la fermeture, même si l'écran tourne
     val seen by rememberSaveable(open) { mutableStateOf<List<String>?>(actions.seen?.toList()) }
-    Row(
-        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(MaterialTheme.colorScheme.surface).border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.medium).clickable(role = Role.Button) { open = true }.padding(12.dp),
-        Arrangement.spacedBy(12.dp),
-        Alignment.CenterVertically,
-    ) {
-        val worn = outfitNamed(actions.worn)
-        Kai(if (worn == null) KaiFace.HAPPY else null, Modifier.size(48.dp), worn?.let { painterResource(it) })
-        Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.wardrobe_title), style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(R.string.wardrobe_open), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    val worn = outfitNamed(actions.worn)
+    val label = stringResource(R.string.wardrobe_title)
+    Box(Modifier.fillMaxSize().clip(RoundedCornerShape(20.dp)).clickable(role = Role.Button) { open = true }.semantics { contentDescription = label }) {
+        Kai(if (worn == null) KaiFace.HAPPY else null, Modifier.fillMaxSize(), worn?.let { painterResource(it) })
+        Box(Modifier.align(Alignment.BottomEnd).size(28.dp).background(MaterialTheme.colorScheme.surface, CircleShape).border(1.dp, MaterialTheme.colorScheme.outline, CircleShape), Alignment.Center) {
+            SmallIcon(R.drawable.ic_hanger, null, 16.dp, MaterialTheme.colorScheme.onSurface)
         }
     }
     if (open) WardrobeDialog(actions, seen?.toSet()) { open = false }

@@ -73,7 +73,7 @@ class PersonActions(
 @Composable
 fun PersonScreen(state: PersonState, kind: PersonKind, parent: String?, actions: PersonActions, translation: SynopsisTranslation? = null, hidden: Boolean = false) = key(state.page) {
     Column(
-        Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal = sideMargin(), vertical = 16.dp),
+        Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal = if (kind == PersonKind.MEMBER) profileMargin() else sideMargin(), vertical = 16.dp),
         Arrangement.spacedBy(16.dp),
     ) {
         PageTop(parent, kind.title, actions.onBack)
@@ -88,25 +88,33 @@ fun PersonScreen(state: PersonState, kind: PersonKind, parent: String?, actions:
 
 @Composable
 private fun Content(person: Person, voice: Voice?, actions: PersonActions, translation: SynopsisTranslation?, hidden: Boolean) {
+    if (person.kind == PersonKind.MEMBER) return Member(person, actions, hidden)
     Identity(person)
     voice?.let { Heard(it, person.kind == PersonKind.CHARACTER, actions) }
-    person.stats?.let { Tiles(it) }
     person.about?.let { Synopsis(R.string.person_about, it, translation, actions.onTranslate, actions.onKeepOriginal) }
     if (person.roles.isNotEmpty()) Folded(if (person.kind == PersonKind.STAFF) R.string.person_voices else R.string.person_appears, person.roles, FEW_ROLES) { Roles(it, actions) }
-    if (person.kind == PersonKind.MEMBER) Favourites(person, actions.onAnime, actions.onPerson)
-    else if (person.works.isNotEmpty()) Folded(person.kind.works, person.works, FEW_ROLES) { Roles(it, actions) }
-    person.stats?.let { Blocks(it, actions.onPerson) }
+    if (person.works.isNotEmpty()) Folded(person.kind.works, person.works, FEW_ROLES) { Roles(it, actions) }
     val label = stringResource(R.string.series_open_title_on, person.name, Tracker.ANILIST.label)
     SecondaryButton(onClick = { actions.onOpen(person.page) }, Modifier.fillMaxWidth().semantics { contentDescription = label }) {
         TrackerLogo(Tracker.ANILIST, 18.dp)
         Text(Tracker.ANILIST.label, Modifier.weight(1f).padding(start = 12.dp))
         SmallIcon(R.drawable.ic_external, null, 14.dp, MaterialTheme.colorScheme.onSurfaceVariant)
     }
-    val onHide = actions.onHide
-    if (person.kind != PersonKind.MEMBER || onHide == null) return
+}
+
+/** Le profil d'un membre, avec les mêmes rubriques que le sien. */
+@Composable
+private fun Member(person: Person, actions: PersonActions, hidden: Boolean) = ProfileLayout(statsParts(person.stats, person, actions.onAnime, actions.onPerson), foot = {
+    actions.onHide?.let { Hiding(person, hidden, { actions.onOpen(person.page) }, it) }
+}) {
+    ProfileHead(person.name, person.picture, person.banner, Tracker.ANILIST, stringResource(R.string.series_open_title_on, person.name, Tracker.ANILIST.label), person.stats, { actions.onOpen(person.page) })
+}
+
+@Composable
+private fun Hiding(person: Person, hidden: Boolean, onOpen: () -> Unit, onHide: (Boolean) -> Unit) {
     var reporting by rememberSaveable { mutableStateOf(false) }
     PlainButton(onClick = { if (hidden) onHide(false) else reporting = true }, Modifier.fillMaxWidth()) { Text(stringResource(if (hidden) R.string.member_show else R.string.report_or_hide)) }
-    if (reporting) ReportDialog(person.name, { actions.onOpen(person.page) }, { onHide(true) }) { reporting = false }
+    if (reporting) ReportDialog(person.name, onOpen, { onHide(true) }) { reporting = false }
 }
 
 /** « Tu connais cette voix » : les autres rôles du doubleur dans les séries de la personne. */
@@ -135,19 +143,10 @@ private fun Heard(voice: Voice, named: Boolean, actions: PersonActions) = Panel 
     if (!all && voice.roles.size > FEW_VOICES) PlainButton(onClick = { all = true }) { Text(stringResource(R.string.page_show_all)) }
 }
 
-/** Favoris d'un membre, ou de la personne sur son profil. */
-@Composable
-internal fun Favourites(person: Person, onAnime: (Int) -> Unit, onPerson: (PersonKind, Int) -> Unit) {
-    if (person.works.isNotEmpty()) Folded(R.string.person_favourite_anime, person.works, FEW_ROLES) { Roles(it, PersonActions(onAnime = onAnime, onPerson = onPerson)) }
-    if (person.characters.isNotEmpty()) Strip(R.string.person_favourite_characters) { person.characters.forEach { Favourite(it) { onPerson(it.kind, it.id) } } }
-    if (person.people.isNotEmpty()) Strip(R.string.person_favourite_staff) { person.people.forEach { Favourite(it) { onPerson(it.kind, it.id) } } }
-    if (person.studios.isNotEmpty()) Titled(R.string.person_favourite_studios) { person.studios.forEach { LinkRow(null, it) { onPerson(it.kind, it.id) } } }
-}
-
 @Composable
 private fun Identity(person: Person) = Panel {
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (person.kind != PersonKind.STUDIO) Enlargeable(person.picture, R.string.image_open, person.name, (if (person.kind == PersonKind.MEMBER) Modifier.size(88.dp) else Modifier.size(100.dp, 142.dp)).clip(RoundedCornerShape(6.dp))) {
+        if (person.kind != PersonKind.STUDIO) Enlargeable(person.picture, R.string.image_open, person.name, Modifier.size(100.dp, 142.dp).clip(RoundedCornerShape(6.dp))) {
             Portrait(person.picture, Modifier.fillMaxSize())
         }
         Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) {
@@ -201,12 +200,6 @@ private fun LinkedPerson(link: PersonLink, onClick: () -> Unit) = Row(
 ) {
     Text(link.name, style = MaterialTheme.typography.labelMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
     AsyncImage(link.picture, null, Modifier.size(36.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant), contentScale = ContentScale.Crop, alignment = Alignment.TopCenter)
-}
-
-@Composable
-private fun Favourite(link: PersonLink, onClick: () -> Unit) = Column(Modifier.width(88.dp).clip(MaterialTheme.shapes.small).clickable(role = Role.Button, onClick = onClick)) {
-    Portrait(link.picture, PORTRAIT)
-    Text(link.name, style = MaterialTheme.typography.labelMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
 }
 
 private val PersonKind.works

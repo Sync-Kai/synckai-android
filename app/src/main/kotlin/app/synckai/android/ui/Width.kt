@@ -46,10 +46,11 @@ fun twoPanes(): Boolean = LocalWindowInfo.current.containerDpSize.width >= TWO_P
 
 /** Marge de chaque côté, qui centre le contenu sur un écran large. Une marge plutôt qu'une largeur : le doigt fait défiler la page de partout. */
 @Composable
-fun sideMargin(max: Dp = PAGE_WIDTH, menu: Boolean = true): Dp {
-    val width = LocalPaneWidth.current ?: (LocalWindowInfo.current.containerDpSize.width - if (menu && isWide()) MENU_WIDTH else 0.dp)
-    return maxOf(16.dp, (width - max) / 2)
-}
+fun sideMargin(max: Dp = PAGE_WIDTH, menu: Boolean = true): Dp = maxOf(16.dp, (paneWidth(menu) - max) / 2)
+
+/** Largeur laissée à la page, à côté du menu et de l'autre volet. */
+@Composable
+fun paneWidth(menu: Boolean = true): Dp = LocalPaneWidth.current ?: (LocalWindowInfo.current.containerDpSize.width - if (menu && isWide()) MENU_WIDTH else 0.dp)
 
 /** Largeur du volet, `null` quand la page occupe tout l'écran. */
 private val LocalPaneWidth = compositionLocalOf<Dp?> { null }

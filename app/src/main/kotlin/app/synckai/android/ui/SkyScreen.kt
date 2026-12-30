@@ -68,9 +68,9 @@ private const val DUST = 140
 
 /** Entrée du ciel dans le profil. La liste n'est lue qu'à l'ouverture. */
 @Composable
-fun SkyCard(actions: YearActions, onAnime: (Int) -> Unit) {
+fun SkyCard(actions: YearActions, modifier: Modifier = Modifier, onAnime: (Int) -> Unit) {
     var open by rememberSaveable { mutableStateOf(false) }
-    ProfileEntry(stringResource(R.string.sky_title), stringResource(R.string.sky_open), KaiFace.AWAKE) { open = true }
+    MemoryTile(stringResource(R.string.sky_title), stringResource(R.string.sky_open), Brush.verticalGradient(DUSK.take(2)), NIGHT.ink, modifier) { open = true }
     if (open) ListDialog(R.string.sky_title, actions.load, { open = false }) { list ->
         SkyPage(remember(list) { list.sky() }, actions.onShare, {
             open = false

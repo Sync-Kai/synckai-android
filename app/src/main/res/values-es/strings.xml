@@ -316,7 +316,6 @@
     <string name="stats_all">Todo</string>
     <string name="stats_since">desde el %1$s</string>
     <string name="stats_empty">Ningún episodio sincronizado en este período</string>
-    <string name="stats_all_time">Desde el principio</string>
     <plurals name="settings_platforms_summary">
         <item quantity="one">%1$d de %2$d activa</item>
         <item quantity="many">%1$d de %2$d activas</item>
@@ -516,8 +515,6 @@
     <string name="person_birthday">Cumpleaños</string>
     <string name="person_age">Edad</string>
     <string name="person_jobs">Profesiones</string>
-    <string name="person_favourite_anime">Animes favoritos</string>
-    <string name="person_favourite_characters">Personajes favoritos</string>
     <string name="feed_following">Siguiendo</string>
     <string name="feed_global">Global</string>
     <string name="feed_loading">Cargando la actividad…</string>
@@ -574,8 +571,6 @@
     <string name="profile_started">Por año de visionado</string>
     <string name="profile_voices">Actores de voz</string>
     <string name="profile_deviation">Desviación típica: %1$s</string>
-    <string name="person_favourite_staff">Personas favoritas</string>
-    <string name="person_favourite_studios">Estudios favoritos</string>
     <string name="page_statuses">En las listas de los miembros de AniList</string>
     <string name="page_mean">Media sin ponderar</string>
     <string name="page_your_score">Tu nota</string>
@@ -1188,7 +1183,6 @@
     <string name="theme_yuri">Yuri</string>
     <string name="theme_zombie">Zombis</string>
     <string name="wardrobe_title">Tu armario</string>
-    <string name="wardrobe_open">Termina un anime: sus temas visten a Kai</string>
     <string name="wardrobe_loading">Leyendo tu lista…</string>
     <string name="wardrobe_count">%1$s de %2$s</string>
     <string name="wardrobe_costumes">Disfraces</string>
@@ -1492,4 +1486,12 @@
         <item quantity="many">%1$d actividades anteriores</item>
         <item quantity="other">%1$d actividades anteriores</item>
     </plurals>
+    <string name="profile_lists">Listas</string>
+    <string name="profile_tastes">Gustos</string>
+    <string name="profile_crew">Estudios, voces, equipo</string>
+    <string name="profile_favourites">Favoritos</string>
+    <string name="profile_years">Años</string>
+    <string name="guess_play">Jugar</string>
+    <string name="guess_again">Ver</string>
+    <string name="news_80">Tu perfil cabe en una pantalla: tu banner, tus números y secciones que abres una a una\nKai y su atuendo están en la esquina de tu tarjeta: tócalos para abrir el armario\nEl perfil de los miembros tiene el mismo aspecto\nEn una tableta, todo está abierto en paralelo</string>
 </resources>

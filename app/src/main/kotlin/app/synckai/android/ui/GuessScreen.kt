@@ -65,8 +65,23 @@ fun GuessCard(today: LocalDate, actions: GuessActions) {
     val day = today.toEpochDay()
     val streak = actions.game.streakOn(day)
     val won = actions.game.guess?.let { it.day == day && it.won } == true
-    val text = stringResource(if (won) R.string.guess_tomorrow else R.string.guess_open)
-    ProfileEntry(stringResource(R.string.guess_title), if (streak > 0) text + "\n" + stringResource(R.string.guess_streak, streak) else text, if (won) KaiFace.HAPPY else KaiFace.SEARCHING) { open = true }
+    Panel {
+        val title = stringResource(R.string.guess_title)
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+            Kai(if (won) KaiFace.HAPPY else KaiFace.SEARCHING, Modifier.size(44.dp))
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.labelLarge)
+                Text(
+                    if (won) stringResource(R.string.guess_tomorrow) else if (streak > 0) stringResource(R.string.guess_streak, streak) else stringResource(R.string.guess_open),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            // Trouvé, le jeu du jour se revoit ; il n'attire plus l'œil
+            if (won) PlainButton(onClick = { open = true }) { Text(stringResource(R.string.guess_again)) }
+            else PrimaryButton(onClick = { open = true }) { Text(stringResource(R.string.guess_play)) }
+        }
+    }
     if (open) ListDialog(R.string.guess_title, actions.load, { open = false }) { list ->
         LaunchedEffect(list, day) { actions.onChange { it.on(day, list) } }
         val guess = actions.game.guess?.takeIf { it.day == day }

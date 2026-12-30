@@ -313,7 +313,6 @@
     <string name="stats_all">All</string>
     <string name="stats_since">since %1$s</string>
     <string name="stats_empty">No episode synced in this period</string>
-    <string name="stats_all_time">All time</string>
     <plurals name="settings_platforms_summary">
         <item quantity="one">%1$d of %2$d active</item>
         <item quantity="other">%1$d of %2$d active</item>
@@ -506,8 +505,6 @@
     <string name="person_birthday">Birthday</string>
     <string name="person_age">Age</string>
     <string name="person_jobs">Occupations</string>
-    <string name="person_favourite_anime">Favorite anime</string>
-    <string name="person_favourite_characters">Favorite characters</string>
     <string name="feed_following">Following</string>
     <string name="feed_global">Global</string>
     <string name="feed_loading">Loading the activity…</string>
@@ -564,8 +561,6 @@
     <string name="profile_started">By year watched</string>
     <string name="profile_voices">Voice actors</string>
     <string name="profile_deviation">Standard deviation: %1$s</string>
-    <string name="person_favourite_staff">Favourite people</string>
-    <string name="person_favourite_studios">Favourite studios</string>
     <string name="page_statuses">In AniList members\' lists</string>
     <string name="page_mean">Unweighted average</string>
     <string name="page_your_score">Your score</string>
@@ -1158,7 +1153,6 @@
     <string name="theme_yuri">Yuri</string>
     <string name="theme_zombie">Zombies</string>
     <string name="wardrobe_title">Your wardrobe</string>
-    <string name="wardrobe_open">Finish an anime: its themes dress Kai</string>
     <string name="wardrobe_loading">Reading your list…</string>
     <string name="wardrobe_count">%1$s of %2$s</string>
     <string name="wardrobe_costumes">Costumes</string>
@@ -1455,4 +1449,12 @@
         <item quantity="one">%1$d earlier activity</item>
         <item quantity="other">%1$d earlier activities</item>
     </plurals>
+    <string name="profile_lists">Lists</string>
+    <string name="profile_tastes">Tastes</string>
+    <string name="profile_crew">Studios, voices, staff</string>
+    <string name="profile_favourites">Favorites</string>
+    <string name="profile_years">Years</string>
+    <string name="guess_play">Play</string>
+    <string name="guess_again">View</string>
+    <string name="news_80">Your profile fits on one screen: your banner, your numbers, then sections you open one at a time\nKai and their outfit now sit in the corner of your card: tap them to open the wardrobe\nMembers\' profiles have the same look\nOn a tablet, everything is open side by side</string>
 </resources>

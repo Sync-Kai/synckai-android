@@ -227,6 +227,7 @@ import org.junit.Assert.assertTrue
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.hasText
 import org.junit.Rule
 import org.junit.Test
@@ -1140,17 +1141,22 @@ class ScreensTest {
         assertEquals("commentaire", done.last())
     }
 
+    private fun unfold(title: String) = compose.onNode(hasText(title) and hasClickAction()).performScrollTo().performClick()
+
     @Test fun statsOfTheChosenAccount() {
         val aniList = profileOf(connected, ProfileState(Profile("Exemple", null, "https://anilist.co/user/Exemple", ProfileStats(animes = 284, episodes = 6641, days = 114.0))))
         val mal = profileOf(connected, ProfileState(Profile("Exemple", null, "https://myanimelist.net/profile/Exemple", ProfileStats(animes = 285, mean = 76.0, rewatched = 14))), service = Tracker.MAL)
         show("profile-mal") { ProfileScreen(listOf(aniList, mal), emptyList(), listOf(600), LocalDate.of(2026, 12, 27), ZoneId.of("Europe/Paris"), default = Tracker.MAL) }
-        listOf("285", "14 revisionnages", "Depuis le début · MyAnimeList").forEach { compose.onNodeWithText(it, useUnmergedTree = true).performScrollTo().assertIsDisplayed() }
-        compose.onNodeWithText("MyAnimeList").assertExists()
-        compose.onNodeWithText("Voir mon profil").assertExists() // un seul bandeau
+        compose.onNodeWithText("285", useUnmergedTree = true).assertIsDisplayed()
+        unfold("Notes")
+        compose.onNodeWithText("14 revisionnages").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Goûts").assertDoesNotExist() // une rubrique vide n'est pas affichée
+        compose.onNodeWithText("MyAnimeList", useUnmergedTree = true).assertExists()
+        compose.onNodeWithContentDescription("Voir mon profil").assertExists() // un seul bandeau
         compose.onNode(hasText("AniList") and hasClickAction()).performScrollTo().performClick()
         compose.onNodeWithText("284", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("14 revisionnages").assertDoesNotExist()
-        compose.onNodeWithText("MyAnimeList").assertDoesNotExist()
+        compose.onNodeWithText("MyAnimeList", useUnmergedTree = true).assertDoesNotExist()
     }
 
     @Test fun myAnimeListAlone() {
@@ -1329,8 +1335,27 @@ class ScreensTest {
         show("profile-anilist") {
             ProfileScreen(listOf(ServiceProfile(Tracker.ANILIST, connected, ProfileState(Profile("Exemple", null, "https://anilist.co/user/Exemple", stats, favourites)), ProfileActions())), emptyList(), emptyList(), sunday, zone, onAnime = opened::add, onPerson = { kind, id -> opened += kind to id })
         }
-        listOf("Écart type : 1,2", "Magie", "Japon", "Chine", "2–6", "101+", "Sans fiche").forEach { compose.onNodeWithText(it, useUnmergedTree = true).assertExists() }
-        listOf("Atsumi Tanezaki", "Sousou no Frieren", "Keiichirou Saitou", "MADHOUSE").forEach { compose.onNodeWithText(it, useUnmergedTree = true).performScrollTo().performClick() }
+        fun reads(vararg texts: String) = texts.forEach { compose.onNodeWithText(it, useUnmergedTree = true).assertExists() }
+        fun opens(text: String) = compose.onNode(hasText(text) and hasClickAction()).performScrollTo().performClick()
+        unfold("Notes")
+        reads("Note moyenne · Écart type : 1,2")
+        unfold("Goûts")
+        compose.onNodeWithText("Note moyenne · Écart type : 1,2").assertDoesNotExist() // une rubrique à la fois
+        reads("Magie")
+        unfold("Pays")
+        reads("Japon", "Chine")
+        unfold("Épisodes")
+        reads("Par nombre d'épisodes", "2–6", "101+")
+        unfold("Studios, voix, équipe")
+        opens("Atsumi Tanezaki")
+        unfold("Équipe")
+        reads("Sans fiche")
+        unfold("Favoris")
+        opens("Sousou no Frieren")
+        unfold("Équipe")
+        opens("Keiichirou Saitou")
+        unfold("Studios")
+        opens("MADHOUSE")
         assertEquals(listOf<Any>(PersonKind.STAFF to 5, 154587, PersonKind.STAFF to 8, PersonKind.STUDIO to 11), opened)
     }
 
@@ -1353,18 +1378,86 @@ class ScreensTest {
                 SectionBar(Section.PROFILE) {}
             }
         }
-        listOf("AniList", "Exemple · connecté", "258", "7,6 / 10", "Tranche de vie", "8,1", "Film").forEach { compose.onNodeWithText(it, useUnmergedTree = true).assertIsDisplayed() }
+        listOf("AniList", "Exemple", "258", "4 épisodes · 30 j", "Terminé 215 · À regarder 67", "7,6 / 10", "Fantasy, Tranche de vie").forEach { compose.onNodeWithText(it, useUnmergedTree = true).assertIsDisplayed() }
+        compose.onNodeWithText("Studios, voix, équipe").assertDoesNotExist()
+        unfold("Notes")
         compose.onNodeWithContentDescription("8, 24 animes").assertIsDisplayed()
+        unfold("Goûts")
+        listOf("Tranche de vie", "8,1").forEach { compose.onNodeWithText(it, useUnmergedTree = true).assertIsDisplayed() }
+        unfold("Formats")
+        compose.onNodeWithText("Film", useUnmergedTree = true).assertIsDisplayed()
+        unfold("Décennies")
         compose.onNodeWithContentDescription("1990, 1 anime").assertIsDisplayed()
-        compose.onNodeWithText("STUDIOS").assertDoesNotExist()
-        listOf("ACTIVITÉ DE SYNCKAI", "4 épisodes", "depuis le 3 déc.", "≈ 13 h à rattraper · 2 séries", "Depuis le début · AniList").forEach { compose.onNodeWithText(it).assertIsDisplayed() }
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/profile-tastes.png")
+        unfold("Activité de SyncKai")
+        listOf("4 épisodes", "depuis le 3 déc.", "≈ 13 h à rattraper · 2 séries").forEach { compose.onNodeWithText(it).assertIsDisplayed() }
         compose.onNodeWithContentDescription("24 décembre, 2 épisodes").assertIsDisplayed()
         compose.onNodeWithText("7 j").performClick()
         compose.onNodeWithText("2 épisodes").assertIsDisplayed()
-        compose.onNodeWithText("Voir mon profil").performClick()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/profile-activity.png")
+        compose.onNodeWithContentDescription("Voir mon profil").performClick()
         assertEquals(listOf("https://anilist.co/user/Exemple"), opened)
         compose.onNodeWithText("Déconnecter").assertDoesNotExist()
     }
+
+    /** Le profil entier, avec ce qu'AniList donne : `account` change d'un essai à l'autre. */
+    @Composable
+    private fun FullProfile() {
+        fun face(id: Int, name: String) = PersonLink(PersonKind.CHARACTER, id, name)
+        val stats = ProfileStats(
+            258, 13940, 154.0, ScoreFormat.POINT_10, 76.2, deviation = 12.4,
+            statuses = mapOf(ListStatus.CURRENT to 12, ListStatus.COMPLETED to 215, ListStatus.PAUSED to 23, ListStatus.DROPPED to 8, ListStatus.PLANNING to 67),
+            scores = (1..10).associateWith { if (it < 5) 0 else it * 3 }, rewatched = 14,
+            genres = listOf(Tally("Fantasy", 120, 77.0), Tally("Slice of Life", 64, 81.2), Tally("Drama", 40)), tags = listOf(Tally("Magic", 60, 78.0)), formats = listOf(Tally("TV", 190), Tally("MOVIE", 30)),
+            studios = listOf(Tally("MADHOUSE", 21), Tally("Kyoto Animation", 14)), voices = listOf(Tally("Atsumi Tanezaki", 14)),
+        )
+        val favourites = Person(
+            PersonKind.MEMBER, 9, "Exemple", "https://anilist.co/user/Exemple",
+            works = List(10) { PersonRole(it + 1, if (it == 0) "Sousou no Frieren" else "Anime $it, un titre bien plus long que son image", null, 2023) },
+            characters = listOf(face(1, "Frieren"), face(2, "Fern")),
+        )
+        val profile = Profile("Exemple", null, "https://anilist.co/user/Exemple", stats, favourites)
+        ProfileScreen(
+            listOf(profileOf(connected, ProfileState(profile)), profileOf(connected, ProfileState(profile), Tracker.MAL)), emptyList(), listOf(600, 180), sunday, zone,
+            year = YearActions({ null }) {}, wardrobe = WardrobeActions({ dressing }, "PIRATES", null, {}, {}), guess = GuessActions({ emptyList() }, GuessGame(), {}, {}),
+        )
+    }
+
+    /** Tout tient sur un écran : la dernière entrée est visible sans défiler, même en 891 dp de haut. */
+    @Test fun theWholeProfileOnOneScreen() {
+        show("profile-full") { Column { Box(Modifier.weight(1f)) { FullProfile() }; SectionBar(Section.PROFILE) {} } }
+        listOf("Favoris", "Ton ciel", "Ton année en animes").forEach { compose.onNodeWithText(it).assertIsDisplayed() }
+        compose.onNodeWithContentDescription("Ta garde-robe").assertIsDisplayed()
+        unfold("Favoris")
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/profile-full-favourites.png")
+        compose.onNodeWithText("Voir tout").performScrollTo().performClick()
+        compose.onNodeWithText("Anime 9, un titre bien plus long que son image", useUnmergedTree = true).assertExists()
+        unfold("Listes")
+        compose.onNodeWithText("Voir tout").assertDoesNotExist()
+        compose.onNodeWithText("En pause", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test fun theWholeProfileInTheLightTheme() {
+        show("profile-full-light", light = true) { Column { Box(Modifier.weight(1f)) { FullProfile() }; SectionBar(Section.PROFILE) {} } }
+        unfold("Goûts")
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/profile-full-light-tastes.png")
+    }
+
+    @Test @Config(qualifiers = "de-w360dp-h800dp-xhdpi") fun theWholeProfileInLargeText() {
+        show("profile-full-large") {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 1.5f)) { FullProfile() }
+        }
+        compose.onNodeWithContentDescription("Deine Garderobe").assertIsDisplayed()
+    }
+
+    /** Sur une tablette, tout est ouvert : trois colonnes couchée, deux debout. */
+    @Test @Config(qualifiers = "fr-w1200dp-h800dp-land-xhdpi") fun theWholeProfileOnATablet() {
+        show("profile-full-tablet") { FullProfile() }
+        listOf("Tranche de vie", "En pause", "Frieren", "MADHOUSE").forEach { compose.onNodeWithText(it, useUnmergedTree = true).assertExists() }
+        compose.onNodeWithText("Goûts").assertHasNoClickAction()
+    }
+
+    @Test @Config(qualifiers = "fr-w800dp-h1200dp-port-xhdpi") fun theWholeProfileOnAStandingTablet() = show("profile-full-tablet-standing") { FullProfile() }
 
     private fun finished(id: Int, title: String, score: Double, episodes: Int, vararg genres: String) =
         YearEntry(id, title, null, ListStatus.COMPLETED, score, episodes, 24, genres.toList(), PartialDate(2026, 5, 2))
@@ -1436,7 +1529,7 @@ class ScreensTest {
         val opened = mutableListOf<Int>()
         val today = LocalDate.of(2026, 12, 30)
         show("guess-card") { Box(Modifier.padding(16.dp)) { GuessCard(today, GuessActions({ finished.map { it.copy(cover = "https://x/${it.id}.jpg") } }, game, { game = it(game) }, opened::add)) } }
-        compose.onNodeWithText("Devine l'anime").performClick()
+        compose.onNodeWithText("Jouer").performClick()
         compose.waitForIdle()
         compose.onNode(isDialog()).captureRoboImage("build/outputs/roborazzi/guess.png")
         val guess = game.guess!!
@@ -1450,7 +1543,8 @@ class ScreensTest {
         compose.onNode(isDialog()).captureRoboImage("build/outputs/roborazzi/guess-won.png")
         compose.onNodeWithText("Ouvrir la fiche").performScrollTo().performClick()
         assertEquals(listOf(guess.anime), opened)
-        compose.onNodeWithText("Trouvé ! Un autre demain\nJours de suite : 1").assertIsDisplayed()
+        compose.onNodeWithText("Trouvé ! Un autre demain").assertIsDisplayed()
+        compose.onNodeWithText("Revoir").assertIsDisplayed()
     }
 
     /** Relevé sur l'appareil : 1,8 pour 1 en thème clair pour les réponses désactivées. */
@@ -1552,8 +1646,8 @@ class ScreensTest {
     @Test fun newOutfitsStayMarkedWhenTheScreenTurns() {
         val tester = StateRestorationTester(compose)
         var seen by mutableStateOf<Set<String>?>(setOf("PIRATES"))
-        tester.setContent { SyncKaiTheme { WardrobeCard(WardrobeActions({ dressing }, null, seen, {}, { seen = it })) } }
-        compose.onNodeWithText("Ta garde-robe").performClick()
+        tester.setContent { SyncKaiTheme { Box(Modifier.size(84.dp)) { WardrobeKai(WardrobeActions({ dressing }, null, seen, {}, { seen = it })) } } }
+        compose.onNodeWithContentDescription("Ta garde-robe").performClick()
         fun assertNew() = compose.onNodeWithContentDescription("Volley-ball").assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Nouveau"))
         assertNew()
         tester.emulateSavedInstanceStateRestore()
@@ -1563,9 +1657,9 @@ class ScreensTest {
     @Test fun wardrobeCard() {
         var read = 0
         val seen = mutableListOf<Set<String>>()
-        show("wardrobe-card") { Box(Modifier.padding(16.dp)) { WardrobeCard(WardrobeActions({ read++; dressing }, "PIRATES", null, {}, { seen += it })) } }
+        show("wardrobe-card") { Box(Modifier.padding(16.dp).size(84.dp)) { WardrobeKai(WardrobeActions({ read++; dressing }, "PIRATES", null, {}, { seen += it })) } }
         assertEquals("rien n'est lu avant l'ouverture", 0, read)
-        compose.onNodeWithText("Ta garde-robe").performClick()
+        compose.onNodeWithContentDescription("Ta garde-robe").performClick()
         compose.waitForIdle()
         assertEquals(1, read)
         assertEquals(9 + 4, seen.single().size)
@@ -1584,6 +1678,7 @@ class ScreensTest {
         var retried = 0
         show("profile-loading") { ProfileScreen(listOf(ServiceProfile(Tracker.ANILIST, account, state, ProfileActions(onRetry = { retried++ }))), emptyList(), emptyList(), sunday, zone) }
         compose.onNodeWithText("Chargement de ton profil…").assertIsDisplayed()
+        unfold("Activité de SyncKai")
         compose.onNodeWithText("Aucun épisode synchronisé sur cette période").assertIsDisplayed()
         state = ProfileState(failed = true)
         compose.onNodeWithText("Réessayer").performClick()
@@ -1756,7 +1851,11 @@ class ScreensTest {
             done += "$it"
             hidden = it
         }), hidden = hidden) }
-        listOf("Animes favoris", "Personnages favoris", "Membre AniList").forEach { compose.onNodeWithText(it).assertExists() }
+        compose.onNodeWithContentDescription("Ouvrir Membre sur AniList").assertIsDisplayed()
+        unfold("Favoris")
+        compose.onNodeWithText("Sousou no Frieren", useUnmergedTree = true).assertExists()
+        unfold("Personnages")
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/person-member-open.png")
         compose.onNodeWithText("Signaler ou masquer").performScrollTo().performClick()
         compose.onNodeWithText("Signaler Membre").assertIsDisplayed()
         compose.onNodeWithText("Ouvrir sur AniList").performClick()

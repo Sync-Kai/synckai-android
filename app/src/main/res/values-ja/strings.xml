@@ -306,7 +306,6 @@
     <string name="stats_all">すべて</string>
     <string name="stats_since">%1$sから</string>
     <string name="stats_empty">この期間に同期したエピソードはありません</string>
-    <string name="stats_all_time">全期間</string>
     <plurals name="settings_platforms_summary">
         <item quantity="other">%2$d件中%1$d件がオン</item>
     </plurals>
@@ -492,8 +491,6 @@
     <string name="person_birthday">誕生日</string>
     <string name="person_age">年齢</string>
     <string name="person_jobs">職業</string>
-    <string name="person_favourite_anime">お気に入りのアニメ</string>
-    <string name="person_favourite_characters">お気に入りのキャラクター</string>
     <string name="feed_following">フォロー中</string>
     <string name="feed_global">全体</string>
     <string name="feed_loading">アクティビティを読み込み中…</string>
@@ -550,8 +547,6 @@
     <string name="profile_started">視聴した年別</string>
     <string name="profile_voices">声優</string>
     <string name="profile_deviation">標準偏差: %1$s</string>
-    <string name="person_favourite_staff">お気に入りの人物</string>
-    <string name="person_favourite_studios">お気に入りのスタジオ</string>
     <string name="page_statuses">AniListメンバーのリストでの状況</string>
     <string name="page_mean">単純平均</string>
     <string name="page_your_score">あなたのスコア</string>
@@ -1124,7 +1119,6 @@
     <string name="theme_yuri">百合</string>
     <string name="theme_zombie">ゾンビ</string>
     <string name="wardrobe_title">ワードローブ</string>
-    <string name="wardrobe_open">アニメを見終えると、テーマに合わせてKaiが着替えます</string>
     <string name="wardrobe_loading">リストを読み込み中…</string>
     <string name="wardrobe_count">%1$s / %2$s</string>
     <string name="wardrobe_costumes">コスチューム</string>
@@ -1414,4 +1408,12 @@
     <plurals name="feed_older">
         <item quantity="other">以前のアクティビティ%1$d件</item>
     </plurals>
+    <string name="profile_lists">リスト</string>
+    <string name="profile_tastes">好み</string>
+    <string name="profile_crew">スタジオ・声優・スタッフ</string>
+    <string name="profile_favourites">お気に入り</string>
+    <string name="profile_years">年</string>
+    <string name="guess_play">遊ぶ</string>
+    <string name="guess_again">見る</string>
+    <string name="news_80">プロフィールが1画面に収まるようになりました。バナー、数字、そして1つずつ開く項目\nカードの隅に衣装を着たKaiがいます。タップするとワードローブが開きます\nメンバーのプロフィールも同じデザインです\nタブレットでは、すべてが横に並んで開いています</string>
 </resources>

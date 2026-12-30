@@ -315,7 +315,6 @@
     <string name="stats_all">Tout</string>
     <string name="stats_since">depuis le %1$s</string>
     <string name="stats_empty">Aucun épisode synchronisé sur cette période</string>
-    <string name="stats_all_time">Depuis le début</string>
     <plurals name="settings_platforms_summary">
         <item quantity="one">%1$d sur %2$d active</item>
         <item quantity="many">%1$d sur %2$d actives</item>
@@ -515,8 +514,6 @@
     <string name="person_birthday">Anniversaire</string>
     <string name="person_age">Âge</string>
     <string name="person_jobs">Métiers</string>
-    <string name="person_favourite_anime">Animes favoris</string>
-    <string name="person_favourite_characters">Personnages favoris</string>
     <string name="feed_following">Abonnements</string>
     <string name="feed_global">Global</string>
     <string name="feed_loading">Chargement de l\'activité…</string>
@@ -573,8 +570,6 @@
     <string name="profile_started">Par année de visionnage</string>
     <string name="profile_voices">Doubleurs</string>
     <string name="profile_deviation">Écart type : %1$s</string>
-    <string name="person_favourite_staff">Personnes favorites</string>
-    <string name="person_favourite_studios">Studios favoris</string>
     <string name="page_statuses">Dans les listes des membres d\'AniList</string>
     <string name="page_mean">Moyenne brute</string>
     <string name="page_your_score">Ta note</string>
@@ -1187,7 +1182,6 @@
     <string name="theme_yuri">Yuri</string>
     <string name="theme_zombie">Zombie</string>
     <string name="wardrobe_title">Ta garde-robe</string>
-    <string name="wardrobe_open">Termine un anime : ses thèmes habillent Kai</string>
     <string name="wardrobe_loading">Lecture de ta liste…</string>
     <string name="wardrobe_count">%1$s sur %2$s</string>
     <string name="wardrobe_costumes">Costumes</string>
@@ -1491,4 +1485,12 @@
         <item quantity="many">%1$d activités précédentes</item>
         <item quantity="other">%1$d activités précédentes</item>
     </plurals>
+    <string name="profile_lists">Listes</string>
+    <string name="profile_tastes">Goûts</string>
+    <string name="profile_crew">Studios, voix, équipe</string>
+    <string name="profile_favourites">Favoris</string>
+    <string name="profile_years">Années</string>
+    <string name="guess_play">Jouer</string>
+    <string name="guess_again">Revoir</string>
+    <string name="news_80">Ton profil tient sur un écran : ta bannière, tes nombres, puis des rubriques à déplier une par une\nKai et sa tenue sont dans le coin de ta carte : touche-les pour ouvrir la garde-robe\nLe profil des membres a le même visage\nSur une tablette, tout est ouvert côte à côte</string>
 </resources>
