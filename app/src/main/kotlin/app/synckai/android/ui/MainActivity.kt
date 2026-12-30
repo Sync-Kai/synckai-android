@@ -309,8 +309,9 @@ private fun AppContent(container: AppContainer, requested: Section?, requestedAn
 
     val wide = isWide()
     val toCheck = if (mainSession.connected) activity.reviews.size + series.toRate.size else 0
-    // Changé, l'onglet repart de zéro : position, semaine, texte cherché, blocs ouverts
-    var visit by rememberSaveable { mutableIntStateOf(0) }
+    // Un numéro par onglet : changé, l'onglet repart de zéro (position, semaine, texte cherché, blocs ouverts), et les autres gardent leur place
+    var visits by rememberSaveable { mutableStateOf(List(Section.entries.size) { 0 }) }
+    val visit = "${section.name}-${visits[section.ordinal]}"
     val select = { chosen: Section ->
         // L'onglet déjà ouvert : retour à sa base
         if (chosen == section) {
@@ -318,7 +319,7 @@ private fun AppContent(container: AppContainer, requested: Section?, requestedAn
             tab = ActivityTab.SYNCKAI
             if (chosen == Section.SEARCH) container.search.clear()
             screens.removeState("section-$visit")
-            visit++
+            visits = visits.mapIndexed { index, count -> if (index == section.ordinal) count + 1 else count }
         }
         section = chosen
         container.feed.closeTalk()
