@@ -100,7 +100,7 @@ enum class Costume(val tags: List<String>, val genre: String? = null, val rank: 
     ICESPORTS(listOf("Ice Sports")), IDOL(listOf("Idol")), INCEST(listOf("Incest")), INDIGENOUS(listOf("Indigenous Cultures")), INN(listOf("Inn")),
     INSEKI(listOf("Inseki")), ISEKAI(listOf("Isekai", "Reverse Isekai")), IYASHIKEI(listOf("Iyashikei")), JAZZ(listOf("Jazz Music")), JOSEI(listOf("Josei"), rank = LAST),
     JUDO(listOf("Judo")), KABUKI(listOf("Kabuki")), KAIJU(listOf("Kaiju")), KARUTA(listOf("Karuta")), KEMONOMIMI(listOf("Kemonomimi")),
-    KIDS(listOf("Kids", "Primarily Child Cast"), rank = BROAD), KONBINI(listOf("Konbini")), KUUDERE(listOf("Kuudere")), LACROSSE(listOf("Lacrosse")),
+    KIDS(listOf("Kids", "Primarily Child Cast"), rank = BROAD), KONBINI(listOf("Konbini")), KUUDERE(listOf("Kuudere"), rank = BROAD), LACROSSE(listOf("Lacrosse")),
     LGBTQ(listOf("LGBTQ+ Themes")), LONGSTRIP(listOf("Long Strip", "Vertical Video"), rank = LAST), LOSTCIVILIZATION(listOf("Lost Civilization")),
     LOVETRIANGLE(listOf("Love Triangle")), MAGIC(listOf("Magic"), rank = BROAD), MAHJONG(listOf("Mahjong")), MAIDS(listOf("Maids")), MAKEUP(listOf("Makeup")),
     MARRIAGE(listOf("Marriage", "Arranged Marriage", "Matchmaking", "Fake Relationship")), MARTIALARTS(listOf("Martial Arts")), MATRIARCHY(listOf("Matriarchy")),
@@ -113,7 +113,7 @@ enum class Costume(val tags: List<String>, val genre: String? = null, val rank: 
     OJOUSAMA(listOf("Ojou-sama", "Villainess")), ORPHAN(listOf("Orphan"), rank = BROAD), OTAKU(listOf("Otaku Culture")), PARKOUR(listOf("Parkour")),
     PARODY(listOf("Parody", "Satire", "Meta"), rank = BROAD), PHILOSOPHY(listOf("Philosophy"), rank = BROAD), PHOTOGRAPHY(listOf("Photography")),
     PIRATES(listOf("Pirates")), POKER(listOf("Poker", "Gambling")), POLICE(listOf("Police"), rank = BROAD), POLITICS(listOf("Politics", "Class Struggle")),
-    POSTAPOCALYPTIC(listOf("Post-Apocalyptic")), POV(listOf("POV")), PRISON(listOf("Prison")), PROPHECY(listOf("Prophecy")), PROXYBATTLE(listOf("Proxy Battle")),
+    POSTAPOCALYPTIC(listOf("Post-Apocalyptic")), POV(listOf("POV")), PRISON(listOf("Prison")), PROPHECY(listOf("Prophecy")), PROXYBATTLE(listOf("Proxy Battle"), rank = BROAD),
     PSYCHOSEXUAL(listOf("Psychosexual")), PUPPETRY(listOf("Puppetry")), RAKUGO(listOf("Rakugo", "Manzai")), REALROBOT(listOf("Real Robot")),
     RECOVERY(listOf("Rehabilitation"), rank = BROAD), REINCARNATION(listOf("Reincarnation")), RELIGION(listOf("Religion", "Cult")), RESTAURANT(listOf("Restaurant")),
     REVENGE(listOf("Revenge")), ROBOTS(listOf("Robots", "Artificial Intelligence", "Cyborg")), ROTOSCOPING(listOf("Rotoscoping")), RUGBY(listOf("Rugby")),
@@ -127,12 +127,12 @@ enum class Costume(val tags: List<String>, val genre: String? = null, val rank: 
     SURREAL(listOf("Surreal Comedy"), rank = BROAD), SURVIVAL(listOf("Survival"), rank = BROAD), SWIMMING(listOf("Swimming")), TABLETENNIS(listOf("Table Tennis")),
     TANNEDSKIN(listOf("Tanned Skin"), rank = LAST), TEACHER(listOf("Teacher")), TEENS(listOf("Primarily Teen Cast"), rank = LAST),
     TEENSLOVE(listOf("Teens' Love"), rank = BROAD), TENNIS(listOf("Tennis")), TERRORISM(listOf("Terrorism")),
-    TIME(listOf("Time Loop", "Time Manipulation", "Time Skip", "Achronological Order", "Anachronism"), rank = BROAD), TOMBOY(listOf("Tomboy")),
+    TIME(listOf("Time Loop", "Time Manipulation", "Time Skip", "Achronological Order", "Anachronism"), rank = BROAD), TOMBOY(listOf("Tomboy"), rank = BROAD),
     TORTURE(listOf("Torture")), TRAGEDY(listOf("Tragedy"), rank = BROAD), TRAINS(listOf("Trains")), TRANSGENDER(listOf("Transgender"), rank = BROAD),
-    TSUNDERE(listOf("Tsundere")), TWINS(listOf("Twins", "Clone")), UNREQUITED(listOf("Unrequited Love")), URBAN(listOf("Urban"), rank = BROAD),
+    TSUNDERE(listOf("Tsundere"), rank = BROAD), TWINS(listOf("Twins", "Clone")), UNREQUITED(listOf("Unrequited Love")), URBAN(listOf("Urban"), rank = BROAD),
     URBANFANTASY(listOf("Urban Fantasy")), VAMPIRE(listOf("Vampire")), VETERINARIAN(listOf("Veterinarian")), VIDEOGAMES(listOf("E-Sports", "Video Games")),
     VIKINGS(listOf("Vikings")), VIRTUALWORLD(listOf("Virtual World", "Augmented Reality")), VOLLEYBALL(listOf("Volleyball")), VTUBER(listOf("VTuber", "Vocal Synth")),
-    WEREWOLF(listOf("Werewolf")), WITCH(listOf("Witch")), WRESTLING(listOf("Wrestling")), WRITING(listOf("Writing")), YANDERE(listOf("Yandere")),
+    WEREWOLF(listOf("Werewolf")), WITCH(listOf("Witch")), WRESTLING(listOf("Wrestling")), WRITING(listOf("Writing")), YANDERE(listOf("Yandere"), rank = BROAD),
     YONKOMA(listOf("4-koma", "Short-Form Chapter"), rank = LAST), YOUKAI(listOf("Youkai")), YURI(listOf("Yuri")), ZOMBIE(listOf("Zombie"));
 
     constructor(genre: String, vararg tags: String) : this(tags.toList(), genre)

@@ -674,6 +674,7 @@ internal fun NamedKai(costume: Costume, modifier: Modifier) {
             PlainTooltip(
                 // Material colle la bulle au bord de l'écran : la marge en fait partie
                 modifier = Modifier.padding(horizontal = 8.dp).border(1.dp, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.small),
+                maxWidth = 320.dp, // les 200 dp de Material coupent les noms longs en deux lignes
                 shape = MaterialTheme.shapes.small,
                 containerColor = MaterialTheme.colorScheme.surfaceVariant,
                 contentColor = MaterialTheme.colorScheme.onSurface,
