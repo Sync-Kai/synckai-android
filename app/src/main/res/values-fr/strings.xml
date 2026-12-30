@@ -1251,4 +1251,14 @@
     <string name="preview_on">Ouvrir sur %1$s</string>
     <string name="preview_add">Un épisode de plus</string>
     <string name="news_67">Dans En cours, glisse une série vers la droite pour ajouter un épisode, avec cinq secondes pour annuler\nVers la gauche, pour la mettre en pause\nUn appui long sur une série ouvre un aperçu, avec les actions les plus utiles\nDans le menu, Kai et sa tenue remplacent l\'icône du Profil</string>
+    <string name="settings_playing">Épisode en lecture</string>
+    <string name="settings_playing_everywhere">Partout, au-dessus du menu</string>
+    <string name="settings_playing_watching">Seulement dans « %1$s »</string>
+    <string name="lists_format">Format d\'affichage</string>
+    <string name="lists_rows">Lignes</string>
+    <string name="lists_covers">Affiches</string>
+    <string name="lists_mosaic">Mosaïque</string>
+    <string name="shortcut_search">Rechercher un anime</string>
+    <string name="shortcut_dice">Laisser Kai choisir</string>
+    <string name="news_68">L\'épisode que tu regardes te suit d\'un onglet à l\'autre ; Réglages › Affichage pour le garder dans « En cours »\n« Mes listes » : en lignes, en affiches ou en mosaïque\nUn appui long sur l\'icône de l\'application donne quatre raccourcis\nUne tuile SyncKai, à ajouter aux réglages rapides</string>
 </resources>

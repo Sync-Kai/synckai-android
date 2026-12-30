@@ -1,5 +1,7 @@
 package app.synckai.android.ui
 
+import androidx.compose.foundation.layout.Arrangement
+import app.synckai.android.data.ListFormat
 import androidx.compose.foundation.background
 import androidx.compose.ui.test.swipe
 import app.synckai.android.service.SeriesUndo
@@ -2212,6 +2214,49 @@ class ScreensTest {
         both = false
         compose.onNodeWithText("MyAnimeList").assertDoesNotExist()
         compose.onNodeWithText("Mes listes").assertIsDisplayed()
+    }
+
+    @Test fun listsInThreeFormats() {
+        val animes = List(13) { ListAnime(it + 1, "Anime ${it + 1}", if (it == 0) null else "https://exemple/$it.jpg", score = if (it < 4) 9.5 - it else 0.0) }
+        var format by mutableStateOf(ListFormat.ROWS)
+        val opened = mutableListOf<Int>()
+        show("lists-rows") { ListsScreen(ListsState(listOf(AnimeList(ListStatus.CURRENT, animes = animes))), opened::add, format, { format = it }) {} }
+        for (choice in listOf(ListFormat.COVERS to "Affiches", ListFormat.MOSAIC to "Mosaïque")) {
+            compose.onNodeWithContentDescription("Format d'affichage").performClick()
+            compose.onNodeWithText(choice.second).performClick()
+            assertEquals(choice.first, format)
+            compose.onRoot().captureRoboImage("build/outputs/roborazzi/lists-${choice.second.lowercase()}.png")
+        }
+        compose.onNodeWithContentDescription("Anime 2").performClick()
+        assertEquals(listOf(2), opened)
+        compose.onNodeWithContentDescription("Format d'affichage").performClick()
+        compose.onNodeWithText("Lignes").performClick()
+        compose.onNodeWithText("Anime 2").assertIsDisplayed()
+    }
+
+    @Test fun playingAboveTheMenu() {
+        val playing = NowPlaying(Platform.CRUNCHYROLL, Verdict.Sure("Tensei Shitara Slime Datta Ken", Episode(4, 5, "Fantômes"), Reason.PLAYER_SCREEN), true, 409_000, 1_426_000)
+        var opened = 0
+        show("playing-bar") {
+            Column(verticalArrangement = Arrangement.Bottom) {
+                NowPlayingBar(playing) { opened++ }
+                NowPlayingBar(NowPlaying(Platform.NETFLIX, Verdict.Unknown(null, Reason.NO_SERIES), false, null, null)) {}
+                SectionBar(Section.AGENDA) {}
+            }
+        }
+        compose.onNodeWithText("Tensei Shitara Slime Datta Ken").performClick()
+        assertEquals(1, opened)
+        compose.onNodeWithText("En pause").assertIsDisplayed()
+    }
+
+    @Test fun theTimeShortcutOpensThePlan() {
+        var state by mutableStateOf(SeriesState())
+        var plan by mutableStateOf(true)
+        show("shortcut-time") { SeriesScreen(state, connected, SeriesSort.TITLE, now, SeriesActions(), plan = plan, onPlanned = { plan = false }) }
+        assertEquals("attend la liste", true, plan)
+        state = SeriesState(listOf(frieren))
+        compose.onNodeWithText("Tu as combien de temps ?").assertExists()
+        assertEquals(false, plan)
     }
 
     @Test fun changingListFromTheMiddle() {

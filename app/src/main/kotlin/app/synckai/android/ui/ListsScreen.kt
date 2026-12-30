@@ -1,5 +1,16 @@
 package app.synckai.android.ui
 
+import coil3.compose.AsyncImage
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import app.synckai.android.data.ListFormat
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.derivedStateOf
@@ -62,7 +73,7 @@ fun ListsTabs(shown: Tracker, both: Boolean, onService: (Tracker) -> Unit, bubbl
 /** Les listes de la personne : les siennes d'abord, qui n'existent que sur AniList, puis une par statut. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun ListsScreen(state: ListsState, onOpen: (Int) -> Unit, tabs: @Composable () -> Unit) {
+fun ListsScreen(state: ListsState, onOpen: (Int) -> Unit, format: ListFormat = ListFormat.ROWS, onFormat: (ListFormat) -> Unit = {}, tabs: @Composable () -> Unit) = BoxWithConstraints {
     var chosen by rememberSaveable { mutableStateOf<String?>(null) }
     var query by rememberSaveable { mutableStateOf("") }
     val focus = LocalFocusManager.current
@@ -73,6 +84,13 @@ fun ListsScreen(state: ListsState, onOpen: (Int) -> Unit, tabs: @Composable () -
     val scroll = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val scrolled by remember { derivedStateOf { scroll.firstVisibleItemIndex > 0 } }
+    // Autant de colonnes que la largeur en permet, une fiche ouverte à côté comprise
+    val room = maxWidth - sideMargin() * 2
+    val columns = when (format) {
+        ListFormat.ROWS -> 1
+        ListFormat.COVERS -> (room / 120.dp).toInt().coerceAtLeast(3)
+        ListFormat.MOSAIC -> (room / 72.dp).toInt().coerceAtLeast(5)
+    }
     LazyColumn(
         state = scroll,
         modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
@@ -101,6 +119,7 @@ fun ListsScreen(state: ListsState, onOpen: (Int) -> Unit, tabs: @Composable () -
                 Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(nameOf(open), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                     if (scrolled) PlainButton(onClick = { scope.launch { scroll.animateScrollToItem(0) } }) { Text(stringResource(R.string.lists_change)) }
+                    if (open.animes.isNotEmpty()) FormatMenu(format, onFormat)
                 }
             }
             if (open.animes.isEmpty()) item { Hint(stringResource(R.string.lists_empty)) } else item("search") {
@@ -111,15 +130,64 @@ fun ListsScreen(state: ListsState, onOpen: (Int) -> Unit, tabs: @Composable () -
                 }
             }
             if (shown.isEmpty() && open.animes.isNotEmpty()) item { Hint(stringResource(R.string.lists_no_match)) }
-            items(shown, key = { it.id }) { anime ->
-                ListedRow(anime) {
-                    // Sinon le clavier reste par-dessus la fiche
-                    focus.clearFocus()
-                    onOpen(anime.id)
+            val openAnime = { anime: ListAnime ->
+                // Sinon le clavier reste par-dessus la fiche
+                focus.clearFocus()
+                onOpen(anime.id)
+            }
+            if (format == ListFormat.ROWS) items(shown, key = { it.id }) { anime -> ListedRow(anime) { openAnime(anime) } }
+            else items(shown.chunked(columns), key = { it.first().id }) { line ->
+                Row(horizontalArrangement = Arrangement.spacedBy(if (format == ListFormat.COVERS) 8.dp else 4.dp)) {
+                    line.forEach { anime -> ListedCover(anime, format == ListFormat.COVERS, Modifier.weight(1f)) { openAnime(anime) } }
+                    // La dernière rangée garde la taille des autres
+                    repeat(columns - line.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
         }
     }
+}
+
+private val ListFormat.label
+    get() = when (this) {
+        ListFormat.ROWS -> R.string.lists_rows
+        ListFormat.COVERS -> R.string.lists_covers
+        ListFormat.MOSAIC -> R.string.lists_mosaic
+    }
+
+private val ListFormat.icon
+    get() = when (this) {
+        ListFormat.ROWS -> R.drawable.ic_list
+        ListFormat.COVERS -> R.drawable.ic_covers
+        ListFormat.MOSAIC -> R.drawable.ic_mosaic
+    }
+
+@Composable
+private fun FormatMenu(format: ListFormat, onFormat: (ListFormat) -> Unit) = Box {
+    var open by remember { mutableStateOf(false) }
+    RowButton(format.icon, stringResource(R.string.lists_format), true, 48.dp) { open = true }
+    Menu(open, { open = false }) {
+        ListFormat.entries.forEach { choice ->
+            MenuItem(stringResource(choice.label), leading = { SmallIcon(choice.icon, null, 20.dp) }, trailing = { if (choice == format) SmallIcon(R.drawable.ic_check, null, 16.dp, MaterialTheme.colorScheme.secondary) }) {
+                open = false
+                onFormat(choice)
+            }
+        }
+    }
+}
+
+/** L'affiche seule ; `score` : avec la note de la personne. Le titre reste dit à voix haute, et écrit s'il n'y a pas d'affiche. */
+@Composable
+private fun ListedCover(anime: ListAnime, score: Boolean, modifier: Modifier, onClick: () -> Unit) = Box(
+    modifier.aspectRatio(5f / 7).perch(anime.id, anime.cover, title = anime.title).clip(RoundedCornerShape(6.dp)).background(MaterialTheme.colorScheme.surfaceVariant)
+        .clickable(role = Role.Button, onClick = onClick).semantics(mergeDescendants = true) { contentDescription = anime.title },
+) {
+    if (anime.cover == null) Text(anime.title, Modifier.padding(4.dp).clearAndSetSemantics {}, style = MaterialTheme.typography.labelSmall, overflow = TextOverflow.Ellipsis)
+    else AsyncImage(anime.cover, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+    if (score && anime.score > 0) Text(
+        stringResource(R.string.series_score_value, numberText(anime.score)),
+        Modifier.align(Alignment.BottomEnd).padding(4.dp).background(MaterialTheme.colorScheme.background.copy(alpha = 0.85f), CircleShape).padding(horizontal = 6.dp, vertical = 2.dp),
+        style = MaterialTheme.typography.labelSmall,
+    )
 }
 
 @Composable

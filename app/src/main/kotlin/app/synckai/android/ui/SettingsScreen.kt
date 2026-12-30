@@ -323,6 +323,13 @@ private fun Display(settings: Settings, onChange: ((Settings) -> Settings) -> Un
             MENU.forEach { section -> ChoiceRow(stringResource(section.label), null, (settings.opening ?: Section.WATCHING.name) == section.name) { onChange { it.copy(opening = section.name) } } }
         }
     }
+    SectionTitle(stringResource(R.string.settings_playing))
+    SettingsCard {
+        Column(Modifier.padding(4.dp).selectableGroup()) {
+            ChoiceRow(stringResource(R.string.settings_playing_everywhere), null, settings.playingEverywhere) { onChange { it.copy(playingEverywhere = true) } }
+            ChoiceRow(stringResource(R.string.settings_playing_watching, stringResource(R.string.nav_watching)), null, !settings.playingEverywhere) { onChange { it.copy(playingEverywhere = false) } }
+        }
+    }
     SectionTitle(stringResource(R.string.series_dormant))
     SettingsCard {
         Column(Modifier.padding(4.dp).selectableGroup()) {

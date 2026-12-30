@@ -1,5 +1,10 @@
 package app.synckai.android.ui
 
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.draw.clip
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -122,4 +127,36 @@ private fun EpisodeHeading(platform: Platform, series: String?, episode: Episode
         if (details.isNotEmpty()) Text(details, style = MaterialTheme.typography.bodyMedium)
         Text(platform.label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
+}
+
+/** La même lecture en une ligne, au-dessus du menu : un appui mène à sa carte. */
+@Composable
+fun NowPlayingBar(now: NowPlaying, modifier: Modifier = Modifier, onOpen: () -> Unit) = Row(
+    modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp).clip(MaterialTheme.shapes.medium).background(MaterialTheme.colorScheme.surfaceVariant)
+        .border(1.dp, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.medium).clickable(role = Role.Button, onClick = onOpen).heightIn(min = 56.dp).padding(horizontal = 12.dp, vertical = 8.dp),
+    Arrangement.spacedBy(12.dp),
+    Alignment.CenterVertically,
+) {
+    PlatformLogo(now.platform, 28.dp)
+    Column(Modifier.weight(1f)) {
+        Text(now.verdict.seriesOrNull() ?: stringResource(R.string.series_unknown), style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        val state = stringResource(if (now.playing) R.string.home_now_playing else R.string.home_paused)
+        val episode = LocalResources.current.episodeText(now.verdict.episodeOrNull())
+        Text(
+            listOf(state, episode).filter { it.isNotEmpty() }.joinToString(" · "),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+    val position = now.positionMs
+    val duration = now.durationMs
+    if (position != null && duration != null) CircularProgressIndicator(
+        progress = { (position.toFloat() / duration).coerceIn(0f, 1f) },
+        modifier = Modifier.size(28.dp),
+        color = MaterialTheme.colorScheme.secondary,
+        strokeWidth = 3.dp,
+        trackColor = MaterialTheme.colorScheme.outlineVariant,
+    )
 }

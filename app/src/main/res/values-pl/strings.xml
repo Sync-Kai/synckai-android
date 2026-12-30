@@ -1284,4 +1284,14 @@
     <string name="preview_on">Otwórz w %1$s</string>
     <string name="preview_add">Jeden odcinek więcej</string>
     <string name="news_67">W „Oglądam” przesuń serię w prawo, by dodać odcinek; masz pięć sekund na cofnięcie\nW lewo, by ją wstrzymać\nPrzytrzymaj serię, by zobaczyć podgląd z najważniejszymi działaniami\nW menu Kai w swoim stroju zastępuje ikonę Profilu</string>
+    <string name="settings_playing">Odtwarzany odcinek</string>
+    <string name="settings_playing_everywhere">Wszędzie, nad menu</string>
+    <string name="settings_playing_watching">Tylko w „%1$s”</string>
+    <string name="lists_format">Sposób wyświetlania</string>
+    <string name="lists_rows">Wiersze</string>
+    <string name="lists_covers">Okładki</string>
+    <string name="lists_mosaic">Mozaika</string>
+    <string name="shortcut_search">Szukaj anime</string>
+    <string name="shortcut_dice">Niech Kai wybierze</string>
+    <string name="news_68">Oglądany odcinek towarzyszy ci na każdej karcie; w ustawieniach możesz zostawić go tylko w „Oglądam”\n„Moje listy”: wiersze, okładki lub mozaika\nPrzytrzymaj ikonę aplikacji, by zobaczyć cztery skróty\nKafelek SyncKai do szybkich ustawień</string>
 </resources>

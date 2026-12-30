@@ -1220,4 +1220,14 @@
     <string name="preview_on">Auf %1$s öffnen</string>
     <string name="preview_add">Eine Folge weiter</string>
     <string name="news_67">Wische unter „Schaue ich“ eine Serie nach rechts, um eine Folge hinzuzufügen, mit fünf Sekunden zum Rückgängigmachen\nNach links, um sie zu pausieren\nHalte eine Serie gedrückt für eine Vorschau mit den wichtigsten Aktionen\nIm Menü ersetzen Kai und sein Outfit das Profil-Symbol</string>
+    <string name="settings_playing">Laufende Folge</string>
+    <string name="settings_playing_everywhere">Überall, über dem Menü</string>
+    <string name="settings_playing_watching">Nur in „%1$s“</string>
+    <string name="lists_format">Darstellung</string>
+    <string name="lists_rows">Zeilen</string>
+    <string name="lists_covers">Cover</string>
+    <string name="lists_mosaic">Mosaik</string>
+    <string name="shortcut_search">Anime suchen</string>
+    <string name="shortcut_dice">Kai wählen lassen</string>
+    <string name="news_68">Die laufende Folge begleitet dich von Tab zu Tab; in den Einstellungen bleibt sie auf Wunsch in „Schaue ich“\n„Meine Listen“: Zeilen, Cover oder Mosaik\nHalte das App-Symbol gedrückt für vier Verknüpfungen\nEine SyncKai-Kachel für die Schnelleinstellungen</string>
 </resources>

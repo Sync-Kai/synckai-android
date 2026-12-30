@@ -8,6 +8,9 @@ import app.synckai.android.core.model.Platform
 import app.synckai.android.core.tracking.DEFAULT_THRESHOLD_PERCENT
 import kotlinx.serialization.Serializable
 
+/** « Mes listes » : une ligne par anime, ses affiches en grille, ou une mosaïque serrée. */
+enum class ListFormat { ROWS, COVERS, MOSAIC }
+
 /** `ignored` plutôt que « suivies » : une plateforme ajoutée plus tard est suivie d'office. */
 @Serializable
 data class Settings(
@@ -51,6 +54,9 @@ data class Settings(
     val seenOutfits: Set<String>? = null,
     /** Dernière version dont la page « Nouveautés » a été ouverte : 63 pour la 0.63. */
     val seenNews: Int = 0,
+    /** L'épisode en lecture suit la personne d'un onglet à l'autre, au lieu de rester dans « En cours ». */
+    val playingEverywhere: Boolean = true,
+    val listFormat: ListFormat = ListFormat.ROWS,
 ) {
     val autoSync get() = askBefore != Long.MAX_VALUE
     val allDelays get() = Delays(delays, platformDelays)

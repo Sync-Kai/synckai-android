@@ -26,6 +26,7 @@ private fun december(day: Int) = LocalDate.of(2026, 12, day)
 
 /** La plus récente d'abord. Chaque nouvelle version ajoute la sienne ici (`NewsTest`) ; les premières sont regroupées. */
 val NEWS = listOf(
+    News(68, december(30), R.string.news_68, Costume.TRAINS),
     News(67, december(30), R.string.news_67, Costume.ACROBATICS),
     News(66, december(30), R.string.news_66, Costume.CLASSICLIT),
     News(65, december(30), R.string.news_65, Costume.NINJA),

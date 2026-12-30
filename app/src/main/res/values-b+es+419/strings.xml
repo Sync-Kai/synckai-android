@@ -1252,4 +1252,14 @@
     <string name="preview_on">Abrir en %1$s</string>
     <string name="preview_add">Un episodio más</string>
     <string name="news_67">En “Viendo”, desliza una serie a la derecha para sumar un episodio, con cinco segundos para deshacer\nHacia la izquierda, para ponerla en pausa\nMantén presionada una serie para ver un resumen con las acciones más útiles\nEn el menú, Kai y su traje reemplazan el ícono del Perfil</string>
+    <string name="settings_playing">Episodio en reproducción</string>
+    <string name="settings_playing_everywhere">En todas partes, arriba del menú</string>
+    <string name="settings_playing_watching">Solo en “%1$s”</string>
+    <string name="lists_format">Formato de vista</string>
+    <string name="lists_rows">Filas</string>
+    <string name="lists_covers">Portadas</string>
+    <string name="lists_mosaic">Mosaico</string>
+    <string name="shortcut_search">Buscar un anime</string>
+    <string name="shortcut_dice">Que elija Kai</string>
+    <string name="news_68">El episodio que ves te sigue de pestaña en pestaña; en la configuración puedes dejarlo solo en “Viendo”\n“Mis listas”: filas, portadas o mosaico\nMantén presionado el ícono de la app para ver cuatro accesos directos\nUn mosaico de SyncKai para la configuración rápida</string>
 </resources>

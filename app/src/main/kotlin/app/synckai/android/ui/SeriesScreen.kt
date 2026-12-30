@@ -131,13 +131,21 @@ class SeriesActions(
 
 /** `top` : autorisations manquantes et épisode en lecture, au-dessus de la liste. */
 @Composable
-fun SeriesScreen(state: SeriesState, account: Account, sort: SeriesSort, now: Long, actions: SeriesActions, excluded: Set<Int> = emptySet(), links: EntryLinks = EntryLinks(), dormantDays: Int = DORMANT_DAYS, tabs: @Composable () -> Unit = {}, top: LazyListScope.() -> Unit = {}) {
+fun SeriesScreen(state: SeriesState, account: Account, sort: SeriesSort, now: Long, actions: SeriesActions, excluded: Set<Int> = emptySet(), links: EntryLinks = EntryLinks(), dormantDays: Int = DORMANT_DAYS, plan: Boolean = false, onPlanned: () -> Unit = {}, tabs: @Composable () -> Unit = {}, top: LazyListScope.() -> Unit = {}) {
     var dormantOpen by rememberSaveable { mutableStateOf(false) }
     var rating by remember { mutableStateOf<Series?>(null) }
     var asked by remember { mutableStateOf<Pair<Series, ListStatus>?>(null) }
     var removing by remember { mutableStateOf<Series?>(null) }
     var planning by rememberSaveable { mutableStateOf(false) }
     var previewed by rememberSaveable { mutableStateOf<Int?>(null) }
+    // Demandé par le raccourci de l'icône, une fois la liste lue
+    val ready = state.series != null
+    LaunchedEffect(plan, ready) {
+        if (plan && ready) {
+            planning = true
+            onPlanned()
+        }
+    }
     val (dormant, awake) = remember(state.series, sort, now, dormantDays) {
         state.series.orEmpty().sortedFor(sort, now, Collator.getInstance()::compare).partition { it.isDormant(now, dormantDays) }
     }

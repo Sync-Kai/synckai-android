@@ -1188,4 +1188,14 @@
     <string name="preview_on">%1$sで開く</string>
     <string name="preview_add">1話進める</string>
     <string name="news_67">「視聴中」で作品を右にスワイプすると1話追加、5秒以内なら元に戻せる\n左にスワイプで一時停止\n作品を長押しするとプレビューと主な操作を表示\nメニューのプロフィールのアイコンが、衣装を着た Kai に</string>
+    <string name="settings_playing">再生中のエピソード</string>
+    <string name="settings_playing_everywhere">すべての画面（メニューの上）</string>
+    <string name="settings_playing_watching">「%1$s」だけ</string>
+    <string name="lists_format">表示形式</string>
+    <string name="lists_rows">行</string>
+    <string name="lists_covers">カバー</string>
+    <string name="lists_mosaic">モザイク</string>
+    <string name="shortcut_search">アニメを検索</string>
+    <string name="shortcut_dice">Kai に選んでもらう</string>
+    <string name="news_68">視聴中のエピソードがタブを移動しても表示され続ける。設定で「視聴中」だけにもできる\n「マイリスト」：行、カバー、モザイクから選択\nアプリのアイコンを長押しすると4つのショートカット\nクイック設定に追加できる SyncKai のタイル</string>
 </resources>

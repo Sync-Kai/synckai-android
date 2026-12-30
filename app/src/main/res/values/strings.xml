@@ -1222,4 +1222,14 @@
     <string name="preview_on">Open on %1$s</string>
     <string name="preview_add">One more episode</string>
     <string name="news_67">In Watching, swipe a series to the right to add an episode, with five seconds to undo\nSwipe to the left to pause it\nTouch and hold a series for a preview and shortcuts\nIn the menu, Kai and his outfit replace the Profile icon</string>
+    <string name="settings_playing">Episode being watched</string>
+    <string name="settings_playing_everywhere">Everywhere, above the menu</string>
+    <string name="settings_playing_watching">Only in “%1$s”</string>
+    <string name="lists_format">Display format</string>
+    <string name="lists_rows">Rows</string>
+    <string name="lists_covers">Covers</string>
+    <string name="lists_mosaic">Mosaic</string>
+    <string name="shortcut_search">Search for an anime</string>
+    <string name="shortcut_dice">Let Kai choose</string>
+    <string name="news_68">The episode you are watching follows you from tab to tab; Settings › Display to keep it in “Watching”\n“My lists”: rows, covers or mosaic\nTouch and hold the app\'s icon for four shortcuts\nA SyncKai tile to add to the quick settings</string>
 </resources>

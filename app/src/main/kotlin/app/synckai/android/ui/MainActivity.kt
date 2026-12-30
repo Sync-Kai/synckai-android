@@ -1,5 +1,6 @@
 package app.synckai.android.ui
 
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.core.content.FileProvider
@@ -109,6 +110,8 @@ class MainActivity : ComponentActivity() {
     /** Section demandée par une notification, jusqu'à son ouverture. */
     private var requested by mutableStateOf<Section?>(null)
 
+    private var requestedShortcut by mutableStateOf<Shortcut?>(null)
+
     /** Fiche demandée par le widget, jusqu'à son ouverture. */
     private var requestedAnime by mutableStateOf<Int?>(null)
 
@@ -121,7 +124,7 @@ class MainActivity : ComponentActivity() {
         val bars = SystemBarStyle.dark(Color.Transparent.toArgb())
         enableEdgeToEdge(bars, bars)
         // Une notification ou un retour de connexion mène droit au but
-        val direct = intent.hasExtra(SECTION) || intent.hasExtra(ANIME) || intent.data != null
+        val direct = intent.hasExtra(SECTION) || intent.hasExtra(ANIME) || intent.hasExtra(SHORTCUT) || intent.data != null
         if (savedInstanceState == null) open(intent)
         val animated = savedInstanceState == null && !direct && hasAnimations()
         // Sans le fondu de sortie d'Android : notre logo est déjà dessiné dessous, à la même place
@@ -129,8 +132,9 @@ class MainActivity : ComponentActivity() {
         setContent {
             SyncKaiTheme {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    AppContent(container, requested, requestedAnime) {
+                    AppContent(container, requested, requestedShortcut, requestedAnime) {
                         requested = null
+                        requestedShortcut = null
                         requestedAnime = null
                     }
                     var starting by rememberSaveable { mutableStateOf(animated) }
@@ -146,7 +150,8 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun open(intent: Intent) {
-        requested = Section.entries.find { it.name == intent.getStringExtra(SECTION) }
+        requestedShortcut = Shortcut.entries.find { it.name == intent.getStringExtra(SHORTCUT) }
+        requested = Section.entries.find { it.name == intent.getStringExtra(SECTION) } ?: requestedShortcut?.section
         requestedAnime = intent.getIntExtra(ANIME, 0).takeIf { it > 0 }
         signInWith(intent)
     }
@@ -166,13 +171,16 @@ class MainActivity : ComponentActivity() {
     companion object {
         const val SECTION = "section"
 
+        /** Nom d'un `Shortcut`. */
+        const val SHORTCUT = "shortcut"
+
         /** Numéro d'une fiche AniList. */
         const val ANIME = "anime"
     }
 }
 
 @Composable
-private fun AppContent(container: AppContainer, requested: Section?, requestedAnime: Int?, onOpened: () -> Unit) {
+private fun AppContent(container: AppContainer, requested: Section?, shortcut: Shortcut?, requestedAnime: Int?, onOpened: () -> Unit) {
     val context = LocalContext.current
     val host = LocalActivity.current
     val settings = container.settings.collectAsStateWithLifecycle().value ?: return
@@ -277,6 +285,7 @@ private fun AppContent(container: AppContainer, requested: Section?, requestedAn
     var section by rememberSaveable { mutableStateOf(home) }
     var forYou by rememberSaveable { mutableStateOf(false) }
     var myLists by rememberSaveable { mutableStateOf(false) }
+    var plan by rememberSaveable { mutableStateOf(false) }
     var chosenService by rememberSaveable { mutableStateOf<Tracker?>(null) }
     // « Mes listes » s'ouvre sur le compte par défaut, puis garde le service choisi
     val bothConnected = session.connected && malSession.connected
@@ -287,7 +296,8 @@ private fun AppContent(container: AppContainer, requested: Section?, requestedAn
     var tab by rememberSaveable { mutableStateOf(ActivityTab.SYNCKAI) }
     LaunchedEffect(requested) {
         if (requested != null) {
-            forYou = false
+            forYou = shortcut == Shortcut.DICE
+            plan = shortcut == Shortcut.TIME
             myLists = false
             tab = ActivityTab.SYNCKAI
             container.feed.closeTalk()
@@ -313,7 +323,9 @@ private fun AppContent(container: AppContainer, requested: Section?, requestedAn
     val activityBubble = remember { Bubble(tab.ordinal) }
     val leave = { section = if (section == Section.SETTINGS) beforeSettings else home }
     BackHandler(enabled = section != home) { leave() }
+    LaunchedEffect(context, session.connected) { publishShortcuts(context, session.connected) }
     val animes = known.orEmpty()
+    val playing = nowPlaying?.takeUnless { animes.verdictOf(it.platform, it.verdict.seriesOrNull()) == AnimeVerdict.NOT_ANIME }
     val found = entries.orEmpty()
     fun verdict(watched: Watched) = animes.verdictOf(watched.platform, watched.series)
     val activity = remember(finished, animes, found, session, malSession, settings.askBefore) { finished.activity(found, session.openSince, System.currentTimeMillis(), malSession.openSince, settings.askBefore, ::verdict) }
@@ -342,12 +354,14 @@ private fun AppContent(container: AppContainer, requested: Section?, requestedAn
         section = Section.SETTINGS
         pages = emptyList()
     }
+    // Sa carte est déjà à l'écran dans « En cours »
+    val following = playing?.takeIf { settings.playingEverywhere && (section != Section.WATCHING || forYou || myLists || (pages.isNotEmpty() && alone)) }
     // Une seule place pour le contenu : tourner la tablette ne fait pas perdre la page ouverte
     CompositionLocalProvider(LocalOpenSettings provides openSettings, LocalFreshNews provides (settings.seenNews < NEWS.first().version), LocalOutfit provides outfitNamed(settings.outfit), LocalPreferred provides settings.preferred) { Row {
         if (wide) SectionRail(section, toCheck, select)
         Column(Modifier.weight(1f)) {
             // Le menu occupe déjà la place de la navigation d'Android, ou du bord gauche
-            Box(Modifier.weight(1f).consumeWindowInsets(if (wide) WindowInsets.safeDrawing.only(WindowInsetsSides.Start) else WindowInsets.navigationBars)) {
+            Box(Modifier.weight(1f).consumeWindowInsets(if (!wide) WindowInsets.navigationBars else WindowInsets.safeDrawing.only(if (following == null) WindowInsetsSides.Start else WindowInsetsSides.Start + WindowInsetsSides.Bottom))) {
                 val links = EntryLinks(malSession.connected, malFirst, Platform.entries.toSet() - settings.ignored, aniList = main == Tracker.ANILIST)
                 val showOrder = { id: Int, title: String ->
                     container.franchise.open(id, title)
@@ -394,7 +408,7 @@ private fun AppContent(container: AppContainer, requested: Section?, requestedAn
                                 val openListed: (Int) -> Unit = { id ->
                                     if (id > 0) openFromList(aniListPage(id)) else container.scope.launch { container.malList.mediaId(-id)?.let { openFromList(aniListPage(it)) } ?: context.openPage(malPage(-id)) }
                                 }
-                                ListsScreen(lists, openListed) { ListsTabs(listsService, bothConnected, { chosenService = it }, watchingBubble) { myLists = it } }
+                                ListsScreen(lists, openListed, settings.listFormat, { format -> container.scope.launch { container.settingsStore.updateData { it.copy(listFormat = format) } } }) { ListsTabs(listsService, bothConnected, { chosenService = it }, watchingBubble) { myLists = it } }
                             }
                         }
                     } else {
@@ -428,11 +442,13 @@ private fun AppContent(container: AppContainer, requested: Section?, requestedAn
                                 settings.excluded.keys,
                                 links,
                                 settings.dormantDays,
+                                plan,
+                                { plan = false },
                                 tabs = { if (mainSession.connected) WatchingTabs(false, watchingBubble) { myLists = it } },
                             ) {
                                 if (!online) item { OfflineCard(activity.waiting.size + series.waiting.values.sumOf { abs(it) }) }
                                 if (!permissions.all) item { PermissionCards(permissions) }
-                                nowPlaying?.takeUnless { animes.verdictOf(it.platform, it.verdict.seriesOrNull()) == AnimeVerdict.NOT_ANIME }?.let { now ->
+                                playing?.let { now ->
                                     item {
                                         NowPlayingCard(
                                             now,
@@ -710,6 +726,10 @@ private fun AppContent(container: AppContainer, requested: Section?, requestedAn
                     SimilarSheet(open, SimilarActions({ container.similar.open(open.id, open.title, dismissed) }, openEntry) { container.similar.add(it, container.announced::plan) }, container.similar::close)
                 }
                 order?.let { WatchOrderSheet(it, announced, OrderActions({ container.franchise.open(it.id, it.title) }, openEntry, container.announced::add), container.franchise::close) }
+            }
+            if (following != null) NowPlayingBar(following, if (wide) Modifier.navigationBarsPadding() else Modifier) {
+                select(Section.WATCHING)
+                myLists = false
             }
             if (!wide) SectionBar(section, toCheck, select)
         }
