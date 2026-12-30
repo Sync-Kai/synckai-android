@@ -296,9 +296,6 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
         if (alone && pages.size == 1) flight.depart(pages.single().animeId(), fromPage = true)
         pages = pages.dropLast(1)
     }
-    val openEntry = { page: String -> open(page, pages) }
-    // Depuis la liste, restée visible à côté : la fiche ouverte est remplacée
-    val openFromList = { page: String -> open(page, emptyList()) }
     val profiles = listOf(
         ServiceProfile(Tracker.ANILIST, session, profile, ProfileActions(onSignIn = signIn, onSignOut = container.account::signOut, onRetry = container.profile::refresh, onOpen = context::openPage)),
         ServiceProfile(Tracker.MAL, malSession, malProfile, ProfileActions(onSignIn = signInMal, onSignOut = container.malAccount::signOut, onRetry = container.malProfile::refresh, onOpen = context::openPage)),
@@ -317,6 +314,16 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
     // Où ramène le retour des réglages
     var beforeSettings by rememberSaveable { mutableStateOf(home) }
     var tab by rememberSaveable { mutableStateOf(ActivityTab.SYNCKAI) }
+    // Série dont l'aperçu est ouvert. Aller ailleurs le ferme
+    var previewed by rememberSaveable(section, forYou, myLists, pages) { mutableStateOf<Int?>(null) }
+    fun openOver(page: String, before: List<String>) {
+        // La même fiche attend peut-être derrière l'aperçu
+        previewed = null
+        open(page, before)
+    }
+    val openEntry = { page: String -> openOver(page, pages) }
+    // Depuis la liste, restée visible à côté : la fiche ouverte est remplacée
+    val openFromList = { page: String -> openOver(page, emptyList()) }
     LaunchedEffect(requested) {
         if (requested != null) {
             forYou = shortcut == Shortcut.DICE
@@ -374,6 +381,7 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
         container.feed.closeTalk()
         forYou = false
         duo = false
+        previewed = null
         pages = emptyList()
     }
     val openSettings = {
@@ -425,7 +433,9 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
                 }
                 val opened = pages.lastOrNull()
                 val openedAnime = opened?.animeId()
-                ListAndPage(opened != null, openedAnime, flight, list = { screens.SaveableStateProvider("section-$visit") { when (section) {
+                // À droite de la liste, l'aperçu passe devant la fiche, qui retrouve ensuite sa place ; sinon la liste revient sous sa feuille
+                val peeked = series.series?.find { it.id == previewed }?.takeUnless { alone }
+                ListAndPage(peeked != null || (opened != null && (previewed == null || !alone)), peeked?.id ?: openedAnime, flight, list = { screens.SaveableStateProvider("section-$visit") { when (section) {
                     Section.SEARCH -> {
                         val search by container.search.state.collectAsStateWithLifecycle()
                         SearchScreen(search, LocalDate.now().year, SearchActions(container.search::type, container.search::now, container.search::filter, container.search::more, openFromList))
@@ -503,12 +513,14 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
                                     onSignIn = if (main == Tracker.MAL) signInMal else signIn,
                                     onNotes = { container.series.openNotes(it) },
                                     onRemove = container.series::remove,
+                                    onPreview = { previewed = it },
                                 ),
                                 settings.excluded.keys,
                                 links,
                                 settings.dormantDays,
                                 plan,
                                 { plan = false },
+                                previewed,
                                 tabs = { if (mainSession.connected) WatchingTabs(false, watchingBubble) { myLists = it } },
                             ) {
                                 if (!online) item { OfflineCard(activity.waiting.size + series.waiting.values.sumOf { abs(it) }) }
@@ -703,6 +715,11 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
                         comparison,
                     )
                 } } }) { beside ->
+                    if (peeked != null) {
+                        val now by minuteClock()
+                        SeriesPreviewPane(peeked, series, now, SeriesActions(container.series::edit, container.series::addOne, container.series::rate, onOpen = context::openPage, onNotes = { container.series.openNotes(it) })) { previewed = null }
+                        return@ListAndPage
+                    }
                     if (opened == null) return@ListAndPage
                     BackHandler(onBack = back)
                     val now by minuteClock()

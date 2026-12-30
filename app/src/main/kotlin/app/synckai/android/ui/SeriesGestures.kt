@@ -1,6 +1,7 @@
 package app.synckai.android.ui
 
 import app.synckai.android.core.list.Badge
+import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.animate
 import androidx.compose.foundation.background
@@ -12,9 +13,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -29,6 +32,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -51,9 +55,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import app.synckai.android.R
+import app.synckai.android.core.list.ListEdit
 import app.synckai.android.core.list.Series
 import app.synckai.android.core.list.badge
+import app.synckai.android.core.list.decode
 import app.synckai.android.core.sync.ListStatus
+import app.synckai.android.service.SeriesState
 import app.synckai.android.service.SeriesUndo
 import app.synckai.android.ui.theme.Palette
 import coil3.compose.AsyncImage
@@ -131,7 +138,7 @@ internal fun SeriesPreviewSheet(series: Series, now: Long, busy: Boolean, action
     containerColor = MaterialTheme.colorScheme.surface,
 ) { SeriesPreview(series, now, busy, actions, onRate, onPause, onClose) }
 
-/** L'appui long : où en est la série, et les gestes les plus courants. Chacun referme l'aperçu. */
+/** L'appui long : où en est la série, et les gestes les plus courants. Chacun appelle d'abord `onClose`, qui referme la feuille. */
 @Composable
 internal fun SeriesPreview(series: Series, now: Long, busy: Boolean, actions: SeriesActions, onRate: () -> Unit, onPause: () -> Unit, onClose: () -> Unit) =
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
@@ -162,6 +169,21 @@ internal fun SeriesPreview(series: Series, now: Long, busy: Boolean, actions: Se
             item(R.drawable.ic_pause, stringResource(ListStatus.PAUSED.action), Palette.Butter, onPause)
         }
     }
+
+/** L'aperçu à droite de la liste. Il n'y cache rien : il reste ouvert après un geste, jusqu'à la croix ou « retour ». */
+@Composable
+internal fun SeriesPreviewPane(series: Series, state: SeriesState, now: Long, actions: SeriesActions, onClose: () -> Unit) = key(series.id) {
+    var rating by remember { mutableStateOf(false) }
+    var pausing by remember { mutableStateOf(false) }
+    BackHandler(onBack = onClose)
+    // Les 16 dp de chaque côté sont déjà dans `SeriesPreview`
+    Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = sideMargin() - 16.dp)) {
+        Box(Modifier.padding(16.dp)) { PageTop(null, R.string.preview_label, onClose) }
+        SeriesPreview(series, now, series.id in state.busy, actions, onRate = { rating = true }, onPause = { pausing = true }) {}
+    }
+    if (rating) ScoreDialog(series, series.score?.let(state.format::decode), onClose = { rating = false }) { actions.onRate(series, it) }
+    if (pausing) ConfirmDialog(series.title, stringResource(ListStatus.PAUSED.question), stringResource(R.string.action_confirm), onClose = { pausing = false }) { actions.onEdit(series, ListEdit.Status(ListStatus.PAUSED)) }
+}
 
 @Composable
 private fun PreviewAction(@DrawableRes icon: Int, text: String, tint: Color, onClick: () -> Unit) = MenuItem(text, leading = { SmallIcon(icon, null, 20.dp, tint) }, onClick = onClick)

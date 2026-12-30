@@ -12,6 +12,8 @@ import app.synckai.android.core.list.HeardRole
 import app.synckai.android.service.BellState
 import app.synckai.android.core.list.BellKind
 import app.synckai.android.core.list.BellItem
+import androidx.activity.OnBackPressedDispatcher
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.layout.Arrangement
 import app.synckai.android.data.ListFormat
 import androidx.compose.foundation.background
@@ -21,6 +23,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import app.synckai.android.core.profile.YearReview
 import app.synckai.android.core.profile.review
@@ -940,10 +943,15 @@ class ScreensTest {
 
     @Test fun holdingASeriesOpensItsPreview() {
         var opened = 0
-        show("series-held") { SeriesScreen(SeriesState(listOf(frieren)), connected, SeriesSort.TITLE, now, SeriesActions(onDetails = { opened++ })) }
+        var previewed by mutableStateOf<Int?>(null)
+        show("series-held") { SeriesScreen(SeriesState(listOf(frieren)), connected, SeriesSort.TITLE, now, SeriesActions(onDetails = { opened++ }, onPreview = { previewed = it }), previewed = previewed) }
         compose.onNodeWithText("Frieren", useUnmergedTree = true).performTouchInput { longClick() }
         compose.onNodeWithText("Un épisode de plus").assertExists()
         assertEquals("la fiche ne s'ouvre pas", 0, opened)
+        // Un geste referme la feuille
+        compose.onNodeWithText("Un épisode de plus").performSemanticsAction(SemanticsActions.OnClick)
+        assertNull(previewed)
+        compose.onNodeWithText("Un épisode de plus").assertDoesNotExist()
     }
 
     @Test fun ratingASeries() {
@@ -2013,6 +2021,105 @@ class ScreensTest {
         compose.onNodeWithContentDescription(if (beside) "Fermer" else "Retour à En cours").performScrollTo().performClick()
         compose.onNodeWithText("Synopsis").assertDoesNotExist()
         compose.onNodeWithText("Dungeon Meshi").assertIsDisplayed()
+    }
+
+    /** Sur une tablette, l'appui long montre l'aperçu à droite : la liste reste lisible, et la fiche ouverte retrouve sa place ensuite. */
+    @Test @Config(qualifiers = "fr-w1280dp-h600dp-land-xhdpi") fun previewBesideTheList() {
+        var opened by mutableStateOf<Int?>(null)
+        var previewed by mutableStateOf<Int?>(null)
+        val done = mutableListOf<String>()
+        val series = listOf(frieren, frieren.copy(id = 2, title = "Dungeon Meshi"))
+        val state = SeriesState(series, ScoreFormat.POINT_100)
+        val actions = SeriesActions(
+            onEdit = { it, edit -> done += "${it.title} $edit" },
+            onAddOne = { done += "${it.title} +1" },
+            onDetails = {
+                previewed = null
+                opened = it.id
+            },
+            onPreview = { previewed = it },
+        )
+        lateinit var back: OnBackPressedDispatcher
+        show("tablet-preview-none") {
+            back = checkNotNull(LocalOnBackPressedDispatcherOwner.current).onBackPressedDispatcher
+            val pages = rememberSaveableStateHolder()
+            val peeked = series.find { it.id == previewed }
+            Row {
+                SectionRail(Section.WATCHING) {}
+                ListAndPage(peeked != null || opened != null, peeked?.id ?: opened, list = { SeriesScreen(state, connected, SeriesSort.NEXT_EPISODE, now, actions, previewed = previewed) }) {
+                    if (peeked != null) SeriesPreviewPane(peeked, state, now, actions) { previewed = null }
+                    else pages.SaveableStateProvider("page-$opened") { AnimeScreen(AnimePageState(1, frierenPage.copy(details = frierenDetails)), null, false, null, now, null, EntryLinks(), AnimeActions()) }
+                }
+            }
+        }
+        // Sur l'affiche : au centre d'une rangée étroite, il y a les boutons − et +
+        fun row(title: String) = compose.onNode(hasText(title) and hasClickAction())
+        fun hold(title: String) = row(title).performTouchInput { longClick(Offset(8f, centerY)) }
+        fun touch(title: String) = row(title).performTouchInput { click(Offset(8f, centerY)) }
+        val synopsis = { compose.onNodeWithText("Synopsis").getUnclippedBoundsInRoot().top }
+        touch("Frieren")
+        val before = synopsis()
+        compose.onNodeWithText("葬送のフリーレン").performScrollTo()
+        val place = synopsis()
+        assertTrue("la fiche a défilé", place < before)
+
+        hold("Dungeon Meshi")
+        compose.onNodeWithText("Aperçu").assertIsDisplayed()
+        compose.onNodeWithText("Synopsis").assertDoesNotExist()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/tablet-preview.png")
+        val list = MENU_WIDTH + (1280.dp - MENU_WIDTH) * 0.42f
+        assertTrue("à droite de la liste", compose.onNodeWithText("Un épisode de plus").getUnclippedBoundsInRoot().left >= list)
+        // Un autre appui long le remplace
+        hold("Frieren")
+        compose.onAllNodesWithText("Frieren").assertCountEquals(2)
+        compose.onAllNodesWithText("Dungeon Meshi").assertCountEquals(1)
+        // Un geste ne le ferme pas : il ne cache rien
+        compose.onNodeWithText("Un épisode de plus").performClick()
+        compose.onNodeWithText("Mettre en pause").performClick()
+        compose.onNodeWithText("Confirmer").performClick()
+        assertEquals(listOf("Frieren +1", "Frieren ${ListEdit.Status(ListStatus.PAUSED)}"), done)
+        compose.onNodeWithText("Aperçu").assertIsDisplayed()
+
+        compose.onNodeWithContentDescription("Fermer").performClick()
+        compose.onNodeWithText("Aperçu").assertDoesNotExist()
+        assertEquals("la fiche là où on l'a laissée", place, synopsis())
+        hold("Dungeon Meshi")
+        compose.runOnUiThread { back.onBackPressed() }
+        compose.onNodeWithText("Aperçu").assertDoesNotExist()
+        assertEquals("retour ne ferme que l'aperçu", 1, opened)
+        hold("Dungeon Meshi")
+        touch("Dungeon Meshi")
+        compose.onNodeWithText("Aperçu").assertDoesNotExist()
+        assertEquals(2, opened)
+    }
+
+    /** Trop étroit pour deux volets : la feuille du bas, comme sur un téléphone. */
+    @Test @Config(qualifiers = "fr-w934dp-h1493dp-port-xhdpi") fun previewInASheet() {
+        var previewed by mutableStateOf<Int?>(null)
+        show("tablet-sheet-none") {
+            ListAndPage(false, null, list = { SeriesScreen(SeriesState(listOf(frieren)), connected, SeriesSort.NEXT_EPISODE, now, SeriesActions(onPreview = { previewed = it }), previewed = previewed) }) {}
+        }
+        compose.onNodeWithText("Frieren", useUnmergedTree = true).performTouchInput { longClick() }
+        assertEquals(1, previewed)
+        compose.onNodeWithText("Un épisode de plus").assertExists()
+        compose.onNodeWithText("Aperçu").assertDoesNotExist()
+    }
+
+    /** La liste et la fiche attendent ensemble : Kai n'est que dans la fiche, puis revient dans la liste. */
+    @Test @Config(qualifiers = "fr-w1280dp-h600dp-land-xhdpi") fun onlyOneKaiWaits() {
+        var open by mutableStateOf(true)
+        compose.mainClock.autoAdvance = false
+        show("tablet-waiting-none") { ListAndPage(open, 1, list = { KaiRefresh(true, false, {}, LocalTime.NOON, SPRING) { KaiLoading("Liste") } }) { KaiLoading("Fiche") } }
+        // Au-dessus du texte : la place de Kai
+        fun kai(text: String) = compose.onNodeWithText(text).captureToImage().toPixelMap().let { map -> (0 until map.width step 7).flatMap { x -> (96 until 280 step 7).map { y -> map[x, y] } }.toSet().size > 1 }
+        compose.mainClock.advanceTimeBy(500)
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/tablet-waiting.png")
+        assertTrue(kai("Fiche"))
+        assertFalse(kai("Liste"))
+        open = false
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(500)
+        assertTrue(kai("Liste"))
     }
 
     /** La rangée entière ouvre la fiche, mais pas un bouton grisé ni l'espace entre − et +. */

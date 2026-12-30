@@ -21,7 +21,9 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -61,7 +63,10 @@ import kotlinx.coroutines.withTimeoutOrNull
 internal val LocalRefresh = staticCompositionLocalOf<(() -> Unit)?> { null }
 
 /** De 0 à 1 : où en est le Kai qui descend quand on tire la page. Celui d'un premier chargement s'efface d'autant. */
-private val LocalPull = staticCompositionLocalOf<() -> Float> { { 0f } }
+internal val LocalPull = staticCompositionLocalOf<() -> Float> { { 0f } }
+
+/** Nombre de Kai qui attendent dans la fiche ouverte à côté de la liste : celui de la liste s'efface pendant ce temps. */
+internal val LocalPageWaits = staticCompositionLocalOf<MutableIntState?> { null }
 
 /** Place faite à Kai au-dessus de la page. */
 private val GAP = 64.dp
@@ -155,7 +160,8 @@ fun KaiRefresh(loading: Boolean, failed: Boolean, onRefresh: (() -> Unit)?, time
         }
     }) {
         Box(Modifier.graphicsLayer { translationY = state.distanceFraction * gap.toPx() }) {
-            CompositionLocalProvider(LocalRefresh provides refresh, LocalPull provides remember(state) { { state.distanceFraction } }, content = content)
+            val beside = LocalPull.current
+            CompositionLocalProvider(LocalRefresh provides refresh, LocalPull provides remember(state, beside) { { maxOf(beside(), state.distanceFraction) } }, content = content)
         }
     }
 }
@@ -203,9 +209,14 @@ internal fun Modifier.late(): Modifier {
     return graphicsLayer { alpha = shown.value }
 }
 
-/** S'efface quand on tire la page : un seul Kai à la fois. */
+/** S'efface quand on tire la page, ou quand la fiche d'à côté attend aussi : un seul Kai à la fois. */
 @Composable
 internal fun WaitingKai(face: KaiFace, modifier: Modifier) {
     val pull = LocalPull.current
+    val waits = LocalPageWaits.current
+    if (waits != null) DisposableEffect(waits) {
+        waits.intValue++
+        onDispose { waits.intValue-- }
+    }
     BlinkingKai(face, modifier.graphicsLayer { alpha = 1f - pull().coerceIn(0f, 1f) })
 }

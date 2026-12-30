@@ -13,6 +13,7 @@ import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -56,21 +57,23 @@ private val LocalPaneWidth = compositionLocalOf<Dp?> { null }
 /** Fiche ouverte à côté de la liste. */
 private val LocalOpenAnime = compositionLocalOf<Int?> { null }
 
-/** La liste, et à sa droite la fiche ouverte. `anime` : celui de la fiche, pour marquer sa ligne. Trop étroit pour les deux : la fiche prend la place de la liste. */
+/** La liste, et à sa droite la fiche ouverte, ou un aperçu. `anime` : celui qu'on y voit, pour marquer sa ligne. Trop étroit pour les deux : la fiche prend la place de la liste. */
 @Composable
 fun ListAndPage(open: Boolean, anime: Int?, flight: CoverFlight = remember { CoverFlight() }, list: @Composable () -> Unit, page: @Composable (beside: Boolean) -> Unit) = CompositionLocalProvider(LocalCoverFlight provides flight) {
     val window = LocalWindowInfo.current.containerDpSize.width
     val beside = open && twoPanes()
     val listWidth = (window - MENU_WIDTH) * LIST_SHARE
+    val waits = remember { mutableIntStateOf(0) }
+    val yields = remember { { if (waits.intValue > 0) 1f else 0f } }
     Box {
         Row {
             // Une seule place pour chacune : tourner la tablette ne perd rien
             if (!open || beside) Box(if (beside) Modifier.width(listWidth).consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.End)) else Modifier.weight(1f).graphicsLayer { alpha = flight.fade(page = false) }) {
-                CompositionLocalProvider(LocalPaneWidth provides listWidth.takeIf { beside }, LocalOpenAnime provides anime, content = list)
+                CompositionLocalProvider(LocalPaneWidth provides listWidth.takeIf { beside }, LocalOpenAnime provides anime, LocalPull provides yields, content = list)
             }
             if (beside) VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             if (open) Box(if (beside) Modifier.weight(1f).consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Start)) else Modifier.weight(1f).graphicsLayer { alpha = flight.fade(page = true) }) {
-                CompositionLocalProvider(LocalPaneWidth provides (window - MENU_WIDTH - listWidth).takeIf { beside }) { page(beside) }
+                CompositionLocalProvider(LocalPaneWidth provides (window - MENU_WIDTH - listWidth).takeIf { beside }, LocalPageWaits provides waits) { page(beside) }
             }
         }
         FlyingCover(flight)

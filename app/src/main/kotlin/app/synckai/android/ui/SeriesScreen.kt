@@ -126,17 +126,18 @@ class SeriesActions(
     val onSignIn: () -> Unit = {},
     val onNotes: (Series) -> Unit = {},
     val onRemove: (Series) -> Unit = {},
+    /** Numéro de la série à regarder d'un appui long, `null` pour fermer son aperçu. */
+    val onPreview: (Int?) -> Unit = {},
 )
 
-/** `top` : autorisations manquantes et épisode en lecture, au-dessus de la liste. */
+/** `previewed` : la série de l'aperçu, montré ici dans une feuille quand il n'a pas la place d'être à droite de la liste. `top` : autorisations manquantes et épisode en lecture, au-dessus de la liste. */
 @Composable
-fun SeriesScreen(state: SeriesState, account: Account, sort: SeriesSort, now: Long, actions: SeriesActions, excluded: Set<Int> = emptySet(), links: EntryLinks = EntryLinks(), dormantDays: Int = DORMANT_DAYS, plan: Boolean = false, onPlanned: () -> Unit = {}, tabs: @Composable () -> Unit = {}, top: LazyListScope.() -> Unit = {}) {
+fun SeriesScreen(state: SeriesState, account: Account, sort: SeriesSort, now: Long, actions: SeriesActions, excluded: Set<Int> = emptySet(), links: EntryLinks = EntryLinks(), dormantDays: Int = DORMANT_DAYS, plan: Boolean = false, onPlanned: () -> Unit = {}, previewed: Int? = null, tabs: @Composable () -> Unit = {}, top: LazyListScope.() -> Unit = {}) {
     var dormantOpen by rememberSaveable { mutableStateOf(false) }
     var rating by remember { mutableStateOf<Series?>(null) }
     var asked by remember { mutableStateOf<Pair<Series, ListStatus>?>(null) }
     var removing by remember { mutableStateOf<Series?>(null) }
     var planning by rememberSaveable { mutableStateOf(false) }
-    var previewed by rememberSaveable { mutableStateOf<Int?>(null) }
     // Demandé par le raccourci de l'icône, une fois la liste lue
     val ready = state.series != null
     LaunchedEffect(plan, ready) {
@@ -150,7 +151,7 @@ fun SeriesScreen(state: SeriesState, account: Account, sort: SeriesSort, now: Lo
     }
     val row: @Composable (Series) -> Unit = { series ->
         SwipeRow(series.id !in state.busy, { actions.onAddOne(series) }.takeIf { series.canWatch(now) }, { asked = series to ListStatus.PAUSED }) {
-            SeriesRow(series, now, series.id in state.waiting && series.id !in state.held, series.id in state.busy, series.id in excluded, links, actions, onPreview = { previewed = series.id }, onRate = { rating = series }, onRemove = { removing = series }, onStatus = { asked = series to it })
+            SeriesRow(series, now, series.id in state.waiting && series.id !in state.held, series.id in state.busy, series.id in excluded, links, actions, onPreview = { actions.onPreview(series.id) }, onRate = { rating = series }, onRemove = { removing = series }, onStatus = { asked = series to it })
         }
     }
     LazyColumn(
@@ -195,8 +196,8 @@ fun SeriesScreen(state: SeriesState, account: Account, sort: SeriesSort, now: Lo
     previewed?.let { id ->
         // Partie de la liste entre-temps : l'aperçu se ferme
         val series = state.series.orEmpty().find { it.id == id }
-        if (series == null) LaunchedEffect(id) { previewed = null }
-        else SeriesPreviewSheet(series, now, series.id in state.busy, actions, onRate = { rating = series }, onPause = { asked = series to ListStatus.PAUSED }) { previewed = null }
+        if (series == null) LaunchedEffect(id) { actions.onPreview(null) }
+        else if (!twoPanes()) SeriesPreviewSheet(series, now, series.id in state.busy, actions, onRate = { rating = series }, onPause = { asked = series to ListStatus.PAUSED }) { actions.onPreview(null) }
     }
     if (planning) EveningSheet(awake, now, onDetails = {
         planning = false
@@ -624,7 +625,7 @@ internal fun ConfirmDialog(title: String, question: String, action: String, onCl
 
 /** Note sur 10, par demi-points ; rien n'est envoyé avant « Enregistrer ». */
 @Composable
-private fun ScoreDialog(series: Series, score: Double?, onClose: () -> Unit, onSave: (Double) -> Unit) {
+internal fun ScoreDialog(series: Series, score: Double?, onClose: () -> Unit, onSave: (Double) -> Unit) {
     var halves by remember { mutableFloatStateOf(((score ?: 0.0) * 2).toFloat()) }
     val value = halves.roundToInt() / 2.0
     val label = stringResource(R.string.series_score)
