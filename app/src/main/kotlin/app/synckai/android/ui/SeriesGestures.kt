@@ -58,7 +58,6 @@ import app.synckai.android.R
 import app.synckai.android.core.list.ListEdit
 import app.synckai.android.core.list.Series
 import app.synckai.android.core.list.badge
-import app.synckai.android.core.list.decode
 import app.synckai.android.core.sync.ListStatus
 import app.synckai.android.service.SeriesState
 import app.synckai.android.service.SeriesUndo
@@ -181,7 +180,7 @@ internal fun SeriesPreviewPane(series: Series, state: SeriesState, now: Long, ac
         Box(Modifier.padding(16.dp)) { PageTop(null, R.string.preview_label, onClose) }
         SeriesPreview(series, now, series.id in state.busy, actions, onRate = { rating = true }, onPause = { pausing = true }) {}
     }
-    if (rating) ScoreDialog(series, series.score?.let(state.format::decode), onClose = { rating = false }) { actions.onRate(series, it) }
+    if (rating) ScoreDialog(series, state.format, onClose = { rating = false }) { actions.onRate(series, it) }
     if (pausing) ConfirmDialog(series.title, stringResource(ListStatus.PAUSED.question), stringResource(R.string.action_confirm), onClose = { pausing = false }) { actions.onEdit(series, ListEdit.Status(ListStatus.PAUSED)) }
 }
 

@@ -29,3 +29,6 @@ fun ScoreFormat.on10(raw: Double): Double = when (this) {
 
 /** Valeur lue vers la note sur 10, au demi-point le plus proche. */
 fun ScoreFormat.decode(raw: Double): Double = ((on10(raw) * 2).roundToInt() / 2.0).coerceIn(0.5, 10.0)
+
+/** Notes sur 10 que ce format sait garder, de la plus basse à 10. Seules celles-là se proposent : une autre changerait en s'enregistrant. */
+val ScoreFormat.choices: List<Double> get() = (1..20).map { decode(encode(it / 2.0)) }.distinct()

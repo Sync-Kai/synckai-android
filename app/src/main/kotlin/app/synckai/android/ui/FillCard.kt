@@ -1,5 +1,6 @@
 package app.synckai.android.ui
 
+import app.synckai.android.core.list.ScoreFormat
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -62,7 +63,7 @@ class FillActions(
 
 /** « À compléter » : les anciennes séries terminées sans note ou sans date de fin, cinq à la fois. Rien n'est écrit sans un appui. */
 @Composable
-fun FillCard(unrated: List<ListAnime>, undated: List<ListAnime>, actions: FillActions) {
+fun FillCard(unrated: List<ListAnime>, undated: List<ListAnime>, format: ScoreFormat, actions: FillActions) {
     var open by rememberSaveable { mutableStateOf<Gap?>(null) }
     if (unrated.isEmpty() && undated.isEmpty() && open == null) return
     ActivityCard {
@@ -131,7 +132,7 @@ private fun Lot(gap: Gap, left: List<ListAnime>, actions: FillActions, onClose: 
                     actions.onSkip(anime, gap)
                     done.value += anime.id to skipped
                 }
-                if (gap == Gap.SCORE) AskScore(anime, sending == null, pass) { score, text -> send(anime, text) { actions.onRate(anime, score) } }
+                if (gap == Gap.SCORE) AskScore(anime, format, sending == null, pass) { score, text -> send(anime, text) { actions.onRate(anime, score) } }
                 else AskYear(anime, sending == null, pass) { year, text -> send(anime, text) { actions.onYear(anime, year) } }
                 if (failed == anime.id) Text(stringResource(R.string.series_not_saved, anime.title), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
             } else Row(
@@ -172,13 +173,13 @@ private fun Asked(anime: ListAnime, value: String, phrase: String, kai: @Composa
 }
 
 @Composable
-private fun AskScore(anime: ListAnime, enabled: Boolean, onSkip: () -> Unit, onScore: (Double, String) -> Unit) {
+private fun AskScore(anime: ListAnime, format: ScoreFormat, enabled: Boolean, onSkip: () -> Unit, onScore: (Double, String) -> Unit) {
     var halves by rememberSaveable { mutableIntStateOf(0) }
     val score = halves / 2.0
     val mood = scoreMood(score)
     val value = if (halves == 0) stringResource(R.string.series_not_rated) else stringResource(R.string.series_score_value, numberText(score))
     Asked(anime, value, scorePhrase(mood, R.string.fill_feeling)) { ScoreKai(mood, 56.dp) }
-    Stars(halves, stringResource(R.string.rate_label, anime.title), value) { halves = it }
+    Stars(halves, stringResource(R.string.rate_label, anime.title), value, format) { halves = it }
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp, Alignment.End), Alignment.CenterVertically) {
         PlainButton(onClick = onSkip, enabled = enabled) { Text(stringResource(R.string.fill_skip)) }
         PrimaryButton(enabled = enabled && halves > 0, onClick = { onScore(score, "★ $value") }) { Text(stringResource(R.string.series_score_save)) }

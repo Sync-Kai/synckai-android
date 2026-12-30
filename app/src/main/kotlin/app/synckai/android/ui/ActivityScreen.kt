@@ -118,7 +118,7 @@ fun ActivityScreen(activity: Activity, entries: EntryAnswers, announced: Announc
         if (account.connected && series.toRate.isNotEmpty()) {
             item { SectionTitle(counted(R.string.activity_to_rate, series.toRate.size), color = Palette.Butter) }
             items(series.toRate, key = { "n${it.id}" }) { rated ->
-                RateCard(rated, series.canRate && rated.id !in series.busy, onIgnore = { actions.onIgnoreRating(rated) }, onOpen = { actions.onOpen(aniListPage(rated.id)) }) { actions.onRate(rated, it) }
+                RateCard(rated, series.pageFormat, series.canRate && rated.id !in series.busy, onIgnore = { actions.onIgnoreRating(rated) }, onOpen = { actions.onOpen(aniListPage(rated.id)) }) { actions.onRate(rated, it) }
                 if (series.notice?.result == SeriesNotice.Result.FAILED && series.notice.title == rated.title) Notice(series.notice)
             }
         }

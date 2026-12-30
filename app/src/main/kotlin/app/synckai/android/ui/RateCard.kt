@@ -1,5 +1,11 @@
 package app.synckai.android.ui
 
+import kotlin.math.abs
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.runtime.remember
+import androidx.compose.material3.Slider
+import app.synckai.android.core.list.choices
+import app.synckai.android.core.list.ScoreFormat
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -42,9 +48,11 @@ import kotlin.math.roundToInt
 private const val STARS = 10
 private const val HALVES = STARS * 2
 
+private fun ScoreFormat.halves() = choices.map { (it * 2).roundToInt() }
+
 /** Carte « À noter » : série terminée sans note. Rien n'est envoyé avant « Enregistrer la note ». */
 @Composable
-fun RateCard(series: ToRate, enabled: Boolean, onIgnore: () -> Unit, onOpen: () -> Unit = {}, onRate: (Double) -> Unit) = ActivityCard(Palette.Butter.copy(alpha = 0.3f)) {
+fun RateCard(series: ToRate, format: ScoreFormat, enabled: Boolean, onIgnore: () -> Unit, onOpen: () -> Unit = {}, onRate: (Double) -> Unit) = ActivityCard(Palette.Butter.copy(alpha = 0.3f)) {
     var halves by rememberSaveable { mutableIntStateOf(0) }
     val value = if (halves == 0) stringResource(R.string.series_not_rated) else stringResource(R.string.series_score_value, NumberFormat.getInstance().format(halves / 2.0))
     val mood = scoreMood(halves / 2.0)
@@ -57,23 +65,29 @@ fun RateCard(series: ToRate, enabled: Boolean, onIgnore: () -> Unit, onOpen: () 
         }
         Text(value, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
-    Stars(halves, stringResource(R.string.rate_label, series.title), value) { halves = it }
+    Stars(halves, stringResource(R.string.rate_label, series.title), value, format) { halves = it }
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp, Alignment.End), Alignment.CenterVertically) {
         PlainButton(onClick = onIgnore) { Text(stringResource(R.string.review_ignore)) }
         PrimaryButton(enabled = enabled && halves > 0, onClick = { onRate(halves / 2.0) }) { Text(stringResource(R.string.series_score_save)) }
     }
 }
 
-/** Dix étoiles par demi-points, comme l'extension : la moitié gauche d'une étoile vaut un demi-point. */
+/** Dix étoiles par demi-points, comme l'extension : la moitié gauche d'une étoile vaut un demi-point. Un `format` plus large s'arrête à la note suivante qu'il sait garder. */
 @Composable
-internal fun Stars(halves: Int, label: String, value: String, onChange: (Int) -> Unit) = Row(
+internal fun Stars(halves: Int, label: String, value: String, format: ScoreFormat, onChange: (Int) -> Unit) = Row(
     Modifier.fillMaxWidth().heightIn(min = 48.dp)
-        .pointerInput(Unit) { detectTapGestures { onChange(ceil(it.x / size.width * HALVES).toInt().coerceIn(1, HALVES)) } }
+        .pointerInput(format) { detectTapGestures { at -> onChange(format.halves().first { it >= ceil(at.x / size.width * HALVES).toInt().coerceIn(1, HALVES) }) } }
         .clearAndSetSemantics {
             contentDescription = label
             stateDescription = value
             progressBarRangeInfo = ProgressBarRangeInfo(halves.toFloat(), 0f..HALVES.toFloat(), HALVES - 1)
-            setProgress { wanted -> onChange(wanted.roundToInt().coerceIn(1, HALVES)); true }
+            setProgress { wanted ->
+                val half = wanted.roundToInt().coerceIn(1, HALVES)
+                val known = format.halves()
+                // Vers le bas aussi, sinon TalkBack resterait sur la même note
+                onChange(if (half < halves) known.last { it <= maxOf(half, known.first()) } else known.first { it >= half })
+                true
+            }
         },
     verticalAlignment = Alignment.CenterVertically,
 ) {
@@ -91,4 +105,18 @@ internal fun Stars(halves: Int, label: String, value: String, onChange: (Int) ->
             }
         }
     }
+}
+
+/** Tout à gauche : sans note. Un cran par note que le `format` sait garder. */
+@Composable
+internal fun ScoreSlider(score: Double?, format: ScoreFormat, label: String, modifier: Modifier = Modifier, onChange: (Double?) -> Unit) {
+    val choices = remember(format) { format.choices }
+    Slider(
+        if (score == null) 0f else choices.indices.minBy { abs(choices[it] - score) } + 1f,
+        onValueChange = { moved -> onChange(choices.getOrNull(moved.roundToInt() - 1)) },
+        valueRange = 0f..choices.size.toFloat(),
+        steps = choices.size - 1,
+        colors = sliderColors(),
+        modifier = modifier.semantics { contentDescription = label },
+    )
 }

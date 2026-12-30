@@ -707,6 +707,7 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
                             FillCard(
                                 lists.missing(Gap.SCORE, settings.unknownScores + waiting),
                                 lists.missing(Gap.DATE, settings.unknownDates),
+                                series.pageFormat,
                                 FillActions(
                                     onRate = { anime, score -> container.fill(fillable, anime.id, { it.copy(score = score) }) { fillScore(ToRate(anime.id, anime.title, anime.cover), score) } },
                                     onYear = { anime, year -> container.fill(fillable, anime.id, { it.copy(dated = true) }) { fillYear(ToRate(anime.id, anime.title, anime.cover), year) } },
@@ -1028,7 +1029,7 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
                             onAdd = { container.page.add(container.announced::plan) },
                             onEdit = container.series::edit,
                             onComment = { container.series.openNotes(it, session.connected) },
-                            onEditEntry = { page -> page.ownEntry()?.let { container.series.openForm(SeriesForm(entry ?: Series(page.id, page.title, page.cover), it, page.episodes, session.connected, page.customLists.keys.toList())) } },
+                            onEditEntry = { page -> page.ownEntry()?.let { container.series.openForm(SeriesForm(entry ?: Series(page.id, page.title, page.cover), it, page.episodes, session.connected, page.customLists.keys.toList(), format = series.pageFormat)) } },
                             onOrder = { showOrder(it.id, it.title) },
                             onSimilar = { container.similar.open(it.id, it.title, dismissed) },
                             onOpen = context::openPage,

@@ -70,12 +70,14 @@ data class SeriesNotice(val title: String, val result: Result, val done: String 
 data class SeriesNotes(val series: Series, val text: String? = null, val failed: Boolean = false, val draft: String? = null, val onAniList: Boolean = false)
 
 /** Entrée ouverte dans le formulaire de sa fiche. `onAniList` : l'entrée montrée est celle d'AniList ; `lists` : toutes ses listes personnalisées. */
-data class SeriesForm(val series: Series, val before: OwnEntry, val episodes: Int? = null, val onAniList: Boolean = false, val lists: List<String> = emptyList(), val after: OwnEntry = before)
+data class SeriesForm(val series: Series, val before: OwnEntry, val episodes: Int? = null, val onAniList: Boolean = false, val lists: List<String> = emptyList(), val after: OwnEntry = before, val format: ScoreFormat = ScoreFormat.POINT_10_DECIMAL)
 
 /** `series` : `null` tant que rien n'a été lu avec ce compte. `busy` : séries dont un changement est en route. */
 data class SeriesState(
     val series: List<Series>? = null,
     val format: ScoreFormat = ScoreFormat.POINT_10_DECIMAL,
+    /** Celui des fiches et des séries terminées : AniList dès que son compte est connecté. */
+    val pageFormat: ScoreFormat = ScoreFormat.POINT_10_DECIMAL,
     val loading: Boolean = false,
     val failed: Boolean = false,
     val busy: Set<Int> = emptySet(),
@@ -134,9 +136,11 @@ class SeriesList(
     val state = combine(aniList.store.data, mal.store.data, combine(aniListService.account, malService.account, settings) { _, _, _ -> }, shown) { onAniList, onMal, _, now ->
         val shelf = chosen()
         val cache = shelf.session?.let { (if (shelf === mal) onMal else onAniList).of(shelf.service.key(it)) }
+        val format = cache?.viewer?.mediaListOptions?.scoreFormat ?: now.format
         now.copy(
             series = cache?.takeIf { it.at > 0 }?.listed(),
-            format = cache?.viewer?.mediaListOptions?.scoreFormat ?: now.format,
+            format = format,
+            pageFormat = aniList.session?.let { onAniList.of(aniListService.key(it)).viewer?.mediaListOptions?.scoreFormat ?: now.pageFormat } ?: format,
             // Une série terminée est à noter sur AniList, d'où vient sa fiche
             toRate = aniList.session?.let { onAniList.of(aniListService.key(it)).toRate }.orEmpty(),
             canRate = cache?.viewer != null,

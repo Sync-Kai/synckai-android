@@ -94,6 +94,14 @@ class SeriesTest {
         assertEquals(listOf(8.5, 8.5, 8.0, 8.0, 6.5), ScoreFormat.entries.zip(listOf(85.0, 8.5, 8.0, 4.0, 2.0)) { format, raw -> format.decode(raw) })
     }
 
+    /** Vu sur un profil en notes entières : 9,5 choisi, 9 enregistré. */
+    @Test fun onlyScoresTheProfileKeepsAreOffered() {
+        assertEquals((1..10).map { it.toDouble() }, ScoreFormat.POINT_10.choices)
+        assertEquals((1..20).map { it / 2.0 } to (1..20).map { it / 2.0 }, ScoreFormat.POINT_10_DECIMAL.choices to ScoreFormat.POINT_100.choices)
+        assertEquals(listOf(2.0, 4.0, 6.0, 8.0, 10.0) to listOf(3.5, 6.5, 10.0), ScoreFormat.POINT_5.choices to ScoreFormat.POINT_3.choices)
+        for (format in ScoreFormat.entries) assertEquals("$format", format.choices, format.choices.map { format.decode(format.encode(it)) })
+    }
+
     /** L'écran montrait 5, la liste est déjà à 6 : un second « + » ajouterait un épisode jamais vu. */
     @Test fun anOutdatedScreenWritesNothing() {
         val series = Series(1, "Frieren", progress = 5, status = ListStatus.CURRENT)

@@ -3384,6 +3384,32 @@ class ScreensTest {
         assertEquals(listOf("restart", "later", "NEW", "READY"), pressed)
     }
 
+    /** Un profil en notes entières, puis en trois visages : ce qui est montré est ce qui s'enregistre. */
+    @Test fun scoresInTheFormatOfTheProfile() {
+        var format by mutableStateOf(ScoreFormat.POINT_10)
+        val rated = mutableListOf<Double>()
+        compose.setContent { SyncKaiTheme { Column { RateCard(ToRate(1, "Frieren"), format, true, {}) { rated += it } } } }
+        fun rate(halves: Float) {
+            compose.onNodeWithContentDescription("Noter Frieren").performSemanticsAction(SemanticsActions.SetProgress) { it(halves) }
+            compose.onNodeWithText("Enregistrer la note").performClick()
+        }
+        rate(17f)
+        rate(17f)
+        format = ScoreFormat.POINT_3
+        rate(12f)
+        rate(12f)
+        assertEquals("à la note suivante, dans le sens du geste", listOf(9.0, 8.0, 3.5, 6.5), rated)
+    }
+
+    @Test fun wholeScoresInTheForm() {
+        var form by mutableStateOf(SeriesForm(frieren, OwnEntry(ListStatus.CURRENT, 5, score = 8.0), 28, onAniList = true, format = ScoreFormat.POINT_10))
+        compose.setContent { SyncKaiTheme { EntryForm(form, null, LocalDate.of(2026, 12, 27), EntryFormActions({ form = form.copy(after = it) })) } }
+        for ((step, score) in listOf(9f to 9.0, 0f to null)) {
+            compose.onNodeWithContentDescription("Note").performSemanticsAction(SemanticsActions.SetProgress) { it(step) }
+            assertEquals(score, form.after.score)
+        }
+    }
+
     @Test @Config(qualifiers = "fr-w411dp-h1400dp-xhdpi") fun fillingOldSeries() {
         var unrated by mutableStateOf(List(6) { ListAnime(it + 1, "Série ${it + 1}") })
         var undated by mutableStateOf(listOf(ListAnime(9, "Orbite", year = 2000, dated = false)))
@@ -3396,7 +3422,7 @@ class ScreensTest {
             onSkip = { anime, gap -> done += anime.id to gap; unrated = unrated - anime },
             onHide = { hidden = true },
         )
-        show("fill-folded") { Column(Modifier.padding(16.dp)) { FillCard(unrated, undated, actions) } }
+        show("fill-folded") { Column(Modifier.padding(16.dp)) { FillCard(unrated, undated, ScoreFormat.POINT_10_DECIMAL, actions) } }
         compose.onNodeWithText("1 sans date de fin").assertIsDisplayed()
         compose.onNodeWithText("6 séries terminées sans note").performClick()
         compose.onNodeWithText("Enregistrer la note").assertIsNotEnabled()

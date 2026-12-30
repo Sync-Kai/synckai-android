@@ -1,5 +1,6 @@
 package app.synckai.android.ui
 
+import app.synckai.android.core.list.ScoreFormat
 import androidx.compose.foundation.layout.statusBarsPadding
 import app.synckai.android.core.list.STATUS_ORDER
 import androidx.compose.ui.semantics.Role
@@ -26,7 +27,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SelectableDates
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -53,7 +53,6 @@ import app.synckai.android.core.list.with
 import app.synckai.android.service.SeriesForm
 import app.synckai.android.service.SeriesNotice
 import java.time.LocalDate
-import kotlin.math.roundToInt
 
 private const val DAY_MS = 86_400_000L
 private const val MAX_NUMBER = 9_999
@@ -85,7 +84,7 @@ fun EntryForm(form: SeriesForm, notice: SeriesNotice?, today: LocalDate, actions
             STATUS_ORDER.forEach { status -> ChoiceChip(stringResource(status.label), status == entry.status) { actions.onChange(entry.with(status, before, episodes)) } }
         }
         NumberRow(stringResource(R.string.profile_episodes), entry.progress, episodes) { actions.onChange(entry.at(it, before, episodes)) }
-        ScoreRow(entry.score, if (form.onAniList) 2 else 1) { actions.onChange(entry.copy(score = it)) }
+        ScoreRow(entry.score, form.format) { actions.onChange(entry.copy(score = it)) }
         DateRow(stringResource(R.string.entry_start), entry.started, today) { actions.onChange(entry.copy(started = it)) }
         DateRow(stringResource(R.string.entry_end), entry.finished, today) { actions.onChange(entry.copy(finished = it)) }
         NumberRow(stringResource(R.string.entry_rewatches), entry.repeat, null) { actions.onChange(entry.copy(repeat = it)) }
@@ -144,9 +143,8 @@ private fun NumberRow(label: String, value: Int, max: Int?, onChange: (Int) -> U
 
 private fun String.toCount(): Int = if (isEmpty()) 0 else toIntOrNull() ?: Int.MAX_VALUE
 
-/** `parts` : MyAnimeList ne connaît que les notes entières. Tout à gauche : sans note. */
 @Composable
-private fun ScoreRow(score: Double?, parts: Int, onChange: (Double?) -> Unit) = Column {
+private fun ScoreRow(score: Double?, format: ScoreFormat, onChange: (Double?) -> Unit) = Column {
     val label = stringResource(R.string.series_score)
     Line(label) {
         Text(
@@ -155,15 +153,8 @@ private fun ScoreRow(score: Double?, parts: Int, onChange: (Double?) -> Unit) = 
             color = if (score == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
         )
     }
-    Slider(
-        ((score ?: 0.0) * parts).toFloat(),
-        onValueChange = { moved -> onChange((moved.roundToInt() / parts.toDouble()).takeIf { it > 0 }) },
-        valueRange = 0f..10f * parts,
-        steps = 10 * parts - 1,
-        colors = sliderColors(),
-        // Au bord de l'écran, glisser la poignée serait pris pour le geste « retour »
-        modifier = Modifier.padding(horizontal = 24.dp).systemGestureExclusion().semantics { contentDescription = label },
-    )
+    // Au bord de l'écran, glisser la poignée serait pris pour le geste « retour »
+    ScoreSlider(score, format, label, Modifier.padding(horizontal = 24.dp).systemGestureExclusion(), onChange)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

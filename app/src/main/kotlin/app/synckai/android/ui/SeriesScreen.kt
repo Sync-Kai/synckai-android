@@ -1,5 +1,6 @@
 package app.synckai.android.ui
 
+import app.synckai.android.core.list.ScoreFormat
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.relocation.BringIntoViewRequester
@@ -43,13 +44,11 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -101,7 +100,6 @@ import app.synckai.android.ui.theme.Palette
 import coil3.compose.AsyncImage
 import java.text.Collator
 import java.text.NumberFormat
-import kotlin.math.roundToInt
 
 private const val MINUTE_MS = 60_000L
 private const val HOUR_MS = 60 * MINUTE_MS
@@ -207,7 +205,7 @@ fun SeriesScreen(state: SeriesState, account: Account, sort: SeriesSort, now: Lo
         actions.onDetails(it)
     }, actions.onOpen) { planning = false }
     rating?.let { series ->
-        ScoreDialog(series, series.score?.let(state.format::decode), onClose = { rating = null }) { actions.onRate(series, it) }
+        ScoreDialog(series, state.format, onClose = { rating = null }) { actions.onRate(series, it) }
     }
     asked?.let { (series, status) ->
         ConfirmDialog(series.title, stringResource(status.question), stringResource(R.string.action_confirm), onClose = { asked = null }) { actions.onEdit(series, ListEdit.Status(status)) }
@@ -632,11 +630,12 @@ internal fun ConfirmDialog(title: String, question: String, action: String, onCl
     dismissButton = { PlainButton(onClick = onClose) { Text(stringResource(R.string.action_cancel)) } },
 )
 
-/** Note sur 10, par demi-points ; rien n'est envoyé avant « Enregistrer ». */
+/** Note sur 10 ; rien n'est envoyé avant « Enregistrer ». */
 @Composable
-internal fun ScoreDialog(series: Series, score: Double?, onClose: () -> Unit, onSave: (Double) -> Unit) {
-    var halves by remember { mutableFloatStateOf(((score ?: 0.0) * 2).toFloat()) }
-    val value = halves.roundToInt() / 2.0
+internal fun ScoreDialog(series: Series, format: ScoreFormat, onClose: () -> Unit, onSave: (Double) -> Unit) {
+    val score = series.score?.let(format::decode)
+    var chosen by remember { mutableStateOf(score) }
+    val value = chosen ?: 0.0
     val label = stringResource(R.string.series_score)
     AlertDialog(
         onDismissRequest = onClose,
@@ -651,7 +650,7 @@ internal fun ScoreDialog(series: Series, score: Double?, onClose: () -> Unit, on
                 )
                 // Sans note, la ligne reste vide : la série n'est pas forcément terminée
                 Text(mood?.let { stringResource(it.phrase) }.orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Slider(halves, onValueChange = { halves = it }, valueRange = 0f..20f, steps = 19, colors = sliderColors(), modifier = Modifier.semantics { contentDescription = label })
+                ScoreSlider(chosen, format, label) { chosen = it }
             }
         },
         confirmButton = {
