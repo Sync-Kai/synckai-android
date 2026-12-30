@@ -47,3 +47,13 @@ fun List<Topic>.talks(total: Int?): Talks {
     val best = numbered.groupBy { it.episodes }.values.map { same -> same.maxBy { it.replies } }
     return Talks(best.sortedByDescending { it.episodes?.last }, (others + (numbered - best.toSet())).sortedByDescending { it.repliedAt })
 }
+
+/** Une note qui vaut une recommandation, sur 10. */
+private const val LOVED = 8.0
+
+/** Notes d'animes par des membres suivis, les plus hautes d'abord : ceux qui ont aimé, par anime. */
+fun List<Pair<Int, Friend>>.loved(hidden: Set<Int>): Map<Int, List<Friend>> =
+    filter { (_, friend) -> (friend.score ?: 0.0) >= LOVED && friend.member.id !in hidden }.groupBy({ it.first }, { it.second })
+
+/** La page suivante n'aurait que des notes plus basses. */
+fun List<Pair<Int, Friend>>.reachesLower(): Boolean = any { (_, friend) -> (friend.score ?: 0.0) < LOVED }

@@ -1,5 +1,6 @@
 package app.synckai.android
 
+import app.synckai.android.service.CritiqueReader
 import app.synckai.android.service.AniListAround
 import app.synckai.android.service.AroundReader
 import app.synckai.android.service.OriginKeeper
@@ -223,6 +224,7 @@ class AppContainer(context: Context) {
 
     /** La discussion ouverte depuis une fiche : le fil garde la sienne. */
     val thread = FeedReader(scope, source = feedSource)
+    val critique = CritiqueReader(scope) { id -> account.readPublic { listApi.critique(it, id) } }
     val around = AroundReader(scope, AniListAround(account, listApi, feedSource::me))
 
     /** Numéro AniList de la personne, gardé après la première lecture ; `null` sans compte ou en cas d'échec. */
@@ -269,7 +271,7 @@ class AppContainer(context: Context) {
     val person = PersonReader(scope, { kind, id -> account.readPublic { listApi.person(it, kind, id) } }) { id -> account.readSigned { listApi.voice(it, id) }?.let(::parseVoice) }
     val translator = SynopsisTranslator(scope, OnDeviceTranslator, journal)
     val similar = SimilarReader(scope, account, listApi, journal)
-    val reco = RecoReader(scope, jsonStore(context, "reco.json", RecoCache.serializer(), RecoCache()), account, listApi, journal, announced::plan)
+    val reco = RecoReader(scope, jsonStore(context, "reco.json", RecoCache.serializer(), RecoCache()), account, listApi, journal, { settings.value?.hidden?.keys.orEmpty() }, announced::plan)
     val duo = DuoReader(scope, AniListDuo(account, listApi, feedSource::me))
     private val memberSource = AniListMembers(account, listApi, feedSource::me)
     val members = MembersReader(scope, memberSource)

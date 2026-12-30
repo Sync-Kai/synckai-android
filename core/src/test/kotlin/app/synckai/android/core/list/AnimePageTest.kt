@@ -28,4 +28,12 @@ class AnimePageTest {
         assertEquals(null, translatable("(Source: VIZ Media)"))
         assertEquals(null, translatable(" "))
     }
+
+    @Test fun `sans les critiques des membres masqués`() {
+        fun review(id: Int) = MediaReview(id, "Membre $id", "Beau", 90, memberId = id * 10)
+        val page = AnimePage(1, "Rail 9", details = AnimeDetails(reviews = listOf(review(1), review(2)), harsh = listOf(review(2), review(3))))
+        val left = page.without(setOf(20)).details
+        assertEquals(listOf(1) to listOf(3), left.reviews.map { it.id } to left.harsh.map { it.id })
+        assertEquals("rien à retirer", page, page.without(setOf(99)))
+    }
 }

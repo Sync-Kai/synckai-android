@@ -1485,7 +1485,7 @@
     <string name="talks_others_hint">タイトルに先の展開が含まれることがあります</string>
     <string name="talk_follow">このディスカッションをフォロー</string>
     <string name="talk_followed">フォロー中：新しい返信はベルに届きます</string>
-    <string name="talk_translate_ask">言語データ（約30 MB）を一度だけダウンロードします。その後は、オフラインでも端末上でコメントを翻訳します。</string>
+    <string name="talk_translate_ask">言語データ（約30 MB）を一度だけダウンロードします。その後は、オフラインでも端末上で翻訳します。</string>
     <string name="news_84">作品ページにフレンドを表示：どこまで見たか、何点を付けたかを、まだ見ていない内容に触れずに確認できます\n最後に見たエピソードのディスカッションと、ほかのエピソードのものを作品ページから開けます\nディスカッションをフォローしたり、コメントをGoogleで翻訳したりできます</string>
     <plurals name="friends_scores">
         <item quantity="other">フレンド%1$d人の評価</item>
@@ -1496,4 +1496,22 @@
     <plurals name="talks_replies">
         <item quantity="other">返信%1$d件</item>
     </plurals>
+    <string name="critic_title">レビュー</string>
+    <string name="critic_loading">レビューを読み込み中…</string>
+    <string name="critic_useful">参考になった</string>
+    <string name="critic_harsh">辛口</string>
+    <string name="critic_votes">%2$s人中%1$s人が参考になったと評価</string>
+    <string name="critic_votes_short">%2$s人中%1$s人が参考に</string>
+    <string name="critic_at">第%1$d話まで見ています</string>
+    <string name="critic_not_started">まだ見ていません</string>
+    <string name="critic_warning">このレビューには先の展開が書かれていることがあります。</string>
+    <string name="critic_read">それでも読む</string>
+    <string name="critic_next">次のレビュー</string>
+    <string name="reco_friends">フレンド</string>
+    <string name="reco_friends_empty">フォロー中の人が8点以上を付けた作品は、「視聴予定」リストにありません。</string>
+    <string name="news_85">AniListのレビューをアプリで読めます。参考になった順か辛口か。見終わっていない作品では先に注意が出ます\nおすすめ › フレンド：フォロー中の人が気に入った作品を、自分の「視聴予定」リストから紹介します</string>
+    <plurals name="reco_fans">
+        <item quantity="other">フォロー中の%1$d人が8点以上</item>
+    </plurals>
+    <string name="origin_since">%1$s年から</string>
 </resources>

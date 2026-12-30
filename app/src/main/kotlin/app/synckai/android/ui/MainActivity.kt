@@ -1,5 +1,9 @@
 package app.synckai.android.ui
 
+import app.synckai.android.service.RecoSource
+import app.synckai.android.service.CritiqueState
+import app.synckai.android.core.list.without
+import app.synckai.android.core.list.seenOf
 import app.synckai.android.service.Talk
 import app.synckai.android.service.FeedReader
 import app.synckai.android.service.Around
@@ -362,7 +366,7 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
             forYou = shortcut == Shortcut.DICE
             duo = false
             // Le dé tire dans ce que la personne a déjà choisi de voir
-            if (forYou) container.reco.choose(own = true)
+            if (forYou) container.reco.choose(RecoSource.OWN)
             plan = shortcut == Shortcut.TIME
             myLists = false
             tab = ActivityTab.SYNCKAI
@@ -556,7 +560,8 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
                                 onUndo = container.reco::undo,
                                 onRestore = { container.reco.restore(reopen = true) },
                                 onRetry = container.reco::open,
-                                onOwn = container.reco::choose,
+                                onSource = container.reco::choose,
+                                onMember = { openFromList(personPage(PersonKind.MEMBER, it)) },
                                 onDuo = {
                                     container.duo.leave()
                                     duo = true
@@ -841,10 +846,42 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
                     BackHandler(onBack = back)
                     val now by minuteClock()
                     // Ouverte depuis une autre fiche : « retour » y revient
-                    val previous = pages.getOrNull(pages.lastIndex - 1)?.let { page -> (page.animeId()?.let { container.page.recent(it)?.title } ?: container.person.recent(page)?.name) ?: stringResource(if (page.startsWith(THREAD_PAGE)) R.string.feed_comments else R.string.page_title) }
+                    val previous = pages.getOrNull(pages.lastIndex - 1)?.let { page -> (page.animeId()?.let { container.page.recent(it)?.title } ?: container.person.recent(page)?.name) ?: stringResource(if (page.startsWith(THREAD_PAGE)) R.string.feed_comments else if (page.startsWith(CRITIQUE_PAGE)) R.string.critic_title else R.string.page_title) }
                     val parent = previous ?: if (beside) null else stringResource(if (section == Section.PROFILE && people) R.string.members_title else section.label)
                     val openPerson = { kind: PersonKind, id: Int -> openEntry(personPage(kind, id)) }
                     val translated = translation?.takeIf { it.page == opened && it.language == language }
+                    if (opened.startsWith(CRITIQUE_PAGE)) {
+                        val (id, anime) = opened.removePrefix(CRITIQUE_PAGE).split('/').map(String::toInt)
+                        LaunchedEffect(opened) { container.critique.open(id) }
+                        val read by container.critique.state.collectAsStateWithLifecycle()
+                        // Celles de la fiche d'où l'on vient, dans son ordre
+                        val page = container.page.recent(anime)?.without(settings.hidden.keys)
+                        val others = page?.details?.let { it.reviews + it.harsh }.orEmpty().distinctBy { it.id }
+                        val entry = series.series?.find { it.id == anime }
+                        val seen = entry?.let { seenOf(it.status, it.progress, it.episodes) } ?: page?.listed?.let { seenOf(it.status, it.progress, page.episodes) }
+                        val total = page?.episodes ?: entry?.episodes
+                        screens.SaveableStateProvider(pageKey(pages)) {
+                            CritiqueScreen(
+                                read?.takeIf { it.id == id } ?: CritiqueState(id),
+                                parent ?: stringResource(section.label),
+                                settings.spoilerShield && (seen == null || seen < (total ?: Int.MAX_VALUE)),
+                                seen,
+                                others.getOrNull(others.indexOfFirst { it.id == id } + 1)?.takeIf { it.id != id },
+                                CritiqueActions(
+                                    onBack = back,
+                                    onRetry = { container.critique.open(id) },
+                                    onOpen = context::openPage,
+                                    onMember = { openPerson(PersonKind.MEMBER, it) },
+                                    onNext = { pages = pages.dropLast(1) + "$CRITIQUE_PAGE$it/$anime" },
+                                    onTranslate = { text, accepted -> container.translator.translate(opened, text, language, accepted) },
+                                    onKeepOriginal = container.translator::close,
+                                    onHide = { hide(it.id, it.name) },
+                                ),
+                                translated,
+                            )
+                        }
+                        return@ListAndPage
+                    }
                     if (opened.startsWith(THREAD_PAGE)) {
                         val (thread, ahead) = opened.removePrefix(THREAD_PAGE).split('/')
                         val asked = remember(opened) { threadOf(thread.toInt(), ahead.toBoolean()) }
@@ -942,7 +979,7 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
                         onPauseOrDispose {}
                     }
                     screens.SaveableStateProvider(pageKey(pages)) { AnimeScreen(
-                        state?.takeIf { it.id == openedAnime } ?: AnimePageState(openedAnime, container.page.recent(openedAnime)),
+                        (state?.takeIf { it.id == openedAnime } ?: AnimePageState(openedAnime, container.page.recent(openedAnime))).let { it.copy(page = it.page?.without(settings.hidden.keys)) },
                         entry,
                         busy,
                         series.notice?.takeIf { it.title == entry?.title || it.title == state?.page?.title },
@@ -968,6 +1005,10 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
                             onPlanOrigin = { id: Int -> container.origins.plan(id) }.takeIf { session.connected },
                             onDropOrigin = container.origins::drop,
                             onTalk = openThread,
+                            onReview = {
+                                pages = pages + "$CRITIQUE_PAGE$it/$openedAnime"
+                                screens.removeState(pageKey(pages))
+                            },
                             onFoot = { foot.intValue = it },
                         ),
                         translated,
@@ -1009,6 +1050,9 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
 
 /** Page d'un sujet du forum : son numéro, puis si la personne n'en est pas encore là. */
 private const val THREAD_PAGE = "thread/"
+
+/** Page d'une critique : son numéro, puis celui de l'anime. */
+private const val CRITIQUE_PAGE = "review/"
 
 /** Seul le numéro est connu : le reste est à lire. */
 private fun threadOf(id: Int, ahead: Boolean) = FeedItem(id, 0, null, FeedAction.STATUS, null, 0, "", null, ahead = ahead, forum = true)

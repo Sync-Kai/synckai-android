@@ -1,5 +1,6 @@
 package app.synckai.android.data
 
+import app.synckai.android.core.list.Friend
 import app.synckai.android.core.list.RecoItem
 import app.synckai.android.core.list.Candidate
 import app.synckai.android.core.list.Liked
@@ -24,6 +25,8 @@ internal const val BEST_OF_SEASON = "query(\$season:MediaSeason,\$year:Int){Page
 /** « À regarder », pour le tirage de « Ma liste ». */
 internal const val PLANNED = "query(\$user:Int!){MediaListCollection(userId:\$user,type:ANIME,status:PLANNING){lists{entries{createdAt media{$CARD status}}}}}"
 
+/** Les notes des membres suivis, parmi `ids`. */
+internal const val FRIEND_SCORES = "query(\$ids:[Int],\$page:Int){Page(page:\$page,perPage:50){pageInfo{hasNextPage}mediaList(mediaId_in:\$ids,isFollowing:true,sort:SCORE_DESC){mediaId status progress score(format:POINT_10_DECIMAL)user{id name avatar{medium}}}}}"
 internal const val RELATIONS = "query(\$ids:[Int]){Page(perPage:50){media(id_in:\$ids){relations{edges{relationType node{id}}}}}}"
 
 /** Remontages de ces œuvres : seule l'œuvre d'origine les désigne comme résumés. */
@@ -67,6 +70,16 @@ internal fun parsePlanned(data: JsonObject): List<RecoItem>? {
         entry.media.toCandidate(0).takeIf { !it.adult && it.prequels.none(ids::contains) }?.let { RecoItem(it.card, 1.0, since = entry.createdAt.takeIf { at -> at > 0 }?.times(1000)) }
     }
 }
+
+/** Une page de notes, par anime. */
+class ScorePage(val scores: List<Pair<Int, Friend>>, val more: Boolean)
+
+internal fun parseFriendScores(data: JsonObject): ScorePage? = data.read("Page", ScoresPage.serializer())?.let { page ->
+    ScorePage(page.mediaList.mapNotNull { entry -> if (entry?.user == null || entry.status == null) null else entry.mediaId to Friend(entry.user.toLink(), entry.status, entry.progress ?: 0, entry.score) }, page.pageInfo.hasNextPage)
+}
+
+@Serializable private data class ScoresPage(val mediaList: List<ScoreNode?>, val pageInfo: RawNext = RawNext())
+@Serializable private data class ScoreNode(val mediaId: Int, val status: ListStatus? = null, val progress: Int? = null, val score: Double? = null, val user: RawMember? = null)
 
 private fun List<RecoTag>.relevant() = filter { isRelevantTag(it.rank, it.isMediaSpoiler) }.map { it.name }
 

@@ -71,4 +71,10 @@ class AniListRecoTest {
         assertEquals(null, found.cover)
         assertEquals(listOf("Magic"), found.tags)
     }
+
+    @Test fun friendScores() {
+        val page = parseFriendScores(json("""{"Page":{"pageInfo":{"hasNextPage":true},"mediaList":[{"mediaId":50,"status":"COMPLETED","progress":12,"score":9.5,"user":{"id":7,"name":"A","avatar":null}},null,{"mediaId":51,"status":"CURRENT","score":0,"user":null}]}}"""))!!
+        assertEquals(true, page.more)
+        assertEquals(listOf(50 to 9.5), page.scores.map { (anime, friend) -> anime to friend.score })
+    }
 }

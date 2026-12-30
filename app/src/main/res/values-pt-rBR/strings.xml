@@ -1570,7 +1570,7 @@
     <string name="talks_others_hint">Os títulos podem revelar o que vem depois</string>
     <string name="talk_follow">Seguir a discussão</string>
     <string name="talk_followed">Você segue a discussão: novas respostas vão para o seu sino</string>
-    <string name="talk_translate_ask">O idioma é baixado uma única vez, cerca de 30 MB. Depois, os comentários são traduzidos no seu celular, mesmo sem conexão.</string>
+    <string name="talk_translate_ask">O idioma é baixado uma única vez, cerca de 30 MB. Depois, os textos são traduzidos no seu celular, mesmo sem conexão.</string>
     <string name="news_84">Na página de um anime, seus amigos: até onde foram e a nota deles, sem spoilers do que você não viu\nA discussão do último episódio que você viu, e as dos outros episódios, direto na página\nSiga uma discussão e traduza os comentários com o Google</string>
     <plurals name="friends_scores">
         <item quantity="one">Seus amigos, %1$d nota</item>
@@ -1587,4 +1587,24 @@
         <item quantity="many">%1$d de respostas</item>
         <item quantity="other">%1$d respostas</item>
     </plurals>
+    <string name="critic_title">Resenha</string>
+    <string name="critic_loading">Carregando a resenha…</string>
+    <string name="critic_useful">Mais úteis</string>
+    <string name="critic_harsh">Mais severas</string>
+    <string name="critic_votes">%1$s de %2$s pessoas acharam útil</string>
+    <string name="critic_votes_short">útil para %1$s de %2$s</string>
+    <string name="critic_at">Você está no episódio %1$d</string>
+    <string name="critic_not_started">Você ainda não assistiu</string>
+    <string name="critic_warning">Esta resenha pode contar o que vem depois.</string>
+    <string name="critic_read">Ler mesmo assim</string>
+    <string name="critic_next">Próxima resenha</string>
+    <string name="reco_friends">Meus amigos</string>
+    <string name="reco_friends_empty">Ninguém que você segue deu 8 ou mais a um anime da sua lista “Quero assistir”.</string>
+    <string name="news_85">Leia as resenhas do AniList no app: as mais úteis ou as mais severas, com um aviso se você não terminou o anime\nPara você › Meus amigos: o que as pessoas que você segue amaram na sua própria lista “Quero assistir”</string>
+    <plurals name="reco_fans">
+        <item quantity="one">Nota 8 ou mais de %1$d pessoa que você segue</item>
+        <item quantity="many">Nota 8 ou mais de %1$d pessoas que você segue</item>
+        <item quantity="other">Nota 8 ou mais de %1$d pessoas que você segue</item>
+    </plurals>
+    <string name="origin_since">desde %1$s</string>
 </resources>

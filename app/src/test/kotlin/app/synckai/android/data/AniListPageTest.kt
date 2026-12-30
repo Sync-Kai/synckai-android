@@ -36,7 +36,7 @@ class AniListPageTest {
             "bannerImage":"http://x/b.jpg","format":"TV","season":"FALL","seasonYear":2023,"startDate":{"year":2023},"episodes":28,"duration":24,"averageScore":91,"genres":["Drama"],"status":"RELEASING",
             "description":"An elf.<br>~!Spoiler!~","nextAiringEpisode":{"episode":6,"airingAt":1798340000},"studios":{"nodes":[{"name":"MADHOUSE"}]},
             "externalLinks":[{"url":"https://www.crunchyroll.com/series/x"},{"url":"https://twitter.com/x"}],"mediaListEntry":{"status":"CURRENT","progress":5,"repeat":0,"notes":" Très beau. ","score":8.5,"startedAt":{"year":2026,"month":12,"day":3},"completedAt":{"year":null},"customLists":{"S (9.5-10)":true,"À revoir":false}},"meanScore":89,
-            "producers":{"nodes":[{"id":17,"name":"Aniplex"}]},"stats":{"statusDistribution":[{"status":"PLANNING","amount":4},{"status":"CURRENT","amount":9}]},"reviews":{"nodes":[{"id":3,"summary":"Beau","score":90,"user":{"name":"A"}},{"id":4,"summary":null}]}}""",
+            "producers":{"nodes":[{"id":17,"name":"Aniplex"}]},"stats":{"statusDistribution":[{"status":"PLANNING","amount":4},{"status":"CURRENT","amount":9}]},"reviews":{"nodes":[{"id":3,"summary":"Beau","score":90,"rating":41,"ratingAmount":50,"user":{"id":7,"name":"A"}},{"id":4,"summary":null}]},"harsh":{"nodes":[{"id":5,"summary":"Long","score":20,"user":null}]}}""",
         )!!
         assertEquals("Frieren: Beyond Journey’s End", page.english)
         assertEquals("https://x/c.jpg", page.cover)
@@ -51,7 +51,14 @@ class AniListPageTest {
         assertEquals(Triple(8.5, PartialDate(2026, 12, 3), null), Triple(page.myScore, page.startedOn, page.finishedOn))
         assertEquals(mapOf("S (9.5-10)" to true, "À revoir" to false), page.customLists)
         assertEquals(listOf(ListStatus.CURRENT to 9, ListStatus.PLANNING to 4), page.details.statuses.toList())
-        assertEquals(listOf(MediaReview(3, "A", "Beau", 90)) to "Aniplex", page.details.reviews to page.details.producers.single().name)
+        assertEquals(listOf(MediaReview(3, "A", "Beau", 90, 7, 41, 50)) to "Aniplex", page.details.reviews to page.details.producers.single().name)
+        assertEquals(listOf(MediaReview(5, "", "Long", 20)), page.details.harsh)
+    }
+
+    @Test fun wholeReview() {
+        val read = parseCritique(apiJson.parseToJsonElement("""{"Review":{"id":3,"summary":" Beau ","body":"~~~Très~~~","score":90,"rating":41,"ratingAmount":50,"createdAt":1700000000,"user":{"id":7,"name":"A","avatar":{"medium":"https://x/a.png"}}}}""").jsonObject)!!
+        assertEquals(listOf("Beau", "~~~Très~~~", 90, 41, 50, 1_700_000_000_000L, 7), listOf(read.summary, read.body, read.score, read.found, read.votes, read.at, read.member.id))
+        assertNull(parseCritique(apiJson.parseToJsonElement("""{"Review":null}""").jsonObject))
     }
 
     @Test fun readsMyLists() {

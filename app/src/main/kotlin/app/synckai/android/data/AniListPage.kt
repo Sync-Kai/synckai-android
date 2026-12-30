@@ -1,5 +1,6 @@
 package app.synckai.android.data
 
+import app.synckai.android.core.list.Critique
 import kotlinx.serialization.json.JsonElement
 import app.synckai.android.core.list.AiringStatus
 import app.synckai.android.core.list.AnimeCharacter
@@ -24,12 +25,17 @@ import app.synckai.android.core.sync.ListStatus
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.Serializable
 
+private const val REVIEWS = "{nodes{id summary score rating ratingAmount user{id name}}}"
+internal const val CRITIQUE = "query(\$id:Int){Review(id:\$id){id summary body(asHtml:false)score rating ratingAmount createdAt user{id name avatar{medium}}}}"
+
 /** Publique ; `mediaListEntry` reste vide sans compte. */
 internal const val ANIME_PAGE = "query(\$id:Int!){Media(id:\$id,type:ANIME){id idMal title{userPreferred english native}synonyms coverImage{extraLarge color}bannerImage format season seasonYear startDate{year month day}endDate{year month day}" +
     "episodes duration averageScore genres status description(asHtml:false)nextAiringEpisode{episode airingAt}studios(isMain:true){nodes{id name}}producers:studios(isMain:false){nodes{id name}}externalLinks{url}mediaListEntry{status progress repeat notes score(format:POINT_10_DECIMAL)startedAt{year month day}completedAt{year month day}customLists}" +
-    "source(version:3)popularity favourites isFavourite trailer{id site}rankings{rank type allTime season year}tags{name rank isMediaSpoiler isGeneralSpoiler}meanScore stats{scoreDistribution{score amount}statusDistribution{status amount}}reviews(sort:RATING_DESC,perPage:3){nodes{id summary score user{name}}}" +
+    "source(version:3)popularity favourites isFavourite trailer{id site}rankings{rank type allTime season year}tags{name rank isMediaSpoiler isGeneralSpoiler}meanScore stats{scoreDistribution{score amount}statusDistribution{status amount}}reviews(sort:RATING_DESC,perPage:3)$REVIEWS harsh:reviews(sort:SCORE,perPage:3)$REVIEWS " +
     "characters(sort:[ROLE,RELEVANCE,ID],perPage:12){edges{role node{id name{full}image{medium}}voiceActors(language:JAPANESE,sort:[RELEVANCE,ID]){name{full}}}}" +
     "staff(sort:[RELEVANCE,ID],perPage:8){edges{role node{id name{full}}}}relations{edges{relationType(version:2)node{id type isAdult format status(version:2)chapters volumes startDate{year}endDate{year}title{userPreferred}coverImage{large}mediaListEntry{status}}}}}}"
+
+internal fun parseCritique(data: JsonObject): Critique? = data.read("Review", WholeReview.serializer())?.let { Critique(it.id, it.user.toLink(), it.summary.orEmpty().trim(), it.body, it.score, it.rating ?: 0, it.ratingAmount ?: 0, it.createdAt * 1000) }
 
 internal fun parseAnimePage(data: JsonObject): AnimePage? = data.read("Media", PageMedia.serializer())?.toPage()
 
@@ -54,8 +60,11 @@ internal fun String?.image() = this?.takeIf { it.startsWith("https://") }
 @Serializable private data class PageStats(val scoreDistribution: List<PageScore>? = null, val statusDistribution: List<PageStatus>? = null)
 @Serializable private data class PageStatus(val status: ListStatus? = null, val amount: Int = 0)
 @Serializable private data class PageReviews(val nodes: List<PageReview> = emptyList())
-@Serializable private data class PageReview(val id: Int, val summary: String? = null, val score: Int? = null, val user: PageMember? = null)
-@Serializable private data class PageMember(val name: String? = null)
+@Serializable private data class PageReview(val id: Int, val summary: String? = null, val score: Int? = null, val rating: Int? = null, val ratingAmount: Int? = null, val user: PageMember? = null) {
+    fun toReview() = summary?.trim()?.ifEmpty { null }?.let { MediaReview(id, user?.name.orEmpty(), it, score, user?.id, rating ?: 0, ratingAmount ?: 0) }
+}
+@Serializable private data class WholeReview(val id: Int, val summary: String? = null, val body: String, val score: Int? = null, val rating: Int? = null, val ratingAmount: Int? = null, val createdAt: Long, val user: RawMember)
+@Serializable private data class PageMember(val id: Int? = null, val name: String? = null)
 @Serializable private data class PageScore(val score: Int, val amount: Int)
 @Serializable private data class PageName(val full: String? = null)
 @Serializable private data class PageImage(val medium: String? = null)
@@ -98,6 +107,7 @@ private data class PageMedia(
     val producers: PageStudios = PageStudios(),
     val meanScore: Int? = null,
     val reviews: PageReviews = PageReviews(),
+    val harsh: PageReviews = PageReviews(),
     val externalLinks: List<PageLink> = emptyList(),
     val mediaListEntry: PageEntry? = null,
     val synonyms: List<String> = emptyList(),
@@ -149,7 +159,8 @@ private data class PageMedia(
         producers = producers.nodes.mapNotNull { it.toLink() }.distinctBy { it.id },
         mean = meanScore?.takeIf { it > 0 },
         statuses = orderedStatuses(stats?.statusDistribution.orEmpty().mapNotNull { row -> row.status?.let { it to row.amount } }.toMap()),
-        reviews = reviews.nodes.mapNotNull { review -> review.summary?.trim()?.ifEmpty { null }?.let { MediaReview(review.id, review.user?.name.orEmpty(), it, review.score) } },
+        reviews = reviews.nodes.mapNotNull { it.toReview() },
+        harsh = harsh.nodes.mapNotNull { it.toReview() },
         origin = relations.edges.firstNotNullOfOrNull { edge -> edge.node?.takeIf { edge.relationType == "SOURCE" && it.type == "MANGA" && it.isAdult != true }?.toOrigin() },
     )
 

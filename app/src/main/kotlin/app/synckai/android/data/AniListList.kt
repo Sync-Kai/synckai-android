@@ -156,6 +156,15 @@ class AniListList(private val api: AniListApi) {
 
     suspend fun planOrigin(token: String, id: Int): ApiReply = api.query(PLAN_ORIGIN, token) { put("id", id) }
 
+    /** Une critique en entier. */
+    suspend fun critique(token: String?, id: Int): ApiReply = api.query(CRITIQUE, token) { put("id", id) }
+
+    /** Notes que les membres suivis ont données à ces animes, les plus hautes d'abord. */
+    suspend fun friendScores(token: String, animes: List<Int>, page: Int): ApiReply = api.query(FRIEND_SCORES, token) {
+        putJsonArray("ids") { animes.forEach(::add) }
+        put("page", page)
+    }
+
     suspend fun friends(token: String, anime: Int): ApiReply = api.query(FRIENDS, token) { put("id", anime) }
 
     suspend fun topics(token: String?, anime: Int, page: Int): ApiReply = api.query(TOPICS, token) {

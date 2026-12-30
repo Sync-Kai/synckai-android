@@ -33,9 +33,22 @@ class AroundTest {
         assertEquals(5..5, of("[Spoilers] Rail 9 - Episode 5 Discussion"))
         assertEquals(1..4, of("[Spoilers] Rail 9 - Episodes 1-4 Discussion"))
         assertEquals(12..13, of("Rail 9 Episode 12 & 13 Discussion"))
+        // Titres relevés sur AniList, espaces et retour à la ligne compris
+        assertEquals(28..28, of("[Spoilers] Sousou No Frieren - Episode 28 Discussion "))
+        assertEquals(9..9, of("[Spoilers] Sousou No Frieren - Episode 9 Discussion\n"))
+        assertEquals(1..4, of("[Spoilers] Sousou No Frieren - Premiere/Episodes 1-4 Discussion"))
+        assertEquals(1139..1139, of("One Piece - Episode 1139 Discussion"))
+        assertNull(of("Should I continue from where episode 16 leaves off in the manga?"))
         assertNull(of("Rail 9 - Episode 12.5 Discussion"))
         assertNull(of("Episode 5 was the best"))
         assertNull(of("General Discussion"))
+    }
+
+    @Test fun `ce que mes amis ont aimé`() {
+        val scores = listOf(50 to friend(1, ListStatus.COMPLETED, score = 9.5), 60 to friend(2, ListStatus.CURRENT, score = 9.0), 50 to friend(3, ListStatus.COMPLETED, score = 8.0), 70 to friend(1, ListStatus.COMPLETED, score = 7.9))
+        assertEquals(mapOf(50 to listOf(1, 3), 60 to listOf(2)), scores.loved(emptySet()).mapValues { (_, friends) -> friends.map { it.member.id } })
+        assertEquals("membre masqué", setOf(50), scores.loved(setOf(2)).keys)
+        assertEquals(listOf(true, false), listOf(scores.reachesLower(), scores.dropLast(1).reachesLower()))
     }
 
     @Test fun `une discussion par épisode, et la bonne en premier`() {

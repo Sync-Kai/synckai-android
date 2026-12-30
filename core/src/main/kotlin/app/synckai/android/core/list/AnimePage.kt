@@ -72,14 +72,23 @@ data class AnimeDetails(
     /** Nombre de membres par statut. */
     val statuses: Map<ListStatus, Int> = emptyMap(),
     val reviews: List<MediaReview> = emptyList(),
+    /** Les notes les plus basses. */
+    val harsh: List<MediaReview> = emptyList(),
     val origin: Origin? = null,
 )
 
 /** Le manga ou le roman dont l'anime est tiré. `format` : comme AniList l'écrit ; `start`, `end` : années ; `listed` : où il en est dans la liste de la personne. */
 data class Origin(val id: Int, val title: String, val cover: String?, val format: String?, val status: AiringStatus?, val chapters: Int?, val volumes: Int?, val start: Int?, val end: Int?, val listed: ListStatus?)
 
-/** Critique d'un membre, en anglais le plus souvent. `score` : sur 100. */
-data class MediaReview(val id: Int, val member: String, val summary: String, val score: Int?)
+/** Critique d'un membre, en anglais le plus souvent. `score` : sur 100 ; `found` : combien l'ont trouvée utile, sur `votes`. */
+data class MediaReview(val id: Int, val member: String, val summary: String, val score: Int?, val memberId: Int? = null, val found: Int = 0, val votes: Int = 0)
+
+/** La même, en entier. `body` : comme AniList l'écrit, avec ses marques ; `at` : en millisecondes. */
+data class Critique(val id: Int, val member: PersonLink, val summary: String, val body: String, val score: Int?, val found: Int, val votes: Int, val at: Long)
+
+/** Sans les critiques des membres masqués. */
+fun AnimePage.without(hidden: Set<Int>): AnimePage = if (hidden.isEmpty() || (details.reviews + details.harsh).none { it.memberId in hidden }) this
+else copy(details = details.copy(reviews = details.reviews.filterNot { it.memberId in hidden }, harsh = details.harsh.filterNot { it.memberId in hidden }))
 
 /** `month` et `day` manquent tant que la date n'est pas arrêtée. */
 data class PartialDate(val year: Int, val month: Int? = null, val day: Int? = null)

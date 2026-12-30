@@ -1,5 +1,15 @@
 package app.synckai.android.ui
 
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.ui.semantics.expand
+import androidx.compose.ui.semantics.collapse
+import androidx.compose.ui.draw.rotate
+import app.synckai.android.service.RecoSource
+import app.synckai.android.core.list.Friend
 import java.time.ZoneId
 import java.time.Instant
 import androidx.compose.ui.input.pointer.pointerInput
@@ -66,6 +76,9 @@ import java.text.NumberFormat
 
 private const val MAX_GENRES = 8
 
+/** Les visages montrés avant de déplier. */
+private const val MAX_FANS = 6
+
 /** Actions de « Pour toi ». */
 class ForYouActions(
     val onBack: () -> Unit = {},
@@ -77,8 +90,9 @@ class ForYouActions(
     val onRestore: () -> Unit = {},
     val onRetry: () -> Unit = {},
     val onOpen: (String) -> Unit = {},
-    /** « Ma liste » plutôt que « Nouveautés ». */
-    val onOwn: (Boolean) -> Unit = {},
+    val onSource: (RecoSource) -> Unit = {},
+    /** Le profil d'un membre suivi. */
+    val onMember: (Int) -> Unit = {},
     /** « À deux ». */
     val onDuo: () -> Unit = {},
 )
@@ -90,8 +104,8 @@ fun ForYouScreen(state: RecoState, actions: ForYouActions) = Column(
     Arrangement.spacedBy(16.dp),
 ) {
     BackLine(stringResource(R.string.nav_watching), stringResource(R.string.reco_title), actions.onBack)
-    Segmented(listOf(stringResource(R.string.reco_new), stringResource(R.string.reco_own)), if (state.own) 1 else 0) { actions.onOwn(it == 1) }
-    if (state.own) SecondaryButton(onClick = actions.onDuo, Modifier.fillMaxWidth()) {
+    Segmented(listOf(stringResource(R.string.reco_new), stringResource(R.string.reco_own), stringResource(R.string.reco_friends)), state.source.ordinal) { actions.onSource(RecoSource.entries[it]) }
+    if (state.source == RecoSource.OWN) SecondaryButton(onClick = actions.onDuo, Modifier.fillMaxWidth()) {
         SmallIcon(R.drawable.ic_user, null, 16.dp)
         Text(stringResource(R.string.duo_open), modifier = Modifier.padding(start = 8.dp))
     }
@@ -136,7 +150,11 @@ private fun Filters(state: RecoState, onFilter: (RecoFilter) -> Unit) = Column(v
 /** Le lot est épuisé, ou seulement ce que le filtre laisse passer. */
 @Composable
 private fun Empty(state: RecoState, actions: ForYouActions) = Panel {
-    Text(stringResource(if (state.own && !state.more) R.string.reco_own_empty else R.string.reco_empty), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+    Text(stringResource(if (state.more) R.string.reco_empty else when (state.source) {
+        RecoSource.NEW -> R.string.reco_empty
+        RecoSource.OWN -> R.string.reco_own_empty
+        RecoSource.FRIENDS -> R.string.reco_friends_empty
+    }), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
     if (state.more) SecondaryButton(onClick = { actions.onFilter(RecoFilter()) }) { Text(stringResource(R.string.reco_clear_filter)) } else if (!state.own) SecondaryButton(onClick = actions.onRestore) { Text(stringResource(R.string.reco_restore)) }
 }
 
@@ -180,6 +198,7 @@ private fun Details(card: RecoCard, spoken: String, item: RecoItem, state: RecoS
         }
     }
     item.reason?.let { Reason(it, card.genres) }
+    if (state.friends.isNotEmpty()) key(card.id) { Fans(state.friends, actions.onMember) }
     item.since?.let { Hint(stringResource(R.string.reco_own_since, dateFormatter("dMMMyyyy").format(Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault())))) }
     if (card.links.isNotEmpty()) Where(card.links, actions.onOpen)
     RowActions { if (state.own) OwnChoices(card, actions) else if (state.dismissed) Dismissed(card.title, actions.onUndo) else Choices(card, state, actions) }
@@ -204,6 +223,38 @@ fun Banner(image: String?, color: String?) = Box(
     if (image != null) AsyncImage(fadingIn(image), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, MaterialTheme.colorScheme.surface))))
 }
+
+/** Qui a aimé, et sa note ; dépliée, avec les noms. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Fans(friends: List<Friend>, onMember: (Int) -> Unit) = Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.surfaceVariant)) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    Row(
+        Modifier.fillMaxWidth().clickable(role = Role.Button) { open = !open }.semantics { if (open) collapse { open = false; true } else expand { open = true; true } }.heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 8.dp),
+        Arrangement.spacedBy(12.dp),
+        Alignment.CenterVertically,
+    ) {
+        Text(pluralStringResource(R.plurals.reco_fans, friends.size, friends.size), style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+        Box(Modifier.rotate(if (open) 180f else 0f)) { SmallIcon(R.drawable.ic_chevron_down, null, 16.dp, MaterialTheme.colorScheme.onSurfaceVariant) }
+    }
+    if (open) friends.forEach { friend ->
+        Row(Modifier.fillMaxWidth().clickable(role = Role.Button) { onMember(friend.member.id) }.heightIn(min = 48.dp).padding(horizontal = 12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+            FaceStack(listOf(friend.member))
+            Text(friend.member.name, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            FanScore(friend)
+        }
+    } else FlowRow(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp), Arrangement.spacedBy(16.dp), Arrangement.spacedBy(8.dp)) {
+        friends.take(MAX_FANS).forEach { friend ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                FaceStack(listOf(friend.member))
+                FanScore(friend)
+            }
+        }
+    }
+}
+
+@Composable
+private fun FanScore(friend: Friend) = Text("★ " + numberText(friend.score ?: 0.0), style = MaterialTheme.typography.labelLarge, color = Palette.Butter)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

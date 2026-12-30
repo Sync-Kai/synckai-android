@@ -114,6 +114,8 @@ class AnimeActions(
     val onLove: ((Like) -> Unit)? = null,
     val onPlanOrigin: ((Int) -> Unit)? = null,
     val onDropOrigin: (Int) -> Unit = {},
+    /** Une critique, en entier. */
+    val onReview: (Int) -> Unit = {},
     /** Un sujet du forum, et si la personne n'en est pas encore là. */
     val onTalk: (Topic, Boolean) -> Unit = { _, _ -> },
     /** Hauteur de la barre du bas, 0 sans elle : ce qui flotte au-dessus de la page se pose plus haut. */
@@ -373,6 +375,14 @@ internal fun TranslateButton(translation: SynopsisTranslation?, original: Boolea
         KaiLoading(stringResource(if (downloading) R.string.page_translate_downloading else R.string.page_translating), if (downloading) KaiFace.BUSY else KaiFace.THINKING, small = true)
     }
     else -> {}
+}
+
+/** Le bouton, et ce qu'il demande ou annonce, au-dessus d'un texte traduit en entier. */
+@Composable
+internal fun TranslateBlock(translation: SynopsisTranslation?, original: Boolean, translated: Boolean, onTranslate: (Boolean) -> Unit, onKeepOriginal: () -> Unit, onSwitch: () -> Unit) = Column {
+    TranslateButton(translation, original, { onTranslate(false) }, onSwitch)
+    if (translation != null && translation.text == null && !translation.step.waiting) TranslationStatus(translation.step, R.string.talk_translate_ask, onTranslate, onKeepOriginal)
+    if (translated) Text(stringResource(R.string.page_source_translated), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 /** `ask` : demande de télécharger la langue. */

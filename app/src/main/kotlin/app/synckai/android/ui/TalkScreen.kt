@@ -110,11 +110,7 @@ fun TalkScreen(talk: Talk, now: Long, parent: String, feed: FeedActions, actions
         val page = "talk/${talk.item.id}/${replies?.size}/${replies?.lastOrNull()?.id}"
         val done = translation?.takeIf { it.page == page }
         val texts = done?.text?.takeUnless { original }?.let { replies.orEmpty().apart(it) }.orEmpty()
-        if (talk.item.forum && !replies.isNullOrEmpty()) item { Column {
-            TranslateButton(done, original, { actions.onTranslate(page, replies.together(), false) }) { original = !original }
-            if (done != null && done.text == null && !done.step.waiting) TranslationStatus(done.step, R.string.talk_translate_ask, { actions.onTranslate(page, replies.together(), it) }, actions.onKeepOriginal)
-            if (texts.isNotEmpty()) Text(stringResource(R.string.page_source_translated), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        } }
+        if (talk.item.forum && !replies.isNullOrEmpty()) item { TranslateBlock(done, original, texts.isNotEmpty(), { actions.onTranslate(page, replies.together(), it) }, actions.onKeepOriginal) { original = !original } }
         items(replies.orEmpty(), key = { it.id }) { reply -> ReplyRow(reply, { texts[reply.id to it] }, now, shielded && !reply.mine, feed.onMember, { actions.onLikers(reply) }, { actions.onLike(reply) }, { reported = reply.id }) { deleting = reply.id } }
         when {
             talk.failed -> item { StateCard(stringResource(if (talk.item.known) R.string.entry_search_failed else R.string.talk_gone), actions.onMore) }

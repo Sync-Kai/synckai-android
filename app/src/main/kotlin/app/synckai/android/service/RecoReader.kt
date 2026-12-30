@@ -1,5 +1,9 @@
 package app.synckai.android.service
 
+import app.synckai.android.core.list.reachesLower
+import app.synckai.android.core.list.loved
+import app.synckai.android.data.parseFriendScores
+import app.synckai.android.core.list.Friend
 import app.synckai.android.data.parsePlanned
 import androidx.datastore.core.DataStore
 import app.synckai.android.core.list.AnimeSeason
@@ -47,14 +51,15 @@ private const val MAX_PREVIOUS = 8
 /** Une page d'AniList. */
 private const val MAX_PARENTS = 50
 
+private const val MAX_SCORES = 4
+
 /** `cold` : tirées de la saison, faute de séries notées. `dismissed` : « Pas intéressé ». `session` : la connexion à laquelle tout cela appartient. */
 @Serializable
 data class RecoCache(val session: Long = 0, val at: Long = 0, val items: List<RecoItem> = emptyList(), val cold: Boolean = false, val dismissed: Set<Int> = emptySet())
 
 /** `current` : `null` quand il n'y a plus rien à tirer ; `more` : il reste des fiches hors du filtre. `added` : statut dans la liste après « + À regarder ». `dismissed` : « Annuler » est encore possible. */
 data class RecoState(
-    /** Tirée de « À regarder » plutôt que des suggestions. */
-    val own: Boolean = false,
+    val source: RecoSource = RecoSource.NEW,
     val loading: Boolean = true,
     val failed: Boolean = false,
     val current: RecoItem? = null,
@@ -67,7 +72,15 @@ data class RecoState(
     val added: ListStatus? = null,
     val notAdded: Boolean = false,
     val dismissed: Boolean = false,
-)
+    /** « Mes amis » : qui a aimé `current`, la meilleure note d'abord. */
+    val friends: List<Friend> = emptyList(),
+) {
+    /** Tirée de « À regarder » plutôt que des suggestions. */
+    val own get() = source != RecoSource.NEW
+}
+
+/** « Nouveautés », « Ma liste », ou ce que des membres suivis ont aimé dans « Ma liste ». */
+enum class RecoSource { NEW, OWN, FRIENDS }
 
 /** « Pour toi » : un lot calculé une fois par jour, puis tiré sur le téléphone. `plan` : ajoute une fiche à « À regarder ». */
 class RecoReader(
@@ -76,6 +89,8 @@ class RecoReader(
     private val account: AniListAccount,
     private val list: AniListList,
     private val journal: Journal,
+    /** Membres masqués. */
+    private val hidden: () -> Set<Int>,
     private val plan: suspend (Int) -> ListStatus?,
 ) {
     private val shown = MutableStateFlow(RecoState())
@@ -83,6 +98,10 @@ class RecoReader(
 
     /** « À regarder », gardé en mémoire seulement. */
     private var planned = RecoCache()
+
+    /** Ce que des amis ont aimé, tiré de `planned`, et leurs notes par anime. */
+    private var liked = RecoCache()
+    private var fans = emptyMap<Int, List<Friend>>()
     private val drawn = mutableSetOf<Int>()
     private var reading: Job? = null
     private var undo: Job? = null
@@ -99,6 +118,8 @@ class RecoReader(
                 undo?.cancel()
                 batch = RecoCache()
                 planned = RecoCache()
+                liked = RecoCache()
+                fans = emptyMap()
                 shown.value = RecoState()
                 // Déconnexion : rien de la liste ne reste sur le téléphone
                 if (!session.expired) store.updateData { RecoCache() }
@@ -108,14 +129,19 @@ class RecoReader(
 
     private fun RecoCache.fresh(session: Account, during: Long = FRESH_MS) = this.session == session.expiresAt && System.currentTimeMillis() - at in 0 until during
 
-    /** « Nouveautés » ou « Ma liste ». */
-    fun choose(own: Boolean) {
-        if (shown.value.own == own) return
+    fun choose(source: RecoSource) {
+        if (shown.value.source == source) return
         reading?.cancel()
         undo?.cancel()
-        shown.value = RecoState(own = own)
+        shown.value = RecoState(source)
         val session = account.account.value ?: return
-        if (if (own) planned.fresh(session, OWN_FRESH_MS) else batch.fresh(session)) start(if (own) planned else batch) else open()
+        if (batchOf(source).fresh(session, if (source == RecoSource.NEW) FRESH_MS else OWN_FRESH_MS)) start(batchOf(source)) else open()
+    }
+
+    private fun batchOf(source: RecoSource) = when (source) {
+        RecoSource.NEW -> batch
+        RecoSource.OWN -> planned
+        RecoSource.FRIENDS -> liked
     }
 
     /** À l'ouverture de l'écran, ou « Réessayer » : la fiche affichée reste tant que le lot est du jour. */
@@ -142,29 +168,48 @@ class RecoReader(
     }
 
     private fun openOwn(session: Account) {
-        if (planned.fresh(session, OWN_FRESH_MS)) return
-        shown.value = RecoState(own = true, filter = shown.value.filter)
+        val source = shown.value.source
+        if (batchOf(source).fresh(session, OWN_FRESH_MS)) return
+        shown.value = RecoState(source, filter = shown.value.filter)
         reading = scope.launch {
             val token = account.open(session)
             if (token == null) reject(session)
-            val items = token?.let { list.viewer(it).dataOr(session) }?.let(::parseViewer)?.let { list.planned(token, it.id).dataOr(session) }?.let(::parsePlanned)
+            val items = if (planned.fresh(session, OWN_FRESH_MS)) planned.items else token?.let { list.viewer(it).dataOr(session) }?.let(::parseViewer)?.let { list.planned(token, it.id).dataOr(session) }?.let(::parsePlanned)
             if (account.account.value != session) return@launch
             if (items == null) return@launch shown.update { it.copy(loading = false, failed = true) }
-            planned = RecoCache(session.expiresAt, System.currentTimeMillis(), items)
-            start(planned)
+            if (!planned.fresh(session, OWN_FRESH_MS)) planned = RecoCache(session.expiresAt, System.currentTimeMillis(), items)
+            if (source == RecoSource.FRIENDS) {
+                val scores = token?.let { scores(session, it, items.map { item -> item.card.id }) }
+                if (account.account.value != session) return@launch
+                if (scores == null) return@launch shown.update { it.copy(loading = false, failed = true) }
+                fans = scores
+                liked = planned.copy(items = items.filter { it.card.id in scores })
+            }
+            start(batchOf(source))
         }
+    }
+
+    /** Les notes de 8 ou plus. shortcut: 200 notes au plus, à relever si quelqu'un suit des centaines de membres. */
+    private suspend fun scores(session: Account, token: String, animes: List<Int>): Map<Int, List<Friend>>? {
+        val found = mutableListOf<Pair<Int, Friend>>()
+        if (animes.isNotEmpty()) for (page in 1..MAX_SCORES) {
+            val read = list.friendScores(token, animes, page).dataOr(session)?.let(::parseFriendScores) ?: return null
+            found += read.scores
+            if (!read.more || read.scores.reachesLower()) break
+        }
+        return found.loved(hidden())
     }
 
     private fun start(from: RecoCache) {
         val genres = from.items.genres()
-        shown.update { now -> RecoState(own = now.own, cold = from.cold, genres = genres, filter = now.filter.let { if (it.genre in genres) it else it.copy(genre = null) }) }
+        shown.update { now -> RecoState(now.source, cold = from.cold, genres = genres, filter = now.filter.let { if (it.genre in genres) it else it.copy(genre = null) }) }
         draw()
     }
 
     private fun draw() {
         undo?.cancel()
         val own = shown.value.own
-        val items = if (own) planned.items else batch.items
+        val items = batchOf(shown.value.source).items
         // Sa liste : une fois tout tiré, on recommence, sans remontrer la même fiche
         if (own && items.none { it.card.id !in drawn && shown.value.filter.accepts(it.card) }) {
             drawn -= items.mapTo(HashSet()) { it.card.id }
@@ -175,7 +220,7 @@ class RecoReader(
         next?.let { drawn += it.card.id }
         shown.update {
             val replaced = it.current.takeUnless { _ -> it.dismissed }
-            it.copy(loading = false, current = next, previous = (listOfNotNull(replaced) + it.previous).take(MAX_PREVIOUS), more = left.isNotEmpty(), added = null, notAdded = false, dismissed = false)
+            it.copy(loading = false, current = next, previous = (listOfNotNull(replaced) + it.previous).take(MAX_PREVIOUS), more = left.isNotEmpty(), added = null, notAdded = false, dismissed = false, friends = if (it.source == RecoSource.FRIENDS) fans[next?.card?.id].orEmpty() else emptyList())
         }
     }
 
@@ -195,7 +240,10 @@ class RecoReader(
         shown.update { it.copy(busy = true, notAdded = false) }
         scope.launch {
             val status = plan(id)
-            if (status != null) planned = RecoCache()
+            if (status != null) {
+                planned = RecoCache()
+                liked = RecoCache()
+            }
             if (status != null) store.updateData { cache -> cache.copy(items = cache.items.filterNot { it.card.id == id }) }
             shown.update { if (it.current?.card?.id == id) it.copy(busy = false, added = status, notAdded = status == null) else it.copy(busy = false) }
         }

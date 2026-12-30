@@ -1,5 +1,8 @@
 package app.synckai.android.ui
 
+import app.synckai.android.service.RecoSource
+import app.synckai.android.service.CritiqueState
+import app.synckai.android.core.list.Critique
 import app.synckai.android.service.Around
 import app.synckai.android.core.list.Topic
 import app.synckai.android.core.list.Friend
@@ -2441,7 +2444,7 @@ class ScreensTest {
         val listed = suggestion.copy(reason = null, since = LocalDate.of(2026, 4, 12).atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli())
         var state by mutableStateOf(RecoState(loading = false, current = suggestion, genres = listOf("Action")))
         val done = mutableListOf<String>()
-        show("for-you-my-list") { ForYouScreen(state, ForYouActions(onAnother = { done += "another" }, onOpen = { done += it }, onOwn = { state = state.copy(own = it, current = listed) })) }
+        show("for-you-my-list") { ForYouScreen(state, ForYouActions(onAnother = { done += "another" }, onOpen = { done += it }, onSource = { state = state.copy(source = it, current = listed) })) }
         compose.onNodeWithText("Ma liste").performClick()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/for-you-my-list.png")
         compose.onNodeWithText("Dans ta liste depuis le 12 avr. 2026").assertExists()
@@ -2450,9 +2453,81 @@ class ScreensTest {
         compose.onNodeWithContentDescription("Tirer un autre anime de ma liste").performScrollTo().performClick()
         compose.onNodeWithText("Ouvrir la fiche").performScrollTo().performClick()
         assertEquals(listOf("another", "https://anilist.co/anime/101280"), done)
-        state = RecoState(loading = false, own = true)
+        state = RecoState(RecoSource.OWN, loading = false)
         compose.onNodeWithText("Rien à tirer : ta liste « À regarder » n'a aucun anime déjà sorti.").assertIsDisplayed()
         compose.onNodeWithText("Revoir les ignorées").assertDoesNotExist()
+    }
+
+    @Test @Config(qualifiers = "fr-w411dp-h1100dp-xhdpi") fun forYouFromMyFriends() {
+        fun fan(id: Int, name: String, score: Double) = Friend(PersonLink(PersonKind.MEMBER, id, name), ListStatus.COMPLETED, 12, score)
+        val fans = listOf(fan(1, "Inès", 9.5), fan(2, "Malo", 9.0), fan(3, "Lou", 8.0))
+        var state by mutableStateOf(RecoState(RecoSource.FRIENDS, loading = false, current = suggestion.copy(reason = null), friends = fans))
+        val done = mutableListOf<Any>()
+        show("for-you-my-friends") { ForYouScreen(state, ForYouActions(onSource = { done += it }, onMember = { done += it })) }
+        compose.onNodeWithText("★ 9,5", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("Inès").assertDoesNotExist()
+        compose.onNodeWithText("Noté 8 ou plus par 3 personnes que tu suis").performScrollTo().performClick()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/for-you-my-friends-open.png")
+        compose.onNodeWithText("Malo").performScrollTo().performClick()
+        compose.onNodeWithText("Nouveautés").performScrollTo().performClick()
+        assertEquals(listOf<Any>(2, RecoSource.NEW), done)
+        state = RecoState(RecoSource.FRIENDS, loading = false)
+        compose.onNodeWithText("Aucune personne que tu suis n'a noté 8 ou plus un anime de ta liste « À regarder ».").assertIsDisplayed()
+    }
+
+    @Test @Config(qualifiers = "fr-w411dp-h1100dp-xhdpi") fun reviewsOnThePage() {
+        val opened = mutableListOf<Int>()
+        val iris = MediaReview(3, "Iris", "A quiet and moving journey.", 95, 4, 41, 50)
+        var harsh by mutableStateOf(listOf(MediaReview(5, "Nilo", "Too slow for me.", 40, 5, 3, 20)))
+        show("anime-reviews") { Column(Modifier.padding(16.dp)) { Critiques(listOf(iris), harsh) { opened += it } } }
+        compose.onNodeWithText("Iris · utile pour 41 sur 50").performClick()
+        compose.onNodeWithText("Les plus sévères").performClick()
+        compose.onNodeWithText("Iris", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Too slow for me.").performClick()
+        assertEquals(listOf(3, 5), opened)
+        harsh = listOf(iris)
+        compose.onNodeWithText("Les plus sévères").assertDoesNotExist()
+        compose.onNodeWithText("A quiet and moving journey.").assertIsDisplayed()
+    }
+
+    @Test @Config(qualifiers = "fr-w411dp-h1100dp-xhdpi") fun aWholeReview() {
+        val iris = PersonLink(PersonKind.MEMBER, 4, "Iris")
+        val critique = Critique(3, iris, "A quiet and moving journey.", "The end is ~!a farewell!~.", 95, 41, 50, now)
+        var state by mutableStateOf(CritiqueState(3, critique))
+        var translation by mutableStateOf<SynopsisTranslation?>(null)
+        var unfinished by mutableStateOf(true)
+        val done = mutableListOf<Any>()
+        show("review") {
+            CritiqueScreen(state, "Rail 9", unfinished, 5, MediaReview(5, "Nilo", "Too slow for me.", 40), CritiqueActions(
+                onRetry = { done += "encore" },
+                onMember = { done += it },
+                onNext = { done += "suite $it" },
+                onTranslate = { text, accepted ->
+                    done += "$text/$accepted"
+                    translation = SynopsisTranslation("review/3/1", "fr", TranslationStep.DONE, "La fin est █████.\nLa fin est un adieu.")
+                },
+            ), translation)
+        }
+        compose.onNodeWithText("41 personnes sur 50 la trouvent utile").assertIsDisplayed()
+        compose.onNodeWithText("Tu en es à l'épisode 5").assertIsDisplayed()
+        compose.onNodeWithText("The end is", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Lire quand même").performClick()
+        compose.onNodeWithText("The end is █████.").assertIsDisplayed()
+        compose.onNodeWithText("Traduire avec Google").performClick()
+        compose.onNodeWithText("Montrer le spoiler").performScrollTo().performClick()
+        compose.onNodeWithText("La fin est un adieu.").assertExists()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/review-read.png")
+        compose.onNodeWithText("Critique suivante").performScrollTo().performClick()
+        compose.onNodeWithText("Iris").performScrollTo().performClick()
+        assertEquals(listOf<Any>("The end is █████.\nThe end is a farewell./false", "suite 5", 4), done)
+        // Fini : le texte se lit tout de suite
+        unfinished = false
+        translation = null
+        state = CritiqueState(6, critique.copy(id = 6))
+        compose.onNodeWithText("Lire quand même").assertDoesNotExist()
+        state = CritiqueState(6, failed = true)
+        compose.onNodeWithText("Réessayer").performScrollTo().performClick()
+        assertEquals("encore", done.last())
     }
 
     @Test @Config(qualifiers = "fr-w411dp-h1100dp-xhdpi") fun watchingTogether() {

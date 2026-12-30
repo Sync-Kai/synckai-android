@@ -1611,7 +1611,7 @@
     <string name="talks_others_hint">Ich tytuły mogą zdradzać dalszy ciąg</string>
     <string name="talk_follow">Obserwuj dyskusję</string>
     <string name="talk_followed">Obserwujesz dyskusję: nowe odpowiedzi trafią do dzwonka</string>
-    <string name="talk_translate_ask">Język pobiera się tylko raz, około 30 MB. Potem komentarze są tłumaczone na telefonie, nawet offline.</string>
+    <string name="talk_translate_ask">Język pobiera się tylko raz, około 30 MB. Potem teksty są tłumaczone na telefonie, nawet offline.</string>
     <string name="news_84">Na stronie anime twoi znajomi: gdzie są i jak je ocenili, bez zdradzania tego, czego nie widzisz\nDyskusja o ostatnim obejrzanym odcinku i o pozostałych odcinkach, prosto na stronie\nObserwuj dyskusję i tłumacz jej komentarze z Google</string>
     <plurals name="friends_scores">
         <item quantity="one">Twoi znajomi, %1$d ocena</item>
@@ -1631,4 +1631,25 @@
         <item quantity="many">%1$d odpowiedzi</item>
         <item quantity="other">%1$d odpowiedzi</item>
     </plurals>
+    <string name="critic_title">Recenzja</string>
+    <string name="critic_loading">Wczytywanie recenzji…</string>
+    <string name="critic_useful">Najbardziej pomocne</string>
+    <string name="critic_harsh">Najsurowsze</string>
+    <string name="critic_votes">Pomocna dla %1$s z %2$s osób</string>
+    <string name="critic_votes_short">pomocna dla %1$s z %2$s</string>
+    <string name="critic_at">Jesteś przy odcinku %1$d</string>
+    <string name="critic_not_started">Jeszcze tego nie widzisz</string>
+    <string name="critic_warning">Ta recenzja może zdradzać dalszy ciąg.</string>
+    <string name="critic_read">Przeczytaj mimo to</string>
+    <string name="critic_next">Następna recenzja</string>
+    <string name="reco_friends">Znajomi</string>
+    <string name="reco_friends_empty">Nikt z obserwowanych nie ocenił na 8 lub więcej żadnego anime z twojej listy „Planowane”.</string>
+    <string name="news_85">Czytaj recenzje z AniList w aplikacji: najbardziej pomocne albo najsurowsze, z ostrzeżeniem, gdy nie skończysz anime\nDla ciebie › Znajomi: co spodobało się obserwowanym osobom z twojej własnej listy „Planowane”</string>
+    <plurals name="reco_fans">
+        <item quantity="one">8 lub więcej od %1$d obserwowanej osoby</item>
+        <item quantity="few">8 lub więcej od %1$d obserwowanych osób</item>
+        <item quantity="many">8 lub więcej od %1$d obserwowanych osób</item>
+        <item quantity="other">8 lub więcej od %1$d obserwowanej osoby</item>
+    </plurals>
+    <string name="origin_since">od %1$s</string>
 </resources>

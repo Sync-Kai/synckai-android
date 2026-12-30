@@ -134,7 +134,8 @@ internal fun OriginCard(origin: Origin, state: OriginState?, onPlan: ((Int) -> U
             Text(listOfNotNull(format?.replaceFirstChar { it.titlecase() }, origin.status?.let { stringResource(it.published) }).joinToString(" · "), style = small, color = muted)
         }
     }) {
-        val years = listOfNotNull(origin.start, origin.end).distinct().joinToString(" – ").ifEmpty { null }
+        val years = if (origin.start != null && origin.end == null && origin.status != AiringStatus.FINISHED) stringResource(R.string.origin_since, origin.start.toString())
+        else listOfNotNull(origin.start, origin.end).distinct().joinToString(" – ").ifEmpty { null }
         val facts = listOfNotNull(origin.chapters?.let { pluralStringResource(R.plurals.origin_chapters, it, it) }, origin.volumes?.let { pluralStringResource(R.plurals.origin_volumes, it, it) }, years)
         if (facts.isNotEmpty()) Text(facts.joinToString(" · "), style = MaterialTheme.typography.bodyMedium)
         Text(stringResource(R.string.origin_unknown), style = small, color = muted)
@@ -197,7 +198,7 @@ internal fun Details(details: AnimeDetails, parts: PageParts, actions: AnimeActi
         }
         if (details.statuses.isNotEmpty()) Titled(R.string.page_statuses) { StatusBars(details.statuses) }
     }
-    if (details.reviews.isNotEmpty()) parts.Part(PagePart.REVIEWS) { Titled(R.string.page_reviews) { details.reviews.forEach { ReviewRow(it) { actions.onOpen("https://anilist.co/review/${it.id}") } } } }
+    if (details.reviews.isNotEmpty()) parts.Part(PagePart.REVIEWS) { Critiques(details.reviews, details.harsh, actions.onReview) }
 }
 
 /** Studios, production et titres. */
@@ -309,16 +310,6 @@ private fun Member(member: StaffMember, onPerson: (PersonKind, Int) -> Unit) = R
 /** Ligne ou carte qui ouvre une fiche, quand AniList dit laquelle. Lue d'un bloc par TalkBack. */
 private fun Modifier.opens(id: Int?, onOpen: (Int) -> Unit) =
     if (id == null) semantics(mergeDescendants = true) {} else clickable(role = Role.Button) { onOpen(id) }
-
-/** Le résumé de la critique ; le texte entier est sur AniList. */
-@Composable
-private fun ReviewRow(review: MediaReview, onClick: () -> Unit) = Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable(role = Role.Button, onClick = onClick).heightIn(min = 48.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-    Column(Modifier.weight(1f)) {
-        Text(review.summary, style = MaterialTheme.typography.bodyMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
-        Text(listOfNotNull(review.member.ifEmpty { null }, review.score?.let { stringResource(R.string.percent, it) }).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-    SmallIcon(R.drawable.ic_external, null, 14.dp, MaterialTheme.colorScheme.onSurfaceVariant)
-}
 
 @Composable
 internal fun LinkRow(@StringRes label: Int?, link: PersonLink, onClick: () -> Unit) = Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).heightIn(min = 36.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {

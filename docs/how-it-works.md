@@ -53,6 +53,8 @@ Settings › Kai's pulse (`ui/PulsePage.kt`) tells when a platform is no longer 
 
 « Pour toi », opened from « En cours », draws one suggestion at a time (`core/list/Recommendations.kt`, the extension's rules): AniList's community recommendations for the best rated series of the person, weighted by their scores and their usual genres, without what is already in the list, adult entries or the sequels of unwatched series. With too few series watched, the best rated of the season stand in. The batch is built once a day and kept on the phone; nothing is written to the list unless « + À regarder » is pressed.
 
+Two other tabs draw from the person's own « Plan to watch » list: « My list » takes any of it, « My friends » only what people they follow on AniList scored 8 or more, with who and how much (`core/list/Around.kt`, `loved`). At most 200 scores are read, hidden members are left out, and none of it is kept on the phone.
+
 « Dans le même esprit », in the menu of a series, lists five of its community recommendations that are not in the list.
 
 ### Watch order
@@ -99,6 +101,8 @@ Two folded cards show who else is around an anime (`service/AroundReader.kt`), k
 
 - **Your friends**: the people followed on AniList who have it in their list, with where they are and their score. Someone further than the person is only shown as « ahead », without episode nor score, and is left out of the average. Private entries are never sent by AniList, and hidden members are left out.
 - **Discussions**: the forum topics about this anime. AniList has no episode number on a topic, so it is read from the title (« Episode 5 Discussion », `core/list/Around.kt`); a number above the anime's episode count is not trusted. The topic of the last episode watched comes first, a later one opens with its comments hidden, and the other topics stay folded because their titles can give things away. At most 150 topics are read.
+
+The page lists three AniList reviews, the most helpful or the lowest scores, and opens them in the app (`service/CritiqueReader.kt`). When the anime is not finished, a warning comes before the text, unless the spoiler shield is off; what the author marked as a spoiler stays hidden either way. SyncKai never votes on a review.
 
 A topic can be followed (AniList then notifies its new replies), and its comments translated on the phone, like the synopsis.
 
