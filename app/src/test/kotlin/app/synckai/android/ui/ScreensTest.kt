@@ -1471,7 +1471,7 @@ class ScreensTest {
         show("for-you") {
             ForYouScreen(state, ForYouActions({ done += "back" }, { state = state.copy(filter = it) }, { done += "another" }, { done += "add" }, { done += "dismiss" }, { done += "undo" }, { done += "restore" }, { done += "retry" }, { done += it }))
         }
-        listOf("Parce que tu as noté Sousou no Frieren ★ 9,5/10", "Demons", "★ 8,1 / 10", "Où regarder").forEach { compose.onNodeWithText(it).assertIsDisplayed() }
+        listOf("Parce que tu as noté Sousou no Frieren ★ 9,5/10", "Démons", "★ 8,1 / 10", "Où regarder").forEach { compose.onNodeWithText(it).assertIsDisplayed() }
         compose.onNodeWithText("Tranche de vie").performClick()
         compose.onNodeWithText("Films").performClick()
         assertEquals(RecoFilter("Slice of Life", RecoFormat.MOVIES), state.filter)
