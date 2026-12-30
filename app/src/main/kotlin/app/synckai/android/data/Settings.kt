@@ -45,6 +45,10 @@ data class Settings(
     val opening: String? = null,
     /** Membres d'AniList que la personne ne veut plus voir : nom par numéro. */
     val hidden: Map<Int, String> = emptyMap(),
+    /** Tenue que Kai porte au démarrage : nom d'un costume ou d'un succès. */
+    val outfit: String? = null,
+    /** Tenues déjà montrées dans la garde-robe, `null` avant la première visite. */
+    val seenOutfits: Set<String>? = null,
 ) {
     val autoSync get() = askBefore != Long.MAX_VALUE
     val allDelays get() = Delays(delays, platformDelays)

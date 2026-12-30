@@ -1,5 +1,6 @@
 package app.synckai.android.ui
 
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -665,6 +666,20 @@ class ScreensTest {
         assertEquals(1, done)
     }
 
+    /** La tenue choisie arrive avec les réglages, un instant après l'ouverture. */
+    @Test fun kaiWearsTheChosenOutfitAtStartUp() {
+        var done = 0
+        var outfit by mutableStateOf<Int?>(null)
+        compose.mainClock.autoAdvance = false
+        show("splash-outfit-start") { SplashScreen(SPRING, outfit) { done++ } }
+        outfit = outfitNamed("PIRATES")
+        compose.mainClock.advanceTimeBy(1_600)
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/splash-outfit.png")
+        assertEquals("encore à l'écran", 0, done)
+        compose.mainClock.advanceTimeBy(1_500)
+        assertEquals(1, done)
+    }
+
     @Test fun aTapSkipsTheSplash() {
         var done = 0
         compose.mainClock.autoAdvance = false
@@ -1095,6 +1110,71 @@ class ScreensTest {
         compose.onNodeWithText("Réessayer").performClick()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/year-failed.png")
         assertEquals(1, retried)
+    }
+
+    private val dressing = listOf(
+        finished(1, "Haikyuu!!", 9.0, 25, "Comedy", "Sports").copy(tags = listOf(AnimeTag("Volleyball", 95), AnimeTag("School", 90))),
+        finished(2, "ONE PIECE FILM: RED", 2.0, 1, "Action", "Adventure", "Fantasy").copy(finished = PartialDate(2025, 10, 12), tags = listOf(AnimeTag("Pirates", 98))),
+        finished(3, "Kimetsu no Yaiba", 8.0, 120, "Horror").copy(finished = PartialDate(2024)),
+    )
+
+    @Test fun wardrobe() {
+        val worn = mutableListOf<String?>()
+        show("wardrobe") { Wardrobe(dressing, false, "PIRATES", setOf("SPORTS", "COMEDY", "PIRATES", "HORROR"), {}, { worn += it }) {} }
+        compose.onNodeWithText("9 sur 260").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Volley-ball").assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Nouveau")).performClick()
+        compose.onNodeWithText("Nouveau · Gagné le 2 mai 2026", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText("En terminant Haikyuu!!", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText("Porter au démarrage").performClick()
+        compose.onNodeWithContentDescription("Pirates").performClick()
+        compose.onNodeWithText("Gagné le 12 octobre 2025", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText("Ne plus le porter").performClick()
+        assertEquals(listOf("VOLLEYBALL", null), worn)
+        // Une date sans jour n'est pas complétée
+        compose.onNodeWithContentDescription("Horreur").performClick()
+        compose.onNodeWithText("Gagné", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithContentDescription("Musique").performClick()
+        compose.onNodeWithText("À trouver", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText("Porter au démarrage").assertIsNotEnabled()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/wardrobe-locked.png")
+    }
+
+    @Test fun achievements() {
+        show("wardrobe-first") { Wardrobe(dressing, false, null, null, {}, {}) {} }
+        // Première visite : rien n'est marqué nouveau
+        compose.onNodeWithContentDescription("Volley-ball").assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Gagné le 2 mai 2026"))
+        compose.onNodeWithText("Succès").performClick()
+        compose.onNodeWithText("4 sur 12").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Encore un petit dernier").performClick()
+        compose.onNodeWithText("3 sur 10", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText("10 animes terminés", useUnmergedTree = true).assertIsDisplayed()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/achievements.png")
+    }
+
+    @Test @Config(qualifiers = "fr-w891dp-h411dp-xhdpi") fun wardrobeInLandscape() {
+        show("wardrobe-landscape") { Wardrobe(dressing, false, null, null, {}, {}) {} }
+        compose.onNodeWithText("Porter au démarrage").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test fun wardrobeWhileReading() {
+        var failed by mutableStateOf(false)
+        var retried = 0
+        show("wardrobe-loading") { Wardrobe(null, failed, null, null, { retried++ }, {}) {} }
+        compose.onNodeWithText("Lecture de ta liste…").assertIsDisplayed()
+        failed = true
+        compose.onNodeWithText("Réessayer").performClick()
+        assertEquals(1, retried)
+    }
+
+    @Test fun wardrobeCard() {
+        var read = 0
+        val seen = mutableListOf<Set<String>>()
+        show("wardrobe-card") { Box(Modifier.padding(16.dp)) { WardrobeCard(WardrobeActions({ read++; dressing }, "PIRATES", null, {}, { seen += it })) } }
+        assertEquals("rien n'est lu avant l'ouverture", 0, read)
+        compose.onNodeWithText("Ta garde-robe").performClick()
+        compose.waitForIdle()
+        assertEquals(1, read)
+        assertEquals(9 + 4, seen.single().size)
     }
 
     @Test fun yearCard() {

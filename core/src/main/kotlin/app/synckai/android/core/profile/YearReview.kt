@@ -1,5 +1,6 @@
 package app.synckai.android.core.profile
 
+import app.synckai.android.core.list.AnimeTag
 import app.synckai.android.core.list.PartialDate
 import app.synckai.android.core.sync.ListStatus
 import app.synckai.android.core.sync.SyncResult
@@ -20,6 +21,7 @@ data class YearEntry(
     val minutes: Int = 0,
     val genres: List<String> = emptyList(),
     val finished: PartialDate? = null,
+    val tags: List<AnimeTag> = emptyList(),
 )
 
 data class GenreCount(val genre: String, val series: Int)

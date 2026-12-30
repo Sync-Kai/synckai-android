@@ -144,8 +144,19 @@ private val BY_TAG = Costume.entries.flatMap { costume -> costume.tags.map { it 
 private const val MAIN_TAG = 70
 private const val MAIN_BROAD_TAG = 85
 
+/** Le costume de ce thème, s'il compte vraiment dans la série. */
+private fun AnimeTag.costume(): Costume? = BY_TAG[name]?.takeIf { percent >= if (it.rank == 0) MAIN_TAG else MAIN_BROAD_TAG }
+
+/** Tous les costumes d'une série : ses genres et ses thèmes marqués. */
+fun costumesOf(genres: List<String>, tags: List<AnimeTag>): Set<Costume> = Costume.entries.filter { it.genre in genres }.toSet() + tags.mapNotNull { it.costume() }
+
+/** Un thème parlant passe devant un thème courant, sauf si celui-ci est bien plus marqué : le premier n'est alors qu'un détail. */
+private const val DETAIL = 10
+
 /** Le thème le plus marqué habille Kai, sinon le genre. `null` : aucun des deux n'est connu. */
 fun costumeOf(genres: List<String>, tags: List<AnimeTag> = emptyList()): Costume? {
-    val themes = tags.sortedByDescending { it.percent }.mapNotNull { tag -> BY_TAG[tag.name]?.takeIf { tag.percent >= if (it.rank == 0) MAIN_TAG else MAIN_BROAD_TAG } }
-    return themes.filter { it.rank < LAST }.minByOrNull { it.rank } ?: Costume.entries.find { it.genre in genres } ?: themes.firstOrNull()
+    val themes = tags.sortedByDescending { it.percent }.mapNotNull { tag -> tag.costume()?.let { it to tag.percent } }
+    val broad = themes.find { it.first.rank == BROAD }
+    val telling = themes.find { it.first.rank == 0 }?.takeIf { broad == null || it.second >= broad.second - DETAIL }
+    return (telling ?: broad)?.first ?: Costume.entries.find { it.genre in genres } ?: themes.firstOrNull()?.first
 }

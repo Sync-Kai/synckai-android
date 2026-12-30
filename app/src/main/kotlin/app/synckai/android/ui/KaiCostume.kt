@@ -60,7 +60,7 @@ internal val Holiday.face: KaiFace
 
 /** Son expression en fait partie : un vampire n'a pas les yeux d'un pirate. */
 @get:DrawableRes
-private val Costume.outfit: Int
+internal val Costume.outfit: Int
     get() = when (this) {
         Costume.MAGICAL -> R.drawable.kai_genre_magical
         Costume.MECHA -> R.drawable.kai_genre_mecha
@@ -647,6 +647,9 @@ private val Costume.theme: Int?
         else -> null
     }
 
+@Composable
+internal fun Costume.label(): String = theme?.let { stringResource(it) } ?: genreText(genre.orEmpty())
+
 /** Kai déguisé d'après le thème ou le genre d'une série. */
 @Composable
 internal fun DressedKai(costume: Costume, modifier: Modifier) = Kai(null, modifier, painterResource(costume.outfit))
@@ -658,8 +661,7 @@ private const val COSTUME_NAME = 3_000L
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun NamedKai(costume: Costume, modifier: Modifier) {
-    val theme = costume.theme?.let { stringResource(it) } ?: genreText(costume.genre.orEmpty())
-    val name = stringResource(R.string.kai_costume, theme)
+    val name = stringResource(R.string.kai_costume, costume.label())
     val bubble = rememberTooltipState(isPersistent = true)
     val scope = rememberCoroutineScope()
     // Une bulle ordinaire ne reste qu'une seconde et demie, trop court pour la lire

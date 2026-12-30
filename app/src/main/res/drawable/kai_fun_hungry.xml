@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="128dp"
+    android:height="128dp"
+    android:viewportWidth="128"
+    android:viewportHeight="128">
+    <!-- Kai laisse un peu de place à son costume (SplashScreen.kt) : même réduction, sinon le dessin sort du cadre -->
+    <group
+        android:scaleX="0.86"
+        android:scaleY="0.86"
+        android:translateX="8.96"
+        android:translateY="17.92">
+        <path
+            android:fillColor="#F4F1FF"
+            android:pathData="M47 58L58 78Q58 81 55 81H39Q36 81 36 78Z"
+            android:strokeColor="#F4F1FF"
+            android:strokeLineJoin="round"
+            android:strokeWidth="5" />
+        <path
+            android:fillColor="#1B1636"
+            android:pathData="M43 73H51A1 1 0 0 1 52 74V83A1 1 0 0 1 51 84H43A1 1 0 0 1 42 83V74A1 1 0 0 1 43 73Z" />
+        <path
+            android:fillColor="#F4F1FF"
+            android:pathData="M81 58L92 78Q92 81 89 81H73Q70 81 70 78Z"
+            android:strokeColor="#F4F1FF"
+            android:strokeLineJoin="round"
+            android:strokeWidth="5" />
+        <path
+            android:fillColor="#1B1636"
+            android:pathData="M77 73H85A1 1 0 0 1 86 74V83A1 1 0 0 1 85 84H77A1 1 0 0 1 76 83V74A1 1 0 0 1 77 73Z" />
+    </group>
+</vector>

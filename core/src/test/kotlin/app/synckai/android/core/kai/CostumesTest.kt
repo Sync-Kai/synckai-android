@@ -54,6 +54,15 @@ class CostumesTest {
         assertEquals(Costume.HERO, costumeOf(listOf("Ecchi"), listOf(AnimeTag("Male Protagonist", 97))))
     }
 
+    /** Pourcentages relevés sur AniList : loin derrière le sujet de la série, un thème parlant n'est qu'un détail. */
+    @Test fun aDetailDoesNotHideTheSubject() {
+        // Classroom of the Elite, 5 Centimeters per Second
+        assertEquals(Costume.SCHOOL, costumeOf(listOf("Drama"), listOf(AnimeTag("School", 96), AnimeTag("Blackmail", 79))))
+        assertEquals(Costume.COMINGOFAGE, costumeOf(listOf("Drama"), listOf(AnimeTag("Coming of Age", 91), AnimeTag("Denpa", 70))))
+        // March Comes in Like a Lion
+        assertEquals(Costume.SHOGI, costumeOf(listOf("Drama"), listOf(AnimeTag("Rehabilitation", 91), AnimeTag("Shogi", 86))))
+    }
+
     @Test fun eachTagHasOneCostume() {
         val tags = Costume.entries.flatMap { it.tags }
         assertEquals(tags.distinct(), tags)

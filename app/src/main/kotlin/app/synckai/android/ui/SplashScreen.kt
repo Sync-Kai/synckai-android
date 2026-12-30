@@ -3,6 +3,7 @@ package app.synckai.android.ui
 import app.synckai.android.ui.theme.Palette
 import android.content.Context
 import android.provider.Settings
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -131,29 +132,35 @@ internal const val BLINK_MS = 90
 /** Expressions à la suite, et le temps où chacune reste : deux secondes en tout. La première est celle de l'écran de démarrage d'Android. */
 private val SCENES get() = listOf(KaiFace.ASLEEP to 250L, KaiFace.AWAKE to 350L, KaiFace.WINK to 400L, KaiFace.HAPPY to 350L)
 
+/** Avec la tenue choisie dans la garde-robe : elle a sa propre expression. */
+private val DRESSED = listOf(KaiFace.ASLEEP to 250L, KaiFace.AWAKE to 450L, null to 900L)
+
 /** Un jour de fête, Kai s'habille en se réveillant et garde la pose un peu plus longtemps. */
 private fun Holiday.scenes() = listOf(KaiFace.ASLEEP to 250L, KaiFace.AWAKE to 450L, face to 900L)
 
 /**
  * Suite de l'écran de démarrage d'Android (`ic_splash`), au même endroit et à la même taille : Kai se réveille, fait un clin
- * d'œil et sourit pendant que l'application se charge dessous. Un appui passe à la suite.
+ * d'œil et sourit pendant que l'application se charge dessous. Un appui passe à la suite. `outfit` : la tenue choisie, sauf un jour de fête.
  */
 @Composable
-fun SplashScreen(today: LocalDate = LocalDate.now(), onDone: () -> Unit) {
+fun SplashScreen(today: LocalDate = LocalDate.now(), @DrawableRes outfit: Int? = null, onDone: () -> Unit) {
     val holiday = remember { holidayOn(today) }
-    val costume = holiday?.let { painterResource(it.outfit) }
+    val costume = (holiday?.outfit ?: outfit)?.let { painterResource(it) }
+    // Les réglages arrivent un instant après l'ouverture, pendant que Kai dort encore
+    val chosen by rememberUpdatedState(outfit)
     val dressed = remember { Animatable(0f) }
     val done by rememberUpdatedState(onDone)
-    var face by remember { mutableStateOf(KaiFace.ASLEEP) }
+    var face by remember { mutableStateOf<KaiFace?>(KaiFace.ASLEEP) }
     val open = remember { Animatable(1f) }
     val size = remember { Animatable(1f) }
     val shown = remember { Animatable(1f) }
     LaunchedEffect(Unit) {
-        for ((next, duration) in holiday?.scenes() ?: SCENES) {
+        delay(SCENES.first().second)
+        for ((next, duration) in (holiday?.scenes() ?: if (chosen != null) DRESSED else SCENES).drop(1)) {
             if (next != face) {
                 open.animateTo(0.1f, tween(BLINK_MS))
                 face = next
-                if (costume != null) launch { dressed.animateTo(1f, spring(Spring.DampingRatioMediumBouncy)) }
+                if (holiday != null || next == null) launch { dressed.animateTo(1f, spring(Spring.DampingRatioMediumBouncy)) }
                 launch {
                     size.animateTo(1.08f, tween(BLINK_MS))
                     size.animateTo(1f, spring(Spring.DampingRatioMediumBouncy))

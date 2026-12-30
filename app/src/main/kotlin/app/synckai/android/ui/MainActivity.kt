@@ -133,7 +133,7 @@ class MainActivity : ComponentActivity() {
                         requestedAnime = null
                     }
                     var starting by rememberSaveable { mutableStateOf(animated) }
-                    if (starting) SplashScreen { starting = false }
+                    if (starting) SplashScreen(outfit = outfitNamed(container.settings.collectAsStateWithLifecycle().value?.outfit)) { starting = false }
                 }
             }
         }
@@ -552,6 +552,13 @@ private fun AppContent(container: AppContainer, requested: Section?, requestedAn
                                 onAnime = { openFromList(aniListPage(it)) },
                                 onPerson = { kind, id -> openFromList(personPage(kind, id)) },
                                 year = YearActions(container::readYear) { container.scope.launch { context.shareImage(it) } },
+                                wardrobe = WardrobeActions(
+                                    container::readYear,
+                                    settings.outfit,
+                                    settings.seenOutfits,
+                                    onWear = { outfit -> container.scope.launch { container.settingsStore.updateData { it.copy(outfit = outfit) } } },
+                                    onSeen = { names -> container.scope.launch { container.settingsStore.updateData { it.copy(seenOutfits = names) } } },
+                                ),
                             )
                         }
                     }

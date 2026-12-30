@@ -56,6 +56,7 @@
    49. Tapping Kai on a series page names the costume for a few seconds (`feature/costume-name`).
    50. Kai waits on every loading screen: he searches, thinks or reads (`feature/kai-everywhere`).
    51. Kai has a costume for 279 more themes, read from AniList's tags (`feature/kai-themes`).
+   52. Kai's wardrobe on the profile: the costumes given by the finished series, twelve achievements, and the one he wears at start-up (`feature/wardrobe`).
 
    Not portable as they are: side panel, keyboard shortcuts, « On this page », history imports (they live in the browser).
 5. **Release**: [privacy policy](../PRIVACY.md), listing and declarations, [internal testing](play-testing.md).
