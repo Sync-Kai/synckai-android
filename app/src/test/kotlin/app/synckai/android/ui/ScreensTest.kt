@@ -4,6 +4,9 @@ import androidx.compose.material3.Text
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.FlowRow
 import java.time.LocalTime
+import androidx.compose.ui.res.painterResource
+import app.synckai.android.core.kai.Costume
+import app.synckai.android.core.kai.Holiday
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.hasScrollToIndexAction
 import app.synckai.android.service.ListsState
@@ -185,6 +188,9 @@ import java.time.ZoneId
 import java.util.Locale
 
 /** Vérifie chaque écran et enregistre son image dans `build/outputs/roborazzi`. */
+/** Un jour sans fête : Kai n'est pas déguisé. */
+private val SPRING = LocalDate.of(2026, 5, 12)
+
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36], qualifiers = "fr-w411dp-h891dp-xhdpi", application = android.app.Application::class)
@@ -588,7 +594,7 @@ class ScreensTest {
     @Test fun kaiWakesUpThenLeaves() {
         var done = 0
         compose.mainClock.autoAdvance = false
-        show("splash-start") { SplashScreen { done++ } }
+        show("splash-start") { SplashScreen(SPRING) { done++ } }
         listOf(550L, 550L, 550L).forEachIndexed { index, time ->
             compose.mainClock.advanceTimeBy(time)
             compose.onRoot().captureRoboImage("build/outputs/roborazzi/splash-${index + 1}.png")
@@ -602,10 +608,29 @@ class ScreensTest {
         show("splash-faces") { FlowRow { KaiFace.entries.forEach { Kai(it, Modifier.size(128.dp)) } } }
     }
 
+    @Test fun kaiDressesUp() {
+        show("kai-holidays") { FlowRow { Holiday.entries.forEach { Kai(it.face, Modifier.size(128.dp), painterResource(it.outfit)) } } }
+    }
+
+    @Test fun kaiHasACostumePerGenre() {
+        show("kai-genres") { FlowRow { Costume.entries.forEach { DressedKai(it, Modifier.size(128.dp)) } } }
+    }
+
+    @Test fun christmasSplash() {
+        var done = 0
+        compose.mainClock.autoAdvance = false
+        show("splash-christmas-start") { SplashScreen(LocalDate.of(2026, 12, 25)) { done++ } }
+        compose.mainClock.advanceTimeBy(1_400)
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/splash-christmas.png")
+        assertEquals("encore à l'écran", 0, done)
+        compose.mainClock.advanceTimeBy(1_500)
+        assertEquals(1, done)
+    }
+
     @Test fun aTapSkipsTheSplash() {
         var done = 0
         compose.mainClock.autoAdvance = false
-        show("splash-tap") { SplashScreen { done++ } }
+        show("splash-tap") { SplashScreen(SPRING) { done++ } }
         compose.onRoot().performTouchInput { click() }
         compose.mainClock.advanceTimeBy(500)
         assertTrue(done > 0)
@@ -1215,7 +1240,7 @@ class ScreensTest {
             compose.mainClock.advanceTimeBy(300)
         }
         show("refresh-none") {
-            KaiRefresh(loading, failed, { asked++; loading = true }, LocalTime.NOON) { SeriesScreen(SeriesState(listOf(frieren)), connected, SeriesSort.TITLE, now, SeriesActions()) }
+            KaiRefresh(loading, failed, { asked++; loading = true }, LocalTime.NOON, SPRING) { SeriesScreen(SeriesState(listOf(frieren)), connected, SeriesSort.TITLE, now, SeriesActions()) }
         }
         compose.onNodeWithContentDescription("Actualiser").assertDoesNotExist()
         compose.mainClock.autoAdvance = false
@@ -1247,7 +1272,7 @@ class ScreensTest {
 
     /** Après minuit, Kai dort et le dit. */
     @Test fun pullToRefreshLate() {
-        show("refresh-late-none") { KaiRefresh(false, false, {}, LocalTime.of(0, 47)) { SeriesScreen(SeriesState(listOf(frieren)), connected, SeriesSort.TITLE, now, SeriesActions()) } }
+        show("refresh-late-none") { KaiRefresh(false, false, {}, LocalTime.of(0, 47), SPRING) { SeriesScreen(SeriesState(listOf(frieren)), connected, SeriesSort.TITLE, now, SeriesActions()) } }
         compose.mainClock.autoAdvance = false
         compose.onRoot().performTouchInput {
             down(center)

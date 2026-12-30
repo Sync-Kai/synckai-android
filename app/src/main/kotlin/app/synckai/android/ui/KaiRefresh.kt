@@ -41,7 +41,11 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.res.painterResource
 import app.synckai.android.R
+import app.synckai.android.core.kai.holidayOn
+import java.time.LocalDate
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -70,14 +74,15 @@ private const val IDLE_MS = 900L
 
 /**
  * Tirer la page vers le bas la relit. Kai descend avec elle, sourit quand on peut lâcher, regarde sa flèche pendant la
- * lecture, puis fait un clin d'œil, ou grimace en cas d'échec. Tard dans la nuit, il dort et le dit. `onRefresh` : `null` quand il n'y a rien à relire.
+ * lecture, puis fait un clin d'œil, ou grimace en cas d'échec. Tard dans la nuit, il dort et le dit ; un jour de fête, il est déguisé. `onRefresh` : `null` quand il n'y a rien à relire.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun KaiRefresh(loading: Boolean, failed: Boolean, onRefresh: (() -> Unit)?, time: LocalTime = LocalTime.now(), content: @Composable () -> Unit) {
+fun KaiRefresh(loading: Boolean, failed: Boolean, onRefresh: (() -> Unit)?, time: LocalTime = LocalTime.now(), today: LocalDate = LocalDate.now(), content: @Composable () -> Unit) {
     if (onRefresh == null) return content()
     val state = rememberPullToRefreshState()
     val late = time.hour < MORNING
+    val holiday = remember(today) { holidayOn(today) }
     val gap = if (late) LATE_GAP else GAP
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
@@ -109,7 +114,7 @@ fun KaiRefresh(loading: Boolean, failed: Boolean, onRefresh: (() -> Unit)?, time
         if (visible || asked) {
             val label = stringResource(R.string.series_refresh)
             BlinkingKai(
-                outcome ?: if (late) KaiFace.DREAMING else if (asked) KaiFace.BUSY else if (reached) KaiFace.HAPPY else KaiFace.AWAKE,
+                outcome ?: if (late) KaiFace.DREAMING else if (asked) KaiFace.BUSY else if (reached) holiday?.face ?: KaiFace.HAPPY else KaiFace.AWAKE,
                 Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.safeDrawing).padding(top = 12.dp).size(48.dp).graphicsLayer {
                     val shown = state.distanceFraction.coerceIn(0f, 1f)
                     // Au milieu de la place faite par la page
@@ -122,6 +127,7 @@ fun KaiRefresh(loading: Boolean, failed: Boolean, onRefresh: (() -> Unit)?, time
                     progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate
                     liveRegion = LiveRegionMode.Polite
                 } else Modifier),
+                holiday?.let { painterResource(it.outfit) },
             )
             if (late) Text(
                 stringResource(R.string.kai_late, time.format(clock())),
@@ -142,7 +148,7 @@ fun KaiRefresh(loading: Boolean, failed: Boolean, onRefresh: (() -> Unit)?, time
 
 /** Kai ferme les yeux pour changer d'expression. */
 @Composable
-internal fun BlinkingKai(face: KaiFace, modifier: Modifier) {
+internal fun BlinkingKai(face: KaiFace, modifier: Modifier, costume: Painter? = null) {
     var shown by remember { mutableStateOf(face) }
     val open = remember { Animatable(1f) }
     LaunchedEffect(face) {
@@ -155,5 +161,5 @@ internal fun BlinkingKai(face: KaiFace, modifier: Modifier) {
             open.animateTo(1f, tween(BLINK_MS))
         }
     }
-    Kai(shown, modifier) { open.value }
+    Kai(shown, modifier, costume) { open.value }
 }

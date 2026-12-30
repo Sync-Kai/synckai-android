@@ -57,6 +57,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import app.synckai.android.R
+import app.synckai.android.core.kai.costumeOf
 import app.synckai.android.core.list.AiringStatus
 import app.synckai.android.core.list.AnimePage
 import app.synckai.android.core.list.Badge
@@ -191,7 +192,10 @@ private fun Heading(page: AnimePage, known: String?, now: Long, onPerson: (Perso
                 page.airing?.let { AiringChip(it) }
                 page.next?.takeIf { it.at > now }?.let { Text(badgeText(Badge.Upcoming(it.episode, it.at - now)), style = MaterialTheme.typography.labelMedium, color = Palette.Lavender) }
             }
-            if (page.genres.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { page.genres.forEach { Pill(genreText(it)) } }
+            if (page.genres.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                FlowRow(Modifier.weight(1f), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) { page.genres.forEach { Pill(genreText(it)) } }
+                costumeOf(page.genres, page.details.tags)?.let { DressedKai(it, Modifier.size(56.dp)) }
+            }
             Figures(page)
         }
     }

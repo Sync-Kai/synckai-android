@@ -32,7 +32,12 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.res.painterResource
+import app.synckai.android.core.kai.Holiday
+import app.synckai.android.core.kai.holidayOn
+import java.time.LocalDate
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -69,6 +74,9 @@ internal enum class KaiFace(vararg val eyes: Eye, val around: List<Eye> = emptyL
     MEH(Eye("M42,71H57"), Eye("M78,62V78", 12f)),
     CONTENT(Eye("M50,60V75M78,60V75", 12f), around = listOf(CHEEKS)),
     PARTY(Eye("M39,75Q47.5,54 56,75"), Eye("M72,75Q80.5,54 89,75"), around = listOf(Eye("M12.0,16.0L18.6,18.4L15.5,26.9L8.9,24.5ZM110.0,104.0L116.1,107.5L111.6,115.3L105.5,111.8Z", 2f, Palette.Butter, filled = true), Eye("M34.0,10.0L40.3,7.0L44.1,15.2L37.8,18.2ZM92.0,116.0L97.4,111.5L103.1,118.4L97.8,122.9Z", 2f, Palette.Mint, filled = true), Eye("M105.0,14.0L110.7,18.0L105.6,25.4L99.8,21.4ZM10.0,106.0L16.8,104.2L19.1,112.9L12.3,114.7Z", 2f, Palette.Sakura, filled = true), Eye("M114.0,38.0L120.9,39.2L119.3,48.1L112.4,46.9ZM30.0,116.0L36.8,117.8L34.4,126.5L27.7,124.7Z", 2f, Palette.Lavender, filled = true))),
+    CALM(Eye("M41,67Q49,79 57,67"), Eye("M71,67Q79,79 87,67")),
+    STARS(Eye("M48,57Q50,68 60,70Q50,72 48,83Q46,72 36,70Q46,68 48,57ZM80,57Q82,68 92,70Q82,72 80,83Q78,72 68,70Q78,68 80,57Z", 3f, filled = true)),
+    PUMPKIN(Eye("M37,78L49,59L60,78ZM68,78L79,59L91,78Z", 5f, Color(0xFFFF9A4D), filled = true)),
     LOVE(Eye("M48,80L39,70A5.5,5.5 0,0 1,48 63A5.5,5.5 0,0 1,57 70ZM80,80L71,70A5.5,5.5 0,0 1,80 63A5.5,5.5 0,0 1,89 70Z", 4f, filled = true)),
 }
 
@@ -80,44 +88,65 @@ private val GRADIENT = Brush.linearGradient(0f to Color(0xFFFFB38A), 0.5f to Col
 /** Hauteur des yeux : ils se ferment et s'ouvrent autour. */
 private const val EYE_LINE = 70f
 
-/** `open` : 1 les yeux ouverts, 0 fermés. */
-private fun DrawScope.kai(face: KaiFace, open: Float) = scale(size.width / VIEWPORT, Offset.Zero) {
-    fun stroke(width: Float) = Stroke(width, cap = StrokeCap.Round, join = StrokeJoin.Round)
-    drawPath(HELMET, GRADIENT, style = stroke(12f))
-    drawPath(PLAY, GRADIENT)
-    drawPath(PLAY, GRADIENT, style = stroke(5f))
-    fun draw(eye: Eye) {
-        if (eye.filled) drawPath(eye.shape, eye.color)
-        drawPath(eye.shape, eye.color, style = stroke(eye.width))
+/** Kai rapetisse d'autant pour laisser la place à son costume. */
+private const val ROOM = 0.14f
+
+private fun stroke(width: Float) = Stroke(width, cap = StrokeCap.Round, join = StrokeJoin.Round)
+
+private fun DrawScope.inViewport(draw: DrawScope.() -> Unit) = scale(size.width / VIEWPORT, Offset.Zero, draw)
+
+/** `open` : 1 les yeux ouverts, 0 fermés. `dressed` : 1 costume mis, 0 sans. */
+private fun DrawScope.kai(face: KaiFace?, open: Float, costume: Painter?, dressed: Float) = scale(1f - ROOM * dressed, Offset(size.width / 2, size.height)) {
+    inViewport {
+        drawPath(HELMET, GRADIENT, style = stroke(12f))
+        drawPath(PLAY, GRADIENT)
+        drawPath(PLAY, GRADIENT, style = stroke(5f))
     }
-    face.around.forEach(::draw)
-    scale(1f, open, Offset(VIEWPORT / 2, EYE_LINE)) { face.eyes.forEach(::draw) }
+    // Hors du repère de 128 : un dessin vectoriel agrandi après coup serait flou
+    if (costume != null && dressed > 0f) with(costume) { draw(size, dressed.coerceAtMost(1f)) }
+    if (face != null) inViewport {
+        fun draw(eye: Eye) {
+            if (eye.filled) drawPath(eye.shape, eye.color)
+            drawPath(eye.shape, eye.color, style = stroke(eye.width))
+        }
+        face.around.forEach(::draw)
+        scale(1f, open, Offset(VIEWPORT / 2, EYE_LINE)) { face.eyes.forEach(::draw) }
+    }
 }
 
+/** `face` : `null` quand le costume a la sienne. */
 @Composable
-internal fun Kai(face: KaiFace, modifier: Modifier = Modifier, open: () -> Float = { 1f }) = Canvas(modifier) { kai(face, open()) }
+internal fun Kai(face: KaiFace?, modifier: Modifier = Modifier, costume: Painter? = null, dressed: () -> Float = { if (costume == null) 0f else 1f }, open: () -> Float = { 1f }) =
+    Canvas(modifier) { kai(face, open(), costume, dressed()) }
 
 internal const val BLINK_MS = 90
 
 /** Expressions à la suite, et le temps où chacune reste : deux secondes en tout. La première est celle de l'écran de démarrage d'Android. */
 private val SCENES get() = listOf(KaiFace.ASLEEP to 250L, KaiFace.AWAKE to 350L, KaiFace.WINK to 400L, KaiFace.HAPPY to 350L)
 
+/** Un jour de fête, Kai s'habille en se réveillant et garde la pose un peu plus longtemps. */
+private fun Holiday.scenes() = listOf(KaiFace.ASLEEP to 250L, KaiFace.AWAKE to 450L, face to 900L)
+
 /**
  * Suite de l'écran de démarrage d'Android (`ic_splash`), au même endroit et à la même taille : Kai se réveille, fait un clin
  * d'œil et sourit pendant que l'application se charge dessous. Un appui passe à la suite.
  */
 @Composable
-fun SplashScreen(onDone: () -> Unit) {
+fun SplashScreen(today: LocalDate = LocalDate.now(), onDone: () -> Unit) {
+    val holiday = remember { holidayOn(today) }
+    val costume = holiday?.let { painterResource(it.outfit) }
+    val dressed = remember { Animatable(0f) }
     val done by rememberUpdatedState(onDone)
     var face by remember { mutableStateOf(KaiFace.ASLEEP) }
     val open = remember { Animatable(1f) }
     val size = remember { Animatable(1f) }
     val shown = remember { Animatable(1f) }
     LaunchedEffect(Unit) {
-        for ((next, duration) in SCENES) {
+        for ((next, duration) in holiday?.scenes() ?: SCENES) {
             if (next != face) {
                 open.animateTo(0.1f, tween(BLINK_MS))
                 face = next
+                if (costume != null) launch { dressed.animateTo(1f, spring(Spring.DampingRatioMediumBouncy)) }
                 launch {
                     size.animateTo(1.08f, tween(BLINK_MS))
                     size.animateTo(1f, spring(Spring.DampingRatioMediumBouncy))
@@ -136,7 +165,7 @@ fun SplashScreen(onDone: () -> Unit) {
         Kai(face, Modifier.size(160.dp).graphicsLayer {
             scaleX = size.value
             scaleY = size.value
-        }) { open.value }
+        }, costume, { dressed.value }) { open.value }
     }
 }
 

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="128dp"
+    android:height="128dp"
+    android:viewportWidth="128"
+    android:viewportHeight="128">
+    <path
+        android:pathData="M40 72Q48.5 55 57 72M71 72Q79.5 55 88 72"
+        android:strokeColor="#7FE9FF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="9.5" />
+    <group
+        android:rotation="-22"
+        android:translateX="42"
+        android:translateY="29">
+        <path
+            android:fillColor="#FF8FB8"
+            android:pathData="M-18 2C-16 -14 -24 -22 -34 -12C-34 -30 -12 -36 0 -16Z"
+            android:strokeColor="#FF8FB8"
+            android:strokeLineJoin="round"
+            android:strokeWidth="3" />
+        <path
+            android:fillColor="#7EE0C3"
+            android:pathData="M18 2C16 -14 22 -24 34 -16C32 -34 10 -36 0 -16Z"
+            android:strokeColor="#7EE0C3"
+            android:strokeLineJoin="round"
+            android:strokeWidth="3" />
+        <path
+            android:fillColor="#FFD37A"
+            android:pathData="M-18 2L0 -18L18 2Z"
+            android:strokeColor="#FFD37A"
+            android:strokeLineJoin="round"
+            android:strokeWidth="3" />
+        <path
+            android:fillColor="#FFD37A"
+            android:pathData="M-39 -9A5 5 0 1 1 -29 -9A5 5 0 1 1 -39 -9Z" />
+        <path
+            android:fillColor="#FFD37A"
+            android:pathData="M29 -12A5 5 0 1 1 39 -12A5 5 0 1 1 29 -12Z" />
+    </group>
+</vector>
