@@ -109,7 +109,8 @@ internal fun FeedRow(item: FeedItem, now: Long, actions: FeedActions, picture: S
             Text(if (member == null || item.mine) stringResource(R.string.feed_you) else member.name, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             Text(agoText(now - item.at, LocalConfiguration.current.locales[0]), style = MaterialTheme.typography.labelSmall, color = muted)
         }
-        if (item.text != null) FreeText(item.id, item.text)
+        val text = item.text
+        if (text != null) FreeText(item.id, text)
         else Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable(role = Role.Button) { actions.onAnime(item.anime) }.padding(vertical = 4.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             SmallCover(item.cover, anime = item.anime, title = item.title)
             Column(Modifier.weight(1f)) {
