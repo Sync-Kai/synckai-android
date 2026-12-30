@@ -783,4 +783,7 @@
     <string name="staff_production_desk">Produktionskoordination</string>
     <string name="staff_supervisor">Aufsicht</string>
     <string name="staff_assistance">Assistenz</string>
+    <string name="image_open">Bild ansehen: %1$s</string>
+    <string name="banner_open">Banner ansehen: %1$s</string>
+    <string name="image_failed">Das Bild konnte nicht geladen werden</string>
 </resources>

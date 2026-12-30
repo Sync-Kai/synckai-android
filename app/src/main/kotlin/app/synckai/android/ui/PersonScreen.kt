@@ -1,5 +1,6 @@
 package app.synckai.android.ui
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableStateOf
@@ -115,8 +116,9 @@ internal fun Favourites(person: Person, onAnime: (Int) -> Unit, onPerson: (Perso
 @Composable
 private fun Identity(person: Person) = Panel {
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        // Décorative : le nom est écrit à côté
-        if (person.kind != PersonKind.STUDIO) Portrait(person.picture, if (person.kind == PersonKind.MEMBER) Modifier.size(88.dp) else Modifier.size(100.dp, 142.dp))
+        if (person.kind != PersonKind.STUDIO) Enlargeable(person.picture, R.string.image_open, person.name, (if (person.kind == PersonKind.MEMBER) Modifier.size(88.dp) else Modifier.size(100.dp, 142.dp)).clip(RoundedCornerShape(6.dp))) {
+            Portrait(person.picture, Modifier.fillMaxSize())
+        }
         Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) {
             Text(person.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
             person.native?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }

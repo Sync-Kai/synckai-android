@@ -829,4 +829,7 @@
     <string name="staff_production_desk">Koordynacja produkcji</string>
     <string name="staff_supervisor">Nadzór</string>
     <string name="staff_assistance">Współpraca</string>
+    <string name="image_open">Pokaż obraz: %1$s</string>
+    <string name="banner_open">Pokaż baner: %1$s</string>
+    <string name="image_failed">Nie udało się wczytać obrazu</string>
 </resources>

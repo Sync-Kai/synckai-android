@@ -760,4 +760,7 @@
     <string name="staff_production_desk">制作デスク</string>
     <string name="staff_supervisor">監修</string>
     <string name="staff_assistance">協力</string>
+    <string name="image_open">画像を表示：%1$s</string>
+    <string name="banner_open">バナーを表示：%1$s</string>
+    <string name="image_failed">画像を読み込めませんでした</string>
 </resources>

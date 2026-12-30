@@ -65,7 +65,7 @@ Touching an anime, on any screen, opens its page in the app (`ui/AnimeScreen.kt`
 
 « My lists », beside « My series », browses those custom lists, then one list per status, with a search by title in the open one, « Watching » at first (`ui/ListsScreen.kt`, `service/ListsReader.kt`). They are read when the tab opens and kept in memory only. With both accounts, the person picks AniList or MyAnimeList, starting on the default account. MyAnimeList has no custom lists; the AniList page of one of its entries is only looked up when it is opened (`MalList.mediaId`). An entry unknown to AniList opens on MyAnimeList.
 
-Characters, voices, staff, studios and AniList members open the same way (`ui/PersonScreen.kt`).
+Characters, voices, staff, studios and AniList members open the same way (`ui/PersonScreen.kt`). On these pages, touching the cover, the banner or the portrait opens it full screen (`ui/ImageViewer.kt`): pinch or double tap to zoom, tap or Back to close.
 
 ### Search
 

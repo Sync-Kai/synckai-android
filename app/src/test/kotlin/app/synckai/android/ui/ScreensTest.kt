@@ -1493,6 +1493,24 @@ class ScreensTest {
         compose.onNodeWithText("Voir la traduction").assertExists()
     }
 
+    @Test @Config(qualifiers = "fr-w411dp-h1100dp-xhdpi") fun openingThePictures() {
+        var page by mutableStateOf(frierenPage)
+        show("anime-pictures") { AnimeScreen(AnimePageState(1, page), null, false, null, now, "Agenda", EntryLinks(), AnimeActions()) }
+        compose.onNodeWithContentDescription("Voir la bannière : Sousou no Frieren").assertDoesNotExist()
+        page = frierenPage.copy(cover = "https://example.test/cover.jpg", banner = "https://example.test/banner.jpg")
+        listOf("Voir l'image : Sousou no Frieren", "Voir la bannière : Sousou no Frieren").forEach {
+            compose.onNodeWithContentDescription(it).performClick()
+            compose.onNode(isDialog()).assertIsDisplayed()
+            compose.onNodeWithContentDescription("Fermer").performClick()
+            compose.onNode(isDialog()).assertDoesNotExist()
+        }
+        // L'affiche dépasse sur la bannière : son haut ouvre l'affiche, et un appui la referme
+        compose.onNodeWithContentDescription("Voir l'image : Sousou no Frieren").performTouchInput { click(Offset(centerX, 4f)) }
+        compose.onNodeWithContentDescription("Sousou no Frieren").performClick()
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.onNode(isDialog()).assertDoesNotExist()
+    }
+
     @Test @Config(qualifiers = "fr-w411dp-h1100dp-xhdpi") fun animePage() {
         var state by mutableStateOf(AnimePageState(1))
         var series by mutableStateOf<Series?>(null)

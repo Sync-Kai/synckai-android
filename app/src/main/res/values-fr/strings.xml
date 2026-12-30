@@ -805,4 +805,7 @@
     <string name="staff_production_desk">Coordination de la production</string>
     <string name="staff_supervisor">Supervision</string>
     <string name="staff_assistance">Assistance</string>
+    <string name="image_open">Voir l\'image : %1$s</string>
+    <string name="banner_open">Voir la bannière : %1$s</string>
+    <string name="image_failed">L\'image n\'a pas pu être chargée</string>
 </resources>

@@ -39,6 +39,7 @@
    32. Films (`feature/films`).
    33. AniList members hidden or reported (`feature/play-ready`).
    34. « My lists » from MyAnimeList (`feature/mal-lists`).
+   35. Covers, banners and portraits opened full screen (`feature/image-viewer`).
 
    Not portable as they are: side panel, keyboard shortcuts, « On this page », history imports (they live in the browser).
 5. **Release**: [privacy policy](../PRIVACY.md), listing and declarations, [internal testing](play-testing.md).

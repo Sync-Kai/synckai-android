@@ -1,7 +1,6 @@
 package app.synckai.android.ui
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.background
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -35,7 +34,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalResources
@@ -62,7 +60,6 @@ import app.synckai.android.service.SeriesNotice
 import app.synckai.android.service.SynopsisTranslation
 import app.synckai.android.service.TranslationStep
 import app.synckai.android.ui.theme.Palette
-import coil3.compose.AsyncImage
 
 private const val FOLDED_LINES = 5
 
@@ -126,11 +123,10 @@ fun PageTop(parent: String?, @StringRes title: Int, onBack: () -> Unit) {
 @Composable
 private fun Heading(page: AnimePage, now: Long, onPerson: (PersonKind, Int) -> Unit) = Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
     Column {
-        Banner(page.banner, page.color)
+        Enlargeable(page.banner, R.string.banner_open, page.title) { Banner(page.banner, page.color) }
         Column(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp), Arrangement.spacedBy(12.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                // Décorative : le titre est écrit à côté
-                AsyncImage(page.cover, null, Modifier.raised(36.dp).size(100.dp, 142.dp).clip(RoundedCornerShape(6.dp)).background(MaterialTheme.colorScheme.surfaceVariant), contentScale = ContentScale.Crop)
+                Enlargeable(page.cover, R.string.image_open, page.title, Modifier.raised(36.dp).size(100.dp, 142.dp).clip(RoundedCornerShape(6.dp))) { Portrait(page.cover, Modifier.fillMaxSize()) }
                 Column(Modifier.weight(1f).padding(top = 8.dp), Arrangement.spacedBy(4.dp)) {
                     Text(page.title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
                     val small = MaterialTheme.typography.bodySmall
