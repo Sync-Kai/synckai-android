@@ -17,6 +17,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import kotlin.math.roundToInt
+import androidx.core.graphics.createBitmap
 
 private const val OPEN = "app.synckai.android.OPEN"
 private const val EVENING = 18
@@ -163,7 +164,7 @@ private class WidgetPainter(private val context: Context, private val size: Widg
 
     private suspend fun RemoteViews.cover(card: WidgetCard, width: Int, height: Int, radius: Int) {
         // Transparente, elle garde sa place
-        val image = card.series.cover?.let { load(it, width, height, radius.px) } ?: Bitmap.createBitmap(width, height, Bitmap.Config.ALPHA_8)
+        val image = card.series.cover?.let { load(it, width, height, radius.px) } ?: createBitmap(width, height, Bitmap.Config.ALPHA_8)
         setImageViewBitmap(R.id.widget_cover, image)
     }
 
