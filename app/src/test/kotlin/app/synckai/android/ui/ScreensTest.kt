@@ -1418,7 +1418,7 @@ class ScreensTest {
         )
         val profile = Profile("Exemple", null, "https://anilist.co/user/Exemple", stats, favourites)
         ProfileScreen(
-            listOf(profileOf(connected, ProfileState(profile)), profileOf(connected, ProfileState(profile), Tracker.MAL)), emptyList(), listOf(600, 180), sunday, zone,
+            listOf(profileOf(connected, ProfileState(profile)), profileOf(connected, ProfileState(profile), service = Tracker.MAL)), emptyList(), listOf(600, 180), sunday, zone,
             year = YearActions({ null }) {}, wardrobe = WardrobeActions({ dressing }, "PIRATES", null, {}, {}), guess = GuessActions({ emptyList() }, GuessGame(), {}, {}),
         )
     }

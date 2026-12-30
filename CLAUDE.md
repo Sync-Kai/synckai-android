@@ -10,4 +10,5 @@
 - Every version with something new for the person gets its entry in « What's new »: `NEWS` (`ui/NewsPage.kt`) and one `news_<minor>` text in the nine languages, plain words, no code terms (`NewsTest` fails without it).
 - Gitflow with a linear history (`main`, `develop`, `feature/*`): commit, merge, push, tag and release only on the owner's explicit go.
 - **No mention of Claude** in commits, tags, releases or PRs. Author and committer: `QuentinGeerts`.
+- The owner's feature document (kanban) is kept up to date all the time: a card for every request, moved at every step (to do, in progress, to be tried by the owner, done, dropped), without being asked.
 - Before a merge: green CI. Point out what was not tried on a real phone.
