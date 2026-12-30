@@ -202,7 +202,7 @@ private fun Body(text: String) = Text(text, style = MaterialTheme.typography.bod
 @Composable
 private fun ColumnScope.Waiting(failed: Boolean, onRetry: () -> Unit) {
     Title(stringResource(R.string.year_title))
-    val label = stringResource(R.string.page_loading)
+    val label = stringResource(R.string.profile_loading)
     BlinkingKai(if (failed) KaiFace.HURT else KaiFace.BUSY, Modifier.align(Alignment.CenterHorizontally).padding(top = 48.dp).size(160.dp).dark().semantics { if (!failed) contentDescription = label })
     if (failed) {
         Body(stringResource(R.string.profile_failed, Tracker.ANILIST.label))
