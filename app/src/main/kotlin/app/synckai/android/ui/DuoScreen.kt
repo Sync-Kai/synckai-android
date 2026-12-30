@@ -1,5 +1,7 @@
 package app.synckai.android.ui
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -91,7 +93,7 @@ private fun Faces(member: PersonLink) = Row(Modifier.fillMaxWidth(), Arrangement
 }
 
 @Composable
-private fun Face(name: String, picture: @Composable () -> Unit) = Column(Modifier.size(width = 112.dp, height = 104.dp), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
+private fun Face(name: String, picture: @Composable () -> Unit) = Column(Modifier.width(112.dp).heightIn(min = 104.dp), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
     picture()
     Text(name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
 }

@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -67,8 +66,6 @@ private fun SimilarRow(card: RecoCard, state: SimilarState, actions: SimilarActi
     }
     if (card.id !in state.added) RowActions {
         val label = stringResource(R.string.announced_add_label, card.title)
-        SecondaryButton(onClick = { actions.onAdd(card) }, Modifier.height(32.dp).semantics { contentDescription = label }, enabled = card.id !in state.busy) {
-            Text(stringResource(if (card.id in state.notAdded) R.string.action_retry else R.string.announced_add), style = MaterialTheme.typography.labelMedium)
-        }
+        SmallButton(stringResource(if (card.id in state.notAdded) R.string.action_retry else R.string.announced_add), { actions.onAdd(card) }, Modifier.semantics { contentDescription = label }, card.id !in state.busy)
     }
 }

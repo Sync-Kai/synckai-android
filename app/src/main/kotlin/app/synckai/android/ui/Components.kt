@@ -1,5 +1,7 @@
 package app.synckai.android.ui
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.foundation.text.TextAutoSize
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.coroutineScope
@@ -184,6 +186,14 @@ fun SecondaryButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled:
     contentPadding = PaddingValues(horizontal = 16.dp),
     content = content,
 )
+
+/** Petit bouton d'une ligne : 32 dp, davantage avec de grands textes. */
+@Composable
+fun SmallButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) =
+    // Sinon Material réserve 48 dp dans la ligne ; Compose étend déjà la zone que le doigt peut toucher
+    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
+        SecondaryButton(onClick, modifier.heightIn(min = 32.dp), enabled) { Text(text, Modifier.padding(vertical = 4.dp), style = MaterialTheme.typography.labelMedium) }
+    }
 
 @Composable
 fun PlainButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, content: @Composable RowScope.() -> Unit) = TextButton(

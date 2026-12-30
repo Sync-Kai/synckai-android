@@ -1,5 +1,6 @@
 package app.synckai.android.ui
 
+import androidx.compose.foundation.layout.defaultMinSize
 import android.icu.text.DateIntervalFormat
 import android.icu.util.DateInterval
 import android.text.format.DateFormat
@@ -11,7 +12,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -110,7 +110,7 @@ fun WeekPicker(week: List<LocalDate>, today: LocalDate, onSelect: (LocalDate) ->
         }
     }
     Arrow(R.string.schedule_next, -90f) { onSelect(week.first().plusDays(7)) }
-    if (today !in week) SecondaryButton(onClick = { onSelect(today) }, modifier = Modifier.height(32.dp)) { Text(stringResource(R.string.schedule_today), style = MaterialTheme.typography.labelMedium) }
+    if (today !in week) SmallButton(stringResource(R.string.schedule_today), { onSelect(today) })
 }
 
 /** Le chevron vers le bas, tourné. */
@@ -140,7 +140,7 @@ private fun Calendar(week: List<LocalDate>, today: LocalDate, onSelect: (LocalDa
         val selected = row == week
         val label = weekText(row)
         Row(
-            Modifier.fillMaxWidth().height(40.dp).padding(vertical = 2.dp).clip(CircleShape)
+            Modifier.fillMaxWidth().heightIn(min = 40.dp).padding(vertical = 2.dp).clip(CircleShape)
                 .background(if (selected) MaterialTheme.colorScheme.surface else Color.Transparent)
                 .border(1.dp, if (selected) MaterialTheme.colorScheme.outline else Color.Transparent, CircleShape)
                 .selectable(selected) { onSelect(row.first()) }
@@ -150,7 +150,7 @@ private fun Calendar(week: List<LocalDate>, today: LocalDate, onSelect: (LocalDa
         ) {
             row.forEach { day ->
                 Box(Modifier.weight(1f), Alignment.Center) {
-                    Box(Modifier.size(28.dp).border(1.dp, if (day == today) MaterialTheme.colorScheme.secondary else Color.Transparent, CircleShape), Alignment.Center) {
+                    Box(Modifier.defaultMinSize(28.dp, 28.dp).border(1.dp, if (day == today) MaterialTheme.colorScheme.secondary else Color.Transparent, CircleShape), Alignment.Center) {
                         Text(
                             day.dayOfMonth.toString(),
                             style = MaterialTheme.typography.labelMedium,

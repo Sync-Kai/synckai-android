@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -76,9 +75,7 @@ fun AnnouncedRow(item: Announced, state: AnnouncedState, onOpen: (String) -> Uni
 @Composable
 fun AddButton(item: Announced, state: AnnouncedState, modifier: Modifier = Modifier, onAdd: (Announced) -> Unit) {
     val label = stringResource(R.string.announced_add_label, item.anime.title)
-    SecondaryButton(onClick = { onAdd(item) }, enabled = item.anime.id !in state.busy, modifier = modifier.height(32.dp).semantics { contentDescription = label }) {
-        Text(stringResource(if (item.anime.id in state.notAdded) R.string.action_retry else R.string.announced_add), style = MaterialTheme.typography.labelMedium)
-    }
+    SmallButton(stringResource(if (item.anime.id in state.notAdded) R.string.action_retry else R.string.announced_add), { onAdd(item) }, modifier.semantics { contentDescription = label }, item.anime.id !in state.busy)
 }
 
 /** Date de sortie à la précision connue. */

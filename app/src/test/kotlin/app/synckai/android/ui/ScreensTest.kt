@@ -2,6 +2,10 @@ package app.synckai.android.ui
 
 import androidx.compose.ui.test.isSelectable
 import app.synckai.android.core.matching.pick
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.Color
@@ -1216,6 +1220,33 @@ class ScreensTest {
         compose.onNodeWithText("décembre 2026").assertIsDisplayed()
         compose.onNodeWithText("Cette semaine").performClick()
         assertEquals(listOf(LocalDate.of(2026, 12, 21), LocalDate.of(2027, 1, 4), sunday, sunday), chosen)
+    }
+
+    /** Texte du téléphone au plus grand : rien n'est coupé, et la ligne garde sa hauteur avec la taille ordinaire. */
+    @Test fun smallButtonsGrowWithTheText() {
+        val next = weekOf(LocalDate.of(2026, 12, 30), DayOfWeek.MONDAY)
+        var scale by mutableFloatStateOf(1f)
+        show("week-large-text") { Column {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, scale)) {
+                WeekPicker(next, sunday) {}
+                AddButton(Announced(Upcoming(2, "Frieren 3")), AnnouncedState()) {}
+            }
+        } }
+        fun heights(text: String): Pair<Dp, Dp> {
+            fun height(whole: Boolean) = compose.onNodeWithText(text, useUnmergedTree = !whole).getUnclippedBoundsInRoot().let { it.bottom - it.top }
+            return height(whole = true) to height(whole = false)
+        }
+        listOf("Aujourd'hui", "+ À regarder").forEach { assertEquals(it, 32f, heights(it).first.value, 0.5f) }
+        scale = 2f
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/week-large-text.png")
+        listOf("Aujourd'hui", "+ À regarder").forEach {
+            val (button, text) = heights(it)
+            assertTrue("$it : $text dans $button", button > 32.dp && text <= button)
+        }
+        // Les jours du calendrier tiennent sur une ligne, dans une ligne qui grandit
+        compose.onNodeWithText("28 déc. – 3 janv.").performClick()
+        compose.onAllNodes(isRoot()).onLast().captureRoboImage("build/outputs/roborazzi/calendar-large-text.png")
     }
 
     @Test fun announcedSeries() {
