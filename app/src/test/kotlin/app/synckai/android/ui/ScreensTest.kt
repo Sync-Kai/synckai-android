@@ -1830,7 +1830,7 @@ class ScreensTest {
     }
 
     private val person = Person(
-        PersonKind.CHARACTER, 7, "Frieren", "https://anilist.co/character/7", "フリーレン", listOf("Frieren the Slayer"), null, 23_116, Birthday(2, 29), "1000+",
+        PersonKind.CHARACTER, 7, "Frieren", "https://anilist.co/character/7", "フリーレン", listOf("Frieren the Slayer"), null, 23_116, false, Birthday(2, 29), "1000+",
         about = "An elven mage of the party of heroes.",
         roles = List(10) { PersonRole(it + 1, "Sousou no Frieren, partie ${it + 1}", null, 2023, main = it == 0, link = PersonLink(PersonKind.STAFF, 3, "Atsumi Tanezaki")) },
     )
