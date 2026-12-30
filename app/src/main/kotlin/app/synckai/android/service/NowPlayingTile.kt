@@ -1,5 +1,6 @@
 package app.synckai.android.service
 
+import android.annotation.SuppressLint
 import android.app.PendingIntent
 import android.content.Intent
 import android.os.Build
@@ -50,12 +51,15 @@ class NowPlayingTile : TileService() {
 
     override fun onClick() = if (isLocked) unlockAndRun(::openApp) else openApp()
 
+    // L'ancienne forme n'est appelée qu'avant Android 14, qui n'a pas la nouvelle
+    @SuppressLint("StartActivityAndCollapseDeprecated")
+    @Suppress("DEPRECATION")
     private fun openApp() {
         val now = container.tracking.nowPlaying.value
         val entry = now?.let { container.entries.answers.value.orEmpty().of(it.platform, it.verdict.seriesOrNull(), it.verdict.episodeOrNull())?.entry?.id }
         val intent = Intent(this, MainActivity::class.java).setAction(Intent.ACTION_VIEW).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         if (entry != null && entry > 0) intent.putExtra(MainActivity.ANIME, entry) else intent.putExtra(MainActivity.SECTION, Section.WATCHING.name)
         if (Build.VERSION.SDK_INT >= 34) startActivityAndCollapse(PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
-        else @Suppress("DEPRECATION") startActivityAndCollapse(intent)
+        else startActivityAndCollapse(intent)
     }
 }
