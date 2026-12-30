@@ -261,7 +261,7 @@ class AppContainer(context: Context) {
     val members = MembersReader(scope, memberSource)
     val member = MemberReader(scope, memberSource) {
         duo.forget()
-        members.clear()
+        members.forget()
     }
     val franchise = FranchiseReader(scope, account, listApi, journal)
     val profile = ProfileReader(scope, account.account) { aniListProfile(it, account, listApi, journal) }

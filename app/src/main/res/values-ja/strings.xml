@@ -1435,7 +1435,6 @@
     <string name="chat_loading">メッセージを読み込み中…</string>
     <string name="chat_not_sent">AniListからの確認がありません。もう一度送る前に、下に表示されていないか確認してください。フォロー中の人からのメッセージだけを受け取る設定かもしれません。</string>
     <string name="members_title">メンバー</string>
-    <string name="members_open">フォロー・検索</string>
     <string name="members_followers">フォロワー</string>
     <string name="members_search">メンバーを検索</string>
     <string name="members_none">該当するメンバーはいません。</string>

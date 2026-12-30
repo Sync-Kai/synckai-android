@@ -327,6 +327,10 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
     var forYou by rememberSaveable { mutableStateOf(false) }
     var duo by rememberSaveable { mutableStateOf(false) }
     var people by rememberSaveable { mutableStateOf(false) }
+    val leavePeople = {
+        people = false
+        container.members.close()
+    }
     var myLists by rememberSaveable { mutableStateOf(false) }
     var plan by rememberSaveable { mutableStateOf(false) }
     var chosenService by rememberSaveable { mutableStateOf<Tracker?>(null) }
@@ -405,7 +409,7 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
         container.feed.closeTalk()
         forYou = false
         duo = false
-        people = false
+        leavePeople()
         previewed = null
         pages = emptyList()
     }
@@ -660,9 +664,9 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
                     Section.AGENDA -> Agenda(container, series, settings, listSession, if (listSession === malSession) Tracker.MAL else Tracker.ANILIST, { if (it == Tracker.MAL) signInMal() else signIn() }, openFromList)
                     Section.PROFILE -> if (people && session.connected) {
                         val found by container.members.state.collectAsStateWithLifecycle()
-                        BackHandler { people = false }
+                        BackHandler(onBack = leavePeople)
                         LaunchedEffect(session, found.items == null) { container.members.open() }
-                        MembersScreen(found, MembersActions({ people = false }, container.members::choose, container.members::type, container.members::more) { openFromList(personPage(PersonKind.MEMBER, it.id)) })
+                        MembersScreen(found, MembersActions(leavePeople, container.members::choose, container.members::type, container.members::more) { openFromList(personPage(PersonKind.MEMBER, it.id)) })
                     } else {
                         val now by minuteClock()
                         LifecycleResumeEffect(session, malSession) {
@@ -679,7 +683,8 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
                         }
                         KaiRefresh(profile.loading || malProfile.loading || series.loading, profile.failed || malProfile.failed || series.failed, readAll.takeIf { profiles.any { it.account.connected } }) {
                             val game by container.guessStore.data.collectAsStateWithLifecycle(GuessGame())
-                            ProfileScreen(
+                            // Au retour de « Membres », ses rubriques sont restées ouvertes
+                            screens.SaveableStateProvider("profile-$visit") { ProfileScreen(
                                 profiles,
                                 history = finished,
                                 remaining = series.series.orEmpty().map { it.remainingMinutes(now) },
@@ -698,7 +703,7 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
                                 ),
                                 guess = GuessActions(container::readYear, game, { change -> container.scope.launch { container.guessStore.updateData { change(it) } } }) { openFromList(aniListPage(it)) },
                                 onMembers = { people = true },
-                            )
+                            ) }
                         }
                     }
                     Section.SETTINGS -> SettingsScreen(
@@ -776,7 +781,7 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
                     val now by minuteClock()
                     // Ouverte depuis une autre fiche : « retour » y revient
                     val previous = pages.getOrNull(pages.lastIndex - 1)?.let { page -> (page.animeId()?.let { container.page.recent(it)?.title } ?: container.person.recent(page)?.name) ?: stringResource(R.string.page_title) }
-                    val parent = previous ?: if (beside) null else stringResource(section.label)
+                    val parent = previous ?: if (beside) null else stringResource(if (section == Section.PROFILE && people) R.string.members_title else section.label)
                     val openPerson = { kind: PersonKind, id: Int -> openEntry(personPage(kind, id)) }
                     val translation by container.translator.state.collectAsStateWithLifecycle()
                     val language = LocalConfiguration.current.locales[0].language

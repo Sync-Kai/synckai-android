@@ -1513,7 +1513,6 @@
     <string name="chat_loading">Lendo suas mensagens…</string>
     <string name="chat_not_sent">O AniList não confirmou. Veja se a mensagem já não está abaixo antes de tentar de novo. Talvez este membro só aceite mensagens de quem ele segue.</string>
     <string name="members_title">Membros</string>
-    <string name="members_open">Seguindo, seguidores, busca</string>
     <string name="members_followers">Seguidores</string>
     <string name="members_search">Buscar um membro</string>
     <string name="members_none">Nenhum membro tem esse nome.</string>

@@ -1,5 +1,8 @@
 package app.synckai.android.ui
 
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
@@ -93,6 +96,7 @@ private val BANNER = 84.dp
 private val FACE = 64.dp
 private val KAI = 84.dp
 private const val ACROSS = 4
+private const val LARGE_TEXT = 1.4f
 private const val FEW = ACROSS * 2
 
 /** Marge du profil : plus large qu'une page ordinaire dès que ses rubriques tiennent côte à côte. */
@@ -106,10 +110,12 @@ internal fun profileMargin(): Dp = sideMargin(if (paneWidth() >= TWO_COLUMNS) 12
 @Composable
 internal fun ProfileLayout(parts: List<ProfilePart>, foot: @Composable ColumnScope.() -> Unit = {}, head: @Composable ColumnScope.() -> Unit) {
     val width = paneWidth()
+    // Le choix fait dans une rubrique la suit quand la tablette tourne et change le nombre de colonnes
+    val kept = rememberSaveableStateHolder()
     if (width < TWO_COLUMNS) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             head()
-            if (parts.isNotEmpty()) Folds(parts)
+            if (parts.isNotEmpty()) Folds(parts, kept)
             foot()
         }
         return
@@ -133,7 +139,7 @@ internal fun ProfileLayout(parts: List<ProfilePart>, foot: @Composable ColumnSco
                     key(part.topic) {
                         Panel {
                             Text(stringResource(part.topic.title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
-                            part.content(this)
+                            kept.SaveableStateProvider(part.topic.name) { part.content(this) }
                         }
                     }
                 }
@@ -143,7 +149,7 @@ internal fun ProfileLayout(parts: List<ProfilePart>, foot: @Composable ColumnSco
 }
 
 @Composable
-private fun Folds(parts: List<ProfilePart>) {
+private fun Folds(parts: List<ProfilePart>, kept: SaveableStateHolder) {
     var open by rememberSaveable { mutableStateOf<ProfileTopic?>(null) }
     // Au retour sur l'écran, la page reste où elle était
     var tapped by remember { mutableStateOf<ProfileTopic?>(null) }
@@ -162,7 +168,7 @@ private fun Folds(parts: List<ProfilePart>) {
                     }
                     Column(Modifier.bringIntoViewRequester(place)) {
                         FoldTitle(part, on, toggle)
-                        if (on) Column(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp), Arrangement.spacedBy(12.dp)) { part.content(this) }
+                        if (on) Column(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp), Arrangement.spacedBy(12.dp)) { kept.SaveableStateProvider(part.topic.name) { part.content(this) } }
                     }
                 }
             }
@@ -182,13 +188,15 @@ private fun FoldTitle(part: ProfilePart, on: Boolean, toggle: () -> Unit) = Row(
 ) {
     SmallIcon(part.topic.icon, null, 20.dp, MaterialTheme.colorScheme.secondary)
     Text(stringResource(part.topic.title), style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1.3f))
-    Text(if (on) "" else part.summary.orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.End, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+    // En très grand texte, le titre a besoin de toute la ligne
+    if (LocalDensity.current.fontScale < LARGE_TEXT) Text(if (on) "" else part.summary.orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.End, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
     Box(Modifier.rotate(if (on) 180f else 0f)) { SmallIcon(R.drawable.ic_chevron_down, null, 16.dp, MaterialTheme.colorScheme.onSurfaceVariant) }
 }
 
-/** Bannière, image, nom et les trois nombres. `spoken` : ce que dit le lien vers la page du service ; `kai` : le Kai habillé, dans le coin. */
+/** Bannière, image, nom et les trois nombres. `spoken` : ce que dit le lien vers la page du service ; `onMembers` : les personnes suivies ; `kai` : le Kai habillé, dans le coin. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun ProfileHead(name: String, picture: String?, banner: String?, service: Tracker, spoken: String, stats: ProfileStats?, onPage: () -> Unit, kai: (@Composable () -> Unit)? = null) = Surface(
+internal fun ProfileHead(name: String, picture: String?, banner: String?, service: Tracker, spoken: String, stats: ProfileStats?, onPage: () -> Unit, onMembers: (() -> Unit)? = null, kai: (@Composable () -> Unit)? = null) = Surface(
     Modifier.fillMaxWidth(),
     shape = MaterialTheme.shapes.medium,
     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
@@ -210,13 +218,19 @@ internal fun ProfileHead(name: String, picture: String?, banner: String?, servic
                 }
                 Column(Modifier.weight(1f).padding(top = 24.dp)) {
                     Text(name, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
-                    Row(
-                        Modifier.heightIn(min = 40.dp).clip(MaterialTheme.shapes.small).clickable(role = Role.Button, onClick = onPage).semantics { contentDescription = spoken },
-                        Arrangement.spacedBy(8.dp),
-                        Alignment.CenterVertically,
-                    ) {
-                        Text(service.label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        SmallIcon(R.drawable.ic_external, null, 14.dp, MaterialTheme.colorScheme.onSurfaceVariant)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        Row(
+                            Modifier.heightIn(min = 40.dp).clip(MaterialTheme.shapes.small).clickable(role = Role.Button, onClick = onPage).semantics { contentDescription = spoken },
+                            Arrangement.spacedBy(8.dp),
+                            Alignment.CenterVertically,
+                        ) {
+                            Text(service.label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            SmallIcon(R.drawable.ic_external, null, 14.dp, MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        if (onMembers != null) Row(Modifier.heightIn(min = 40.dp).clip(MaterialTheme.shapes.small).clickable(role = Role.Button, onClick = onMembers), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+                            SmallIcon(R.drawable.ic_user, null, 14.dp, MaterialTheme.colorScheme.secondary)
+                            Text(stringResource(R.string.members_title), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary, maxLines = 1)
+                        }
                     }
                 }
                 if (kai != null) Spacer(Modifier.width(KAI))

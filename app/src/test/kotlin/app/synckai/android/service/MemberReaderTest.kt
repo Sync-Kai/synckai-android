@@ -130,6 +130,13 @@ class MemberReaderTest {
         assertEquals(listOf(1, 2) to null, members.state.value.let { state -> state.items?.map { it.id } to state.next })
         members.choose(Members.FOLLOWERS)
         assertEquals(listOf("FOLLOWED 1", "FOLLOWED 2", "FOLLOWERS 1"), done)
+        members.close()
+        assertEquals("sans recherche, la liste reste", 1, members.state.value.items?.size)
+        members.type("mem")
+        members.forget()
+        assertEquals("mem", members.state.value.text)
+        members.close()
+        assertEquals(MembersState(Members.FOLLOWERS), members.state.value)
     }
 
     @Test fun answersOfAniList() {

@@ -1552,7 +1552,6 @@
     <string name="chat_loading">Wczytuję wasze wiadomości…</string>
     <string name="chat_not_sent">AniList nie potwierdził wysłania. Zanim spróbujesz ponownie, sprawdź, czy wiadomości nie ma już poniżej. Ta osoba może przyjmować wiadomości tylko od obserwowanych.</string>
     <string name="members_title">Użytkownicy</string>
-    <string name="members_open">Obserwowani, szukaj</string>
     <string name="members_followers">Obserwujący</string>
     <string name="members_search">Szukaj użytkownika</string>
     <string name="members_none">Nikt nie ma takiej nazwy.</string>

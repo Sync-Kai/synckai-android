@@ -1474,7 +1474,6 @@
     <string name="chat_loading">Eure Nachrichten werden gelesen…</string>
     <string name="chat_not_sent">AniList hat nicht bestätigt. Sieh nach, ob deine Nachricht schon unten steht, bevor du es erneut versuchst. Vielleicht nimmt dieses Mitglied nur Nachrichten von Leuten an, denen es folgt.</string>
     <string name="members_title">Mitglieder</string>
-    <string name="members_open">Gefolgt, Follower, Suche</string>
     <string name="members_followers">Follower</string>
     <string name="members_search">Mitglied suchen</string>
     <string name="members_none">Kein Mitglied heißt so.</string>

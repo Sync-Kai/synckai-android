@@ -170,6 +170,20 @@ class MembersReader(private val scope: CoroutineScope, private val source: Membe
         shown.value = MembersState()
     }
 
+    /** La page se ferme : elle rouvrira sur les listes, pas sur l'ancienne recherche. */
+    fun close() {
+        if (shown.value.text.isEmpty()) return
+        reading?.cancel()
+        shown.update { MembersState(it.kind) }
+    }
+
+    /** Une personne de plus ou de moins : la liste sera relue. Une recherche en cours ne dépend pas d'elle. */
+    fun forget() {
+        if (shown.value.text.isNotBlank()) return
+        reading?.cancel()
+        shown.update { MembersState(it.kind) }
+    }
+
     private fun read(page: Int, wait: Long = 0) {
         reading?.cancel()
         shown.update { it.copy(loading = true, failed = false) }

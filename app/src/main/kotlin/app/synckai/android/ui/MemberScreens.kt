@@ -1,5 +1,7 @@
 package app.synckai.android.ui
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,10 +27,8 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -175,15 +175,5 @@ fun MembersScreen(state: MembersState, actions: MembersActions) = Column(
         state.failed -> StateCard(stringResource(R.string.entry_search_failed), actions.onMore)
         state.loading -> KaiLoading(stringResource(R.string.members_loading), KaiFace.SEARCHING, small = items != null)
         state.next != null -> SecondaryButton(onClick = actions.onMore, Modifier.fillMaxWidth()) { Text(stringResource(R.string.feed_more)) }
-    }
-}
-
-/** Entrée dans le profil. */
-@Composable
-internal fun MembersEntry(onOpen: () -> Unit) = Surface(onClick = onOpen, modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
-    Row(Modifier.padding(horizontal = 12.dp, vertical = 14.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-        SmallIcon(R.drawable.ic_user, null, 20.dp, MaterialTheme.colorScheme.secondary)
-        Text(stringResource(R.string.members_title), style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
-        Text(stringResource(R.string.members_open), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

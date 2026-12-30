@@ -89,7 +89,6 @@ fun ProfileScreen(profiles: List<ServiceProfile>, history: List<Watched>, remain
     ProfileLayout(
         listOf(activity) + statsParts(profile?.stats, profile?.favourites, onAnime, onPerson),
         foot = {
-            if (onMembers != null && own) MembersEntry(onMembers)
             if (year != null && own) Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), Arrangement.spacedBy(8.dp)) {
                 YearCard(today, history, zone, year, Modifier.weight(1f).fillMaxHeight())
                 SkyCard(year, Modifier.weight(1f).fillMaxHeight(), onAnime)
@@ -97,7 +96,7 @@ fun ProfileScreen(profiles: List<ServiceProfile>, history: List<Watched>, remain
         },
     ) {
         if (profile == null) AccountCard(shown, signOut = false)
-        else ProfileHead(profile.name, profile.picture, profile.banner, shown.service, stringResource(R.string.profile_open), profile.stats, { shown.actions.onOpen(profile.page) }, wardrobe?.takeIf { own }?.let { { WardrobeKai(it) } })
+        else ProfileHead(profile.name, profile.picture, profile.banner, shown.service, stringResource(R.string.profile_open), profile.stats, { shown.actions.onOpen(profile.page) }, onMembers.takeIf { own }, wardrobe?.takeIf { own }?.let { { WardrobeKai(it) } })
         if (profile != null && shown.state.failed) StateCard(stringResource(R.string.profile_failed, shown.service.label), shown.actions.onRetry)
         if (guess != null && own) GuessCard(today, guess)
     }

@@ -157,7 +157,7 @@ fun WardrobeKai(actions: WardrobeActions) {
     val seen by rememberSaveable(open) { mutableStateOf<List<String>?>(actions.seen?.toList()) }
     val worn = outfitNamed(actions.worn)
     val label = stringResource(R.string.wardrobe_title)
-    Box(Modifier.fillMaxSize().clip(RoundedCornerShape(20.dp)).clickable(role = Role.Button) { open = true }.semantics { contentDescription = label }) {
+    Box(Modifier.fillMaxSize().clip(RoundedCornerShape(14.dp)).clickable(role = Role.Button) { open = true }.semantics { contentDescription = label }) {
         Kai(if (worn == null) KaiFace.HAPPY else null, Modifier.fillMaxSize(), worn?.let { painterResource(it) })
         Box(Modifier.align(Alignment.BottomEnd).size(28.dp).background(MaterialTheme.colorScheme.surface, CircleShape).border(1.dp, MaterialTheme.colorScheme.outline, CircleShape), Alignment.Center) {
             SmallIcon(R.drawable.ic_hanger, null, 16.dp, MaterialTheme.colorScheme.onSurface)

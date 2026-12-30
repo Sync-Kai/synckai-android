@@ -1476,7 +1476,6 @@
     <string name="chat_loading">Reading your messages…</string>
     <string name="chat_not_sent">AniList didn\'t confirm. Check that your message isn\'t already below before trying again. This member may only accept messages from people they follow.</string>
     <string name="members_title">Members</string>
-    <string name="members_open">Following, followers, search</string>
     <string name="members_followers">Followers</string>
     <string name="members_search">Search for a member</string>
     <string name="members_none">No member has this name.</string>

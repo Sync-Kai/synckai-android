@@ -1512,7 +1512,6 @@
     <string name="chat_loading">Lecture de vos messages…</string>
     <string name="chat_not_sent">AniList n\'a pas confirmé. Vérifie que ton message n\'est pas déjà plus bas avant de réessayer. Ce membre n\'accepte peut-être que les messages des personnes qu\'il suit.</string>
     <string name="members_title">Membres</string>
-    <string name="members_open">Suivis, abonnés, recherche</string>
     <string name="members_followers">Abonnés</string>
     <string name="members_search">Chercher un membre</string>
     <string name="members_none">Aucun membre ne porte ce nom.</string>
