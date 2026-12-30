@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="128dp"
+    android:height="128dp"
+    android:viewportWidth="128"
+    android:viewportHeight="128">
+    <!-- Kai laisse un peu de place à son costume (SplashScreen.kt) : même réduction, sinon le dessin sort du cadre -->
+    <group
+        android:scaleX="0.86"
+        android:scaleY="0.86"
+        android:translateX="8.96"
+        android:translateY="17.92">
+        <path
+            android:pathData="M42 63L57 71M86 63L71 71"
+            android:strokeColor="#7FE9FF"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:strokeWidth="7" />
+        <path
+            android:pathData="M50 76V79M78 76V79"
+            android:strokeColor="#7FE9FF"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:strokeWidth="12" />
+        <group
+            android:rotation="-80"
+            android:scaleX="0.8"
+            android:scaleY="0.8"
+            android:translateX="16"
+            android:translateY="62">
+            <path
+                android:fillColor="#7EE0C3"
+                android:pathData="M-11 5L-7 -11L-1 -8L2 -20L7 -8L12 5Z"
+                android:strokeColor="#7EE0C3"
+                android:strokeLineJoin="round"
+                android:strokeWidth="4" />
+            <path
+                android:fillColor="#4FA98B"
+                android:pathData="M-4 3L1 -9L5 3Z"
+                android:strokeColor="#4FA98B"
+                android:strokeLineJoin="round"
+                android:strokeWidth="2" />
+        </group>
+        <group
+            android:rotation="-48"
+            android:scaleX="1.05"
+            android:scaleY="1.05"
+            android:translateX="24"
+            android:translateY="38">
+            <path
+                android:fillColor="#7EE0C3"
+                android:pathData="M-11 5L-7 -11L-1 -8L2 -20L7 -8L12 5Z"
+                android:strokeColor="#7EE0C3"
+                android:strokeLineJoin="round"
+                android:strokeWidth="4" />
+            <path
+                android:fillColor="#4FA98B"
+                android:pathData="M-4 3L1 -9L5 3Z"
+                android:strokeColor="#4FA98B"
+                android:strokeLineJoin="round"
+                android:strokeWidth="2" />
+        </group>
+        <group
+            android:rotation="-14"
+            android:scaleX="1.3"
+            android:scaleY="1.3"
+            android:translateX="47"
+            android:translateY="24">
+            <path
+                android:fillColor="#7EE0C3"
+                android:pathData="M-11 5L-7 -11L-1 -8L2 -20L7 -8L12 5Z"
+                android:strokeColor="#7EE0C3"
+                android:strokeLineJoin="round"
+                android:strokeWidth="4" />
+            <path
+                android:fillColor="#4FA98B"
+                android:pathData="M-4 3L1 -9L5 3Z"
+                android:strokeColor="#4FA98B"
+                android:strokeLineJoin="round"
+                android:strokeWidth="2" />
+        </group>
+        <path
+            android:pathData="M30 108C10 116 -2 104 2 90"
+            android:strokeColor="#7EE0C3"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:strokeWidth="13" />
+        <path
+            android:pathData="M2 90L-1 84"
+            android:strokeColor="#7EE0C3"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:strokeWidth="7" />
+        <path
+            android:fillColor="#6FB6FF"
+            android:pathData="M92 94H103A2 2 0 0 1 105 96V123A2 2 0 0 1 103 125H92A2 2 0 0 1 90 123V96A2 2 0 0 1 92 94Z" />
+        <path
+            android:fillColor="#FFD37A"
+            android:pathData="M94 98H95.5A1 1 0 0 1 96.5 99V101.5A1 1 0 0 1 95.5 102.5H94A1 1 0 0 1 93 101.5V99A1 1 0 0 1 94 98Z" />
+        <path
+            android:fillColor="#FFD37A"
+            android:pathData="M94 106H95.5A1 1 0 0 1 96.5 107V109.5A1 1 0 0 1 95.5 110.5H94A1 1 0 0 1 93 109.5V107A1 1 0 0 1 94 106Z" />
+        <path
+            android:fillColor="#FFD37A"
+            android:pathData="M94 114H95.5A1 1 0 0 1 96.5 115V117.5A1 1 0 0 1 95.5 118.5H94A1 1 0 0 1 93 117.5V115A1 1 0 0 1 94 114Z" />
+        <path
+            android:fillColor="#FFD37A"
+            android:pathData="M100 98H101.5A1 1 0 0 1 102.5 99V101.5A1 1 0 0 1 101.5 102.5H100A1 1 0 0 1 99 101.5V99A1 1 0 0 1 100 98Z" />
+        <path
+            android:fillColor="#FFD37A"
+            android:pathData="M100 106H101.5A1 1 0 0 1 102.5 107V109.5A1 1 0 0 1 101.5 110.5H100A1 1 0 0 1 99 109.5V107A1 1 0 0 1 100 106Z" />
+        <path
+            android:fillColor="#FFD37A"
+            android:pathData="M100 114H101.5A1 1 0 0 1 102.5 115V117.5A1 1 0 0 1 101.5 118.5H100A1 1 0 0 1 99 117.5V115A1 1 0 0 1 100 114Z" />
+        <path
+            android:fillColor="#C9CFE6"
+            android:pathData="M106 80H117A2 2 0 0 1 119 82V123A2 2 0 0 1 117 125H106A2 2 0 0 1 104 123V82A2 2 0 0 1 106 80Z" />
+        <path
+            android:fillColor="#FFD37A"
+            android:pathData="M108 84H109.5A1 1 0 0 1 110.5 85V87.5A1 1 0 0 1 109.5 88.5H108A1 1 0 0 1 107 87.5V85A1 1 0 0 1 108 84Z" />
+        <path
+            android:fillColor="#FFD37A"
+            android:pathData="M108 92H109.5A1 1 0 0 1 110.5 93V95.5A1 1 0 0 1 109.5 96.5H108A1 1 0 0 1 107 95.5V93A1 1 0 0 1 108 92Z" />
+        <path
+            android:fillColor="#FFD37A"
+            android:pathData="M108 100H109.5A1 1 0 0 1 110.5 101V103.5A1 1 0 0 1 109.5 104.5H108A1 1 0 0 1 107 103.5V101A1 1 0 0 1 108 100Z" />
+        <path
+            android:fillColor="#FFD37A"
+            android:pathData="M108 108H109.5A1 1 0 0 1 110.5 109V111.5A1 1 0 0 1 109.5 112.5H108A1 1 0 0 1 107 111.5V109A1 1 0 0 1 108 108Z" />
+        <path
+            android:fillColor="#FFD37A"
+            android:pathData="M108 116H109.5A1 1 0 0 1 110.5 117V119.5A1 1 0 0 1 109.5 120.5H108A1 1 0 0 1 107 119.5V117A1 1 0 0 1 108 116Z" />
+        <path
+            android:fillColor="#FFD37A"
+            android:pathData="M114 84H115.5A1 1 0 0 1 116.5 85V87.5A1 1 0 0 1 115.5 88.5H114A1 1 0 0 1 113 87.5V85A1 1 0 0 1 114 84Z" />
+        <path
+            android:fillColor="#FFD37A"
+            android:pathData="M114 92H115.5A1 1 0 0 1 116.5 93V95.5A1 1 0 0 1 115.5 96.5H114A1 1 0 0 1 113 95.5V93A1 1 0 0 1 114 92Z" />
+        <path
+            android:fillColor="#FFD37A"
+            android:pathData="M114 100H115.5A1 1 0 0 1 116.5 101V103.5A1 1 0 0 1 115.5 104.5H114A1 1 0 0 1 113 103.5V101A1 1 0 0 1 114 100Z" />
+        <path
+            android:fillColor="#FFD37A"
+            android:pathData="M114 108H115.5A1 1 0 0 1 116.5 109V111.5A1 1 0 0 1 115.5 112.5H114A1 1 0 0 1 113 111.5V109A1 1 0 0 1 114 108Z" />
+        <path
+            android:fillColor="#FFD37A"
+            android:pathData="M114 116H115.5A1 1 0 0 1 116.5 117V119.5A1 1 0 0 1 115.5 120.5H114A1 1 0 0 1 113 119.5V117A1 1 0 0 1 114 116Z" />
+        <path
+            android:fillColor="#FF8FB8"
+            android:pathData="M120 100H131A2 2 0 0 1 133 102V123A2 2 0 0 1 131 125H120A2 2 0 0 1 118 123V102A2 2 0 0 1 120 100Z" />
+        <path
+            android:fillColor="#FFD37A"
+            android:pathData="M122 104H123.5A1 1 0 0 1 124.5 105V107.5A1 1 0 0 1 123.5 108.5H122A1 1 0 0 1 121 107.5V105A1 1 0 0 1 122 104Z" />
+        <path
+            android:fillColor="#FFD37A"
+            android:pathData="M122 112H123.5A1 1 0 0 1 124.5 113V115.5A1 1 0 0 1 123.5 116.5H122A1 1 0 0 1 121 115.5V113A1 1 0 0 1 122 112Z" />
+        <path
+            android:fillColor="#FFD37A"
+            android:pathData="M128 104H129.5A1 1 0 0 1 130.5 105V107.5A1 1 0 0 1 129.5 108.5H128A1 1 0 0 1 127 107.5V105A1 1 0 0 1 128 104Z" />
+        <path
+            android:fillColor="#FFD37A"
+            android:pathData="M128 112H129.5A1 1 0 0 1 130.5 113V115.5A1 1 0 0 1 129.5 116.5H128A1 1 0 0 1 127 115.5V113A1 1 0 0 1 128 112Z" />
+    </group>
+</vector>

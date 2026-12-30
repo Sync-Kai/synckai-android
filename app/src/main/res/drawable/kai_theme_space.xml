@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="128dp"
+    android:height="128dp"
+    android:viewportWidth="128"
+    android:viewportHeight="128">
+    <!-- Kai laisse un peu de place à son costume (SplashScreen.kt) : même réduction, sinon le dessin sort du cadre -->
+    <group
+        android:scaleX="0.86"
+        android:scaleY="0.86"
+        android:translateX="8.96"
+        android:translateY="17.92">
+        <path
+            android:pathData="M50 62V78M78 62V78"
+            android:strokeColor="#7FE9FF"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:strokeWidth="12" />
+        <path
+            android:fillAlpha="0.1"
+            android:fillColor="#7FE9FF"
+            android:pathData="M9 64A55 55 0 1 1 119 64A55 55 0 1 1 9 64Z"
+            android:strokeColor="#F4F1FF"
+            android:strokeWidth="7" />
+        <path
+            android:pathData="M22 48Q28 32 42 24"
+            android:strokeColor="#F4F1FF"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:strokeWidth="6" />
+        <path
+            android:pathData="M20 24L10 4"
+            android:strokeColor="#C9CFE6"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:strokeWidth="5" />
+        <path
+            android:fillColor="#FF6B7A"
+            android:pathData="M2 1A7 7 0 1 1 16 1A7 7 0 1 1 2 1Z" />
+        <path
+            android:fillColor="#C9CFE6"
+            android:pathData="M4 50H8A5 5 0 0 1 13 55V75A5 5 0 0 1 8 80H4A5 5 0 0 1 -1 75V55A5 5 0 0 1 4 50Z" />
+        <path
+            android:fillColor="#C9CFE6"
+            android:pathData="M120 50H124A5 5 0 0 1 129 55V75A5 5 0 0 1 124 80H120A5 5 0 0 1 115 75V55A5 5 0 0 1 120 50Z" />
+        <path
+            android:fillColor="#C9CFE6"
+            android:pathData="M40 112H88A6 6 0 0 1 94 118V121A6 6 0 0 1 88 127H40A6 6 0 0 1 34 121V118A6 6 0 0 1 40 112Z" />
+        <path
+            android:fillColor="#FF6B7A"
+            android:pathData="M55 116H73A3 3 0 0 1 76 119V119A3 3 0 0 1 73 122H55A3 3 0 0 1 52 119V119A3 3 0 0 1 55 116Z" />
+    </group>
+</vector>

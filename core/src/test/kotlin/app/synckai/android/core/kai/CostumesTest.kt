@@ -39,4 +39,19 @@ class CostumesTest {
         assertEquals(Costume.COOKING, costumeOf(listOf("Comedy"), listOf(AnimeTag("Food", 90))))
         assertEquals(Costume.COMEDY, costumeOf(listOf("Comedy"), listOf(AnimeTag("Food", 40))))
     }
+
+    /** « École » décrit la moitié des séries : le volley en dit plus, même un peu moins marqué. */
+    @Test fun theMostTellingThemeComesFirst() {
+        val haikyuu = listOf(AnimeTag("Male Protagonist", 97), AnimeTag("School Club", 96), AnimeTag("Volleyball", 95), AnimeTag("School", 90))
+        assertEquals(Costume.VOLLEYBALL, costumeOf(listOf("Comedy", "Drama", "Sports"), haikyuu))
+        assertEquals(Costume.SCHOOL, costumeOf(listOf("Comedy"), listOf(AnimeTag("School", 90))))
+        assertEquals(Costume.COMEDY, costumeOf(listOf("Comedy"), listOf(AnimeTag("School", 80), AnimeTag("Pirates", 60))))
+        assertEquals(Costume.ROMANCE, costumeOf(listOf("Romance"), listOf(AnimeTag("Male Protagonist", 97))))
+    }
+
+    @Test fun eachTagHasOneCostume() {
+        val tags = Costume.entries.flatMap { it.tags }
+        assertEquals(tags.distinct(), tags)
+        assertEquals(emptyList<Costume>(), Costume.entries.filter { it.genre == null && it.tags.isEmpty() })
+    }
 }

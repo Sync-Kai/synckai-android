@@ -626,19 +626,20 @@ class ScreensTest {
         show("kai-holidays") { FlowRow { Holiday.entries.forEach { Kai(it.face, Modifier.size(128.dp), painterResource(it.outfit)) } } }
     }
 
-    @Test fun kaiHasACostumePerGenre() {
-        show("kai-genres") { FlowRow { Costume.entries.forEach { DressedKai(it, Modifier.size(128.dp)) } } }
+    @Test @Config(qualifiers = "fr-w1440dp-h900dp-xhdpi") fun kaiHasACostumePerTheme() {
+        show("kai-costumes") { FlowRow { Costume.entries.forEach { DressedKai(it, Modifier.size(68.dp)) } } }
     }
 
     /** Toucher Kai dit en quoi il est déguisé. */
     @Test fun kaiTellsHisCostume() {
-        show("kai-costume-name") { Surface { Column { listOf(Costume.FANTASY, Costume.COOKING).forEach { NamedKai(it, Modifier.padding(horizontal = 120.dp, vertical = 40.dp).size(56.dp)) } } } }
+        show("kai-costume-name") { Surface { Column { listOf(Costume.FANTASY, Costume.COOKING, Costume.PIRATES).forEach { NamedKai(it, Modifier.padding(horizontal = 120.dp, vertical = 40.dp).size(56.dp)) } } } }
         compose.onNodeWithText("Costume de Kai : Fantasy").assertDoesNotExist()
         compose.onNodeWithContentDescription("Costume de Kai : Fantasy").performClick()
         compose.onNodeWithText("Costume de Kai : Fantasy").assertIsDisplayed()
         compose.mainClock.advanceTimeBy(4_000)
         compose.onNodeWithText("Costume de Kai : Fantasy").assertDoesNotExist()
         compose.onNodeWithContentDescription("Costume de Kai : Cuisine").assertExists()
+        compose.onNodeWithContentDescription("Costume de Kai : Pirates").assertExists()
     }
 
     /** Kai est au bout de sa ligne : la bulle garde une marge avec le bord. */

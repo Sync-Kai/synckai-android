@@ -55,6 +55,7 @@
    48. The selection of split tabs slides like a bubble, from one screen to the other too (`feature/sliding-tabs`).
    49. Tapping Kai on a series page names the costume for a few seconds (`feature/costume-name`).
    50. Kai waits on every loading screen: he searches, thinks or reads (`feature/kai-everywhere`).
+   51. Kai has a costume for 210 more themes, read from AniList's tags (`feature/kai-themes`).
 
    Not portable as they are: side panel, keyboard shortcuts, « On this page », history imports (they live in the browser).
 5. **Release**: [privacy policy](../PRIVACY.md), listing and declarations, [internal testing](play-testing.md).

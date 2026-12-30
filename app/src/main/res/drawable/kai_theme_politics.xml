@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="128dp"
+    android:height="128dp"
+    android:viewportWidth="128"
+    android:viewportHeight="128">
+    <!-- Kai laisse un peu de place à son costume (SplashScreen.kt) : même réduction, sinon le dessin sort du cadre -->
+    <group
+        android:scaleX="0.86"
+        android:scaleY="0.86"
+        android:translateX="8.96"
+        android:translateY="17.92">
+        <path
+            android:pathData="M50 72V80M78 72V80"
+            android:strokeColor="#7FE9FF"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:strokeWidth="12" />
+        <path
+            android:pathData="M41 57L57 63M87 57L71 63"
+            android:strokeColor="#7FE9FF"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:strokeWidth="7" />
+        <group
+            android:rotation="-20"
+            android:translateX="32"
+            android:translateY="16">
+            <path
+                android:pathData="M-8 4L-5 17"
+                android:strokeColor="#C9CFE6"
+                android:strokeLineCap="round"
+                android:strokeLineJoin="round"
+                android:strokeWidth="6" />
+            <path
+                android:fillColor="#C9CFE6"
+                android:pathData="M-20 -7H-8V8H-20Q-26 0 -20 -7Z"
+                android:strokeColor="#C9CFE6"
+                android:strokeLineJoin="round"
+                android:strokeWidth="3" />
+            <path
+                android:fillColor="#FF6B7A"
+                android:pathData="M-8 -7L16 -19V20L-8 8Z"
+                android:strokeColor="#FF6B7A"
+                android:strokeLineJoin="round"
+                android:strokeWidth="4" />
+            <path
+                android:pathData="M17 -20V21"
+                android:strokeColor="#F4F1FF"
+                android:strokeLineCap="round"
+                android:strokeLineJoin="round"
+                android:strokeWidth="6" />
+            <path
+                android:pathData="M27 -11L34 -16M28 1H37M27 13L34 18"
+                android:strokeColor="#FFD37A"
+                android:strokeLineCap="round"
+                android:strokeLineJoin="round"
+                android:strokeWidth="4.5" />
+        </group>
+        <group
+            android:translateX="109"
+            android:translateY="103">
+            <path
+                android:fillColor="#F4F1FF"
+                android:pathData="M-7 -33H7A2 2 0 0 1 9 -31V-13A2 2 0 0 1 7 -11H-7A2 2 0 0 1 -9 -13V-31A2 2 0 0 1 -7 -33Z" />
+            <path
+                android:pathData="M-4 -23L-1 -20L5 -27"
+                android:strokeColor="#7EE0C3"
+                android:strokeLineCap="round"
+                android:strokeLineJoin="round"
+                android:strokeWidth="3.5" />
+            <path
+                android:fillColor="#4A66D9"
+                android:pathData="M-16 -12H16A4 4 0 0 1 20 -8V16A4 4 0 0 1 16 20H-16A4 4 0 0 1 -20 16V-8A4 4 0 0 1 -16 -12Z" />
+            <path
+                android:fillColor="#6FB6FF"
+                android:pathData="M-18 -15H18A4 4 0 0 1 22 -11V-9A4 4 0 0 1 18 -5H-18A4 4 0 0 1 -22 -9V-11A4 4 0 0 1 -18 -15Z" />
+            <path
+                android:fillColor="#1B1636"
+                android:pathData="M-10 -12H10A2 2 0 0 1 12 -10V-10A2 2 0 0 1 10 -8H-10A2 2 0 0 1 -12 -10V-10A2 2 0 0 1 -10 -12Z" />
+            <group
+                android:scaleX="0.6"
+                android:scaleY="0.6"
+                android:translateY="8">
+                <path
+                    android:fillColor="#F4F1FF"
+                    android:pathData="M0 -13Q2 -2 12 0Q2 2 0 13Q-2 2 -12 0Q-2 -2 0 -13Z"
+                    android:strokeColor="#F4F1FF"
+                    android:strokeLineJoin="round"
+                    android:strokeWidth="2" />
+            </group>
+        </group>
+    </group>
+</vector>
