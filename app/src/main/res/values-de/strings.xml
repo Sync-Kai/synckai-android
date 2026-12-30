@@ -1481,4 +1481,6 @@
     <string name="members_no_follower">Noch folgt dir niemand.</string>
     <string name="members_loading">Mitglieder werden gelesen…</string>
     <string name="news_81">Folge einem AniList-Mitglied direkt im Profil, oder hör damit auf\nSchreib eine Nachricht, zunächst privat, und finde wieder, was ihr euch geschrieben habt\nProfil › Mitglieder: wem du folgst, wer dir folgt, und eine Suche</string>
+    <string name="chat_keep_private">Private Nachricht</string>
+    <string name="chat_unconfirmed">AniList hat deine Nachricht nicht bestätigt. Dein Text ist noch da: Öffne „Nachricht“ und sieh nach.</string>
 </resources>

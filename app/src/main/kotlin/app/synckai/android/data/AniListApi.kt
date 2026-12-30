@@ -67,7 +67,10 @@ class AniListApi {
             connection.setRequestProperty("Accept", "application/json")
             connection.setRequestProperty("User-Agent", "SyncKai-Android")
             if (token != null) connection.setRequestProperty("Authorization", "Bearer $token")
-            connection.outputStream.use { it.write(body.encodeToByteArray()) }
+            val bytes = body.encodeToByteArray()
+            // Sans taille annoncée, Android peut renvoyer seul la requête si la connexion tombe : un message partirait deux fois
+            connection.setFixedLengthStreamingMode(bytes.size)
+            connection.outputStream.use { it.write(bytes) }
             val status = connection.responseCode
             if (status == TOO_MANY_REQUESTS) pause.value = System.currentTimeMillis() + waitSeconds(connection.getHeaderField("Retry-After")) * 1000
             val stream = if (status < HttpURLConnection.HTTP_BAD_REQUEST) connection.inputStream else connection.errorStream

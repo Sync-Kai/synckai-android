@@ -787,8 +787,9 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
                         val load = { container.person.open(kind, number.toInt(), opened) }
                         LaunchedEffect(opened) { load() }
                         val person by container.person.state.collectAsStateWithLifecycle()
-                        // Son propre profil n'a ni abonnement ni message
-                        val someone = person?.takeIf { it.page == opened }?.person?.takeIf { kind == PersonKind.MEMBER && it.page != profile.profile?.page }
+                        // Son propre profil n'a ni abonnement ni message ; sans savoir qui elle est, rien non plus
+                        val me by produceState<Int?>(null, opened, session.since) { if (session.connected && kind == PersonKind.MEMBER) value = container.me() }
+                        val someone = person?.takeIf { it.page == opened }?.person?.takeIf { kind == PersonKind.MEMBER && (!session.connected || me != null && it.id != me) }
                         val met by container.member.state.collectAsStateWithLifecycle()
                         val bond = met?.takeIf { it.id == number.toInt() }
                         if (someone != null && session.connected) LifecycleResumeEffect(opened, session.since) {

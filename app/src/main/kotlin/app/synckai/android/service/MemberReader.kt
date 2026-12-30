@@ -42,8 +42,8 @@ class AniListMembers(private val account: AniListAccount, private val api: AniLi
     }
 }
 
-/** `bond` : `null` tant qu'il n'est pas lu. `busy` : un appui est en route. `chat` : ouvert par la personne. */
-data class MemberState(val id: Int, val bond: Bond? = null, val busy: Boolean = false, val failed: Boolean = false, val chat: Chat? = null)
+/** `bond` : `null` tant qu'il n'est pas lu. `busy` : un appui est en route. `chat` : ouvert par la personne. `unsent` : un message n'est pas confirmé. */
+data class MemberState(val id: Int, val bond: Bond? = null, val busy: Boolean = false, val failed: Boolean = false, val chat: Chat? = null, val unsent: Boolean = false)
 
 /** `items` : `null` pendant la première lecture. `draft` : gardé si l'envoi échoue. `private` : lu par eux deux seulement, comme départ. */
 data class Chat(val items: List<FeedItem>? = null, val loading: Boolean = false, val failed: Boolean = false, val draft: String = "", val private: Boolean = true, val sending: Boolean = false, val notSent: Boolean = false)
@@ -52,12 +52,15 @@ data class Chat(val items: List<FeedItem>? = null, val loading: Boolean = false,
 class MemberReader(private val scope: CoroutineScope, private val source: MemberSource, private val onFollow: () -> Unit = {}) {
     private val shown = MutableStateFlow<MemberState?>(null)
     private var reading: Job? = null
+
+    /** Par membre, page fermée comprise : un brouillon ou un échec ne se perd pas avec Retour. */
+    private val chats = mutableMapOf<Int, Chat>()
     val state = shown.asStateFlow()
 
     /** Relu à chaque ouverture : il a pu changer sur le site. */
     fun open(id: Int) {
         reading?.cancel()
-        if (shown.value?.id != id) shown.value = MemberState(id)
+        if (shown.value?.id != id) shown.value = MemberState(id, unsent = chats[id]?.notSent == true)
         if (shown.value?.busy == true) return
         reading = scope.launch {
             val bond = source.bond(id)
@@ -67,6 +70,7 @@ class MemberReader(private val scope: CoroutineScope, private val source: Member
 
     fun clear() {
         reading?.cancel()
+        chats.clear()
         shown.value = null
     }
 
@@ -86,7 +90,7 @@ class MemberReader(private val scope: CoroutineScope, private val source: Member
 
     fun openChat() {
         val now = shown.value ?: return
-        on(now.id) { it.copy(chat = it.chat ?: Chat()) }
+        on(now.id) { it.copy(chat = chats.getOrPut(now.id) { Chat() }) }
         readChat()
     }
 
@@ -121,7 +125,11 @@ class MemberReader(private val scope: CoroutineScope, private val source: Member
 
     private fun on(id: Int, change: (MemberState) -> MemberState) = shown.update { if (it?.id == id) change(it) else it }
 
-    private fun onChat(id: Int, change: (Chat) -> Chat) = on(id) { now -> now.copy(chat = now.chat?.let(change)) }
+    private fun onChat(id: Int, change: (Chat) -> Chat) {
+        val chat = change(chats[id] ?: return)
+        chats[id] = chat
+        on(id) { now -> now.copy(chat = now.chat?.let { chat }, unsent = chat.notSent) }
+    }
 }
 
 enum class Members { FOLLOWED, FOLLOWERS }

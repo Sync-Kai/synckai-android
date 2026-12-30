@@ -215,6 +215,9 @@ class AppContainer(context: Context) {
     val widgets = Widgets(context, this, jsonStore(context, "widget.json", WidgetCache.serializer(), WidgetCache()))
     private val feedSource = AniListFeedSource(account, listApi)
     val feed = FeedReader(scope, source = feedSource)
+
+    /** Numéro AniList de la personne, gardé après la première lecture ; `null` sans compte ou en cas d'échec. */
+    suspend fun me(): Int? = feedSource.me()
     private val aniListBell = AniListBell(account, listApi, feedSource::me)
     val bell = BellReader(scope) {
         when {

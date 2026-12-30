@@ -1520,4 +1520,6 @@
     <string name="members_no_follower">Nessuno ti segue ancora.</string>
     <string name="members_loading">Lettura degli utenti…</string>
     <string name="news_81">Segui un utente di AniList dal suo profilo, o smetti di seguirlo\nScrivigli un messaggio, privato in partenza, e ritrova quello che vi siete scritti\nProfilo › Utenti: chi segui, chi ti segue e una ricerca</string>
+    <string name="chat_keep_private">Messaggio privato</string>
+    <string name="chat_unconfirmed">AniList non ha confermato il messaggio. Il testo è ancora lì: apri «Messaggio» per controllare.</string>
 </resources>

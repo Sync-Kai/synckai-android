@@ -1442,4 +1442,6 @@
     <string name="members_no_follower">まだフォロワーはいません。</string>
     <string name="members_loading">メンバーを読み込み中…</string>
     <string name="news_81">AniListメンバーのプロフィールからフォロー・フォロー解除ができます\nメッセージも送れます。最初は非公開で、これまでのやり取りも見られます\nプロフィール › メンバー：フォロー中、フォロワー、検索</string>
+    <string name="chat_keep_private">非公開メッセージ</string>
+    <string name="chat_unconfirmed">AniListからメッセージの確認がありません。文章は残っています。「メッセージ」を開いて確認してください。</string>
 </resources>

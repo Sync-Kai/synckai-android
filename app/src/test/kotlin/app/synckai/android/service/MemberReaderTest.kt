@@ -9,6 +9,7 @@ import app.synckai.android.core.list.PersonLink
 import app.synckai.android.data.parseBond
 import app.synckai.android.data.parseChat
 import app.synckai.android.data.parseMembers
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.serialization.json.Json
@@ -23,6 +24,7 @@ import org.junit.Test
 class MemberReaderTest {
     private var bond: Bond? = Bond(following = false)
     private var arrives = true
+    private var answer: CompletableDeferred<Unit>? = null
     private var followed = 0
     private val done = mutableListOf<String>()
     private val someone = PersonLink(PersonKind.MEMBER, 5, "Membre")
@@ -37,6 +39,7 @@ class MemberReaderTest {
         override suspend fun chat(member: Int): List<FeedItem>? = listOf(message(1, "Salut"))
         override suspend fun send(member: Int, text: String, private: Boolean): FeedItem? {
             done += "$text, $private"
+            answer?.await()
             return message(2, text).takeIf { arrives }
         }
         override suspend fun members(kind: Members, text: String, page: Int): LikerPage? = LikerPage(listOf(someone.copy(id = page)), page == 1).also { done += "$kind $page" }
@@ -86,6 +89,37 @@ class MemberReaderTest {
         assertEquals("" to listOf(2, 1), reader.state.value!!.chat!!.let { it.draft to it.items?.map { item -> item.id } })
         reader.open(6)
         assertNull("rien d'un autre membre", reader.state.value!!.chat)
+    }
+
+    @Test fun goingBackKeepsTheDraftAndTheFailure() {
+        reader.open(5)
+        reader.openChat()
+        reader.draft("Bonjour")
+        reader.closeChat()
+        assertNull(reader.state.value!!.chat)
+        reader.open(6)
+        reader.openChat()
+        assertEquals("", reader.state.value!!.chat!!.draft)
+        reader.open(5)
+        reader.openChat()
+        assertEquals("Bonjour", reader.state.value!!.chat!!.draft)
+        arrives = false
+        // L'échec arrive page fermée : la fiche le dit, et le texte est gardé
+        answer = CompletableDeferred()
+        reader.send()
+        reader.closeChat()
+        answer!!.complete(Unit)
+        assertEquals(null to true, reader.state.value.let { it?.chat to it?.unsent })
+        reader.open(6)
+        assertFalse(reader.state.value!!.unsent)
+        reader.open(5)
+        assertTrue(reader.state.value!!.unsent)
+        reader.openChat()
+        assertEquals("Bonjour", reader.state.value!!.chat!!.draft)
+        reader.clear()
+        reader.open(5)
+        reader.openChat()
+        assertEquals("rien d'un autre compte", "", reader.state.value!!.chat!!.draft)
     }
 
     @Test fun theListsOfMembers() {

@@ -64,6 +64,7 @@ internal fun BondRow(name: String, state: MemberState?, actions: BondActions) = 
         }
         SecondaryButton(onClick = actions.onMessage, half) { Text(stringResource(R.string.member_message)) }
     }
+    if (state?.unsent == true) Text(stringResource(R.string.chat_unconfirmed), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
     if (state?.failed == true) Text(stringResource(R.string.entry_search_failed), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
     else if (bond?.follower == true) Hint(stringResource(R.string.member_follows_you))
     if (leaving) AlertDialog(
@@ -124,7 +125,7 @@ private fun NewMessage(member: String, chat: Chat, actions: ChatActions) = Panel
         ),
     )
     // Qui le lira se voit avant l'envoi
-    SwitchRow(stringResource(R.string.chat_private), chat.private, stringResource(if (chat.private) R.string.chat_private_text else R.string.chat_public_text)) { if (!chat.sending) actions.onPrivate(it) }
+    SwitchRow(stringResource(R.string.chat_keep_private), chat.private, stringResource(if (chat.private) R.string.chat_private_text else R.string.chat_public_text)) { if (!chat.sending) actions.onPrivate(it) }
     if (chat.notSent) Text(stringResource(R.string.chat_not_sent), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
         PlainButton(onClick = { actions.onOpen("https://anilist.co/forum/thread/14") }, Modifier.weight(1f)) { Text(stringResource(R.string.talk_terms)) }

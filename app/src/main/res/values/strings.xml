@@ -1483,4 +1483,6 @@
     <string name="members_no_follower">Nobody follows you yet.</string>
     <string name="members_loading">Reading the members…</string>
     <string name="news_81">Follow or unfollow an AniList member from their profile\nWrite them a message, private by default, and find what you wrote to each other\nProfile › Members: who you follow, who follows you, and a search</string>
+    <string name="chat_keep_private">Private message</string>
+    <string name="chat_unconfirmed">AniList didn\'t confirm your message. Your text is kept: open Message to check.</string>
 </resources>

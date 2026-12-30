@@ -1892,6 +1892,9 @@ class ScreensTest {
         compose.onNodeWithText("Demande envoyée").assertIsNotEnabled()
         compose.onNodeWithText("Message").performClick()
         assertEquals(listOf("relu", "true", "false", "message"), done)
+        bond = MemberState(5, Bond(following = false), unsent = true)
+        compose.onNodeWithText("Ton texte est gardé", substring = true).assertIsDisplayed()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/member-unsent.png")
     }
 
     @Test fun messagesWithAMember() {
@@ -1903,7 +1906,7 @@ class ScreensTest {
         compose.onNodeWithText("Vous deux seulement pouvez le lire sur AniList.").assertIsDisplayed()
         compose.onNodeWithText("Envoyer").performClick()
         compose.onNodeWithText("Salut !").performClick()
-        compose.onNodeWithText("Privé").performClick()
+        compose.onNodeWithText("Message privé").performClick()
         compose.onNodeWithText("Tout le monde peut le lire sur son profil AniList.").assertIsDisplayed()
         chat = chat.copy(notSent = true)
         compose.onNodeWithText("AniList n'a pas confirmé.", substring = true).assertIsDisplayed()
