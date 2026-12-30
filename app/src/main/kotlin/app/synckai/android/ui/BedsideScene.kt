@@ -82,7 +82,11 @@ private const val CLEAR = 0.6f
 /** Ce que l'écran de veille montre à un instant donné. `place` : celle de Kai sur l'arc ; `icon` : devant `caption`. */
 internal class Bedside(val sky: Sky, val place: Float, val cards: List<SkyCard>, val clock: String, val caption: String, @param:DrawableRes val icon: Int? = null)
 
-private fun Context.clock(at: Long, zone: ZoneId): String = Instant.ofEpochMilli(at).atZone(zone).format(DateTimeFormatter.ofPattern(if (DateFormat.is24HourFormat(this)) "H:mm" else "h:mm"))
+/** `half` : avec « PM », sur un téléphone réglé sur 12 heures. */
+private fun Context.clock(at: Long, zone: ZoneId, half: Boolean = false): String {
+    val pattern = if (DateFormat.is24HourFormat(this)) "H:mm" else if (half) "h:mm a" else "h:mm"
+    return Instant.ofEpochMilli(at).atZone(zone).format(DateTimeFormatter.ofPattern(pattern, resources.configuration.locales[0]))
+}
 
 /** « 2 h 50 min » : arrondi à la minute, au moins une. */
 private fun Context.waitText(ms: Long): String {
@@ -148,7 +152,7 @@ internal fun BedsideScene(shown: Bedside, zone: ZoneId, modifier: Modifier = Mod
                 contentScale = ContentScale.Crop,
             )
             // Sans leurs heures, trop d'affiches se toucheraient
-            if (full && shown.cards.size <= FEW) Box(Modifier.at(spot.x - HOUR_WIDTH / 2, spot.y - tall / 2 - 24).size(HOUR_WIDTH.dp, 22.dp), Alignment.BottomCenter) { SkyText(LocalContext.current.clock(card.at, zone), 15.dp, ink) }
+            if (full && shown.cards.size <= FEW) Box(Modifier.at(spot.x - HOUR_WIDTH / 2, spot.y - tall / 2 - 24).size(HOUR_WIDTH.dp, 22.dp), Alignment.BottomCenter) { SkyText(LocalContext.current.clock(card.at, zone, half = true), 15.dp, ink) }
         }
     }
     val spot = when {
@@ -170,7 +174,7 @@ internal fun BedsideScene(shown: Bedside, zone: ZoneId, modifier: Modifier = Mod
     ) {
         val color = if (night) NIGHT_INK else NIGHT.ink
         shown.icon?.let { SmallIcon(it, null, if (full) 20.dp else 14.dp, color) }
-        SkyText(shown.caption, if (full) 18.dp else 12.dp, color, if (w > h) 1 else 2)
+        SkyText(shown.caption, if (full) 18.dp else 12.dp, color, if (w > h && !full) 1 else 2)
     }
 }
 

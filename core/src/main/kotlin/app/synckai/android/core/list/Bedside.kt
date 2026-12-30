@@ -43,6 +43,9 @@ fun skyPlace(at: Long, zone: ZoneId): Float {
     return ((time.toSecondOfDay() / 3600f - MORNING) / (24 - MORNING)).coerceIn(0f, 1f)
 }
 
+/** Le même plan vu à une autre heure, pour un aperçu : ce qui est déjà sorti, et le prochain, en dépendent. */
+fun WidgetPlan.at(now: Long) = copy(week = week.map { it.copy(out = it.at <= now) })
+
 /** Les épisodes du jour, une affiche par série, celles déjà sorties comprises tant qu'elles ne sont pas vues. */
 fun WidgetPlan.skyCards(now: Long, zone: ZoneId): List<SkyCard> {
     fun day(at: Long) = Instant.ofEpochMilli(at).atZone(zone).toLocalDate()

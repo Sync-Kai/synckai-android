@@ -2,6 +2,7 @@ package app.synckai.android.service
 
 import android.app.AlarmManager
 import android.service.dreams.DreamService
+import android.view.WindowManager
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -79,6 +80,10 @@ class BedsideDream : DreamService(), LifecycleOwner, SavedStateRegistryOwner {
                         val alarm = nextAlarm(now)
                         val sky = sky(now, alarm, rang, this@BedsideDream.container.settings.filterNotNull().first().dawn, zone)
                         isScreenBright = sky.time != SkyTime.NIGHT
+                        // L'écran s'éclaire avec le ciel, au lieu de s'allumer d'un coup vingt minutes avant le réveil
+                        window.attributes = window.attributes.apply {
+                            screenBrightness = if (sky.time == SkyTime.DAWN) sky.light.coerceAtLeast(0.01f) else WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+                        }
                         suspend fun show() {
                             val content = widgets.content(now, zone)
                             shown = context.bedside(sky, (content as? WidgetContent.Ready)?.plan, content != WidgetContent.SignedOut, alarm, now, zone)

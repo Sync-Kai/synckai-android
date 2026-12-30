@@ -54,4 +54,14 @@ class BedsideTest {
         assertEquals(3f / 17, cards.single().place, 0.001f)
         assertEquals(0f, skyPlace(at(30, 5), zone), 0f)
     }
+
+    /** Aperçu du matin ouvert l'après-midi : rien n'est encore sorti, et l'inverse le soir. */
+    @Test fun aPreviewHasItsOwnHour() {
+        val frieren = Series(1, "Frieren", progress = 10, links = listOf(PlatformLink(Platform.CRUNCHYROLL, "https://www.crunchyroll.com/x")))
+        val plan = listOf(Release(10, 1, 11, at(30, 9))).widgetPlan(listOf(frieren), Delays(), at(30, 14), zone)
+        assertEquals(null, plan.next)
+        assertEquals(11, plan.at(at(30, 7)).next?.episode)
+        assertEquals(false, plan.at(at(30, 7)).skyCards(at(30, 7), zone).single().card.out)
+        assertEquals(null, plan.at(at(30, 7)).at(at(30, 16)).next)
+    }
 }

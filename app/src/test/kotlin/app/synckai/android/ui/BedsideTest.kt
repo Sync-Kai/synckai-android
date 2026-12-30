@@ -57,8 +57,8 @@ class BedsideTest {
     private val releases = listOf(Release(1, 1, 6, at(10)), Release(2, 2, 6, at(18)), Release(3, 3, 6, at(21, 30)))
     private fun plan(now: Long) = releases.widgetPlan(series, Delays(), now, zone)
 
-    private fun show(name: String, now: Long, alarm: Long? = null, connected: Boolean = true) {
-        ShadowSettings.set24HourTimeFormat(true)
+    private fun show(name: String, now: Long, alarm: Long? = null, connected: Boolean = true, hours24: Boolean = true) {
+        ShadowSettings.set24HourTimeFormat(hours24)
         val shown = context.bedside(sky(now, alarm, null, true, zone), plan(now).takeIf { connected }, connected, alarm, now, zone)
         compose.setContent { BedsideScene(shown, zone, Modifier.fillMaxSize()) }
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/bedside-$name.png")
@@ -87,6 +87,12 @@ class BedsideTest {
     @Test @Config(qualifiers = "fr-w411dp-h891dp-xhdpi") fun standing() {
         show("standing", at(16, 10))
         compose.onNodeWithText("Rail 9, épisode 6, dans 2 h 50 min").assertIsDisplayed()
+    }
+
+    @Test @Config(qualifiers = "en-w844dp-h390dp-land-xhdpi") fun twelveHours() {
+        show("twelve-hours", at(16, 10), hours24 = false)
+        compose.onNodeWithText("4:10").assertIsDisplayed()
+        compose.onNodeWithText("7:00 PM").assertIsDisplayed()
     }
 
     @Test fun nothingLeftToday() {

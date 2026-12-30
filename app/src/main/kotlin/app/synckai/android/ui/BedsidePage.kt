@@ -22,6 +22,7 @@ import app.synckai.android.R
 import app.synckai.android.core.list.Sky
 import app.synckai.android.core.list.SkyTime
 import app.synckai.android.core.list.WidgetPlan
+import app.synckai.android.core.list.at
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
@@ -56,5 +57,5 @@ private fun Preview(sky: Sky, plan: WidgetPlan?, alarm: Long?, now: Long, zone: 
     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
 ) {
     val context = LocalContext.current
-    BedsideScene(remember(sky, plan, alarm, now) { context.bedside(sky, plan, true, alarm, now, zone) }, zone, Modifier.fillMaxSize())
+    BedsideScene(remember(sky, plan, alarm, now) { context.bedside(sky, plan?.at(now), true, alarm, now, zone) }, zone, Modifier.fillMaxSize())
 }
