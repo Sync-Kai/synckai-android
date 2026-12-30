@@ -1242,4 +1242,27 @@
     <string name="reco_own_another">Einen anderen Anime aus meiner Liste ziehen</string>
     <string name="news_69">Spoiler-Schutz: Unter „Aktivität“ bleiben Kommentare zu noch nicht gesehenen Folgen ausgeblendet, bis du sie antippst; abschaltbar unter Einstellungen › Anzeige
 „Für dich“ › „Meine Liste“: Kai lost einen Anime aus, den du sehen möchtest</string>
+    <string name="bell_title">Benachrichtigungen</string>
+    <string name="bell_unread">Benachrichtigungen, ungelesen: %1$d</string>
+    <string name="bell_new">Neu</string>
+    <string name="bell_loading">Kai holt deine Benachrichtigungen…</string>
+    <string name="bell_empty">Noch keine Benachrichtigungen.</string>
+    <string name="bell_own">MyAnimeList gibt seine Benachrichtigungen nicht an Apps weiter. Hier sind die neuen Folgen und Fortsetzungen, die SyncKai entdeckt hat.</string>
+    <string name="bell_related">Passend zu deiner Liste, neu auf AniList: %1$s</string>
+    <string name="bell_changed">AniList hat den Eintrag zu %1$s geändert</string>
+    <string name="bell_removed">AniList hat %1$s entfernt</string>
+    <string name="bell_follow">%1$s folgt dir</string>
+    <string name="bell_follow_request">%1$s möchte dir folgen</string>
+    <string name="bell_follow_accepted">%1$s hat deine Follower-Anfrage angenommen</string>
+    <string name="bell_message">%1$s hat dir eine Nachricht geschickt</string>
+    <string name="bell_mention">%1$s hat dich erwähnt</string>
+    <string name="bell_reply">%1$s hat auf deine Aktivität geantwortet</string>
+    <string name="bell_reply_too">%1$s hat auch auf eine Aktivität geantwortet, die du kommentiert hast</string>
+    <string name="bell_like">%1$s gefällt deine Aktivität</string>
+    <string name="bell_reply_like">%1$s gefällt dein Kommentar</string>
+    <string name="bell_forum_reply">%1$s hat im Forum geantwortet</string>
+    <string name="bell_forum_like">%1$s gefällt dein Forenbeitrag</string>
+    <string name="bell_other">Es gibt Neues auf AniList</string>
+    <string name="news_70">Eine Glocke neben den Einstellungen: deine AniList-Benachrichtigungen mit der Zahl der ungelesenen
+Nur mit MyAnimeList zeigt die Glocke neue Folgen und Fortsetzungen, die SyncKai entdeckt hat</string>
 </resources>

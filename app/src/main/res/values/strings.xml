@@ -1244,4 +1244,27 @@
     <string name="reco_own_another">Draw another anime from my list</string>
     <string name="news_69">Spoiler shield: in Activity, comments about an episode you have not seen yet stay hidden until you tap them; Settings › Display to turn it off
 “For you” › “My list”: Kai draws an anime from the ones you plan to watch</string>
+    <string name="bell_title">Notifications</string>
+    <string name="bell_unread">Notifications, unread: %1$d</string>
+    <string name="bell_new">New</string>
+    <string name="bell_loading">Kai is fetching your notifications…</string>
+    <string name="bell_empty">No notifications yet.</string>
+    <string name="bell_own">MyAnimeList does not share its notifications with apps. Here are the new episodes and sequels SyncKai has spotted.</string>
+    <string name="bell_related">Related to your list, now on AniList: %1$s</string>
+    <string name="bell_changed">AniList has changed the entry for %1$s</string>
+    <string name="bell_removed">AniList has removed %1$s</string>
+    <string name="bell_follow">%1$s follows you</string>
+    <string name="bell_follow_request">%1$s would like to follow you</string>
+    <string name="bell_follow_accepted">%1$s accepted your follow request</string>
+    <string name="bell_message">%1$s sent you a message</string>
+    <string name="bell_mention">%1$s mentioned you</string>
+    <string name="bell_reply">%1$s replied to your activity</string>
+    <string name="bell_reply_too">%1$s also replied to an activity you commented on</string>
+    <string name="bell_like">%1$s likes your activity</string>
+    <string name="bell_reply_like">%1$s likes your comment</string>
+    <string name="bell_forum_reply">%1$s replied on the forum</string>
+    <string name="bell_forum_like">%1$s likes your forum post</string>
+    <string name="bell_other">Something new to read on AniList</string>
+    <string name="news_70">A bell next to the settings: your AniList notifications, with the number of unread ones
+With MyAnimeList alone, the bell shows the new episodes and sequels SyncKai has spotted</string>
 </resources>

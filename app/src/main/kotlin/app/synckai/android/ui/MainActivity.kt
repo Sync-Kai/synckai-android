@@ -358,8 +358,35 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
     }
     // Sa carte est déjà à l'écran dans « En cours »
     val following = playing?.takeIf { settings.playingEverywhere && (section != Section.WATCHING || forYou || myLists || (pages.isNotEmpty() && alone)) }
+    val bell by container.bell.state.collectAsStateWithLifecycle()
+    // Le nombre seulement : ne marque rien comme lu
+    LifecycleResumeEffect(section, mainSession.since) {
+        container.bell.refresh()
+        onPauseOrDispose {}
+    }
+    if (bell.open) {
+        val now by minuteClock()
+        fun closing(then: () -> Unit) {
+            container.bell.close()
+            then()
+        }
+        BellSheet(bell, now, main == Tracker.MAL, BellActions(
+            container.bell::close,
+            container.bell::more,
+            { closing { openFromList(aniListPage(it)) } },
+            { closing { openFromList(personPage(PersonKind.MEMBER, it)) } },
+            { item -> closing {
+                section = Section.ACTIVITY
+                tab = ActivityTab.FOLLOWING
+                forYou = false
+                pages = emptyList()
+                container.feed.openTalk(item)
+            } },
+            { closing { context.openPage(it) } },
+        ))
+    }
     // Une seule place pour le contenu : tourner la tablette ne fait pas perdre la page ouverte
-    CompositionLocalProvider(LocalOpenSettings provides openSettings, LocalFreshNews provides (settings.seenNews < NEWS.first().version), LocalOutfit provides outfitNamed(settings.outfit), LocalPreferred provides settings.preferred) { Row {
+    CompositionLocalProvider(LocalOpenSettings provides openSettings, LocalBell provides BellButton(bell.unread, container.bell::open).takeIf { mainSession.connected }, LocalFreshNews provides (settings.seenNews < NEWS.first().version), LocalOutfit provides outfitNamed(settings.outfit), LocalPreferred provides settings.preferred) { Row {
         if (wide) SectionRail(section, toCheck, select)
         Column(Modifier.weight(1f)) {
             // Le menu occupe déjà la place de la navigation d'Android, ou du bord gauche

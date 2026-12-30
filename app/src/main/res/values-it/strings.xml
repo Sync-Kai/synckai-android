@@ -1274,4 +1274,27 @@
     <string name="reco_own_another">Estrai un altro anime dalla mia lista</string>
     <string name="news_69">Scudo anti-spoiler: in Attività, i commenti su un episodio che non hai ancora visto restano nascosti finché non li tocchi; si disattiva in Impostazioni › Visualizzazione
 «Per te» › «La mia lista»: Kai estrae un anime tra quelli da vedere</string>
+    <string name="bell_title">Notifiche</string>
+    <string name="bell_unread">Notifiche, non lette: %1$d</string>
+    <string name="bell_new">Nuova</string>
+    <string name="bell_loading">Kai sta recuperando le tue notifiche…</string>
+    <string name="bell_empty">Ancora nessuna notifica.</string>
+    <string name="bell_own">MyAnimeList non condivide le sue notifiche con le app. Ecco i nuovi episodi e i sequel individuati da SyncKai.</string>
+    <string name="bell_related">Legato alla tua lista, ora su AniList: %1$s</string>
+    <string name="bell_changed">AniList ha modificato la scheda di %1$s</string>
+    <string name="bell_removed">AniList ha rimosso %1$s</string>
+    <string name="bell_follow">%1$s ti segue</string>
+    <string name="bell_follow_request">%1$s vuole seguirti</string>
+    <string name="bell_follow_accepted">%1$s ha accettato la tua richiesta</string>
+    <string name="bell_message">%1$s ti ha inviato un messaggio</string>
+    <string name="bell_mention">%1$s ti ha menzionato</string>
+    <string name="bell_reply">%1$s ha risposto alla tua attività</string>
+    <string name="bell_reply_too">Anche %1$s ha risposto a un\'attività che hai commentato</string>
+    <string name="bell_like">A %1$s piace la tua attività</string>
+    <string name="bell_reply_like">A %1$s piace il tuo commento</string>
+    <string name="bell_forum_reply">%1$s ha risposto sul forum</string>
+    <string name="bell_forum_like">A %1$s piace il tuo messaggio sul forum</string>
+    <string name="bell_other">Ci sono novità su AniList</string>
+    <string name="news_70">Una campanella accanto alle impostazioni: le tue notifiche di AniList, con il numero di quelle non lette
+Con il solo MyAnimeList, la campanella mostra i nuovi episodi e i sequel individuati da SyncKai</string>
 </resources>

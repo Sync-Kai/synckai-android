@@ -1306,4 +1306,27 @@
     <string name="reco_own_another">Wylosuj inne anime z mojej listy</string>
     <string name="news_69">Tarcza przed spoilerami: w Aktywności komentarze o nieobejrzanym odcinku są ukryte, dopóki ich nie dotkniesz; wyłączysz ją w Ustawienia › Wyświetlanie
 „Dla ciebie” › „Moja lista”: Kai losuje anime z tych, które planujesz obejrzeć</string>
+    <string name="bell_title">Powiadomienia</string>
+    <string name="bell_unread">Powiadomienia, nieprzeczytane: %1$d</string>
+    <string name="bell_new">Nowe</string>
+    <string name="bell_loading">Kai pobiera twoje powiadomienia…</string>
+    <string name="bell_empty">Nie ma jeszcze powiadomień.</string>
+    <string name="bell_own">MyAnimeList nie udostępnia aplikacjom swoich powiadomień. Oto nowe odcinki i kontynuacje znalezione przez SyncKai.</string>
+    <string name="bell_related">Powiązane z twoją listą, nowe na AniList: %1$s</string>
+    <string name="bell_changed">AniList zmienił wpis: %1$s</string>
+    <string name="bell_removed">AniList usunął: %1$s</string>
+    <string name="bell_follow">%1$s obserwuje cię</string>
+    <string name="bell_follow_request">%1$s chce cię obserwować</string>
+    <string name="bell_follow_accepted">%1$s akceptuje twoją prośbę o obserwowanie</string>
+    <string name="bell_message">Wiadomość od: %1$s</string>
+    <string name="bell_mention">%1$s wspomina o tobie</string>
+    <string name="bell_reply">Odpowiedź na twoją aktywność: %1$s</string>
+    <string name="bell_reply_too">Kolejna odpowiedź pod aktywnością z twoim komentarzem: %1$s</string>
+    <string name="bell_like">%1$s lubi twoją aktywność</string>
+    <string name="bell_reply_like">%1$s lubi twój komentarz</string>
+    <string name="bell_forum_reply">Odpowiedź na forum: %1$s</string>
+    <string name="bell_forum_like">%1$s lubi twój wpis na forum</string>
+    <string name="bell_other">Coś nowego na AniList</string>
+    <string name="news_70">Dzwonek obok ustawień: twoje powiadomienia z AniList z liczbą nieprzeczytanych
+Z samym MyAnimeList dzwonek pokazuje nowe odcinki i kontynuacje znalezione przez SyncKai</string>
 </resources>

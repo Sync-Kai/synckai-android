@@ -1,5 +1,6 @@
 package app.synckai.android.ui
 
+import androidx.compose.foundation.text.TextAutoSize
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.coroutineScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -89,6 +90,11 @@ import app.synckai.android.ui.theme.Palette
 /** Ouvre les réglages depuis le haut de chaque section. */
 val LocalOpenSettings = staticCompositionLocalOf<(() -> Unit)?> { null }
 
+/** La cloche, dans le haut de chaque section. `unread` : notifications pas encore lues. */
+class BellButton(val unread: Int, val onOpen: () -> Unit)
+
+val LocalBell = staticCompositionLocalOf<BellButton?> { null }
+
 /** Une version vient d'arriver, et sa page « Nouveautés » n'a pas été ouverte. */
 val LocalFreshNews = staticCompositionLocalOf { false }
 
@@ -98,16 +104,34 @@ val LocalOutfit = staticCompositionLocalOf<Int?> { null }
 /** Plateforme ouverte en premier, choisie dans les réglages. */
 val LocalPreferred = staticCompositionLocalOf<Platform?> { null }
 
+private const val MAX_BADGE = 9
+
 /** Nom de l'écran, avec ses actions à droite, puis les réglages. */
 @Composable
 fun ScreenTitle(text: String, actions: @Composable RowScope.() -> Unit = {}) = Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
     val refresh = LocalRefresh.current
     val label = stringResource(R.string.series_refresh)
-    Text(text, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f).semantics {
+    val style = MaterialTheme.typography.headlineSmall
+    Text(text, style = style, maxLines = 1, autoSize = TextAutoSize.StepBased(minFontSize = 14.sp, maxFontSize = style.fontSize), modifier = Modifier.weight(1f).padding(end = 4.dp).semantics {
         heading()
         if (refresh != null) customActions = listOf(CustomAccessibilityAction(label) { refresh(); true })
     })
     actions()
+    LocalBell.current?.let { bell ->
+        val label = stringResource(R.string.bell_title)
+        val spoken = if (bell.unread == 0) label else stringResource(R.string.bell_unread, bell.unread)
+        Box(contentAlignment = Alignment.TopEnd) {
+            RowButton(R.drawable.ic_bell, spoken, true, 48.dp, bell.onOpen)
+            // Le nombre est déjà dans le nom du bouton
+            if (bell.unread > 0) Text(
+                if (bell.unread > MAX_BADGE) "$MAX_BADGE+" else bell.unread.toString(),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onPrimary,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(4.dp).clearAndSetSemantics {}.widthIn(min = 16.dp).background(MaterialTheme.colorScheme.primary, CircleShape).padding(horizontal = 4.dp),
+            )
+        }
+    }
     LocalOpenSettings.current?.let { open ->
         val settings = stringResource(R.string.settings_title)
         if (LocalFreshNews.current) Box(contentAlignment = Alignment.TopEnd) {

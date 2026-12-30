@@ -1210,4 +1210,27 @@
     <string name="reco_own_another">リストから別のアニメを選ぶ</string>
     <string name="news_69">ネタバレ防止：アクティビティで、まだ見ていないエピソードのコメントはタップするまで隠れます。設定 › 表示でオフにできます
 「おすすめ」›「マイリスト」：視聴予定の中からKaiが1本選びます</string>
+    <string name="bell_title">お知らせ</string>
+    <string name="bell_unread">お知らせ、未読：%1$d</string>
+    <string name="bell_new">新着</string>
+    <string name="bell_loading">Kaiがお知らせを取得しています…</string>
+    <string name="bell_empty">お知らせはまだありません。</string>
+    <string name="bell_own">MyAnimeListのお知らせはアプリから読めません。SyncKaiが見つけた新しいエピソードと続編を表示しています。</string>
+    <string name="bell_related">リストの関連作品がAniListに追加されました：%1$s</string>
+    <string name="bell_changed">AniListが%1$sの情報を変更しました</string>
+    <string name="bell_removed">AniListが%1$sを削除しました</string>
+    <string name="bell_follow">%1$sさんにフォローされました</string>
+    <string name="bell_follow_request">%1$sさんからフォローリクエストが届きました</string>
+    <string name="bell_follow_accepted">%1$sさんがフォローリクエストを承認しました</string>
+    <string name="bell_message">%1$sさんからメッセージが届きました</string>
+    <string name="bell_mention">%1$sさんがあなたをメンションしました</string>
+    <string name="bell_reply">%1$sさんがあなたのアクティビティに返信しました</string>
+    <string name="bell_reply_too">%1$sさんも、あなたがコメントしたアクティビティに返信しました</string>
+    <string name="bell_like">%1$sさんがあなたのアクティビティにいいねしました</string>
+    <string name="bell_reply_like">%1$sさんがあなたのコメントにいいねしました</string>
+    <string name="bell_forum_reply">%1$sさんがフォーラムで返信しました</string>
+    <string name="bell_forum_like">%1$sさんがあなたのフォーラムの投稿にいいねしました</string>
+    <string name="bell_other">AniListに新しいお知らせがあります</string>
+    <string name="news_70">設定の隣にベルを追加：AniListのお知らせと未読の数を表示
+MyAnimeListだけの場合は、SyncKaiが見つけた新しいエピソードと続編を表示</string>
 </resources>

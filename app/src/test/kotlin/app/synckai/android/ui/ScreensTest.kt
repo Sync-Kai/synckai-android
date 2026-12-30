@@ -1,5 +1,8 @@
 package app.synckai.android.ui
 
+import app.synckai.android.service.BellState
+import app.synckai.android.core.list.BellKind
+import app.synckai.android.core.list.BellItem
 import androidx.compose.foundation.layout.Arrangement
 import app.synckai.android.data.ListFormat
 import androidx.compose.foundation.background
@@ -1701,6 +1704,48 @@ class ScreensTest {
         compose.onNodeWithText("Quelle fin, █████ !").assertDoesNotExist()
         shield = false
         compose.onNodeWithText("Quelle fin, █████ !").assertExists()
+    }
+
+    @Test @Config(qualifiers = "fr-w411dp-h1400dp-xhdpi") fun notifications() {
+        val done = mutableListOf<String>()
+        val someone = PersonLink(PersonKind.MEMBER, 4, "Milo")
+        val activity = FeedItem(70, now, null, FeedAction.WATCHED, "5", 1, "Sousou no Frieren", null)
+        fun item(id: Int, kind: BellKind, member: PersonLink? = null, title: String? = null, anime: Int? = null, page: String? = null, talk: FeedItem? = null) =
+            BellItem(id, kind, now - id * 3_600_000L, member, anime, title, null, 9, page, talk)
+        val people = listOf(BellKind.MESSAGE, BellKind.MENTION, BellKind.REPLY_TOO, BellKind.LIKE, BellKind.REPLY_LIKE, BellKind.FORUM_REPLY, BellKind.FORUM_LIKE, BellKind.FOLLOW_REQUEST, BellKind.FOLLOW_ACCEPTED)
+        val items = listOf(
+            item(1, BellKind.EPISODE, title = "Dungeon Meshi", anime = 2),
+            item(2, BellKind.REPLY, someone, talk = activity, page = "https://anilist.co/activity/70"),
+            item(3, BellKind.FOLLOW, someone),
+            item(4, BellKind.OTHER, page = "https://anilist.co/notifications"),
+            item(5, BellKind.REMOVED, title = "Fiche en double"),
+        ) + people.mapIndexed { index, kind -> item(10 + index, kind, someone, page = "https://anilist.co/$kind") }
+        var state by mutableStateOf(BellState(open = true, fresh = 2, items = items, next = 2))
+        var own by mutableStateOf(false)
+        val actions = BellActions(onMore = { done += "suite" }, onAnime = { done += "fiche $it" }, onMember = { done += "membre $it" }, onTalk = { done += "activité ${it.id}" }, onPage = { done += it })
+        show("bell") { Column { ScreenTitle("Activité"); BellList(state, now, own, actions) } }
+        listOf("Ép. 9 de Dungeon Meshi est sorti", "Milo a répondu à ton activité", "Milo te suit", "Du nouveau à lire sur AniList").forEach { compose.onNodeWithText(it).performClick() }
+        compose.onNodeWithText("Voir plus").performScrollTo().performClick()
+        assertEquals(listOf("fiche 2", "activité 70", "membre 4", "https://anilist.co/notifications", "suite"), done)
+        own = true
+        state = BellState(open = true, items = emptyList())
+        compose.onNodeWithText("Aucune notification pour l'instant.").assertIsDisplayed()
+        compose.onNodeWithText("MyAnimeList ne partage pas", substring = true).assertIsDisplayed()
+        state = BellState(open = true, failed = true)
+        compose.onNodeWithText("Réessayer").assertIsDisplayed()
+    }
+
+    /** Le nom le plus long, avec le choix du service, la cloche et les réglages. */
+    @Test @Config(qualifiers = "ja-w360dp-h640dp-xhdpi") fun bellInTheTitle() {
+        var opened = 0
+        show("bell-title") {
+            CompositionLocalProvider(LocalOpenSettings provides {}, LocalBell provides BellButton(12) { opened++ }) {
+                ScreenTitle("プロフィール") { Box(Modifier.width(160.dp)) { Segmented(listOf("AniList", "MAL"), 0) {} } }
+            }
+        }
+        compose.onNodeWithText("プロフィール").assertIsDisplayed()
+        compose.onNodeWithContentDescription("お知らせ、未読：12").performClick()
+        assertEquals(1, opened)
     }
 
     @Test fun searchAnime() {

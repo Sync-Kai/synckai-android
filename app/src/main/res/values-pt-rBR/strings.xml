@@ -1274,4 +1274,27 @@
     <string name="reco_own_another">Sortear outro anime da minha lista</string>
     <string name="news_69">Escudo antispoiler: em Atividade, os comentários sobre um episódio que você ainda não viu ficam ocultos até você tocar neles; desative em Configurações › Exibição
 “Para você” › “Minha lista”: Kai sorteia um anime entre os que você quer assistir</string>
+    <string name="bell_title">Notificações</string>
+    <string name="bell_unread">Notificações, não lidas: %1$d</string>
+    <string name="bell_new">Nova</string>
+    <string name="bell_loading">Kai está buscando suas notificações…</string>
+    <string name="bell_empty">Nenhuma notificação por enquanto.</string>
+    <string name="bell_own">O MyAnimeList não compartilha as notificações dele com aplicativos. Aqui estão os novos episódios e sequências que o SyncKai encontrou.</string>
+    <string name="bell_related">Relacionado à sua lista, agora no AniList: %1$s</string>
+    <string name="bell_changed">O AniList alterou a página de %1$s</string>
+    <string name="bell_removed">O AniList removeu %1$s</string>
+    <string name="bell_follow">%1$s segue você</string>
+    <string name="bell_follow_request">%1$s quer seguir você</string>
+    <string name="bell_follow_accepted">%1$s aceitou sua solicitação</string>
+    <string name="bell_message">%1$s enviou uma mensagem para você</string>
+    <string name="bell_mention">%1$s mencionou você</string>
+    <string name="bell_reply">%1$s respondeu à sua atividade</string>
+    <string name="bell_reply_too">%1$s também respondeu a uma atividade que você comentou</string>
+    <string name="bell_like">%1$s curtiu sua atividade</string>
+    <string name="bell_reply_like">%1$s curtiu seu comentário</string>
+    <string name="bell_forum_reply">%1$s respondeu no fórum</string>
+    <string name="bell_forum_like">%1$s curtiu sua mensagem no fórum</string>
+    <string name="bell_other">Há novidades no AniList</string>
+    <string name="news_70">Um sino ao lado das configurações: suas notificações do AniList, com o número das não lidas
+Só com o MyAnimeList, o sino mostra os novos episódios e sequências que o SyncKai encontrou</string>
 </resources>

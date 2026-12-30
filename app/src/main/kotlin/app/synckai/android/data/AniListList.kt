@@ -123,6 +123,15 @@ class AniListList(private val api: AniListApi) {
 
     suspend fun deleteReply(token: String, id: Int): ApiReply = api.query(DELETE_REPLY, token) { put("id", id) }
 
+    /** Nombre de notifications non lues. Ne marque rien comme lu. */
+    suspend fun unread(token: String): ApiReply = api.query(UNREAD, token)
+
+    /** `open` : la personne les ouvre, elles deviennent lues sur AniList aussi. */
+    suspend fun notifications(token: String, page: Int, open: Boolean): ApiReply = api.query(NOTIFICATIONS, token) {
+        put("page", page)
+        put("reset", open)
+    }
+
     /** Fiche publique, lue sans le compte. */
     suspend fun person(kind: PersonKind, id: Int): ApiReply = api.query(personQuery(kind)) { put("id", id) }
 

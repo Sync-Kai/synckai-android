@@ -58,16 +58,19 @@ class AniListFeedSource(private val account: AniListAccount, private val api: An
 
     private fun session(): Account? = account.account.value?.takeIf { it.connected }
 
-    private suspend fun me(): Int? {
+    suspend fun me(): Int? {
         val since = session()?.since ?: return null
         me?.let { if (it.first == since) return it.second }
         return signed { api.viewer(it) }?.let(::parseViewer)?.id?.also { me = since to it }
     }
 
-    private suspend fun signed(query: suspend (String) -> ApiReply): JsonObject? {
-        val session = session() ?: return null
-        val reply = query(account.open(session) ?: return null)
-        if (reply == ApiReply.InvalidToken) account.reject(session)
-        return (reply as? ApiReply.Data)?.data
-    }
+    private suspend fun signed(query: suspend (String) -> ApiReply): JsonObject? = account.readSigned(query)
+}
+
+/** Lecture ou écriture avec le compte ; `null` sans lui, ou en cas d'échec. */
+suspend fun AniListAccount.readSigned(query: suspend (String) -> ApiReply): JsonObject? {
+    val session = account.value?.takeIf { it.connected } ?: return null
+    val reply = query(open(session) ?: return null)
+    if (reply == ApiReply.InvalidToken) reject(session)
+    return (reply as? ApiReply.Data)?.data
 }

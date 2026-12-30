@@ -1,5 +1,11 @@
 package app.synckai.android
 
+import app.synckai.android.service.OwnBell
+import app.synckai.android.service.KeptBell
+import app.synckai.android.service.BellReader
+import app.synckai.android.service.AniListBell
+import app.synckai.android.core.list.BellKind
+import app.synckai.android.core.list.BellItem
 import app.synckai.android.core.profile.YearEntry
 import app.synckai.android.service.WidgetCache
 import app.synckai.android.service.Widgets
@@ -160,8 +166,18 @@ class AppContainer(context: Context) {
     val schedule = ReleaseSchedule(scope, kept, journal, listApi::releases)
     val syncNotifier = SyncNotifier(context, this)
     val nowPlayingNotifier = NowPlayingNotifier(context)
-    val announced = AnnouncedReader(scope, jsonStore(context, "announced.json", AnnouncedCache.serializer(), AnnouncedCache()), account, listApi, malList, journal) { syncNotifier.sequels(it) }
-    val alerts = EpisodeAlerts(jsonStore(context, "alerts.json", AlertCache.serializer(), AlertCache()), session, series, schedule, journal) { syncNotifier.episodes(it) }
+    private val ownBell = OwnBell(jsonStore(context, "bell.json", KeptBell.serializer(), KeptBell()))
+    private fun ring(new: List<BellItem>) {
+        scope.launch { ownBell.add(new) }
+    }
+    val announced = AnnouncedReader(scope, jsonStore(context, "announced.json", AnnouncedCache.serializer(), AnnouncedCache()), account, listApi, malList, journal) { new ->
+        ring(new.map { BellItem(it.id, BellKind.SEQUEL, System.currentTimeMillis(), anime = it.id, title = it.title, cover = it.cover) })
+        syncNotifier.sequels(new)
+    }
+    val alerts = EpisodeAlerts(jsonStore(context, "alerts.json", AlertCache.serializer(), AlertCache()), session, series, schedule, journal) { new ->
+        ring(new.map { BellItem(it.releaseId, BellKind.EPISODE, System.currentTimeMillis(), anime = it.series.id, title = it.series.title, cover = it.series.cover, episode = it.episode) })
+        syncNotifier.episodes(new)
+    }
     val page = AnimePageReader(
         scope,
         kept,
@@ -177,19 +193,31 @@ class AppContainer(context: Context) {
         if (plain == text || found == null || page > 1) found else found.copy(items = (found.items + find(text)?.items.orEmpty()).distinctBy { it.id })
     }
     val widgets = Widgets(context, this, jsonStore(context, "widget.json", WidgetCache.serializer(), WidgetCache()))
-    val feed = FeedReader(scope, source = AniListFeedSource(account, listApi))
+    private val feedSource = AniListFeedSource(account, listApi)
+    val feed = FeedReader(scope, source = feedSource)
+    private val aniListBell = AniListBell(account, listApi, feedSource::me)
+    val bell = BellReader(scope) {
+        when {
+            account.account.value?.connected == true -> aniListBell
+            malAccount.account.value?.connected == true -> ownBell
+            else -> null
+        }
+    }
     val malFeed = FeedReader(scope, source = MalFeedSource(malList))
 
     init {
         // Autre compte : son fil n'est plus à montrer. Pas depuis l'écran, qui l'effacerait à chaque rotation
         scope.launch { account.account.filterNotNull().map { it.since }.distinctUntilChanged().drop(1).collect {
             feed.clear()
+            bell.clear()
             page.clear()
             // Gagnée avec la liste du compte précédent
             settingsStore.updateData { it.copy(outfit = null, seenOutfits = null) }
         } }
         scope.launch { malAccount.account.filterNotNull().map { it.since }.distinctUntilChanged().drop(1).collect {
             malFeed.clear()
+            bell.clear()
+            ownBell.clear()
             page.clear()
         } }
     }
