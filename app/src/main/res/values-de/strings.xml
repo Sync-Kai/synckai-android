@@ -797,4 +797,11 @@
         <item quantity="one">Seit %1$d Woche nichts gesehen</item>
         <item quantity="other">Seit %1$d Wochen nichts gesehen</item>
     </plurals>
+    <string name="offline_title">Offline</string>
+    <string name="offline_text">Deine gespeicherte Liste wird angezeigt. Du kannst trotzdem eine Folge hinzufügen: Sie wird gesendet, sobald das Netz zurück ist.</string>
+    <string name="offline_waiting">wartet auf das Netz</string>
+    <plurals name="offline_episodes">
+        <item quantity="one">%1$d Folge wartet auf das Netz. Sie wird gesendet, sobald es zurück ist.</item>
+        <item quantity="other">%1$d Folgen warten auf das Netz. Sie werden gesendet, sobald es zurück ist.</item>
+    </plurals>
 </resources>

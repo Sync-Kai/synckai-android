@@ -845,4 +845,13 @@
         <item quantity="many">Nic nie oglądane od %1$d tygodni</item>
         <item quantity="other">Nic nie oglądane od %1$d tygodnia</item>
     </plurals>
+    <string name="offline_title">Offline</string>
+    <string name="offline_text">Widzisz zapisaną listę. Nadal możesz dodać odcinek: zostanie wysłany, gdy wróci sieć.</string>
+    <string name="offline_waiting">czeka na sieć</string>
+    <plurals name="offline_episodes">
+        <item quantity="one">%1$d odcinek czeka na sieć. Zostanie wysłany, gdy tylko wróci.</item>
+        <item quantity="few">%1$d odcinki czekają na sieć. Zostaną wysłane, gdy tylko wróci.</item>
+        <item quantity="many">%1$d odcinków czeka na sieć. Zostaną wysłane, gdy tylko wróci.</item>
+        <item quantity="other">%1$d odcinka czeka na sieć. Zostaną wysłane, gdy tylko wróci.</item>
+    </plurals>
 </resources>

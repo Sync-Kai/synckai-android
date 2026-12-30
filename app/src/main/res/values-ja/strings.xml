@@ -773,4 +773,10 @@
     <plurals name="resume_since">
         <item quantity="other">%1$d週間視聴なし</item>
     </plurals>
+    <string name="offline_title">オフライン</string>
+    <string name="offline_text">保存済みのリストを表示しています。エピソードは追加でき、通信が戻ると送信されます。</string>
+    <string name="offline_waiting">通信待ち</string>
+    <plurals name="offline_episodes">
+        <item quantity="other">%1$d話が通信待ちです。通信が戻るとすぐに送信されます。</item>
+    </plurals>
 </resources>

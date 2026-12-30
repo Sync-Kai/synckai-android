@@ -1741,6 +1741,14 @@ class ScreensTest {
         compose.onNodeWithText("Upcoming · 0").assertIsDisplayed()
     }
 
+    @Test fun offline() {
+        show("offline") {
+            SeriesScreen(SeriesState(listOf(frieren.copy(progress = 7), frieren.copy(id = 2, title = "Dungeon Meshi")), waiting = mapOf(1 to 2)), connected, SeriesSort.TITLE, now, SeriesActions()) { item { OfflineCard(2) } }
+        }
+        compose.onNodeWithText("2 épisodes attendent le réseau. Ils partiront dès son retour.").assertIsDisplayed()
+        compose.onNodeWithText("en attente du réseau").assertIsDisplayed()
+    }
+
     @Test fun whereIWas() {
         val done = mutableListOf<Any>()
         val left = frieren.copy(progress = 7, updatedAt = now - 36 * 86_400_000L)

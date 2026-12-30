@@ -799,4 +799,11 @@
         <item quantity="one">Nothing watched for %1$d week</item>
         <item quantity="other">Nothing watched for %1$d weeks</item>
     </plurals>
+    <string name="offline_title">Offline</string>
+    <string name="offline_text">Your saved list is shown. You can still add an episode: it will be sent once the network is back.</string>
+    <string name="offline_waiting">waiting for the network</string>
+    <plurals name="offline_episodes">
+        <item quantity="one">%1$d episode is waiting for the network. It will be sent as soon as it\'s back.</item>
+        <item quantity="other">%1$d episodes are waiting for the network. They will be sent as soon as it\'s back.</item>
+    </plurals>
 </resources>

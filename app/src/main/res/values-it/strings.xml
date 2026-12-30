@@ -821,4 +821,12 @@
         <item quantity="many">Niente visto da %1$d settimane</item>
         <item quantity="other">Niente visto da %1$d settimane</item>
     </plurals>
+    <string name="offline_title">Offline</string>
+    <string name="offline_text">È mostrata la tua lista salvata. Puoi comunque aggiungere un episodio: verrà inviato al ritorno della rete.</string>
+    <string name="offline_waiting">in attesa della rete</string>
+    <plurals name="offline_episodes">
+        <item quantity="one">%1$d episodio attende la rete. Verrà inviato appena torna.</item>
+        <item quantity="many">%1$d episodi attendono la rete. Verranno inviati appena torna.</item>
+        <item quantity="other">%1$d episodi attendono la rete. Verranno inviati appena torna.</item>
+    </plurals>
 </resources>

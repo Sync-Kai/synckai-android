@@ -82,6 +82,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.temporal.WeekFields
 import java.time.ZoneId
+import kotlin.math.abs
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -156,6 +157,7 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
     val settings = container.settings.collectAsStateWithLifecycle().value ?: return
     val nowPlaying by container.tracking.nowPlaying.collectAsStateWithLifecycle()
     val announced by container.announced.state.collectAsStateWithLifecycle()
+    val online by container.network.online.collectAsStateWithLifecycle()
     val finished by container.historyStore.data.collectAsStateWithLifecycle(emptyList())
     val answers by container.anime.answers.collectAsStateWithLifecycle()
     val known by container.animes.collectAsStateWithLifecycle()
@@ -385,6 +387,7 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                                 settings.dormantDays,
                             ) {
                                 if (mainSession.connected) item { WatchingTabs(false) { myLists = it } }
+                                if (!online) item { OfflineCard(activity.waiting.size + series.waiting.values.sumOf { abs(it) }) }
                                 if (!permissions.all) item { PermissionCards(permissions) }
                                 nowPlaying?.takeUnless { animes.verdictOf(it.platform, it.verdict.seriesOrNull()) == AnimeVerdict.NOT_ANIME }?.let { now ->
                                     item {

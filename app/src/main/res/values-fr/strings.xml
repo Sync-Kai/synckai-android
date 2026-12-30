@@ -820,4 +820,12 @@
         <item quantity="many">Rien vu depuis %1$d semaines</item>
         <item quantity="other">Rien vu depuis %1$d semaines</item>
     </plurals>
+    <string name="offline_title">Hors ligne</string>
+    <string name="offline_text">Ta liste enregistrée est affichée. Tu peux quand même ajouter un épisode : il partira au retour du réseau.</string>
+    <string name="offline_waiting">en attente du réseau</string>
+    <plurals name="offline_episodes">
+        <item quantity="one">%1$d épisode attend le réseau. Il partira dès son retour.</item>
+        <item quantity="many">%1$d épisodes attendent le réseau. Ils partiront dès son retour.</item>
+        <item quantity="other">%1$d épisodes attendent le réseau. Ils partiront dès son retour.</item>
+    </plurals>
 </resources>

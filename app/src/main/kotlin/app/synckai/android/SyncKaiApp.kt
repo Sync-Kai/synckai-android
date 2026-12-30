@@ -47,6 +47,7 @@ import app.synckai.android.service.FeedReader
 import app.synckai.android.service.FranchiseReader
 import app.synckai.android.service.ListSyncer
 import app.synckai.android.service.MalService
+import app.synckai.android.service.NetworkWatcher
 import app.synckai.android.service.NowPlayingNotifier
 import app.synckai.android.service.PersonReader
 import app.synckai.android.service.ProfileReader
@@ -86,6 +87,7 @@ class SyncKaiApp : Application() {
         container.list.start()
         container.nowPlayingNotifier.start(container)
         container.syncNotifier.start()
+        container.sendWhenBackOnline()
         AlertJob.schedule(this)
     }
 }
@@ -102,6 +104,7 @@ class AppContainer(context: Context) {
     val settings = settingsStore.data.stateIn(scope, SharingStarted.Eagerly, null)
     val journal = Journal(context) { settings.value?.diagnostic == true }
     val tracking = TrackingCoordinator(scope, settings, historyStore, jsonStore(context, "playing.json", ListSerializer(Remembered.serializer()), emptyList()), journal)
+    val network = NetworkWatcher(context)
     private val api = AniListApi()
     private val catalog = AniListCatalog(api)
     val anime = AnimeRecognizer(
@@ -141,6 +144,7 @@ class AppContainer(context: Context) {
         aniListService,
         malService,
         journal,
+        network.online,
     )
     val lists = ListsReader(scope, account.account, aniListService::lists)
     val malLists = ListsReader(scope, malAccount.account, malList::lists)
@@ -197,6 +201,19 @@ class AppContainer(context: Context) {
         settingsStore.updateData { if (withSettings) it.restoredFrom(backup.settings) else it.copy(excluded = backup.settings.excluded + it.excluded) }
         anime.restore(backup.animes)
         entries.restore(backup.entries)
+    }
+
+    /** Retour du réseau : ce qui attendait part tout de suite, sans attendre le prochain essai. */
+    fun sendWhenBackOnline() {
+        scope.launch {
+            network.online.drop(1).collect { online ->
+                journal.log("réseau", if (online) "Réseau revenu" else "Hors ligne")
+                if (!online) return@collect
+                entries.retry()
+                list.retry()
+                series.refresh(force = true)
+            }
+        }
     }
 
     /** Dans la langue du moment. */

@@ -89,7 +89,9 @@ class SeriesListTest {
 
     @After fun stop() = scope.cancel()
 
-    private fun open(first: FakeService = aniList) = SeriesList(scope, MemoryStore(SeriesCache()), MemoryStore(SeriesCache()), settings, first, mal, Journal(ApplicationProvider.getApplicationContext()) { false }).also { it.refresh() }
+    private val online = MutableStateFlow(true)
+
+    private fun open(first: FakeService = aniList) = SeriesList(scope, MemoryStore(SeriesCache()), MemoryStore(SeriesCache()), settings, first, mal, Journal(ApplicationProvider.getApplicationContext()) { false }, online).also { it.refresh() }
 
     private fun SeriesList.wait(condition: (SeriesState) -> Boolean): SeriesState = runBlocking { withTimeout(5_000) { state.first(condition) } }
     private fun SeriesList.read() = wait { it.series != null }.series.orEmpty()
@@ -124,6 +126,72 @@ class SeriesListTest {
         assertEquals(SeriesNotice.Result.UNCHANGED, list.wait { it.notice != null }.notice?.result)
         assertEquals(listOf(7, 5), listOf(mal, aniList).map { it.listed.getValue(1).progress })
         assertEquals("l'écran montre la vraie progression", 7, list.wait { it.series?.first()?.progress == 7 }.series?.first()?.progress)
+    }
+
+    @Test fun stepsWithoutNetworkAreSentTogetherAfterwards() {
+        val list = open()
+        list.read()
+        online.value = false
+        repeat(3) { list.edit(list.state.value.series!!.first(), ListEdit.Step(1)) }
+        list.edit(list.state.value.series!!.first(), ListEdit.Step(-1))
+        assertEquals("visible tout de suite", 5, list.wait { it.waiting == mapOf(1 to 2) }.series?.first()?.progress)
+        list.refresh()
+        assertEquals("rien n'est parti", listOf(3, 5), listOf(mal, aniList).map { it.listed.getValue(1).progress })
+        online.value = true
+        list.refresh(force = true)
+        list.wait { it.waiting.isEmpty() && !it.loading }
+        assertEquals(listOf(5, 7), listOf(mal, aniList).map { it.listed.getValue(1).progress })
+        assertEquals(5, list.state.value.series?.first()?.progress)
+    }
+
+    @Test fun aStepThatFailsStaysWaiting() {
+        val list = open()
+        list.read()
+        online.value = false
+        list.edit(list.state.value.series!!.first(), ListEdit.Step(1))
+        online.value = true
+        mal.down = true
+        list.refresh()
+        assertEquals(mapOf(1 to 1), list.wait { !it.loading }.waiting)
+        mal.down = false
+        // Un appui de plus rejoint celui qui attend
+        list.edit(list.state.value.series!!.first(), ListEdit.Step(1))
+        list.wait { it.waiting.isEmpty() }
+        assertEquals(5, mal.listed.getValue(1).progress)
+    }
+
+    @Test fun aListChangedElsewhereWinsOverWaitingSteps() {
+        val list = open()
+        list.read()
+        online.value = false
+        list.edit(list.state.value.series!!.first(), ListEdit.Step(1))
+        mal.listed[1] = ListEntry(ListStatus.CURRENT, 8)
+        online.value = true
+        list.refresh(force = true)
+        assertEquals(SeriesNotice.Result.UNCHANGED, list.wait { it.waiting.isEmpty() && !it.loading }.notice?.result)
+        assertEquals(8, mal.listed.getValue(1).progress)
+        assertEquals(8, list.state.value.series?.first()?.progress)
+    }
+
+    @Test fun stepsUndoneWithoutNetworkLeaveNothing() {
+        val list = open()
+        list.read()
+        online.value = false
+        list.edit(list.state.value.series!!.first(), ListEdit.Step(1))
+        list.edit(list.state.value.series!!.first(), ListEdit.Step(-1))
+        list.wait { it.waiting.isEmpty() }
+    }
+
+    @Test fun aSeriesRemovedElsewhereNoLongerWaits() {
+        val list = open()
+        list.read()
+        online.value = false
+        list.edit(list.state.value.series!!.first(), ListEdit.Step(1))
+        mal.listed.remove(1)
+        online.value = true
+        list.refresh(force = true)
+        list.wait { it.waiting.isEmpty() && !it.loading }
+        assertEquals("rien n'y est remis", setOf(-9), mal.listed.keys)
     }
 
     @Test fun aSeriesUnknownToAniListStaysOnMyAnimeList() {

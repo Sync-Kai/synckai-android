@@ -136,7 +136,7 @@ fun SeriesScreen(state: SeriesState, account: Account, sort: SeriesSort, now: Lo
         state.series.orEmpty().sortedFor(sort, now, Collator.getInstance()::compare).partition { it.isDormant(now, dormantDays) }
     }
     val row: @Composable (Series) -> Unit = { series ->
-        SeriesRow(series, now, series.id in state.busy, series.id in excluded, links, actions, onRate = { rating = series }, onRemove = { removing = series }, onStatus = { asked = series to it })
+        SeriesRow(series, now, series.id in state.waiting, series.id in state.busy, series.id in excluded, links, actions, onRate = { rating = series }, onRemove = { removing = series }, onStatus = { asked = series to it })
     }
     LazyColumn(
         modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
@@ -181,6 +181,22 @@ fun SeriesScreen(state: SeriesState, account: Account, sort: SeriesSort, now: Lo
     }
     removing?.let { series ->
         ConfirmDialog(series.title, stringResource(R.string.series_remove_question), stringResource(R.string.series_remove_confirm), onClose = { removing = null }) { actions.onRemove(series) }
+    }
+}
+
+/** Sans réseau. `waiting` : épisodes qui partiront à son retour. */
+@Composable
+fun OfflineCard(waiting: Int) = Panel(Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        SmallIcon(R.drawable.ic_offline, null, 24.dp, Palette.Butter)
+        Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) {
+            Text(stringResource(R.string.offline_title), style = MaterialTheme.typography.titleMedium)
+            Text(
+                if (waiting > 0) pluralStringResource(R.plurals.offline_episodes, waiting, waiting) else stringResource(R.string.offline_text),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 
@@ -347,12 +363,13 @@ private fun DormantHeader(count: Int, days: Int, open: Boolean, onClick: () -> U
 }
 
 @Composable
-private fun SeriesRow(series: Series, now: Long, busy: Boolean, excluded: Boolean, links: EntryLinks, actions: SeriesActions, onRate: () -> Unit, onRemove: () -> Unit, onStatus: (ListStatus) -> Unit) =
+private fun SeriesRow(series: Series, now: Long, waiting: Boolean, busy: Boolean, excluded: Boolean, links: EntryLinks, actions: SeriesActions, onRate: () -> Unit, onRemove: () -> Unit, onStatus: (ListStatus) -> Unit) =
     Row(Modifier.fillMaxWidth().heightIn(min = 80.dp).clickable(role = Role.Button) { actions.onDetails(series) }.highlighted(series.id).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Cover(series)
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
             Text(series.title, style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (excluded) Pill(stringResource(R.string.activity_excluded)) else StatusLine(series, now)
+            if (waiting) Text(stringResource(R.string.offline_waiting), style = MaterialTheme.typography.labelMedium, color = Palette.Butter)
+            else if (excluded) Pill(stringResource(R.string.activity_excluded)) else StatusLine(series, now)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 ProgressStepper(series, busy, actions.onEdit)
                 Spacer(Modifier.weight(1f))

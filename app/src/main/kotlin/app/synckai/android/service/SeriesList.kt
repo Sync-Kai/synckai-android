@@ -37,9 +37,13 @@ private const val FRESH_MS = 90_000L
 @Serializable
 data class ToRate(val id: Int, val title: String, val cover: String? = null)
 
+/** Appuis sur − et + faits sans réseau, réunis. `series` : telle qu'affichée avant le premier ; `at` : date du dernier. */
+@Serializable
+data class WaitingStep(val series: Series, val delta: Int, val at: Long)
+
 /** Dernière liste lue, affichée sans attendre le réseau. `session` : la connexion à laquelle elle appartient. */
 @Serializable
-data class SeriesCache(val session: Long = 0, val viewer: Viewer? = null, val series: List<Series> = emptyList(), val at: Long = 0, val toRate: List<ToRate> = emptyList()) {
+data class SeriesCache(val session: Long = 0, val viewer: Viewer? = null, val series: List<Series> = emptyList(), val at: Long = 0, val toRate: List<ToRate> = emptyList(), val waiting: List<WaitingStep> = emptyList()) {
     /** Rien d'une autre connexion ne reste. */
     fun of(key: Long) = if (session == key) this else SeriesCache(key)
 }
@@ -68,6 +72,8 @@ data class SeriesState(
     val canRate: Boolean = false,
     val notes: SeriesNotes? = null,
     val form: SeriesForm? = null,
+    /** Épisodes ajoutés ou retirés sans réseau, par série. */
+    val waiting: Map<Int, Int> = emptyMap(),
 )
 
 /** Un service, avec la dernière liste lue chez lui. */
@@ -102,6 +108,7 @@ class SeriesList(
     aniListService: ListService,
     malService: ListService,
     private val journal: Journal,
+    private val online: StateFlow<Boolean> = MutableStateFlow(true),
 ) {
     private val aniList = Shelf(aniListService, aniListStore)
     private val mal = Shelf(malService, malStore)
@@ -111,16 +118,22 @@ class SeriesList(
         val shelf = chosen()
         val cache = shelf.session?.let { (if (shelf === mal) onMal else onAniList).of(shelf.service.key(it)) }
         now.copy(
-            series = cache?.series?.takeIf { cache.at > 0 }?.preferred(),
+            series = cache?.series?.takeIf { cache.at > 0 }?.with(cache.waiting)?.preferred(),
             format = cache?.viewer?.mediaListOptions?.scoreFormat ?: now.format,
             // Une série terminée est à noter sur AniList, d'où vient sa fiche
             toRate = aniList.session?.let { onAniList.of(aniListService.key(it)).toRate }.orEmpty(),
             canRate = cache?.viewer != null,
+            waiting = cache?.waiting.orEmpty().associate { it.series.id to it.delta },
         )
     }.stateIn(scope, SharingStarted.Eagerly, SeriesState())
 
     init {
         for (shelf in listOf(aniList, mal)) scope.launch { shelf.forgetOnSignOut() }
+    }
+
+    /** Ce que la personne a ajouté sans réseau se voit déjà. */
+    private fun List<Series>.with(waiting: List<WaitingStep>) = map { series ->
+        waiting.find { it.series.id == series.id }?.let { series.copy(progress = it.series.progress + it.delta, updatedAt = it.at) } ?: series
     }
 
     private fun List<Series>.preferred() = settings.value?.preferred?.let { first -> map { it.copy(links = it.links.preferring(first)) } } ?: this
@@ -130,9 +143,13 @@ class SeriesList(
     fun refresh(force: Boolean = false) {
         val shelf = chosen()
         val session = shelf.session ?: return
+        // Le bandeau le dit déjà ; la liste sera relue au retour du réseau
+        if (!online.value) return shown.update { it.copy(failed = state.value.series == null) }
         if (shown.value.loading) return
         shown.update { it.copy(loading = true, failed = false) }
         scope.launch {
+            // D'abord : la liste lue avant l'envoi montrerait l'ancienne progression
+            sendWaiting()
             val done = (!force && System.currentTimeMillis() - shelf.cache(session).at in 0 until FRESH_MS) || load(shelf, session, force)
             shown.update { it.copy(loading = false, failed = !done) }
         }
@@ -157,7 +174,10 @@ class SeriesList(
         val viewer = shelf.viewer(session, fresh) ?: return false
         val series = service.watching(session, viewer) ?: return false
         if (shelf.session?.let(service::key) != service.key(session)) return false
-        shelf.update(session) { it.copy(viewer = viewer, series = series, at = System.currentTimeMillis()) }
+        shelf.update(session) { cache ->
+            // Retirée de la liste ailleurs : ce qui l'attendait ne partira jamais
+            cache.copy(viewer = viewer, series = series, at = System.currentTimeMillis(), waiting = cache.waiting.filter { step -> series.any { it.id == step.series.id } })
+        }
         journal.log("liste", "Mes séries · ${service.name} : ${series.size} lue(s)")
         return true
     }
@@ -172,8 +192,42 @@ class SeriesList(
     }
 
     fun edit(series: Series, edit: ListEdit) {
+        if (edit is ListEdit.Step && (!online.value || series.id in state.value.waiting)) keepStep(series, edit.delta)
+        else scope.launch { write(series, edit, chosen()) }
+    }
+
+    /** Sans réseau, ou à la suite d'appuis pas encore partis. */
+    private fun keepStep(series: Series, delta: Int) {
+        val shelf = chosen()
+        val session = shelf.session ?: return
+        // En train de partir : l'appui se perdrait
+        if (series.id in shown.value.busy) return
+        scope.launch {
+            shelf.update(session) { cache ->
+                val before = cache.waiting.find { it.series.id == series.id } ?: WaitingStep(series, 0, 0)
+                val step = before.copy(delta = before.delta + delta, at = System.currentTimeMillis())
+                val progress = step.series.progress + step.delta
+                if (progress < 0 || series.episodes?.let { progress > it } == true) cache
+                else cache.copy(waiting = cache.waiting.filterNot { it.series.id == series.id } + listOfNotNull(step.takeIf { it.delta != 0 }))
+            }
+            sendWaiting()
+        }
+    }
+
+    /** Un par un, avec les mêmes règles qu'un appui : rien n'est écrit si la liste a changé ailleurs depuis. Un échec reste en attente. */
+    private suspend fun sendWaiting() {
+        for (shelf in listOf(aniList, mal)) {
+            val session = shelf.session ?: continue
+            for (step in shelf.cache(session).waiting) {
+                if (!online.value) return
+                if (write(step.series, ListEdit.Step(step.delta), shelf) != null) shelf.update(session) { cache -> cache.copy(waiting = cache.waiting - step) }
+            }
+        }
+    }
+
+    private suspend fun write(series: Series, edit: ListEdit, first: Shelf): SeriesNotice.Result? {
         var reopens = false
-        act(series) { shelf, session, main -> onEntry(shelf, session, series, main) { entry, episodes ->
+        return perform(series, first) { shelf, session, main -> onEntry(shelf, session, series, main) { entry, episodes ->
             if (main) reopens = entry.status == ListStatus.COMPLETED
             // Terminée sur l'autre compte seulement : la personne ne la voit pas, elle ne demande pas de la rouvrir
             if (!main && entry.status == ListStatus.COMPLETED && !reopens) return@onEntry SeriesNotice.Result.UNCHANGED
@@ -290,26 +344,30 @@ class SeriesList(
 
     /** Une action de la personne sur une série, chez `first` puis sur l'autre compte. `work` rend `null` en cas d'échec. */
     private fun act(series: Series, first: Shelf = chosen(), work: suspend (shelf: Shelf, session: Account, main: Boolean) -> SeriesNotice.Result?) {
-        val session = first.session ?: return
-        if (series.id in shown.value.busy) return
+        scope.launch { perform(series, first, work) }
+    }
+
+    /** `null` : rien n'a été écrit, l'action est à refaire. */
+    private suspend fun perform(series: Series, first: Shelf, work: suspend (shelf: Shelf, session: Account, main: Boolean) -> SeriesNotice.Result?): SeriesNotice.Result? {
+        val session = first.session ?: return null
+        if (series.id in shown.value.busy) return null
         shown.update { it.copy(busy = it.busy + series.id, notice = null) }
-        scope.launch {
-            val result = first.service.writing.withLock { work(first, session, true) }
-            journal.log("liste", "Mes séries · fiche ${series.id}, ${first.service.name} : ${result ?: SeriesNotice.Result.FAILED}")
-            // Après le premier seulement : un nouvel essai après un échec ne compte pas deux fois
-            val other = if (result == null || result == SeriesNotice.Result.UNCHANGED) null else other(first, series)
-            val there = other?.session?.let { other.service.writing.withLock { work(other, it, false) } ?: SeriesNotice.Result.FAILED }
-            val followed = there != SeriesNotice.Result.FAILED
-            if (other != null) journal.log("liste", "Mes séries · fiche ${series.id}, ${other.service.name} : ${if (followed) "à jour" else "pas à jour"}")
-            val notice = when {
-                !followed -> SeriesNotice(series.title, SeriesNotice.Result.OTHER_FAILED, first.service.name, other?.service?.name.orEmpty())
-                there == SeriesNotice.Result.OTHER_KEPT -> SeriesNotice(series.title, there, first.service.name, other.service.name)
-                // Un « + » se voit déjà à la progression
-                result == SeriesNotice.Result.SAVED -> null
-                else -> SeriesNotice(series.title, result ?: SeriesNotice.Result.FAILED)
-            }
-            shown.update { it.copy(busy = it.busy - series.id, notice = notice) }
+        val result = first.service.writing.withLock { work(first, session, true) }
+        journal.log("liste", "Mes séries · fiche ${series.id}, ${first.service.name} : ${result ?: SeriesNotice.Result.FAILED}")
+        // Après le premier seulement : un nouvel essai après un échec ne compte pas deux fois
+        val other = if (result == null || result == SeriesNotice.Result.UNCHANGED) null else other(first, series)
+        val there = other?.session?.let { other.service.writing.withLock { work(other, it, false) } ?: SeriesNotice.Result.FAILED }
+        val followed = there != SeriesNotice.Result.FAILED
+        if (other != null) journal.log("liste", "Mes séries · fiche ${series.id}, ${other.service.name} : ${if (followed) "à jour" else "pas à jour"}")
+        val notice = when {
+            !followed -> SeriesNotice(series.title, SeriesNotice.Result.OTHER_FAILED, first.service.name, other?.service?.name.orEmpty())
+            there == SeriesNotice.Result.OTHER_KEPT -> SeriesNotice(series.title, there, first.service.name, other.service.name)
+            // Un « + » se voit déjà à la progression
+            result == SeriesNotice.Result.SAVED -> null
+            else -> SeriesNotice(series.title, result ?: SeriesNotice.Result.FAILED)
         }
+        shown.update { it.copy(busy = it.busy - series.id, notice = notice) }
+        return result
     }
 
     /** `change` reçoit l'entrée relue et le nombre d'épisodes. Une série absente est un échec chez le service affiché, rien à faire chez l'autre. */
