@@ -52,7 +52,10 @@ internal class Perch(val anime: Int, val cover: String, val page: Boolean, val c
 }
 
 /** `toPage` : de la liste vers la fiche, sinon le retour. */
-internal class Flying(val anime: Int, val cover: String, val from: Rect, val toPage: Boolean)
+internal class Flying(val anime: Int, val cover: String, val from: Rect, val toPage: Boolean) {
+    /** Dernière arrivée connue : l'écran d'arrivée peut se recomposer en plein vol. */
+    var to = from
+}
 
 /** L'affiche touchée dans une liste rejoint sa place dans la fiche, et y revient. Un seul écran existe à la fois : c'est une copie qui vole. */
 class CoverFlight {
@@ -123,7 +126,7 @@ internal fun FlyingCover(flight: CoverFlight) {
             null,
             Modifier.layout { measurable, _ ->
                 val progress = flight.progress
-                val place = lerp(flying.from, flight.landing(flying) ?: flying.from, progress)
+                val place = lerp(flying.from, flight.landing(flying)?.also { flying.to = it } ?: flying.to, progress)
                 val cover = measurable.measure(Constraints.fixed(place.width.roundToInt(), place.height.roundToInt()))
                 layout(cover.width, cover.height) { cover.place((place.topLeft - origin).round()) }
             }.clip(RoundedCornerShape(6.dp)),
