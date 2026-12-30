@@ -1247,4 +1247,9 @@
     <string name="news_18">MyAnimeList, ao lado do AniList\n“Para você” e alertas de novos episódios\nNove idiomas e uma ficha para cada anime</string>
     <string name="news_12">“Meus animes”, a agenda e a ordem para assistir\nA ADN é reconhecida</string>
     <string name="news_6">A primeira versão: seus episódios na Crunchyroll, Netflix, Disney+ e Prime Video são reconhecidos e adicionados ao AniList</string>
+    <string name="series_added">Episódio %1$d de %2$s adicionado</string>
+    <string name="preview_label">Prévia</string>
+    <string name="preview_on">Abrir na %1$s</string>
+    <string name="preview_add">Mais um episódio</string>
+    <string name="news_67">Em “Assistindo”, deslize uma série para a direita para somar um episódio, com cinco segundos para desfazer\nPara a esquerda, para pausar\nToque e segure uma série para ver um resumo com as ações mais úteis\nNo menu, o Kai e sua roupa substituem o ícone do Perfil</string>
 </resources>

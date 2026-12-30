@@ -1246,4 +1246,9 @@
     <string name="news_18">MyAnimeList, à côté d\'AniList\n« Pour toi » et les alertes de nouveaux épisodes\nNeuf langues, et une fiche pour chaque anime</string>
     <string name="news_12">« Mes séries », l\'agenda et l\'ordre de visionnage\nADN est reconnu</string>
     <string name="news_6">La première version : tes épisodes sur Crunchyroll, Netflix, Disney+ et Prime Video sont reconnus et ajoutés à AniList</string>
+    <string name="series_added">Épisode %1$d de %2$s ajouté</string>
+    <string name="preview_label">Aperçu</string>
+    <string name="preview_on">Ouvrir sur %1$s</string>
+    <string name="preview_add">Un épisode de plus</string>
+    <string name="news_67">Dans En cours, glisse une série vers la droite pour ajouter un épisode, avec cinq secondes pour annuler\nVers la gauche, pour la mettre en pause\nUn appui long sur une série ouvre un aperçu, avec les actions les plus utiles\nDans le menu, Kai et sa tenue remplacent l\'icône du Profil</string>
 </resources>

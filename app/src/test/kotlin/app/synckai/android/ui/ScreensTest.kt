@@ -1,5 +1,8 @@
 package app.synckai.android.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.ui.test.swipe
+import app.synckai.android.service.SeriesUndo
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
@@ -846,6 +849,64 @@ class ScreensTest {
         assertEquals(1 to ListEdit.Status(ListStatus.DROPPED), edits.last())
     }
 
+    @Test fun swipingASeries() {
+        val done = mutableListOf<String>()
+        var state by mutableStateOf(SeriesState(listOf(frieren, frieren.copy(id = 2, title = "Haikyuu!!", progress = 28))))
+        show("series-undo") {
+            SeriesScreen(state, connected, SeriesSort.TITLE, now, SeriesActions(
+                onEdit = { series, edit -> done += "${series.title} $edit" },
+                onDetails = { done += "fiche" },
+                onAddOne = { done += it.title; state = state.copy(undo = SeriesUndo(it, it.progress + 1)) },
+                onUndo = { done += "annulé"; state = state.copy(undo = null) },
+            ))
+        }
+        val slide = { title: String, dp: Int -> compose.onNodeWithText(title).performTouchInput { swipe(center, center.copy(x = center.x + dp.dp.toPx())) } }
+        slide("Frieren", 40)
+        assertEquals("un petit geste ne change rien", emptyList<String>(), done)
+        slide("Haikyuu!!", 160)
+        assertEquals("déjà au dernier épisode", emptyList<String>(), done)
+        slide("Frieren", 160)
+        compose.onNodeWithText("Épisode 6 de Frieren ajouté").assertIsDisplayed()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/series-undo.png")
+        compose.onNodeWithText("Annuler").performClick()
+        compose.onNodeWithText("Épisode 6 de Frieren ajouté").assertDoesNotExist()
+        assertEquals(listOf("Frieren", "annulé"), done)
+        // Vers la gauche : confirmé d'abord, comme dans le menu
+        slide("Frieren", -160)
+        assertEquals(2, done.size)
+        compose.onNodeWithText("Confirmer").performClick()
+        assertEquals("Frieren ${ListEdit.Status(ListStatus.PAUSED)}", done.last())
+    }
+
+    @Test fun swipeInProgress() {
+        show("series-swipe") { SeriesScreen(SeriesState(listOf(frieren)), connected, SeriesSort.TITLE, now, SeriesActions()) }
+        for ((name, dp) in listOf("right" to 90, "left" to -90)) {
+            compose.onNodeWithText("Frieren").performTouchInput {
+                down(center)
+                repeat(10) { moveBy(Offset(dp.dp.toPx() / 9, 0f)) }
+            }
+            compose.onRoot().captureRoboImage("build/outputs/roborazzi/series-swipe-$name.png")
+            compose.onNodeWithText("Frieren").performTouchInput { cancel() }
+        }
+    }
+
+    @Test fun seriesPreview() {
+        val done = mutableListOf<String>()
+        val actions = SeriesActions(onOpen = done::add, onAddOne = { done += "épisode" }, onNotes = { done += "commentaire" })
+        show("series-preview") { Box(Modifier.background(MaterialTheme.colorScheme.surface)) { SeriesPreview(frieren, now, false, actions, { done += "note" }, { done += "pause" }) { done += "fermé" } } }
+        compose.onNodeWithText("Frieren").assertIsDisplayed()
+        listOf("Ouvrir sur Crunchyroll", "Un épisode de plus", "Noter…", "Commentaire…", "Mettre en pause").forEach { compose.onNodeWithText(it).performScrollTo().performClick() }
+        assertEquals(listOf(frieren.links.first().url, "épisode", "note", "commentaire", "pause").flatMap { listOf("fermé", it) }, done)
+    }
+
+    @Test fun holdingASeriesOpensItsPreview() {
+        var opened = 0
+        show("series-held") { SeriesScreen(SeriesState(listOf(frieren)), connected, SeriesSort.TITLE, now, SeriesActions(onDetails = { opened++ })) }
+        compose.onNodeWithText("Frieren", useUnmergedTree = true).performTouchInput { longClick() }
+        compose.onNodeWithText("Un épisode de plus").assertExists()
+        assertEquals("la fiche ne s'ouvre pas", 0, opened)
+    }
+
     @Test fun ratingASeries() {
         show("series-rated") { SeriesScreen(SeriesState(listOf(frieren), ScoreFormat.POINT_100), connected, SeriesSort.TITLE, now, SeriesActions()) }
         compose.onNodeWithContentDescription("Actions : Frieren").performClick()
@@ -1175,6 +1236,18 @@ class ScreensTest {
     @Test @Config(qualifiers = "fr-w891dp-h411dp-xhdpi") fun wardrobeInLandscape() {
         show("wardrobe-landscape") { Wardrobe(dressing, false, null, null, {}, {}) {} }
         compose.onNodeWithText("Porter au démarrage").performScrollTo().assertIsDisplayed()
+    }
+
+    /** L'onglet Profil : Kai, avec la tenue choisie, à la petite taille du menu. */
+    @Test fun kaiIsTheProfileIcon() {
+        show("menu-outfits") {
+            Column {
+                listOf(null, "PIRATES", "ACROBATICS", "HIKIKOMORI", "SERIES_1").forEachIndexed { index, name ->
+                    CompositionLocalProvider(LocalOutfit provides outfitNamed(name)) { SectionBar(if (index % 2 == 0) Section.PROFILE else Section.AGENDA) {} }
+                }
+            }
+        }
+        compose.onAllNodesWithText("Profil").assertCountEquals(5)
     }
 
     @Test fun wardrobeWhileReading() {

@@ -92,6 +92,9 @@ val LocalOpenSettings = staticCompositionLocalOf<(() -> Unit)?> { null }
 /** Une version vient d'arriver, et sa page « Nouveautés » n'a pas été ouverte. */
 val LocalFreshNews = staticCompositionLocalOf { false }
 
+/** Dessin de la tenue choisie dans la garde-robe, portée par Kai dans le menu. */
+val LocalOutfit = staticCompositionLocalOf<Int?> { null }
+
 /** Plateforme ouverte en premier, choisie dans les réglages. */
 val LocalPreferred = staticCompositionLocalOf<Platform?> { null }
 

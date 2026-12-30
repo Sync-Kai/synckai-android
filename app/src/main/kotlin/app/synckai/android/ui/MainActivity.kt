@@ -343,7 +343,7 @@ private fun AppContent(container: AppContainer, requested: Section?, requestedAn
         pages = emptyList()
     }
     // Une seule place pour le contenu : tourner la tablette ne fait pas perdre la page ouverte
-    CompositionLocalProvider(LocalOpenSettings provides openSettings, LocalFreshNews provides (settings.seenNews < NEWS.first().version), LocalPreferred provides settings.preferred) { Row {
+    CompositionLocalProvider(LocalOpenSettings provides openSettings, LocalFreshNews provides (settings.seenNews < NEWS.first().version), LocalOutfit provides outfitNamed(settings.outfit), LocalPreferred provides settings.preferred) { Row {
         if (wide) SectionRail(section, toCheck, select)
         Column(Modifier.weight(1f)) {
             // Le menu occupe déjà la place de la navigation d'Android, ou du bord gauche
@@ -411,6 +411,8 @@ private fun AppContent(container: AppContainer, requested: Section?, requestedAn
                                 now,
                                 SeriesActions(
                                     onEdit = container.series::edit,
+                                    onAddOne = container.series::addOne,
+                                    onUndo = container.series::undo,
                                     onRate = container.series::rate,
                                     onExclude = { it, excluded -> if (excluded) container.exclude(it.id, it.title) else container.reactivate(it.id) },
                                     onSort = { sort -> container.scope.launch { container.settingsStore.updateData { it.copy(seriesSort = sort) } } },

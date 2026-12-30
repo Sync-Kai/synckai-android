@@ -1217,4 +1217,9 @@
     <string name="news_18">MyAnimeList next to AniList\n“For you” and new episode alerts\nNine languages, and a page for each anime</string>
     <string name="news_12">“My series”, the schedule and the watch order\nADN is recognised</string>
     <string name="news_6">The first version: your episodes on Crunchyroll, Netflix, Disney+ and Prime Video are recognised and added to AniList</string>
+    <string name="series_added">Episode %1$d of %2$s added</string>
+    <string name="preview_label">Preview</string>
+    <string name="preview_on">Open on %1$s</string>
+    <string name="preview_add">One more episode</string>
+    <string name="news_67">In Watching, swipe a series to the right to add an episode, with five seconds to undo\nSwipe to the left to pause it\nTouch and hold a series for a preview and shortcuts\nIn the menu, Kai and his outfit replace the Profile icon</string>
 </resources>

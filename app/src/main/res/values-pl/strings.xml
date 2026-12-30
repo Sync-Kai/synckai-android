@@ -1279,4 +1279,9 @@
     <string name="news_18">MyAnimeList obok AniList\n„Dla ciebie” i powiadomienia o nowych odcinkach\nDziewięć języków i strona każdego anime</string>
     <string name="news_12">„Moje serie”, kalendarz i kolejność oglądania\nADN jest rozpoznawany</string>
     <string name="news_6">Pierwsza wersja: odcinki z Crunchyroll, Netflix, Disney+ i Prime Video są rozpoznawane i dodawane do AniList</string>
+    <string name="series_added">Dodano odcinek %1$d serii %2$s</string>
+    <string name="preview_label">Podgląd</string>
+    <string name="preview_on">Otwórz w %1$s</string>
+    <string name="preview_add">Jeden odcinek więcej</string>
+    <string name="news_67">W „Oglądam” przesuń serię w prawo, by dodać odcinek; masz pięć sekund na cofnięcie\nW lewo, by ją wstrzymać\nPrzytrzymaj serię, by zobaczyć podgląd z najważniejszymi działaniami\nW menu Kai w swoim stroju zastępuje ikonę Profilu</string>
 </resources>

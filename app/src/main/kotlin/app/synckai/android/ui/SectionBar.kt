@@ -108,7 +108,10 @@ private fun Item(section: Section, selected: Boolean, count: Int, modifier: Modi
                 .border(BorderStroke(1.dp, tabBorder(selected, source)), shape),
             Alignment.Center,
         ) {
-            Icon(painterResource(section.icon), contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
+            val outfit = LocalOutfit.current
+            // Kai garde ses couleurs : le cadre et le nom disent si l'onglet est choisi
+            if (section == Section.PROFILE) Kai(if (outfit == null) KaiFace.HAPPY else null, Modifier.size(32.dp), outfit?.let { painterResource(it) })
+            else Icon(painterResource(section.icon), contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
             if (count > 0) {
                 val spoken = pluralStringResource(R.plurals.activity_count, count, count)
                 Text(

@@ -1183,4 +1183,9 @@
     <string name="news_18">AniList に加えて MyAnimeList にも対応\n「おすすめ」と新エピソードの通知\n9言語対応とアニメごとのページ</string>
     <string name="news_12">「作品一覧」、スケジュール、視聴順\nADN を認識</string>
     <string name="news_6">最初のバージョン：Crunchyroll、Netflix、Disney+、Prime Video で見たエピソードを認識して AniList に追加</string>
+    <string name="series_added">%2$s 第%1$d話を追加しました</string>
+    <string name="preview_label">プレビュー</string>
+    <string name="preview_on">%1$sで開く</string>
+    <string name="preview_add">1話進める</string>
+    <string name="news_67">「視聴中」で作品を右にスワイプすると1話追加、5秒以内なら元に戻せる\n左にスワイプで一時停止\n作品を長押しするとプレビューと主な操作を表示\nメニューのプロフィールのアイコンが、衣装を着た Kai に</string>
 </resources>

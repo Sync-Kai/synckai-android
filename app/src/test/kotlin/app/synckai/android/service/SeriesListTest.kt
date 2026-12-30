@@ -91,7 +91,7 @@ class SeriesListTest {
 
     private val online = MutableStateFlow(true)
 
-    private fun open(first: FakeService = aniList) = SeriesList(scope, MemoryStore(SeriesCache()), MemoryStore(SeriesCache()), settings, first, mal, Journal(ApplicationProvider.getApplicationContext()) { false }, online).also { it.refresh() }
+    private fun open(first: FakeService = aniList, hold: Long = 4_000, kept: SeriesCache = SeriesCache()) = SeriesList(scope, MemoryStore(SeriesCache()), MemoryStore(kept), settings, first, mal, Journal(ApplicationProvider.getApplicationContext()) { false }, online, hold).also { it.refresh() }
 
     private fun SeriesList.wait(condition: (SeriesState) -> Boolean): SeriesState = runBlocking { withTimeout(5_000) { state.first(condition) } }
     private fun SeriesList.read() = wait { it.series != null }.series.orEmpty()
@@ -142,6 +142,65 @@ class SeriesListTest {
         list.wait { it.waiting.isEmpty() && !it.loading }
         assertEquals(listOf(5, 7), listOf(mal, aniList).map { it.listed.getValue(1).progress })
         assertEquals(5, list.state.value.series?.first()?.progress)
+    }
+
+    private fun progress() = listOf(mal, aniList).map { it.listed.getValue(1).progress }
+
+    @Test fun aSwipedEpisodeLeavesAfterAMoment() {
+        val list = open(hold = 1_500)
+        list.addOne(list.read().first())
+        val state = list.wait { it.undo != null }
+        assertEquals("visible tout de suite", listOf(4, 4), listOf(state.series?.first()?.progress, state.undo?.episode))
+        list.refresh(force = true)
+        list.wait { !it.loading }
+        assertEquals("une lecture ne le fait pas partir", listOf(3, 5), progress())
+        list.wait { it.waiting.isEmpty() && it.undo == null }
+        assertEquals("chaque compte avance de sa propre progression", listOf(4, 6), progress())
+    }
+
+    @Test fun undoWritesNothing() {
+        val list = open()
+        list.addOne(list.read().first())
+        list.wait { it.undo != null }
+        list.undo()
+        val state = list.wait { it.waiting.isEmpty() }
+        assertEquals(3, state.series?.first()?.progress)
+        assertNull(state.undo)
+        assertEquals(listOf(3, 5), progress())
+    }
+
+    @Test fun undoOnlyTakesBackTheLastSwipe() {
+        val list = open()
+        repeat(2) { list.addOne(list.wait { state -> state.series != null }.series!!.first()) }
+        assertEquals(5, list.wait { it.waiting == mapOf(1 to 2) }.undo?.episode)
+        list.undo()
+        list.wait { it.waiting.isEmpty() && it.busy.isEmpty() }
+        assertEquals(listOf(4, 6), progress())
+    }
+
+    @Test fun aStatusChangeSendsTheSwipedEpisodeFirst() {
+        val list = open()
+        list.addOne(list.read().first())
+        val shown = list.wait { it.held == setOf(1) }.series!!.first()
+        list.edit(shown, ListEdit.Status(ListStatus.PAUSED))
+        assertEquals(SeriesNotice.Result.PAUSED, list.wait { it.notice != null && it.busy.isEmpty() }.notice?.result)
+        assertEquals(listOf(4, 6), progress())
+        assertEquals(ListStatus.PAUSED, mal.listed.getValue(1).status)
+    }
+
+    @Test fun aSwipeLeftByAClosedAppIsSentAtTheNextReading() {
+        val series = Series(1, "MyAnimeList 1", progress = 3)
+        val list = open(kept = SeriesCache(1, series = listOf(series), at = 1, waiting = listOf(WaitingStep(series, 1, 1, held = 5_001))))
+        list.refresh()
+        list.wait { it.waiting.isEmpty() && !it.loading }
+        assertEquals(listOf(4, 6), progress())
+    }
+
+    @Test fun nothingAfterTheLastEpisode() {
+        val list = open()
+        list.addOne(list.read().first().copy(progress = 12, episodes = 12))
+        assertNull(list.state.value.undo)
+        assertEquals(emptyMap<Int, Int>(), list.state.value.waiting)
     }
 
     @Test fun aStepThatFailsStaysWaiting() {

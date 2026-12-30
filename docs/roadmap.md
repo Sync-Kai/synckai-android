@@ -60,6 +60,8 @@
    53. A page opens at once with the title, cover, progress and score the list already knows; Kai only shows up after 0.2 s, and his place is kept (`feature/instant-page`).
    54. The pages and the weeks of the schedule already opened are kept for three days, shown at once and even offline; going back to a page no longer reads it again within five minutes (`feature/kept-pages`).
    55. « What's new » in the settings: what each version brought, in the nine languages, with a dot on the gear after an update (`feature/whats-new`).
+   56. Swiping a series in "Watching": right for one more episode, kept five seconds so it can be undone, left to pause it; holding it opens a preview (`feature/swipe-preview`).
+   57. Kai and the chosen outfit are the icon of the Profile tab (`feature/swipe-preview`).
 
    Not portable as they are: side panel, keyboard shortcuts, « On this page », history imports (they live in the browser).
 5. **Release**: [privacy policy](../PRIVACY.md), listing and declarations, [internal testing](play-testing.md).

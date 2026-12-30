@@ -1,5 +1,6 @@
 package app.synckai.android.ui
 
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.runtime.LaunchedEffect
@@ -109,6 +110,9 @@ private const val DAY_MS = 24 * HOUR_MS
 /** Actions de « Mes séries ». `onRate` : note sur 10. */
 class SeriesActions(
     val onEdit: (Series, ListEdit) -> Unit = { _, _ -> },
+    /** Un épisode de plus, annulable quelques secondes. */
+    val onAddOne: (Series) -> Unit = {},
+    val onUndo: () -> Unit = {},
     val onRate: (Series, Double) -> Unit = { _, _ -> },
     val onSort: (SeriesSort) -> Unit = {},
     /** `true` : ne plus synchroniser ; `false` : réactiver. */
@@ -133,13 +137,16 @@ fun SeriesScreen(state: SeriesState, account: Account, sort: SeriesSort, now: Lo
     var asked by remember { mutableStateOf<Pair<Series, ListStatus>?>(null) }
     var removing by remember { mutableStateOf<Series?>(null) }
     var planning by rememberSaveable { mutableStateOf(false) }
+    var previewed by rememberSaveable { mutableStateOf<Int?>(null) }
     val (dormant, awake) = remember(state.series, sort, now, dormantDays) {
         state.series.orEmpty().sortedFor(sort, now, Collator.getInstance()::compare).partition { it.isDormant(now, dormantDays) }
     }
     val row: @Composable (Series) -> Unit = { series ->
-        SeriesRow(series, now, series.id in state.waiting, series.id in state.busy, series.id in excluded, links, actions, onRate = { rating = series }, onRemove = { removing = series }, onStatus = { asked = series to it })
+        SwipeRow(series.id !in state.busy, { actions.onAddOne(series) }.takeIf { series.canAdvance }, { asked = series to ListStatus.PAUSED }) {
+            SeriesRow(series, now, series.id in state.waiting && series.id !in state.held, series.id in state.busy, series.id in excluded, links, actions, onPreview = { previewed = series.id }, onRate = { rating = series }, onRemove = { removing = series }, onStatus = { asked = series to it })
+        }
     }
-    LazyColumn(
+    Box { LazyColumn(
         modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
         contentPadding = PaddingValues(horizontal = sideMargin(), vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -177,6 +184,14 @@ fun SeriesScreen(state: SeriesState, account: Account, sort: SeriesSort, now: Lo
             // La plus longtemps oubliée d'abord
             if (dormantOpen) item { RowCard(dormant.sortedBy { it.updatedAt }, Series::id, row) }
         }
+    }
+        state.undo?.let { UndoBar(it, actions.onUndo, Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = sideMargin(), vertical = 8.dp)) }
+    }
+    previewed?.let { id ->
+        // Partie de la liste entre-temps : l'aperçu se ferme
+        val series = state.series.orEmpty().find { it.id == id }
+        if (series == null) LaunchedEffect(id) { previewed = null }
+        else SeriesPreviewSheet(series, now, series.id in state.busy, actions, onRate = { rating = series }, onPause = { asked = series to ListStatus.PAUSED }) { previewed = null }
     }
     if (planning) EveningSheet(awake, now, onDetails = {
         planning = false
@@ -379,8 +394,8 @@ private fun DormantHeader(count: Int, days: Int, open: Boolean, onClick: () -> U
 }
 
 @Composable
-private fun SeriesRow(series: Series, now: Long, waiting: Boolean, busy: Boolean, excluded: Boolean, links: EntryLinks, actions: SeriesActions, onRate: () -> Unit, onRemove: () -> Unit, onStatus: (ListStatus) -> Unit) =
-    Row(Modifier.fillMaxWidth().heightIn(min = 80.dp).clickable(role = Role.Button) { actions.onDetails(series) }.highlighted(series.id).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+private fun SeriesRow(series: Series, now: Long, waiting: Boolean, busy: Boolean, excluded: Boolean, links: EntryLinks, actions: SeriesActions, onPreview: () -> Unit, onRate: () -> Unit, onRemove: () -> Unit, onStatus: (ListStatus) -> Unit) =
+    Row(Modifier.fillMaxWidth().heightIn(min = 80.dp).combinedClickable(role = Role.Button, onLongClickLabel = stringResource(R.string.preview_label), onLongClick = onPreview) { actions.onDetails(series) }.highlighted(series.id).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Cover(series)
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
             Text(series.title, style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -413,7 +428,7 @@ fun RowScope.ProgressStepper(series: Series, busy: Boolean, onEdit: (Series, Lis
         RowButton(R.drawable.ic_minus, stringResource(R.string.series_minus, series.title), !busy && series.progress > 0, 24.dp) { onEdit(series, ListEdit.Step(-1)) }
         // Un appui à côté changerait la liste : chacun a ses 40 dp
         Spacer(Modifier.width(16.dp))
-        RowButton(R.drawable.ic_plus, stringResource(R.string.series_plus, series.title), !busy && (total == null || series.progress < total), 24.dp) { onEdit(series, ListEdit.Step(1)) }
+        RowButton(R.drawable.ic_plus, stringResource(R.string.series_plus, series.title), !busy && series.canAdvance, 24.dp) { onEdit(series, ListEdit.Step(1)) }
     }
 }
 
@@ -634,7 +649,7 @@ private fun ScoreDialog(series: Series, score: Double?, onClose: () -> Unit, onS
     )
 }
 
-private val ListStatus.action
+internal val ListStatus.action
     get() = when (this) {
         ListStatus.PAUSED -> R.string.series_pause
         ListStatus.DROPPED -> R.string.series_drop

@@ -1247,4 +1247,9 @@
     <string name="news_18">MyAnimeList, junto a AniList\n“Para ti” y avisos de nuevos episodios\nNueve idiomas y una ficha para cada anime</string>
     <string name="news_12">“Mis series”, el calendario y el orden de visionado\nSe reconoce ADN</string>
     <string name="news_6">La primera versión: tus episodios en Crunchyroll, Netflix, Disney+ y Prime Video se reconocen y se agregan a AniList</string>
+    <string name="series_added">Episodio %1$d de %2$s agregado</string>
+    <string name="preview_label">Vista previa</string>
+    <string name="preview_on">Abrir en %1$s</string>
+    <string name="preview_add">Un episodio más</string>
+    <string name="news_67">En “Viendo”, desliza una serie a la derecha para sumar un episodio, con cinco segundos para deshacer\nHacia la izquierda, para ponerla en pausa\nMantén presionada una serie para ver un resumen con las acciones más útiles\nEn el menú, Kai y su traje reemplazan el ícono del Perfil</string>
 </resources>

@@ -1215,4 +1215,9 @@
     <string name="news_18">MyAnimeList neben AniList\n„Für dich“ und Hinweise auf neue Folgen\nNeun Sprachen und eine Seite für jeden Anime</string>
     <string name="news_12">„Meine Serien“, Zeitplan und Schaureihenfolge\nADN wird erkannt</string>
     <string name="news_6">Die erste Version: deine Folgen auf Crunchyroll, Netflix, Disney+ und Prime Video werden erkannt und in AniList eingetragen</string>
+    <string name="series_added">Folge %1$d von %2$s hinzugefügt</string>
+    <string name="preview_label">Vorschau</string>
+    <string name="preview_on">Auf %1$s öffnen</string>
+    <string name="preview_add">Eine Folge weiter</string>
+    <string name="news_67">Wische unter „Schaue ich“ eine Serie nach rechts, um eine Folge hinzuzufügen, mit fünf Sekunden zum Rückgängigmachen\nNach links, um sie zu pausieren\nHalte eine Serie gedrückt für eine Vorschau mit den wichtigsten Aktionen\nIm Menü ersetzen Kai und sein Outfit das Profil-Symbol</string>
 </resources>

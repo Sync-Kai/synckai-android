@@ -1,5 +1,7 @@
 package app.synckai.android.service
 
+import kotlinx.coroutines.flow.getAndUpdate
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.Job
 import app.synckai.android.core.list.update
 import app.synckai.android.core.list.OwnEntry
@@ -34,13 +36,22 @@ import kotlinx.serialization.Serializable
 /** Une liste plus récente n'est pas relue à l'ouverture de l'écran. */
 private const val FRESH_MS = 90_000L
 
+/** Le temps d'annuler un épisode ajouté en glissant. */
+private const val HOLD_MS = 5_000L
+
 /** Série terminée que la personne n'a pas encore notée. */
 @Serializable
 data class ToRate(val id: Int, val title: String, val cover: String? = null)
 
-/** Appuis sur − et + faits sans réseau, réunis. `series` : telle qu'affichée avant le premier ; `at` : date du dernier. */
+/** Appuis sur − et + faits sans réseau, réunis. `series` : telle qu'affichée avant le premier ; `at` : date du dernier ; `held` : heure jusqu'à laquelle on peut encore annuler, 0 sinon. */
 @Serializable
-data class WaitingStep(val series: Series, val delta: Int, val at: Long)
+data class WaitingStep(val series: Series, val delta: Int, val at: Long, val held: Long = 0) {
+    /** Une heure trop lointaine vient d'une horloge changée : elle ne retient rien. */
+    fun isHeld(now: Long) = held - now in 1..HOLD_MS
+}
+
+/** Épisode ajouté en glissant, encore annulable. */
+class SeriesUndo(val series: Series, val episode: Int)
 
 /** Dernière liste lue, affichée sans attendre le réseau. `session` : la connexion à laquelle elle appartient. */
 @Serializable
@@ -75,6 +86,9 @@ data class SeriesState(
     val form: SeriesForm? = null,
     /** Épisodes ajoutés ou retirés sans réseau, par série. */
     val waiting: Map<Int, Int> = emptyMap(),
+    /** Parmi eux, ceux qui partiront dans un instant. */
+    val held: Set<Int> = emptySet(),
+    val undo: SeriesUndo? = null,
 )
 
 /** Un service, avec la dernière liste lue chez lui. */
@@ -110,6 +124,7 @@ class SeriesList(
     malService: ListService,
     private val journal: Journal,
     private val online: StateFlow<Boolean> = MutableStateFlow(true),
+    private val hold: Long = HOLD_MS,
 ) {
     private val aniList = Shelf(aniListService, aniListStore)
     private val mal = Shelf(malService, malStore)
@@ -125,6 +140,7 @@ class SeriesList(
             toRate = aniList.session?.let { onAniList.of(aniListService.key(it)).toRate }.orEmpty(),
             canRate = cache?.viewer != null,
             waiting = cache?.waiting.orEmpty().associate { it.series.id to it.delta },
+            held = cache?.waiting.orEmpty().filter { it.held > 0 }.map { it.series.id }.toSet(),
         )
     }.stateIn(scope, SharingStarted.Eagerly, SeriesState())
 
@@ -193,7 +209,42 @@ class SeriesList(
 
     fun edit(series: Series, edit: ListEdit) {
         if (edit is ListEdit.Step && (!online.value || series.id in state.value.waiting)) keepStep(series, edit.delta)
-        else scope.launch { write(series, edit, chosen()) }
+        else {
+            val shelf = chosen()
+            scope.launch {
+                // D'abord l'épisode encore annulable : la liste relue ne serait pas celle de l'écran
+                if (series.id in state.value.held) shelf.session?.let { release(shelf, it, series.id) }
+                write(series, edit, shelf)
+            }
+        }
+    }
+
+    /** Un épisode de plus, montré aussitôt et envoyé après `hold` ms. Gardé sur le téléphone : l'application fermée entre-temps, il partira à la prochaine lecture. */
+    fun addOne(series: Series) {
+        val shelf = chosen()
+        val session = shelf.session ?: return
+        if (series.id in shown.value.busy) return
+        scope.launch {
+            val held = System.currentTimeMillis() + hold
+            if (!keep(shelf, session, series, 1, held)) return@launch
+            val undo = SeriesUndo(series, series.progress + 1)
+            shown.update { it.copy(undo = undo, notice = null) }
+            delay(hold)
+            shown.update { if (it.undo === undo) it.copy(undo = null) else it }
+            release(shelf, session, series.id, held)
+        }
+    }
+
+    /** Annule le dernier épisode ajouté en glissant. */
+    fun undo() {
+        shown.getAndUpdate { it.copy(undo = null) }.undo?.let { keepStep(it.series, -1) }
+    }
+
+    /** L'attente est finie. `held` : seulement si rien n'a été ajouté depuis. */
+    private suspend fun release(shelf: Shelf, session: Account, id: Int, held: Long? = null) {
+        shown.update { if (held == null && it.undo?.series?.id == id) it.copy(undo = null) else it }
+        shelf.update(session) { cache -> cache.copy(waiting = cache.waiting.map { if (it.series.id == id && (held == null || it.held == held)) it.copy(held = 0) else it }) }
+        sendWaiting()
     }
 
     /** Sans réseau, ou à la suite d'appuis pas encore partis. */
@@ -202,16 +253,24 @@ class SeriesList(
         val session = shelf.session ?: return
         // En train de partir : l'appui se perdrait
         if (series.id in shown.value.busy) return
+        shown.update { if (it.undo?.series?.id == series.id) it.copy(undo = null) else it }
         scope.launch {
-            shelf.update(session) { cache ->
-                val before = cache.waiting.find { it.series.id == series.id } ?: WaitingStep(series, 0, 0)
-                val step = before.copy(delta = before.delta + delta, at = System.currentTimeMillis())
-                val progress = step.series.progress + step.delta
-                if (progress < 0 || series.episodes?.let { progress > it } == true) cache
-                else cache.copy(waiting = cache.waiting.filterNot { it.series.id == series.id } + listOfNotNull(step.takeIf { it.delta != 0 }))
-            }
+            keep(shelf, session, series, delta)
             sendWaiting()
         }
+    }
+
+    /** `false` : avant le premier épisode ou après le dernier, rien ne change. */
+    private suspend fun keep(shelf: Shelf, session: Account, series: Series, delta: Int, held: Long = 0): Boolean {
+        var kept = false
+        shelf.update(session) { cache ->
+            val before = cache.waiting.find { it.series.id == series.id } ?: WaitingStep(series, 0, 0)
+            val step = before.copy(delta = before.delta + delta, at = System.currentTimeMillis(), held = held)
+            val progress = step.series.progress + step.delta
+            kept = progress >= 0 && series.episodes?.let { progress > it } != true
+            if (kept) cache.copy(waiting = cache.waiting.filterNot { it.series.id == series.id } + listOfNotNull(step.takeIf { it.delta != 0 })) else cache
+        }
+        return kept
     }
 
     /** Un par un, avec les mêmes règles qu'un appui : rien n'est écrit si la liste a changé ailleurs depuis. Un échec reste en attente. */
@@ -220,6 +279,7 @@ class SeriesList(
             val session = shelf.session ?: continue
             for (step in shelf.cache(session).waiting) {
                 if (!online.value) return
+                if (step.isHeld(System.currentTimeMillis())) continue
                 if (write(step.series, ListEdit.Step(step.delta), shelf) != null) shelf.update(session) { cache -> cache.copy(waiting = cache.waiting - step) }
             }
         }
