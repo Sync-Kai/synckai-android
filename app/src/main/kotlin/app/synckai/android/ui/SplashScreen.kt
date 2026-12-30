@@ -89,22 +89,23 @@ private val GRADIENT = Brush.linearGradient(0f to Color(0xFFFFB38A), 0.5f to Col
 private const val EYE_LINE = 70f
 
 /** Kai rapetisse d'autant pour laisser la place à son costume. */
-private const val ROOM = 0.14f
+private const val ROOM = 0.14f // aussi dans kai_day_*.xml et kai_genre_*.xml
 
 private fun stroke(width: Float) = Stroke(width, cap = StrokeCap.Round, join = StrokeJoin.Round)
 
 private fun DrawScope.inViewport(draw: DrawScope.() -> Unit) = scale(size.width / VIEWPORT, Offset.Zero, draw)
 
 /** `open` : 1 les yeux ouverts, 0 fermés. `dressed` : 1 costume mis, 0 sans. */
-private fun DrawScope.kai(face: KaiFace?, open: Float, costume: Painter?, dressed: Float) = scale(1f - ROOM * dressed, Offset(size.width / 2, size.height)) {
-    inViewport {
+private fun DrawScope.kai(face: KaiFace?, open: Float, costume: Painter?, dressed: Float) {
+    fun head(draw: DrawScope.() -> Unit) = scale(1f - ROOM * dressed, Offset(size.width / 2, size.height)) { inViewport(draw) }
+    head {
         drawPath(HELMET, GRADIENT, style = stroke(12f))
         drawPath(PLAY, GRADIENT)
         drawPath(PLAY, GRADIENT, style = stroke(5f))
     }
-    // Hors du repère de 128 : un dessin vectoriel agrandi après coup serait flou
+    // Déjà réduit dans son dessin : le chapeau dépasse de la tête, pas du cadre
     if (costume != null && dressed > 0f) with(costume) { draw(size, dressed.coerceAtMost(1f)) }
-    if (face != null) inViewport {
+    if (face != null) head {
         fun draw(eye: Eye) {
             if (eye.filled) drawPath(eye.shape, eye.color)
             drawPath(eye.shape, eye.color, style = stroke(eye.width))

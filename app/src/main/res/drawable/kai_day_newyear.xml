@@ -4,88 +4,95 @@
     android:height="128dp"
     android:viewportWidth="128"
     android:viewportHeight="128">
+    <!-- Kai laisse un peu de place à son costume (SplashScreen.kt) : même réduction, sinon le dessin sort du cadre -->
     <group
-        android:rotation="-22"
-        android:translateX="42"
-        android:translateY="29">
-        <path
-            android:fillColor="#8E7BFF"
-            android:pathData="M-14 0L0 -34L14 0Z"
-            android:strokeColor="#8E7BFF"
-            android:strokeLineJoin="round"
-            android:strokeWidth="4" />
-        <path
-            android:pathData="M-9 -11L8 -15M-4 -23L4 -25"
-            android:strokeColor="#FFD37A"
-            android:strokeLineCap="round"
-            android:strokeLineJoin="round"
-            android:strokeWidth="4" />
-        <path
-            android:fillColor="#FFD37A"
-            android:pathData="M-6 -37A6 6 0 1 1 6 -37A6 6 0 1 1 -6 -37Z" />
-    </group>
-    <group
-        android:pivotX="12"
-        android:pivotY="16"
-        android:rotation="20">
-        <path
-            android:fillColor="#FFD37A"
-            android:pathData="M14 16H17A2 2 0 0 1 19 18V23A2 2 0 0 1 17 25H14A2 2 0 0 1 12 23V18A2 2 0 0 1 14 16Z" />
-    </group>
-    <group
-        android:pivotX="66"
-        android:pivotY="6"
-        android:rotation="-25">
-        <path
-            android:fillColor="#7EE0C3"
-            android:pathData="M68 6H71A2 2 0 0 1 73 8V13A2 2 0 0 1 71 15H68A2 2 0 0 1 66 13V8A2 2 0 0 1 68 6Z" />
-    </group>
-    <group
-        android:pivotX="105"
-        android:pivotY="14"
-        android:rotation="35">
-        <path
-            android:fillColor="#FF8FB8"
-            android:pathData="M107 14H110A2 2 0 0 1 112 16V21A2 2 0 0 1 110 23H107A2 2 0 0 1 105 21V16A2 2 0 0 1 107 14Z" />
-    </group>
-    <group
-        android:pivotX="114"
-        android:pivotY="38"
-        android:rotation="10">
-        <path
-            android:fillColor="#B9A4FF"
-            android:pathData="M116 38H119A2 2 0 0 1 121 40V45A2 2 0 0 1 119 47H116A2 2 0 0 1 114 45V40A2 2 0 0 1 116 38Z" />
-    </group>
-    <group
-        android:pivotX="10"
-        android:pivotY="106"
-        android:rotation="-15">
-        <path
-            android:fillColor="#FF8FB8"
-            android:pathData="M12 106H15A2 2 0 0 1 17 108V113A2 2 0 0 1 15 115H12A2 2 0 0 1 10 113V108A2 2 0 0 1 12 106Z" />
-    </group>
-    <group
-        android:pivotX="110"
-        android:pivotY="104"
-        android:rotation="30">
-        <path
-            android:fillColor="#FFD37A"
-            android:pathData="M112 104H115A2 2 0 0 1 117 106V111A2 2 0 0 1 115 113H112A2 2 0 0 1 110 111V106A2 2 0 0 1 112 104Z" />
-    </group>
-    <group
-        android:pivotX="92"
-        android:pivotY="116"
-        android:rotation="-40">
-        <path
-            android:fillColor="#7EE0C3"
-            android:pathData="M94 116H97A2 2 0 0 1 99 118V123A2 2 0 0 1 97 125H94A2 2 0 0 1 92 123V118A2 2 0 0 1 94 116Z" />
-    </group>
-    <group
-        android:pivotX="30"
-        android:pivotY="116"
-        android:rotation="15">
-        <path
-            android:fillColor="#B9A4FF"
-            android:pathData="M32 116H35A2 2 0 0 1 37 118V123A2 2 0 0 1 35 125H32A2 2 0 0 1 30 123V118A2 2 0 0 1 32 116Z" />
+        android:scaleX="0.86"
+        android:scaleY="0.86"
+        android:translateX="8.96"
+        android:translateY="17.92">
+        <group
+            android:rotation="-22"
+            android:translateX="42"
+            android:translateY="29">
+            <path
+                android:fillColor="#8E7BFF"
+                android:pathData="M-14 0L0 -34L14 0Z"
+                android:strokeColor="#8E7BFF"
+                android:strokeLineJoin="round"
+                android:strokeWidth="4" />
+            <path
+                android:pathData="M-9 -11L8 -15M-4 -23L4 -25"
+                android:strokeColor="#FFD37A"
+                android:strokeLineCap="round"
+                android:strokeLineJoin="round"
+                android:strokeWidth="4" />
+            <path
+                android:fillColor="#FFD37A"
+                android:pathData="M-6 -37A6 6 0 1 1 6 -37A6 6 0 1 1 -6 -37Z" />
+        </group>
+        <group
+            android:pivotX="12"
+            android:pivotY="16"
+            android:rotation="20">
+            <path
+                android:fillColor="#FFD37A"
+                android:pathData="M14 16H17A2 2 0 0 1 19 18V23A2 2 0 0 1 17 25H14A2 2 0 0 1 12 23V18A2 2 0 0 1 14 16Z" />
+        </group>
+        <group
+            android:pivotX="66"
+            android:pivotY="6"
+            android:rotation="-25">
+            <path
+                android:fillColor="#7EE0C3"
+                android:pathData="M68 6H71A2 2 0 0 1 73 8V13A2 2 0 0 1 71 15H68A2 2 0 0 1 66 13V8A2 2 0 0 1 68 6Z" />
+        </group>
+        <group
+            android:pivotX="105"
+            android:pivotY="14"
+            android:rotation="35">
+            <path
+                android:fillColor="#FF8FB8"
+                android:pathData="M107 14H110A2 2 0 0 1 112 16V21A2 2 0 0 1 110 23H107A2 2 0 0 1 105 21V16A2 2 0 0 1 107 14Z" />
+        </group>
+        <group
+            android:pivotX="114"
+            android:pivotY="38"
+            android:rotation="10">
+            <path
+                android:fillColor="#B9A4FF"
+                android:pathData="M116 38H119A2 2 0 0 1 121 40V45A2 2 0 0 1 119 47H116A2 2 0 0 1 114 45V40A2 2 0 0 1 116 38Z" />
+        </group>
+        <group
+            android:pivotX="10"
+            android:pivotY="106"
+            android:rotation="-15">
+            <path
+                android:fillColor="#FF8FB8"
+                android:pathData="M12 106H15A2 2 0 0 1 17 108V113A2 2 0 0 1 15 115H12A2 2 0 0 1 10 113V108A2 2 0 0 1 12 106Z" />
+        </group>
+        <group
+            android:pivotX="110"
+            android:pivotY="104"
+            android:rotation="30">
+            <path
+                android:fillColor="#FFD37A"
+                android:pathData="M112 104H115A2 2 0 0 1 117 106V111A2 2 0 0 1 115 113H112A2 2 0 0 1 110 111V106A2 2 0 0 1 112 104Z" />
+        </group>
+        <group
+            android:pivotX="92"
+            android:pivotY="116"
+            android:rotation="-40">
+            <path
+                android:fillColor="#7EE0C3"
+                android:pathData="M94 116H97A2 2 0 0 1 99 118V123A2 2 0 0 1 97 125H94A2 2 0 0 1 92 123V118A2 2 0 0 1 94 116Z" />
+        </group>
+        <group
+            android:pivotX="30"
+            android:pivotY="116"
+            android:rotation="15">
+            <path
+                android:fillColor="#B9A4FF"
+                android:pathData="M32 116H35A2 2 0 0 1 37 118V123A2 2 0 0 1 35 125H32A2 2 0 0 1 30 123V118A2 2 0 0 1 32 116Z" />
+        </group>
     </group>
 </vector>

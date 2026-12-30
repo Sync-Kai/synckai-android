@@ -4,21 +4,28 @@
     android:height="128dp"
     android:viewportWidth="128"
     android:viewportHeight="128">
+    <!-- Kai laisse un peu de place à son costume (SplashScreen.kt) : même réduction, sinon le dessin sort du cadre -->
     <group
-        android:rotation="-22"
-        android:translateX="42"
-        android:translateY="29">
-        <path
-            android:fillColor="#FF6B7A"
-            android:pathData="M-20 -4C-18 -24 -4 -35 9 -33C20 -31 26 -22 29 -12C22 -18 19 -18 17 -14C17 -10 19 -6 20 -4Z"
-            android:strokeColor="#FF6B7A"
-            android:strokeLineJoin="round"
-            android:strokeWidth="3" />
-        <path
-            android:fillColor="#F4F1FF"
-            android:pathData="M-18.5 -8H18.5A6.5 6.5 0 0 1 25 -1.5V-1.5A6.5 6.5 0 0 1 18.5 5H-18.5A6.5 6.5 0 0 1 -25 -1.5V-1.5A6.5 6.5 0 0 1 -18.5 -8Z" />
-        <path
-            android:fillColor="#F4F1FF"
-            android:pathData="M22.5 -9A6.5 6.5 0 1 1 35.5 -9A6.5 6.5 0 1 1 22.5 -9Z" />
+        android:scaleX="0.86"
+        android:scaleY="0.86"
+        android:translateX="8.96"
+        android:translateY="17.92">
+        <group
+            android:rotation="-22"
+            android:translateX="42"
+            android:translateY="29">
+            <path
+                android:fillColor="#FF6B7A"
+                android:pathData="M-20 -4C-18 -24 -4 -35 9 -33C20 -31 26 -22 29 -12C22 -18 19 -18 17 -14C17 -10 19 -6 20 -4Z"
+                android:strokeColor="#FF6B7A"
+                android:strokeLineJoin="round"
+                android:strokeWidth="3" />
+            <path
+                android:fillColor="#F4F1FF"
+                android:pathData="M-18.5 -8H18.5A6.5 6.5 0 0 1 25 -1.5V-1.5A6.5 6.5 0 0 1 18.5 5H-18.5A6.5 6.5 0 0 1 -25 -1.5V-1.5A6.5 6.5 0 0 1 -18.5 -8Z" />
+            <path
+                android:fillColor="#F4F1FF"
+                android:pathData="M22.5 -9A6.5 6.5 0 1 1 35.5 -9A6.5 6.5 0 1 1 22.5 -9Z" />
+        </group>
     </group>
 </vector>
