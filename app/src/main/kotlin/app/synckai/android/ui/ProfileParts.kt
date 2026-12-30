@@ -244,13 +244,13 @@ internal fun statsParts(stats: ProfileStats?, favourites: Person?, onAnime: (Int
     if (stats != null) {
         val statuses = stats.statuses.filterValues { it > 0 }
         if (statuses.isNotEmpty()) {
-            val top = statuses.entries.sortedByDescending { it.value }.take(2).map { (status, count) -> stringResource(status.label) + " " + numberText(count) }
-            add(ProfilePart(ProfileTopic.LISTS, top.joinToString(" · ")) { StatusBars(stats.statuses) })
+            val (status, count) = statuses.maxBy { it.value }
+            add(ProfilePart(ProfileTopic.LISTS, stringResource(status.label) + " " + numberText(count)) { StatusBars(stats.statuses) })
         }
         val mean = stats.mean?.let { meanIn(stats.format, it) }?.let { "${numberText(it.value)} / ${it.max}" }
         if (mean != null || stats.scores.isNotEmpty() || (stats.rewatched ?: 0) > 0) add(ProfilePart(ProfileTopic.SCORES, mean) { Scores(stats, mean) })
         val tastes = tastes(stats)
-        if (tastes.isNotEmpty()) add(ProfilePart(ProfileTopic.TASTES, stats.genres.take(2).map { genreText(it.name) }.joinToString(", ")) { Tabs(tastes) })
+        if (tastes.isNotEmpty()) add(ProfilePart(ProfileTopic.TASTES, stats.genres.firstOrNull()?.let { genreText(it.name) }) { Tabs(tastes) })
         val crew = listOf(R.string.profile_studios to stats.studios, R.string.profile_voices to stats.voices, R.string.page_staff to stats.staff).filter { it.second.isNotEmpty() }
         if (crew.isNotEmpty()) add(ProfilePart(ProfileTopic.CREW, crew.first().second.first().name) { Tabs(crew.map { (title, tallies) -> ProfileTab(title) { BarRows(tallies.linked(onPerson)) } }) })
     }

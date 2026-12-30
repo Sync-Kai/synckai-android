@@ -1378,7 +1378,7 @@ class ScreensTest {
                 SectionBar(Section.PROFILE) {}
             }
         }
-        listOf("AniList", "Exemple", "258", "4 épisodes · 30 j", "Terminé 215 · À regarder 67", "7,6 / 10", "Fantasy, Tranche de vie").forEach { compose.onNodeWithText(it, useUnmergedTree = true).assertIsDisplayed() }
+        listOf("AniList", "Exemple", "258", "4 épisodes · 30 j", "Terminé 215", "7,6 / 10", "Fantasy").forEach { compose.onNodeWithText(it, useUnmergedTree = true).assertIsDisplayed() }
         compose.onNodeWithText("Studios, voix, équipe").assertDoesNotExist()
         unfold("Notes")
         compose.onNodeWithContentDescription("8, 24 animes").assertIsDisplayed()
@@ -1453,7 +1453,7 @@ class ScreensTest {
     /** Sur une tablette, tout est ouvert : trois colonnes couchée, deux debout. */
     @Test @Config(qualifiers = "fr-w1200dp-h800dp-land-xhdpi") fun theWholeProfileOnATablet() {
         show("profile-full-tablet") { FullProfile() }
-        listOf("Tranche de vie", "En pause", "Frieren", "MADHOUSE").forEach { compose.onNodeWithText(it, useUnmergedTree = true).assertExists() }
+        listOf("Tranche de vie", "En pause", "Sousou no Frieren", "MADHOUSE").forEach { compose.onNodeWithText(it, useUnmergedTree = true).assertExists() }
         compose.onNodeWithText("Goûts").assertHasNoClickAction()
     }
 
