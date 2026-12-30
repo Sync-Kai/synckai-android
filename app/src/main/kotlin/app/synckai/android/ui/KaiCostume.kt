@@ -655,9 +655,15 @@ internal fun Costume.label(): String = theme?.let { stringResource(it) } ?: genr
 private val VAGUE = setOf(Costume.MONSTERS, Costume.TIME, Costume.INCEST, Costume.SUICIDE)
 private val NAMED = (Costume.entries - VAGUE).filter { it.theme != null }.associateBy { it.tags.first() }
 
-/** Mot-clé d'AniList, écrit en anglais : dans la langue de l'application quand un costume porte son nom. */
+/** Le nom du costume dit autre chose que le mot-clé. */
+private val OWN_NAMES = mapOf("Time Loop" to R.string.tag_time_loop, "Primarily Adult Cast" to R.string.tag_adult_cast, "Coming of Age" to R.string.tag_coming_of_age, "Drugs" to R.string.tag_drugs)
+
+/** Mot-clé d'AniList, écrit en anglais : dans la langue de l'application quand il a son texte, ou quand un costume porte son nom. */
 @Composable
-internal fun tagText(tag: String): String = NAMED[tag]?.takeIf { LocalConfiguration.current.locales[0].language != "en" }?.label() ?: tag
+internal fun tagText(tag: String): String = when {
+    LocalConfiguration.current.locales[0].language == "en" -> tag
+    else -> OWN_NAMES[tag]?.let { stringResource(it) } ?: NAMED[tag]?.label() ?: tag
+}
 
 /** Kai déguisé d'après le thème ou le genre d'une série. */
 @Composable

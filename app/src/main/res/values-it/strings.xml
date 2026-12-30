@@ -1466,4 +1466,8 @@
         <item quantity="many">Ancora %1$d passaggi e tutto sarà come prima.</item>
         <item quantity="other">Ancora %1$d passaggi e tutto sarà come prima.</item>
     </plurals>
+    <string name="tag_time_loop">Loop temporale</string>
+    <string name="tag_adult_cast">Personaggi per lo più adulti</string>
+    <string name="tag_coming_of_age">Passaggio all\'età adulta</string>
+    <string name="tag_drugs">Droga</string>
 </resources>

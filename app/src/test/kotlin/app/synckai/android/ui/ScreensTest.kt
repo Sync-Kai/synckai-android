@@ -1249,6 +1249,13 @@ class ScreensTest {
         compose.onAllNodes(isRoot()).onLast().captureRoboImage("build/outputs/roborazzi/calendar-large-text.png")
     }
 
+    @Test fun namesOfTheTags() {
+        val tags = listOf("Time Loop", "Primarily Adult Cast", "Coming of Age", "Drugs", "Vampire", "Time Skip")
+        var shown = emptyList<String>()
+        compose.setContent { shown = tags.map { tagText(it) } }
+        compose.runOnIdle { assertEquals(listOf("Boucle temporelle", "Personnages surtout adultes", "Passage à l'âge adulte", "Drogues", "Vampire", "Time Skip"), shown) }
+    }
+
     @Test fun announcedSeries() {
         val items = listOf(
             Announced(Upcoming(1, "Re:Zero 4", format = "TV", season = AnimeSeason.WINTER, seasonYear = 2027), ListStatus.PLANNING),

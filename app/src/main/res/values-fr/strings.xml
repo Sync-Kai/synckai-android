@@ -1465,4 +1465,8 @@
         <item quantity="many">Encore %1$d étapes et tout est comme avant.</item>
         <item quantity="other">Encore %1$d étapes et tout est comme avant.</item>
     </plurals>
+    <string name="tag_time_loop">Boucle temporelle</string>
+    <string name="tag_adult_cast">Personnages surtout adultes</string>
+    <string name="tag_coming_of_age">Passage à l\'âge adulte</string>
+    <string name="tag_drugs">Drogues</string>
 </resources>

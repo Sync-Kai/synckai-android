@@ -1428,4 +1428,8 @@
         <item quantity="one">Noch %1$d Schritt, dann ist alles wie vorher.</item>
         <item quantity="other">Noch %1$d Schritte, dann ist alles wie vorher.</item>
     </plurals>
+    <string name="tag_time_loop">Zeitschleife</string>
+    <string name="tag_adult_cast">Überwiegend erwachsene Figuren</string>
+    <string name="tag_coming_of_age">Erwachsenwerden</string>
+    <string name="tag_drugs">Drogen</string>
 </resources>

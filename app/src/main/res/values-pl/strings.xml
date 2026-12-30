@@ -1504,4 +1504,8 @@
         <item quantity="many">Jeszcze %1$d kroków i wszystko będzie jak dawniej.</item>
         <item quantity="other">Jeszcze %1$d kroku i wszystko będzie jak dawniej.</item>
     </plurals>
+    <string name="tag_time_loop">Pętla czasu</string>
+    <string name="tag_adult_cast">Głównie dorosłe postacie</string>
+    <string name="tag_coming_of_age">Dorastanie</string>
+    <string name="tag_drugs">Narkotyki</string>
 </resources>

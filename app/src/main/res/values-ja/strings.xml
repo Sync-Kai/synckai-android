@@ -1390,4 +1390,8 @@
     <plurals name="moving_left">
         <item quantity="other">あと%1$dステップで元どおりです。</item>
     </plurals>
+    <string name="tag_time_loop">タイムループ</string>
+    <string name="tag_adult_cast">大人のキャラクター中心</string>
+    <string name="tag_coming_of_age">大人への成長</string>
+    <string name="tag_drugs">薬物</string>
 </resources>

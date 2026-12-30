@@ -1466,4 +1466,8 @@
         <item quantity="many">Faltam %1$d etapas e tudo volta a ser como antes.</item>
         <item quantity="other">Faltam %1$d etapas e tudo volta a ser como antes.</item>
     </plurals>
+    <string name="tag_time_loop">Loop temporal</string>
+    <string name="tag_adult_cast">Personagens em maioria adultos</string>
+    <string name="tag_coming_of_age">Amadurecimento</string>
+    <string name="tag_drugs">Drogas</string>
 </resources>

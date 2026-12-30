@@ -1466,4 +1466,8 @@
         <item quantity="many">Faltan %1$d pasos y todo estará como antes.</item>
         <item quantity="other">Faltan %1$d pasos y todo estará como antes.</item>
     </plurals>
+    <string name="tag_time_loop">Bucle temporal</string>
+    <string name="tag_adult_cast">Personajes mayormente adultos</string>
+    <string name="tag_coming_of_age">Paso a la edad adulta</string>
+    <string name="tag_drugs">Drogas</string>
 </resources>

@@ -1430,4 +1430,8 @@
         <item quantity="one">%1$d more step and everything is back in place.</item>
         <item quantity="other">%1$d more steps and everything is back in place.</item>
     </plurals>
+    <string name="tag_time_loop">Time loop</string>
+    <string name="tag_adult_cast">Primarily adult cast</string>
+    <string name="tag_coming_of_age">Coming of age</string>
+    <string name="tag_drugs">Drugs</string>
 </resources>
