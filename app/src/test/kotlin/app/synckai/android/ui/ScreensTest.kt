@@ -813,8 +813,8 @@ class ScreensTest {
     private fun at(day: Int, hour: Int, minute: Int = 0) = LocalDateTime.of(2026, 12, day, hour, minute).atZone(zone).toInstant().toEpochMilli()
 
     @Composable
-    private fun Agenda(days: List<ScheduleDay>?, week: List<LocalDate> = this.week, failed: Boolean = false, announced: AnnouncedState = AnnouncedState(), account: Account = connected, actions: ScheduleActions = ScheduleActions()) = Column {
-        Box(Modifier.weight(1f)) { ScheduleScreen(week, days, sunday, failed, announced, Platform.entries.toSet(), account, actions) }
+    private fun Agenda(days: List<ScheduleDay>?, week: List<LocalDate> = this.week, failed: Boolean = false, announced: AnnouncedState = AnnouncedState(), account: Account = connected, actions: ScheduleActions = ScheduleActions(), manga: Boolean = false) = Column {
+        Box(Modifier.weight(1f)) { ScheduleScreen(week, days, sunday, failed, announced, Platform.entries.toSet(), account, actions, manga = manga) }
         SectionBar(Section.AGENDA) {}
     }
 
@@ -823,7 +823,8 @@ class ScreensTest {
         val opened = mutableListOf<String>()
         val series = List(7) { Series(it + 1, listOf("Frieren", "Dungeon Meshi", "Tensei Shitara Slime Datta Ken 4th Season", "Isekai Nonbiri Nouka", "Dandadan", "Déjà vue", "Oshi no Ko")[it], progress = if (it == 5) 9 else 1, links = frieren.links) }
         var count by mutableStateOf(7)
-        show("schedule-manga") { Agenda(series.take(count).mapIndexed { index, it -> Release(it.id, it.id, 5, at(21 + index, 9)) }.byDay(week, series, Delays(), zone), actions = ScheduleActions(onOpen = opened::add)) }
+        var manga by mutableStateOf(false)
+        show("schedule-manga") { Agenda(series.take(count).mapIndexed { index, it -> Release(it.id, it.id, 5, at(21 + index, 9)) }.byDay(week, series, Delays(), zone), actions = ScheduleActions(onOpen = opened::add, onManga = { manga = it }), manga = manga) }
         compose.onNodeWithContentDescription("Afficher en planche de manga").performClick()
         compose.onNodeWithText("Lundi 21").assertDoesNotExist()
         listOf("Lun. 10:00 · Ép. 5", "Ven. 10:00 · Ép. 5").forEach { compose.onNodeWithText(it, useUnmergedTree = true).assertIsDisplayed() }
@@ -1741,7 +1742,8 @@ class ScreensTest {
     @Test fun openingAnAnimeFromMySeries() {
         val opened = mutableListOf<Int>()
         show("series-details") { SeriesScreen(SeriesState(listOf(frieren)), connected, SeriesSort.TITLE, now, SeriesActions(onDetails = { opened += it.id })) }
-        compose.onNodeWithText("Frieren").performClick()
+        // Au centre de la rangée, il y a − et +
+        compose.onNodeWithText("Frieren").performTouchInput { click(Offset(centerX, 4f)) }
         assertEquals(listOf(1), opened)
     }
 }

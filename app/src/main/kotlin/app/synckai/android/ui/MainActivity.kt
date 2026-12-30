@@ -732,9 +732,11 @@ private fun Agenda(container: AppContainer, series: SeriesState, settings: AppSe
             onDelay = { id, delay -> container.scope.launch { container.settingsStore.updateData { it.copy(delays = if (delay == null) it.delays - id else it.delays + (id to delay)) } } },
             onAdd = container.announced::add,
             onHide = container.announced::hide,
+            onManga = { manga -> container.scope.launch { container.settingsStore.updateData { it.copy(manga = manga) } } },
         ),
         service,
         loading = series.loading || shown?.loading == true,
+        manga = settings.manga,
     )
 }
 

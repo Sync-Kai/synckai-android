@@ -85,6 +85,7 @@ class ScheduleActions(
     val onDelay: (Int, Int?) -> Unit = { _, _ -> },
     val onAdd: (Announced) -> Unit = {},
     val onHide: (Announced) -> Unit = {},
+    val onManga: (Boolean) -> Unit = {},
 )
 
 /** `days` : les 7 jours de `week`, vide sans série en cours, `null` tant que rien n'est lu. `followed` : plateformes où chercher une série. */
@@ -102,16 +103,16 @@ fun ScheduleScreen(
     service: Tracker = Tracker.ANILIST,
     /** La semaine est en cours de lecture. */
     loading: Boolean = false,
+    /** La semaine en planche de manga. */
+    manga: Boolean = false,
 ) {
     // Jamais mémorisée : « Semaine » à chaque ouverture, comme l'extension
     var view by rememberSaveable { mutableIntStateOf(0) }
-    // À l'essai : la liste reste la vue de départ
-    var manga by rememberSaveable { mutableStateOf(false) }
     KaiRefresh(if (view == 0) loading else announced.loading, if (view == 0) failed else announced.failed, { actions.onRefresh(view == 1) }.takeIf { account.connected }) { Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
         // Reste en place quand la semaine défile
         Column(Modifier.padding(horizontal = sideMargin()).padding(top = 16.dp, bottom = 8.dp), Arrangement.spacedBy(8.dp)) {
             ScreenTitle(stringResource(R.string.nav_schedule)) {
-                if (account.connected && view == 0) RowButton(if (manga) R.drawable.ic_list else R.drawable.ic_panels, stringResource(if (manga) R.string.schedule_list else R.string.schedule_manga), true, 48.dp) { manga = !manga }
+                if (account.connected && view == 0) RowButton(if (manga) R.drawable.ic_list else R.drawable.ic_panels, stringResource(if (manga) R.string.schedule_list else R.string.schedule_manga), true, 48.dp) { actions.onManga(!manga) }
             }
             if (account.connected) {
                 Segmented(listOf(stringResource(R.string.schedule_week), stringResource(R.string.schedule_announced)), view) { view = it }

@@ -39,6 +39,8 @@ data class Settings(
     val platformDelays: Map<Platform, Int> = emptyMap(),
     /** Jours sans épisode vu avant « En sommeil », 0 pour jamais. */
     val dormantDays: Int = DORMANT_DAYS,
+    /** Agenda : la semaine en planche de manga plutôt qu'en liste. */
+    val manga: Boolean = false,
     /** Section montrée à l'ouverture (`Section`), `null` pour « En cours ». */
     val opening: String? = null,
     /** Membres d'AniList que la personne ne veut plus voir : nom par numéro. */
