@@ -49,7 +49,7 @@ class PageColorsTest {
         assertEquals(hex, dayColors.surface, tinted.surface)
         listOf(tinted.background, tinted.surfaceVariant, tinted.outlineVariant).forEach { ground ->
             val lab = DoubleArray(3).also { ColorUtils.colorToLAB(ground.toArgb(), it) }
-            assertTrue("$hex : ${lab.toList()}", hypot(lab[1], lab[2]) in 2.0..6.5)
+            assertTrue("$hex : ${lab.toList()}", hypot(lab[1], lab[2]) in 1.0..3.0)
         }
     }
 
