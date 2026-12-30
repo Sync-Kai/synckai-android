@@ -868,4 +868,13 @@
         <item quantity="many">Plus que %1$d avant la fin.</item>
         <item quantity="other">Plus que %1$d avant la fin.</item>
     </plurals>
+    <string name="evening_open">J\'ai du temps</string>
+    <string name="evening_question">Tu as combien de temps ?</string>
+    <string name="evening_used">%1$s de visionnage</string>
+    <string name="evening_left">il reste %1$s</string>
+    <string name="evening_full">pile à temps</string>
+    <string name="evening_none">Aucun épisode en attente ne tient dans ce temps. Essaie plus long.</string>
+    <string name="evening_episodes">Épisodes %1$d à %2$d</string>
+    <string name="evening_start">Commencer</string>
+    <string name="evening_other">Autre idée</string>
 </resources>

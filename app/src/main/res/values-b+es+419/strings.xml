@@ -869,4 +869,13 @@
         <item quantity="many">Solo quedan %1$d para el final.</item>
         <item quantity="other">Solo quedan %1$d para el final.</item>
     </plurals>
+    <string name="evening_open">Tengo tiempo</string>
+    <string name="evening_question">¿Cuánto tiempo tienes?</string>
+    <string name="evening_used">%1$s para ver</string>
+    <string name="evening_left">quedan %1$s</string>
+    <string name="evening_full">justo a tiempo</string>
+    <string name="evening_none">Ningún episodio pendiente cabe en ese tiempo. Prueba con más.</string>
+    <string name="evening_episodes">Episodios %1$d a %2$d</string>
+    <string name="evening_start">Empezar</string>
+    <string name="evening_other">Otra idea</string>
 </resources>

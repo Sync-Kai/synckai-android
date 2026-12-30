@@ -132,6 +132,7 @@ fun SeriesScreen(state: SeriesState, account: Account, sort: SeriesSort, now: Lo
     var rating by remember { mutableStateOf<Series?>(null) }
     var asked by remember { mutableStateOf<Pair<Series, ListStatus>?>(null) }
     var removing by remember { mutableStateOf<Series?>(null) }
+    var planning by rememberSaveable { mutableStateOf(false) }
     val (dormant, awake) = remember(state.series, sort, now, dormantDays) {
         state.series.orEmpty().sortedFor(sort, now, Collator.getInstance()::compare).partition { it.isDormant(now, dormantDays) }
     }
@@ -156,7 +157,7 @@ fun SeriesScreen(state: SeriesState, account: Account, sort: SeriesSort, now: Lo
             item { AccountPanel(account, actions.onSignIn, if (links.aniList) Tracker.ANILIST else Tracker.MAL) }
             return@LazyColumn
         }
-        item { SeriesHeading(state, sort, now, actions) }
+        item { SeriesHeading(state, sort, now, actions) { planning = true } }
         state.notice?.let { notice -> item { Notice(notice) } }
         if (state.failed) item { Hint(stringResource(R.string.series_failed)) }
         if (state.series == null && !state.failed) item { Hint(stringResource(R.string.series_loading)) }
@@ -173,6 +174,10 @@ fun SeriesScreen(state: SeriesState, account: Account, sort: SeriesSort, now: Lo
             if (dormantOpen) item { RowCard(dormant.sortedBy { it.updatedAt }, Series::id, row) }
         }
     }
+    if (planning) EveningSheet(awake, now, onDetails = {
+        planning = false
+        actions.onDetails(it)
+    }, actions.onOpen) { planning = false }
     rating?.let { series ->
         ScoreDialog(series, series.score?.let(state.format::decode), onClose = { rating = null }) { actions.onRate(series, it) }
     }
@@ -202,7 +207,7 @@ fun OfflineCard(waiting: Int) = Panel(Modifier.semantics(mergeDescendants = true
 
 /** « Mes séries マイシリーズ », le tri, et le temps qu'il reste à rattraper. */
 @Composable
-private fun SeriesHeading(state: SeriesState, sort: SeriesSort, now: Long, actions: SeriesActions) = Column {
+private fun SeriesHeading(state: SeriesState, sort: SeriesSort, now: Long, actions: SeriesActions, onPlan: () -> Unit) = Column {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(stringResource(R.string.series_title), style = MaterialTheme.typography.titleMedium, maxLines = 1, modifier = Modifier.semantics { heading() })
         // Décor, comme dans l'extension : entier ou rien, et inutile à côté d'un titre japonais
@@ -220,11 +225,18 @@ private fun SeriesHeading(state: SeriesState, sort: SeriesSort, now: Long, actio
     }
     val left = state.series.orEmpty().map { it.remainingMinutes(now) }.filter { it > 0 }
     if (left.isNotEmpty()) {
-        Text(
-            pluralStringResource(R.plurals.series_time_left, left.size, timeText(left.sum()), left.size),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+            Text(
+                pluralStringResource(R.plurals.series_time_left, left.size, timeText(left.sum()), left.size),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f),
+            )
+            PlainButton(onClick = onPlan) {
+                SmallIcon(R.drawable.ic_hourglass, null, 14.dp, MaterialTheme.colorScheme.secondary)
+                Text(stringResource(R.string.evening_open), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(start = 8.dp))
+            }
+        }
     }
 }
 

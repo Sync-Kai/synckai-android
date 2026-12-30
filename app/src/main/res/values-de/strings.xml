@@ -840,4 +840,13 @@
         <item quantity="one">Nur noch %1$d bis zum Ende.</item>
         <item quantity="other">Nur noch %1$d bis zum Ende.</item>
     </plurals>
+    <string name="evening_open">Ich habe Zeit</string>
+    <string name="evening_question">Wie viel Zeit hast du?</string>
+    <string name="evening_used">%1$s zum Schauen</string>
+    <string name="evening_left">%1$s übrig</string>
+    <string name="evening_full">passt genau</string>
+    <string name="evening_none">Keine offene Folge passt in diese Zeit. Versuch es mit mehr.</string>
+    <string name="evening_episodes">Folgen %1$d bis %2$d</string>
+    <string name="evening_start">Loslegen</string>
+    <string name="evening_other">Andere Idee</string>
 </resources>

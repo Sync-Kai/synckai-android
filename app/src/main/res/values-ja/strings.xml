@@ -811,4 +811,13 @@
     <plurals name="kai_left">
         <item quantity="other">最終話まであと%1$d話。</item>
     </plurals>
+    <string name="evening_open">時間がある</string>
+    <string name="evening_question">どのくらい時間がある？</string>
+    <string name="evening_used">視聴時間 %1$s</string>
+    <string name="evening_left">残り%1$s</string>
+    <string name="evening_full">ぴったり</string>
+    <string name="evening_none">この時間に収まるエピソードはありません。もっと長くしてみて。</string>
+    <string name="evening_episodes">第%1$d話〜第%2$d話</string>
+    <string name="evening_start">見始める</string>
+    <string name="evening_other">別の案</string>
 </resources>

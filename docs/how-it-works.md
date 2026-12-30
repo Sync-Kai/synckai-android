@@ -61,6 +61,10 @@ The Internet access serves AniList and, once its account is connected, MyAnimeLi
 
 The same job looks every hour for the new episodes of the entries in progress (`service/EpisodeAlerts.kt`), at the times of the schedule: up to 24 hours back, 2 hours on the first run. The progress is read again before a notification, so that an episode seen elsewhere is not announced. Android may delay the job when the phone sleeps.
 
+### « I have time »
+
+The button beside the time left in « My series » suggests what to watch in 25 minutes, 45 minutes, 1.5 or 2 hours (`core/list/Evening.kt`). The first idea starts with the series watched last, and the time that remains goes to the others; each « Another idea » starts with another series. Only episodes already broadcast count, dormant series are left out, and nothing is asked to AniList.
+
 ### Widget
 
 One widget, three layouts chosen from the space it is given (`ui/WidgetViews.kt`): small (one series), medium (the next episode, with « Watch » once it is out) and large (the seven days). What it shows is decided in `core/list/WidgetPlan.kt`, at the times of the schedule: what came out in the last 24 hours, what comes out today, then the series to catch up on and the following days. Several small or medium widgets each show another series. In the hour before an episode, Kai looks over the card and the remaining time counts down by itself.

@@ -1258,6 +1258,33 @@ class ScreensTest {
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/refresh-late.png")
     }
 
+    @Test fun iHaveTime() {
+        val rail = Series(1, "Railgun", progress = 7, episodes = 12, minutes = 24, airing = AiringStatus.FINISHED, updatedAt = 9, links = listOf(PlatformLink(Platform.CRUNCHYROLL, "https://www.crunchyroll.com/railgun")))
+        val short = Series(2, "Studio Minuit", progress = 4, episodes = 24, minutes = 12, airing = AiringStatus.FINISHED, updatedAt = 5)
+        val opened = mutableListOf<String>()
+        show("evening") { Surface { EveningPlan(listOf(short, rail), now, { opened += it.title }, { opened += it }) } }
+        compose.onNodeWithText("35 min de visionnage").assertIsDisplayed()
+        compose.onNodeWithText("il reste 10 min").assertIsDisplayed()
+        compose.onNodeWithText("Épisode 8").assertIsDisplayed()
+        compose.onNodeWithText("Commencer").performClick()
+        compose.onNodeWithText("Autre idée").performClick()
+        compose.onNodeWithText("Épisodes 5 à 7").assertIsDisplayed()
+        // Sans plateforme connue, la fiche
+        compose.onNodeWithText("Commencer").performClick()
+        compose.onNodeWithText("2 h").performClick()
+        compose.onNodeWithText("Épisodes 8 à 12").assertIsDisplayed()
+        compose.onNodeWithText("pile à temps").assertIsDisplayed()
+        compose.onNodeWithText("Railgun").performClick()
+        assertEquals(listOf("https://www.crunchyroll.com/railgun", "Studio Minuit", "Railgun"), opened)
+    }
+
+    @Test fun iHaveTimeFromMySeries() {
+        val rail = Series(1, "Railgun", progress = 7, episodes = 12, minutes = 24, airing = AiringStatus.FINISHED, updatedAt = now)
+        show("series-time") { SeriesScreen(SeriesState(listOf(rail)), connected, SeriesSort.TITLE, now, SeriesActions()) }
+        compose.onNodeWithText("J'ai du temps").performClick()
+        compose.onNodeWithText("Tu as combien de temps ?").assertExists()
+    }
+
     /** De 1 à 10, six humeurs. */
     @Test fun kaiFollowsTheScore() {
         assertEquals(null, scoreMood(0.0))

@@ -49,6 +49,7 @@
    42. Touching the open tab again goes back to its start (`feature/tab-home`).
    43. Home screen widget in three sizes: next episode, catch-up, the week (`feature/widget`).
    44. Kai in the app: asleep late at night, carried away at the third episode in a row, and six moods for the score (`feature/kai-moods`).
+   45. « I have time »: a plan that fits in 25 minutes to 2 hours, with the episodes waiting in My series (`feature/evening`).
 
    Not portable as they are: side panel, keyboard shortcuts, « On this page », history imports (they live in the browser).
 5. **Release**: [privacy policy](../PRIVACY.md), listing and declarations, [internal testing](play-testing.md).
