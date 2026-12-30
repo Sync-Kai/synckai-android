@@ -1297,4 +1297,33 @@ With MyAnimeList alone, the bell shows the new episodes and sequels SyncKai has 
     <string name="news_72">“Guess the anime”: every day, a blurred cover from the anime you have finished
 “Your sky”: your finished anime as constellations, one per genre
 Both are in Profile, with AniList</string>
+    <string name="duo_title">Together</string>
+    <string name="duo_open">Watch together with someone</string>
+    <string name="duo_who">Who are you watching with?</string>
+    <string name="duo_public">People you follow on AniList. Their list must be public.</string>
+    <string name="duo_nobody">You don\'t follow anyone on AniList yet.</string>
+    <string name="duo_reading">Reading who you follow…</string>
+    <string name="duo_loading">Comparing your two lists…</string>
+    <string name="duo_failed">The list of %1$s can\'t be read. It may be private.</string>
+    <string name="duo_you">You</string>
+    <string name="duo_common_text">In “Plan to watch”, for you and for %1$s.</string>
+    <string name="duo_none">Nothing in common yet</string>
+    <string name="duo_none_text">No anime already out is in “Plan to watch” for both you and %1$s.</string>
+    <string name="duo_picked">Kai\'s pick</string>
+    <string name="duo_pick">Let Kai choose</string>
+    <string name="duo_pick_again">Another one</string>
+    <string name="duo_close">Your scores are %1$d%% alike</string>
+    <string name="news_73">“Together”: the anime that you and someone you follow on AniList both plan to watch
+How close your scores are, and Kai can choose for you
+In “For you” › “My list”
+“Undo” also covers “−”, and stays when you change tab</string>
+    <plurals name="duo_common">
+        <item quantity="one">%1$d anime in common</item>
+        <item quantity="other">%1$d anime in common</item>
+    </plurals>
+    <plurals name="duo_close_text">
+        <item quantity="one">From %1$d series that you both rated.</item>
+        <item quantity="other">From the %1$d series that you both rated.</item>
+    </plurals>
+    <string name="series_back">Back to episode %1$d of %2$s</string>
 </resources>

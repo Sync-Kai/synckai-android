@@ -1327,4 +1327,35 @@ Avec MyAnimeList seul, la cloche montre les nouveaux épisodes et les suites que
     <string name="news_72">« Devine l\'anime » : chaque jour, une affiche floutée parmi tes animes terminés
 « Ton ciel » : tes animes terminés en constellations, une par genre
 Les deux sont dans Profil, avec AniList</string>
+    <string name="duo_title">À deux</string>
+    <string name="duo_open">Regarder à deux</string>
+    <string name="duo_who">Avec qui regardes-tu ?</string>
+    <string name="duo_public">Les personnes que tu suis sur AniList. Leur liste doit être publique.</string>
+    <string name="duo_nobody">Tu ne suis encore personne sur AniList.</string>
+    <string name="duo_reading">Je lis les personnes que tu suis…</string>
+    <string name="duo_loading">Je compare vos deux listes…</string>
+    <string name="duo_failed">Impossible de lire la liste de %1$s. Elle est peut-être privée.</string>
+    <string name="duo_you">Toi</string>
+    <string name="duo_common_text">Dans « À regarder », chez toi comme chez %1$s.</string>
+    <string name="duo_none">Rien en commun pour l\'instant</string>
+    <string name="duo_none_text">Aucun anime déjà sorti n\'est à la fois dans ton « À regarder » et dans celui de %1$s.</string>
+    <string name="duo_picked">Le choix de Kai</string>
+    <string name="duo_pick">Laisser Kai choisir</string>
+    <string name="duo_pick_again">Un autre</string>
+    <string name="duo_close">Vos notes se ressemblent à %1$d %%</string>
+    <string name="news_73">« À deux » : les animes que toi et une personne que tu suis sur AniList voulez voir tous les deux
+La ressemblance de vos notes, et Kai peut choisir pour vous
+Dans « Pour toi » › « Ma liste »
+« Annuler » vaut aussi pour « − », et reste quand tu changes d\'onglet</string>
+    <plurals name="duo_common">
+        <item quantity="one">%1$d anime en commun</item>
+        <item quantity="many">%1$d animes en commun</item>
+        <item quantity="other">%1$d animes en commun</item>
+    </plurals>
+    <plurals name="duo_close_text">
+        <item quantity="one">D\'après %1$d série notée par vous deux.</item>
+        <item quantity="many">D\'après les %1$d séries notées par vous deux.</item>
+        <item quantity="other">D\'après les %1$d séries notées par vous deux.</item>
+    </plurals>
+    <string name="series_back">Retour à l\'épisode %1$d de %2$s</string>
 </resources>

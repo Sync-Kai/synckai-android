@@ -30,8 +30,23 @@ internal const val RELATIONS = "query(\$ids:[Int]){Page(perPage:50){media(id_in:
 internal fun parseRecaps(data: JsonObject): Set<Int>? = data.read("Page", ParentPage.serializer())
     ?.media?.flatMap { it.relations.edges }?.filter { it.relationType == "SUMMARY" }?.mapNotNull { it.node?.id }?.toSet()
 
+/** Deux listes, avec les notes sur la même échelle. AniList refuse la demande quand l'une est privée. */
+internal const val BOTH_LISTS = "query(\$me:Int!,\$them:Int!){mine:MediaListCollection(userId:\$me,type:ANIME){...rated}theirs:MediaListCollection(userId:\$them,type:ANIME){...rated}}" +
+    "fragment rated on MediaListCollection{lists{entries{status score(format:POINT_100)media{id}}}}"
+internal const val CARDS = "query(\$ids:[Int]){Page(perPage:50){media(id_in:\$ids,sort:SCORE_DESC){$CARD status}}}"
+
+internal fun parseBothLists(data: JsonObject): Pair<List<RatedEntry>, List<RatedEntry>>? =
+    parseRatedList(data, ScoreFormat.POINT_100, "mine")?.let { mine -> parseRatedList(data, ScoreFormat.POINT_100, "theirs")?.let { mine to it } }
+
+/** Ce qui se regarde dès maintenant, comme [parsePlanned]. */
+internal fun parseCards(data: JsonObject): List<RecoItem>? {
+    val media = data.read("Page", SeasonPage.serializer())?.media ?: return null
+    val ids = media.mapTo(HashSet()) { it.id }
+    return media.filter { it.status != "NOT_YET_RELEASED" }.map { it.toCandidate(0) }.filter { !it.adult && it.prequels.none(ids::contains) }.map { RecoItem(it.card, 1.0) }
+}
+
 /** Liste entière avec les notes, ramenées sur 10. */
-internal fun parseRatedList(data: JsonObject, format: ScoreFormat): List<RatedEntry>? = data.read("MediaListCollection", RatedList.serializer())
+internal fun parseRatedList(data: JsonObject, format: ScoreFormat, key: String = "MediaListCollection"): List<RatedEntry>? = data.read(key, RatedList.serializer())
     ?.lists?.flatMap { it.entries }?.map { entry -> RatedEntry(entry.media.id, entry.status, entry.score.takeIf { it > 0 }?.let(format::decode)) }?.distinctBy { it.id }
 
 /** `seeds` : séries aimées, sans celles pour adultes. `found` : ce que chacune fait recommander. */

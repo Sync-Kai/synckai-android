@@ -1,5 +1,8 @@
 package app.synckai.android.ui
 
+import app.synckai.android.service.DuoState
+import app.synckai.android.core.list.Closeness
+import app.synckai.android.core.list.Duo
 import app.synckai.android.core.profile.sky
 import app.synckai.android.core.profile.GuessGame
 import app.synckai.android.core.list.Voice
@@ -864,12 +867,14 @@ class ScreensTest {
         val done = mutableListOf<String>()
         var state by mutableStateOf(SeriesState(listOf(frieren, frieren.copy(id = 2, title = "Haikyuu!!", progress = 28))))
         show("series-undo") {
-            SeriesScreen(state, connected, SeriesSort.TITLE, now, SeriesActions(
-                onEdit = { series, edit -> done += "${series.title} $edit" },
-                onDetails = { done += "fiche" },
-                onAddOne = { done += it.title; state = state.copy(undo = SeriesUndo(it, it.progress + 1)) },
-                onUndo = { done += "annulé"; state = state.copy(undo = null) },
-            ))
+            Box {
+                SeriesScreen(state, connected, SeriesSort.TITLE, now, SeriesActions(
+                    onEdit = { series, edit -> done += "${series.title} $edit" },
+                    onDetails = { done += "fiche" },
+                    onAddOne = { done += it.title; state = state.copy(undo = SeriesUndo(it, it.progress + 1)) },
+                ))
+                state.undo?.let { UndoBar(it, { done += "annulé"; state = state.copy(undo = null) }, Modifier.align(Alignment.BottomCenter)) }
+            }
         }
         val slide = { title: String, dp: Int -> compose.onNodeWithText(title).performTouchInput { swipe(center, center.copy(x = center.x + dp.dp.toPx())) } }
         slide("Frieren", 40)
@@ -1867,6 +1872,29 @@ class ScreensTest {
         compose.onNodeWithText("Revoir les ignorées").assertDoesNotExist()
     }
 
+    @Test @Config(qualifiers = "fr-w411dp-h1100dp-xhdpi") fun watchingTogether() {
+        val lena = PersonLink(PersonKind.MEMBER, 5, "Léna", null)
+        var state by mutableStateOf(DuoState(listOf(lena, PersonLink(PersonKind.MEMBER, 6, "Milo", null)), next = 2))
+        val done = mutableListOf<String>()
+        val items = listOf(suggestion.copy(reason = null), RecoItem(RecoCard(2, "Rail 9", "MOVIE", 2024, 1), 1.0))
+        show("duo-members") { DuoScreen(state, DuoActions({ done += "back" }, { done += it.name }, { done += "more" }, { done += "pick" }, { done += it })) }
+        compose.onNodeWithText("Léna").performClick()
+        compose.onNodeWithText("Voir plus").performClick()
+        state = state.copy(member = lena, duo = Duo(items, Closeness(72, 31)), pick = items[1])
+        compose.onNodeWithText("2 animes en commun").assertExists()
+        compose.onNodeWithText("Vos notes se ressemblent à 72 %").assertExists()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/duo.png")
+        compose.onNodeWithText("Un autre").performClick()
+        compose.onAllNodesWithText("Rail 9")[0].performClick()
+        assertEquals(listOf("Léna", "more", "pick", "https://anilist.co/anime/2"), done)
+        state = state.copy(duo = null, failed = true)
+        compose.onNodeWithText("Impossible de lire la liste de Léna. Elle est peut-être privée.").assertIsDisplayed()
+        state = state.copy(duo = Duo(emptyList(), null), failed = false, pick = null)
+        compose.onNodeWithText("Rien en commun pour l'instant").assertIsDisplayed()
+        state = DuoState(emptyList())
+        compose.onNodeWithText("Tu ne suis encore personne sur AniList.").assertIsDisplayed()
+    }
+
     @Test fun forYouWithoutScores() {
         var state by mutableStateOf(RecoState(loading = false, cold = true, current = suggestion.copy(reason = null)))
         val done = mutableListOf<String>()
@@ -2371,6 +2399,8 @@ class ScreensTest {
             compose.onNodeWithContentDescription("Format d'affichage").performClick()
             compose.onNodeWithText(choice.second).performClick()
             assertEquals(choice.first, format)
+            // Le menu finit de se fermer
+            compose.mainClock.advanceTimeBy(1_000)
             compose.onRoot().captureRoboImage("build/outputs/roborazzi/lists-${choice.second.lowercase()}.png")
         }
         compose.onNodeWithContentDescription("Anime 2").performClick()

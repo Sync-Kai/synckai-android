@@ -166,6 +166,20 @@ class AniListList(private val api: AniListApi) {
     /** « À regarder », avec les fiches. */
     suspend fun planned(token: String, userId: Int): ApiReply = api.query(PLANNED, token) { put("user", userId) }
 
+    suspend fun followed(token: String, userId: Int, page: Int): ApiReply = api.query(FOLLOWED, token) {
+        put("me", userId)
+        put("page", page)
+    }
+
+    /** Listes de la personne et d'un membre. */
+    suspend fun both(token: String, me: Int, them: Int): ApiReply = api.query(BOTH_LISTS, token) {
+        put("me", me)
+        put("them", them)
+    }
+
+    /** Fiches publiques, lues sans le compte. 50 au plus. */
+    suspend fun cards(ids: List<Int>): ApiReply = api.query(CARDS) { putJsonArray("ids") { ids.forEach { add(it) } } }
+
     /** Recommandations publiques, lues sans le compte. */
     suspend fun recommendations(ids: List<Int>): ApiReply = api.query(RECOMMENDATIONS) { putJsonArray("ids") { ids.forEach { add(it) } } }
 

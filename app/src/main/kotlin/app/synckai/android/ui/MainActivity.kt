@@ -1,5 +1,9 @@
 package app.synckai.android.ui
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.ui.Alignment
 import app.synckai.android.core.profile.GuessGame
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.ui.graphics.asAndroidBitmap
@@ -285,6 +289,7 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
     val home = Section.entries.find { it.name == settings.opening && it != Section.SETTINGS } ?: Section.WATCHING
     var section by rememberSaveable { mutableStateOf(home) }
     var forYou by rememberSaveable { mutableStateOf(false) }
+    var duo by rememberSaveable { mutableStateOf(false) }
     var myLists by rememberSaveable { mutableStateOf(false) }
     var plan by rememberSaveable { mutableStateOf(false) }
     var chosenService by rememberSaveable { mutableStateOf<Tracker?>(null) }
@@ -298,6 +303,7 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
     LaunchedEffect(requested) {
         if (requested != null) {
             forYou = shortcut == Shortcut.DICE
+            duo = false
             // Le dé tire dans ce que la personne a déjà choisi de voir
             if (forYou) container.reco.choose(own = true)
             plan = shortcut == Shortcut.TIME
@@ -350,6 +356,7 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
         section = chosen
         container.feed.closeTalk()
         forYou = false
+        duo = false
         pages = emptyList()
     }
     val openSettings = {
@@ -380,6 +387,7 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
                 section = Section.ACTIVITY
                 tab = ActivityTab.FOLLOWING
                 forYou = false
+                duo = false
                 pages = emptyList()
                 container.feed.openTalk(item)
             } },
@@ -405,7 +413,13 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
                         val search by container.search.state.collectAsStateWithLifecycle()
                         SearchScreen(search, LocalDate.now().year, SearchActions(container.search::type, container.search::now, container.search::filter, container.search::more, openFromList))
                     }
-                    Section.WATCHING -> if (forYou && session.connected) {
+                    Section.WATCHING -> if (forYou && duo && session.connected) {
+                        val state by container.duo.state.collectAsStateWithLifecycle()
+                        val back = { if (state.member != null) container.duo.leave() else duo = false }
+                        BackHandler(onBack = back)
+                        LaunchedEffect(session) { container.duo.open() }
+                        DuoScreen(state, DuoActions(back, container.duo::choose, container.duo::more, container.duo::pick, openFromList))
+                    } else if (forYou && session.connected) {
                         BackHandler { forYou = false }
                         LifecycleResumeEffect(session) {
                             container.reco.open()
@@ -423,6 +437,7 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
                                 onRestore = { container.reco.restore(reopen = true) },
                                 onRetry = container.reco::open,
                                 onOwn = container.reco::choose,
+                                onDuo = { duo = true },
                                 onOpen = openFromList,
                             ),
                         )
@@ -457,7 +472,6 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
                                 SeriesActions(
                                     onEdit = container.series::edit,
                                     onAddOne = container.series::addOne,
-                                    onUndo = container.series::undo,
                                     onRate = container.series::rate,
                                     onExclude = { it, excluded -> if (excluded) container.exclude(it.id, it.title) else container.reactivate(it.id) },
                                     onSort = { sort -> container.scope.launch { container.settingsStore.updateData { it.copy(seriesSort = sort) } } },
@@ -759,6 +773,8 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
                     SimilarSheet(open, SimilarActions({ container.similar.open(open.id, open.title, dismissed) }, openEntry) { container.similar.add(it, container.announced::plan) }, container.similar::close)
                 }
                 order?.let { WatchOrderSheet(it, announced, OrderActions({ container.franchise.open(it.id, it.title) }, openEntry, container.announced::add), container.franchise::close) }
+                // Au-dessus de toutes les sections : l'épisode part même si la personne change d'onglet
+                series.undo?.let { UndoBar(it, container.series::undo, Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = sideMargin(), vertical = 8.dp)) }
             }
             if (following != null) NowPlayingBar(following, if (wide) Modifier.navigationBarsPadding() else Modifier) {
                 select(Section.WATCHING)

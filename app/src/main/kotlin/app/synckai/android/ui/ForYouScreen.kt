@@ -79,6 +79,8 @@ class ForYouActions(
     val onOpen: (String) -> Unit = {},
     /** « Ma liste » plutôt que « Nouveautés ». */
     val onOwn: (Boolean) -> Unit = {},
+    /** « À deux ». */
+    val onDuo: () -> Unit = {},
 )
 
 /** Une suggestion à la fois, tirée d'après les notes, ou un anime de « À regarder ». */
@@ -89,6 +91,10 @@ fun ForYouScreen(state: RecoState, actions: ForYouActions) = Column(
 ) {
     BackLine(stringResource(R.string.nav_watching), stringResource(R.string.reco_title), actions.onBack)
     Segmented(listOf(stringResource(R.string.reco_new), stringResource(R.string.reco_own)), if (state.own) 1 else 0) { actions.onOwn(it == 1) }
+    if (state.own) SecondaryButton(onClick = actions.onDuo, Modifier.fillMaxWidth()) {
+        SmallIcon(R.drawable.ic_user, null, 16.dp)
+        Text(stringResource(R.string.duo_open), modifier = Modifier.padding(start = 8.dp))
+    }
     val item = state.current
     when {
         state.failed -> StateCard(stringResource(R.string.reco_failed), actions.onRetry)

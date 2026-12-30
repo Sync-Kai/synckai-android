@@ -1,5 +1,6 @@
 package app.synckai.android.ui
 
+import app.synckai.android.core.list.PersonLink
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -51,11 +52,7 @@ fun LikersList(likers: Likers, onMember: (Int) -> Unit, onMore: () -> Unit) = La
     item { Text(counted(R.string.feed_likers, likers.count), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() }) }
     if (likers.members?.isEmpty() == true) item { Hint(stringResource(R.string.feed_likers_none)) }
     items(likers.members.orEmpty(), key = { it.id }) { member ->
-        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(MaterialTheme.shapes.small).clickable(role = Role.Button) { onMember(member.id) }, Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-            // Décoratif : le nom est écrit à côté
-            AsyncImage(member.picture, null, Modifier.size(32.dp).clip(CircleShape).background(MaterialTheme.colorScheme.outlineVariant), contentScale = ContentScale.Crop)
-            Text(member.name, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
+        MemberRow(member) { onMember(member.id) }
     }
     when {
         likers.failed -> item { StateCard(stringResource(R.string.entry_search_failed), onMore) }
@@ -64,4 +61,11 @@ fun LikersList(likers: Likers, onMember: (Int) -> Unit, onMore: () -> Unit) = La
         }
         likers.next != null -> item { SecondaryButton(onClick = onMore, Modifier.fillMaxWidth()) { Text(stringResource(R.string.feed_more)) } }
     }
+}
+
+@Composable
+internal fun MemberRow(member: PersonLink, onClick: () -> Unit) = Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(MaterialTheme.shapes.small).clickable(role = Role.Button, onClick = onClick), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+    // Décoratif : le nom est écrit à côté
+    AsyncImage(member.picture, null, Modifier.size(32.dp).clip(CircleShape).background(MaterialTheme.colorScheme.outlineVariant), contentScale = ContentScale.Crop)
+    Text(member.name, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
 }

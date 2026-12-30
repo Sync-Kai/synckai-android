@@ -1295,4 +1295,33 @@ Nur mit MyAnimeList zeigt die Glocke neue Folgen und Fortsetzungen, die SyncKai 
     <string name="news_72">„Errate den Anime“: jeden Tag ein unscharfes Cover aus deinen beendeten Anime
 „Dein Himmel“: deine beendeten Anime als Sternbilder, eines pro Genre
 Beides im Profil, mit AniList</string>
+    <string name="duo_title">Zu zweit</string>
+    <string name="duo_open">Zu zweit schauen</string>
+    <string name="duo_who">Mit wem schaust du?</string>
+    <string name="duo_public">Personen, denen du auf AniList folgst. Ihre Liste muss öffentlich sein.</string>
+    <string name="duo_nobody">Du folgst auf AniList noch niemandem.</string>
+    <string name="duo_reading">Ich lese, wem du folgst …</string>
+    <string name="duo_loading">Ich vergleiche eure beiden Listen …</string>
+    <string name="duo_failed">Die Liste von %1$s lässt sich nicht lesen. Vielleicht ist sie privat.</string>
+    <string name="duo_you">Du</string>
+    <string name="duo_common_text">In „Geplant“, bei dir und bei %1$s.</string>
+    <string name="duo_none">Noch nichts gemeinsam</string>
+    <string name="duo_none_text">Kein bereits erschienener Anime steht bei dir und bei %1$s in „Geplant“.</string>
+    <string name="duo_picked">Kais Wahl</string>
+    <string name="duo_pick">Kai entscheiden lassen</string>
+    <string name="duo_pick_again">Ein anderer</string>
+    <string name="duo_close">Eure Wertungen ähneln sich zu %1$d %%</string>
+    <string name="news_73">„Zu zweit“: die Anime, die du und eine Person, der du auf AniList folgst, beide sehen wollt
+Wie ähnlich eure Wertungen sind, und Kai kann für euch wählen
+In „Für dich“ › „Meine Liste“
+„Rückgängig“ gilt auch für „−“ und bleibt beim Wechsel des Tabs</string>
+    <plurals name="duo_common">
+        <item quantity="one">%1$d gemeinsamer Anime</item>
+        <item quantity="other">%1$d gemeinsame Anime</item>
+    </plurals>
+    <plurals name="duo_close_text">
+        <item quantity="one">Anhand von %1$d Serie, die ihr beide bewertet habt.</item>
+        <item quantity="other">Anhand der %1$d Serien, die ihr beide bewertet habt.</item>
+    </plurals>
+    <string name="series_back">Zurück zu Folge %1$d von %2$s</string>
 </resources>

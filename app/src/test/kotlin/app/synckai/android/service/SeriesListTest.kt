@@ -169,6 +169,16 @@ class SeriesListTest {
         assertEquals(listOf(3, 5), progress())
     }
 
+    @Test fun aRemovedEpisodeCanComeBack() {
+        val list = open()
+        list.edit(list.read().first(), ListEdit.Step(-1))
+        val state = list.wait { it.undo != null }
+        assertEquals("visible tout de suite", listOf(2, 2, true), listOf(state.series?.first()?.progress, state.undo?.episode, state.undo?.removed))
+        list.undo()
+        assertEquals(3, list.wait { it.waiting.isEmpty() }.series?.first()?.progress)
+        assertEquals("rien n'est écrit", listOf(3, 5), progress())
+    }
+
     @Test fun undoOnlyTakesBackTheLastSwipe() {
         val list = open()
         repeat(2) { list.addOne(list.wait { state -> state.series != null }.series!!.first()) }

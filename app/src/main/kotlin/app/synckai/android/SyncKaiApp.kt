@@ -1,5 +1,7 @@
 package app.synckai.android
 
+import app.synckai.android.service.AniListDuo
+import app.synckai.android.service.DuoReader
 import app.synckai.android.core.profile.GuessGame
 import app.synckai.android.data.parseVoice
 import app.synckai.android.service.readSigned
@@ -232,6 +234,7 @@ class AppContainer(context: Context) {
     val translator = SynopsisTranslator(scope, OnDeviceTranslator, journal)
     val similar = SimilarReader(scope, account, listApi, journal)
     val reco = RecoReader(scope, jsonStore(context, "reco.json", RecoCache.serializer(), RecoCache()), account, listApi, journal, announced::plan)
+    val duo = DuoReader(scope, AniListDuo(account, listApi, feedSource::me))
     val franchise = FranchiseReader(scope, account, listApi, journal)
     val profile = ProfileReader(scope, account.account) { aniListProfile(it, account, listApi, journal) }
     val malProfile = ProfileReader(scope, malAccount.account, malList::profile)

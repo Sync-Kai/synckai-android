@@ -1328,4 +1328,35 @@ Con il solo MyAnimeList, la campanella mostra i nuovi episodi e i sequel individ
     <string name="news_72">«Indovina l\'anime»: ogni giorno, una copertina sfocata tra i tuoi anime finiti
 «Il tuo cielo»: i tuoi anime finiti in costellazioni, una per genere
 Entrambi sono in Profilo, con AniList</string>
+    <string name="duo_title">In due</string>
+    <string name="duo_open">Guardare in due</string>
+    <string name="duo_who">Con chi guardi?</string>
+    <string name="duo_public">Le persone che segui su AniList. La loro lista deve essere pubblica.</string>
+    <string name="duo_nobody">Non segui ancora nessuno su AniList.</string>
+    <string name="duo_reading">Leggo chi segui…</string>
+    <string name="duo_loading">Confronto le vostre due liste…</string>
+    <string name="duo_failed">Impossibile leggere la lista di %1$s. Forse è privata.</string>
+    <string name="duo_you">Tu</string>
+    <string name="duo_common_text">In «Da vedere», da te e da %1$s.</string>
+    <string name="duo_none">Ancora niente in comune</string>
+    <string name="duo_none_text">Nessun anime già uscito è sia nel tuo «Da vedere» sia in quello di %1$s.</string>
+    <string name="duo_picked">La scelta di Kai</string>
+    <string name="duo_pick">Lascia scegliere Kai</string>
+    <string name="duo_pick_again">Un altro</string>
+    <string name="duo_close">I vostri voti si somigliano al %1$d%%</string>
+    <string name="news_73">«In due»: gli anime che tu e una persona che segui su AniList volete vedere entrambi
+Quanto si somigliano i vostri voti, e Kai può scegliere per voi
+In «Per te» › «La mia lista»
+«Annulla» vale anche per «−» e resta quando cambi scheda</string>
+    <plurals name="duo_common">
+        <item quantity="one">%1$d anime in comune</item>
+        <item quantity="many">%1$d anime in comune</item>
+        <item quantity="other">%1$d anime in comune</item>
+    </plurals>
+    <plurals name="duo_close_text">
+        <item quantity="one">In base a %1$d serie votata da entrambi.</item>
+        <item quantity="many">In base alle %1$d serie votate da entrambi.</item>
+        <item quantity="other">In base alle %1$d serie votate da entrambi.</item>
+    </plurals>
+    <string name="series_back">Ritorno all\'episodio %1$d di %2$s</string>
 </resources>

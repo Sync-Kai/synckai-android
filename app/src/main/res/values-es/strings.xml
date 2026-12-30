@@ -1328,4 +1328,35 @@ Solo con MyAnimeList, la campana muestra los nuevos episodios y secuelas que ha 
     <string name="news_72">«Adivina el anime»: cada día, una portada borrosa de tus animes terminados
 «Tu cielo»: tus animes terminados en constelaciones, una por género
 Ambos están en Perfil, con AniList</string>
+    <string name="duo_title">En pareja</string>
+    <string name="duo_open">Ver con alguien</string>
+    <string name="duo_who">¿Con quién vas a ver algo?</string>
+    <string name="duo_public">Las personas que sigues en AniList. Su lista debe ser pública.</string>
+    <string name="duo_nobody">Todavía no sigues a nadie en AniList.</string>
+    <string name="duo_reading">Leyendo a quién sigues…</string>
+    <string name="duo_loading">Comparando las dos listas…</string>
+    <string name="duo_failed">No se puede leer la lista de %1$s. Quizá sea privada.</string>
+    <string name="duo_you">Tú</string>
+    <string name="duo_common_text">En «Pendiente», en tu lista y en la de %1$s.</string>
+    <string name="duo_none">Nada en común por ahora</string>
+    <string name="duo_none_text">Ningún anime ya estrenado está a la vez en tu «Pendiente» y en el de %1$s.</string>
+    <string name="duo_picked">La elección de Kai</string>
+    <string name="duo_pick">Que elija Kai</string>
+    <string name="duo_pick_again">Otro</string>
+    <string name="duo_close">Vuestras notas se parecen en un %1$d %%</string>
+    <string name="news_73">«En pareja»: los animes que tú y alguien a quien sigues en AniList queréis ver
+Cuánto se parecen vuestras notas, y Kai puede elegir por vosotros
+En «Para ti» › «Mi lista»
+«Deshacer» también vale para «−» y sigue ahí al cambiar de pestaña</string>
+    <plurals name="duo_common">
+        <item quantity="one">%1$d anime en común</item>
+        <item quantity="many">%1$d animes en común</item>
+        <item quantity="other">%1$d animes en común</item>
+    </plurals>
+    <plurals name="duo_close_text">
+        <item quantity="one">Según %1$d serie que habéis puntuado los dos.</item>
+        <item quantity="many">Según las %1$d series que habéis puntuado los dos.</item>
+        <item quantity="other">Según las %1$d series que habéis puntuado los dos.</item>
+    </plurals>
+    <string name="series_back">De vuelta al episodio %1$d de %2$s</string>
 </resources>

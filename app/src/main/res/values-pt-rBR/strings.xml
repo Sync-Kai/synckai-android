@@ -1328,4 +1328,35 @@ Só com o MyAnimeList, o sino mostra os novos episódios e sequências que o Syn
     <string name="news_72">“Adivinhe o anime”: todo dia, uma capa desfocada entre os animes que você terminou
 “Seu céu”: seus animes terminados em constelações, uma por gênero
 Os dois ficam em Perfil, com o AniList</string>
+    <string name="duo_title">A dois</string>
+    <string name="duo_open">Assistir a dois</string>
+    <string name="duo_who">Com quem você vai assistir?</string>
+    <string name="duo_public">As pessoas que você segue no AniList. A lista delas precisa ser pública.</string>
+    <string name="duo_nobody">Você ainda não segue ninguém no AniList.</string>
+    <string name="duo_reading">Lendo quem você segue…</string>
+    <string name="duo_loading">Comparando as duas listas…</string>
+    <string name="duo_failed">Não foi possível ler a lista de %1$s. Talvez seja privada.</string>
+    <string name="duo_you">Você</string>
+    <string name="duo_common_text">Em “Quero assistir”, na sua lista e na de %1$s.</string>
+    <string name="duo_none">Nada em comum por enquanto</string>
+    <string name="duo_none_text">Nenhum anime já lançado está ao mesmo tempo no seu “Quero assistir” e no de %1$s.</string>
+    <string name="duo_picked">A escolha do Kai</string>
+    <string name="duo_pick">Deixar o Kai escolher</string>
+    <string name="duo_pick_again">Outro</string>
+    <string name="duo_close">Suas notas são %1$d%% parecidas</string>
+    <string name="news_73">“A dois”: os animes que você e alguém que você segue no AniList querem assistir
+O quanto suas notas se parecem, e o Kai pode escolher por vocês
+Em “Para você” › “Minha lista”
+“Desfazer” também vale para “−” e continua ao trocar de aba</string>
+    <plurals name="duo_common">
+        <item quantity="one">%1$d anime em comum</item>
+        <item quantity="many">%1$d animes em comum</item>
+        <item quantity="other">%1$d animes em comum</item>
+    </plurals>
+    <plurals name="duo_close_text">
+        <item quantity="one">Com base em %1$d série avaliada pelos dois.</item>
+        <item quantity="many">Com base nas %1$d séries avaliadas pelos dois.</item>
+        <item quantity="other">Com base nas %1$d séries avaliadas pelos dois.</item>
+    </plurals>
+    <string name="series_back">De volta ao episódio %1$d de %2$s</string>
 </resources>

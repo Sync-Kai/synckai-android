@@ -1,5 +1,6 @@
 package app.synckai.android.ui
 
+import app.synckai.android.core.list.Badge
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.animate
 import androidx.compose.foundation.background
@@ -64,6 +65,9 @@ import kotlinx.coroutines.launch
 /** Il reste un épisode à marquer. */
 internal val Series.canAdvance get() = episodes.let { it == null || progress < it }
 
+/** Et il est sorti, pour ce qu'on en sait : le bouton « + » reste là pour une avant-première. */
+internal fun Series.canWatch(now: Long) = canAdvance && badge(now) !is Badge.Upcoming
+
 /** Vers la droite : un épisode de plus, `null` s'il n'en reste pas ; vers la gauche : mettre en pause. Rien avant 72 dp, et un geste plus long n'en fait pas plus. */
 @Composable
 internal fun SwipeRow(enabled: Boolean, onAdd: (() -> Unit)?, onPause: () -> Unit, content: @Composable () -> Unit) {
@@ -109,7 +113,7 @@ internal fun UndoBar(undo: SeriesUndo, onUndo: () -> Unit, modifier: Modifier = 
     Alignment.CenterVertically,
 ) {
     Text(
-        stringResource(R.string.series_added, undo.episode, undo.series.title),
+        stringResource(if (undo.removed) R.string.series_back else R.string.series_added, undo.episode, undo.series.title),
         style = MaterialTheme.typography.bodyMedium,
         maxLines = 2,
         overflow = TextOverflow.Ellipsis,
@@ -152,7 +156,7 @@ internal fun SeriesPreview(series: Series, now: Long, busy: Boolean, actions: Se
         }
         series.links.forEach { link -> MenuItem(stringResource(R.string.preview_on, link.platform.label), leading = { PlatformLogo(link.platform, 20.dp) }) { onClose(); actions.onOpen(link.url) } }
         if (!busy) {
-            if (series.canAdvance) item(R.drawable.ic_plus, stringResource(R.string.preview_add), Palette.Mint) { actions.onAddOne(series) }
+            if (series.canWatch(now)) item(R.drawable.ic_plus, stringResource(R.string.preview_add), Palette.Mint) { actions.onAddOne(series) }
             item(R.drawable.ic_star, stringResource(R.string.series_rate), Palette.Butter, onRate)
             item(R.drawable.ic_pencil, stringResource(R.string.notes_menu), Palette.Lavender) { actions.onNotes(series) }
             item(R.drawable.ic_pause, stringResource(ListStatus.PAUSED.action), Palette.Butter, onPause)

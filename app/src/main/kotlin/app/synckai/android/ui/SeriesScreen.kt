@@ -112,7 +112,6 @@ class SeriesActions(
     val onEdit: (Series, ListEdit) -> Unit = { _, _ -> },
     /** Un épisode de plus, annulable quelques secondes. */
     val onAddOne: (Series) -> Unit = {},
-    val onUndo: () -> Unit = {},
     val onRate: (Series, Double) -> Unit = { _, _ -> },
     val onSort: (SeriesSort) -> Unit = {},
     /** `true` : ne plus synchroniser ; `false` : réactiver. */
@@ -150,11 +149,11 @@ fun SeriesScreen(state: SeriesState, account: Account, sort: SeriesSort, now: Lo
         state.series.orEmpty().sortedFor(sort, now, Collator.getInstance()::compare).partition { it.isDormant(now, dormantDays) }
     }
     val row: @Composable (Series) -> Unit = { series ->
-        SwipeRow(series.id !in state.busy, { actions.onAddOne(series) }.takeIf { series.canAdvance }, { asked = series to ListStatus.PAUSED }) {
+        SwipeRow(series.id !in state.busy, { actions.onAddOne(series) }.takeIf { series.canWatch(now) }, { asked = series to ListStatus.PAUSED }) {
             SeriesRow(series, now, series.id in state.waiting && series.id !in state.held, series.id in state.busy, series.id in excluded, links, actions, onPreview = { previewed = series.id }, onRate = { rating = series }, onRemove = { removing = series }, onStatus = { asked = series to it })
         }
     }
-    Box { LazyColumn(
+    LazyColumn(
         modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
         contentPadding = PaddingValues(horizontal = sideMargin(), vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -192,8 +191,6 @@ fun SeriesScreen(state: SeriesState, account: Account, sort: SeriesSort, now: Lo
             // La plus longtemps oubliée d'abord
             if (dormantOpen) item { RowCard(dormant.sortedBy { it.updatedAt }, Series::id, row) }
         }
-    }
-        state.undo?.let { UndoBar(it, actions.onUndo, Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = sideMargin(), vertical = 8.dp)) }
     }
     previewed?.let { id ->
         // Partie de la liste entre-temps : l'aperçu se ferme

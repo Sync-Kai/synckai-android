@@ -50,8 +50,8 @@ data class WaitingStep(val series: Series, val delta: Int, val at: Long, val hel
     fun isHeld(now: Long) = held - now in 1..HOLD_MS
 }
 
-/** Épisode ajouté en glissant, encore annulable. */
-class SeriesUndo(val series: Series, val episode: Int)
+/** Épisode ajouté en glissant ou retiré, encore annulable. `episode` : l'épisode ajouté, ou celui où l'on revient. */
+class SeriesUndo(val series: Series, val episode: Int, val removed: Boolean = false)
 
 /** Dernière liste lue, affichée sans attendre le réseau. `session` : la connexion à laquelle elle appartient. */
 @Serializable
@@ -208,7 +208,8 @@ class SeriesList(
     }
 
     fun edit(series: Series, edit: ListEdit) {
-        if (edit is ListEdit.Step && (!online.value || series.id in state.value.waiting)) keepStep(series, edit.delta)
+        if (edit is ListEdit.Step && edit.delta < 0 && online.value) later(series, edit.delta)
+        else if (edit is ListEdit.Step && (!online.value || series.id in state.value.waiting)) keepStep(series, edit.delta)
         else {
             val shelf = chosen()
             scope.launch {
@@ -220,14 +221,16 @@ class SeriesList(
     }
 
     /** Un épisode de plus, montré aussitôt et envoyé après `hold` ms. Gardé sur le téléphone : l'application fermée entre-temps, il partira à la prochaine lecture. */
-    fun addOne(series: Series) {
+    fun addOne(series: Series) = later(series, 1)
+
+    private fun later(series: Series, delta: Int) {
         val shelf = chosen()
         val session = shelf.session ?: return
         if (series.id in shown.value.busy) return
         scope.launch {
             val held = System.currentTimeMillis() + hold
-            if (!keep(shelf, session, series, 1, held)) return@launch
-            val undo = SeriesUndo(series, series.progress + 1)
+            if (!keep(shelf, session, series, delta, held)) return@launch
+            val undo = SeriesUndo(series, series.progress + delta, delta < 0)
             shown.update { it.copy(undo = undo, notice = null) }
             delay(hold)
             shown.update { if (it.undo === undo) it.copy(undo = null) else it }
@@ -235,9 +238,9 @@ class SeriesList(
         }
     }
 
-    /** Annule le dernier épisode ajouté en glissant. */
+    /** Annule le dernier épisode ajouté en glissant, ou retiré. */
     fun undo() {
-        shown.getAndUpdate { it.copy(undo = null) }.undo?.let { keepStep(it.series, -1) }
+        shown.getAndUpdate { it.copy(undo = null) }.undo?.let { keepStep(it.series, if (it.removed) 1 else -1) }
     }
 
     /** L'attente est finie. `held` : seulement si rien n'a été ajouté depuis. */

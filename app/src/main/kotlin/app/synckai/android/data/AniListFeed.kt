@@ -37,6 +37,11 @@ internal const val LIKE = "mutation(\$id:Int,\$type:LikeableType){ToggleLikeV2(i
 /** Membres qui aiment une activité ou un commentaire. */
 internal const val LIKERS = "query(\$id:Int,\$type:LikeableType,\$page:Int){Page(page:\$page,perPage:50){pageInfo{hasNextPage}likes(likeableId:\$id,type:\$type){id name avatar{medium}}}}"
 
+/** Membres que la personne suit. */
+internal const val FOLLOWED = "query(\$me:Int!,\$page:Int){Page(page:\$page,perPage:50){pageInfo{hasNextPage}following(userId:\$me,sort:USERNAME){id name avatar{medium}}}}"
+
+internal fun parseFollowed(data: JsonObject): LikerPage? = data.read("Page", RawFollowed.serializer())?.let { page -> LikerPage(page.following.mapNotNull { it?.toLink() }, page.pageInfo.hasNextPage) }
+
 internal fun parseLikers(data: JsonObject): LikerPage? = data.read("Page", RawLikers.serializer())?.let { page -> LikerPage(page.likes.mapNotNull { it?.toLink() }, page.pageInfo.hasNextPage) }
 
 internal fun parseLike(data: JsonObject): Like? = data.read("ToggleLikeV2", RawLike.serializer())?.let { Like(it.likeCount, it.isLiked) }
@@ -85,6 +90,7 @@ internal data class RawActivity(val id: Int = 0, val createdAt: Long? = null, va
 }
 
 @Serializable private data class RawLike(val likeCount: Int, val isLiked: Boolean = false)
+@Serializable private data class RawFollowed(val following: List<RawMember?>, val pageInfo: RawNext = RawNext())
 @Serializable private data class RawLikers(val likes: List<RawMember?>, val pageInfo: RawNext = RawNext())
 @Serializable private data class RawDeleted(val deleted: Boolean = false)
 @Serializable private data class RawReplies(val activityReplies: List<RawReply>, val pageInfo: RawNext = RawNext())

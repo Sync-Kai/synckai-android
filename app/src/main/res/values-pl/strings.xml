@@ -1361,4 +1361,37 @@ Z samym MyAnimeList dzwonek pokazuje nowe odcinki i kontynuacje znalezione przez
     <string name="news_72">„Zgadnij anime”: codziennie rozmyta okładka jednego z twoich ukończonych anime
 „Twoje niebo”: ukończone anime jako gwiazdozbiory, po jednym na gatunek
 Oba znajdziesz w Profilu, z AniList</string>
+    <string name="duo_title">We dwoje</string>
+    <string name="duo_open">Oglądaj we dwoje</string>
+    <string name="duo_who">Z kim oglądasz?</string>
+    <string name="duo_public">Osoby, które obserwujesz na AniList. Ich lista musi być publiczna.</string>
+    <string name="duo_nobody">Nie obserwujesz jeszcze nikogo na AniList.</string>
+    <string name="duo_reading">Odczytuję, kogo obserwujesz…</string>
+    <string name="duo_loading">Porównuję wasze listy…</string>
+    <string name="duo_failed">Nie można odczytać listy %1$s. Może być prywatna.</string>
+    <string name="duo_you">Ty</string>
+    <string name="duo_common_text">Na liście „Planuję”, u ciebie i u %1$s.</string>
+    <string name="duo_none">Na razie nic wspólnego</string>
+    <string name="duo_none_text">Żadne dostępne już anime nie jest jednocześnie na twojej liście „Planuję” i na liście %1$s.</string>
+    <string name="duo_picked">Wybór Kaia</string>
+    <string name="duo_pick">Niech Kai wybierze</string>
+    <string name="duo_pick_again">Inne</string>
+    <string name="duo_close">Wasze oceny są podobne w %1$d%%</string>
+    <string name="news_73">„We dwoje”: anime, które ty i osoba obserwowana na AniList planujecie obejrzeć
+Podobieństwo waszych ocen, a Kai może wybrać za was
+W „Dla ciebie” › „Moja lista”
+„Cofnij” działa też dla „−” i zostaje po zmianie karty</string>
+    <plurals name="duo_common">
+        <item quantity="one">%1$d wspólne anime</item>
+        <item quantity="few">%1$d wspólne anime</item>
+        <item quantity="many">%1$d wspólnych anime</item>
+        <item quantity="other">%1$d wspólne anime</item>
+    </plurals>
+    <plurals name="duo_close_text">
+        <item quantity="one">Na podstawie %1$d serii ocenionej przez was oboje.</item>
+        <item quantity="few">Na podstawie %1$d serii ocenionych przez was oboje.</item>
+        <item quantity="many">Na podstawie %1$d serii ocenionych przez was oboje.</item>
+        <item quantity="other">Na podstawie %1$d serii ocenionych przez was oboje.</item>
+    </plurals>
+    <string name="series_back">Powrót do odcinka %1$d serii %2$s</string>
 </resources>
