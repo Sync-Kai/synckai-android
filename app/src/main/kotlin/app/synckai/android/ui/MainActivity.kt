@@ -582,7 +582,9 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
                                 val openListed: (Int) -> Unit = { id ->
                                     if (id > 0) openFromList(aniListPage(id)) else container.scope.launch { container.malList.mediaId(-id)?.let { openFromList(aniListPage(it)) } ?: context.openPage(malPage(-id)) }
                                 }
-                                ListsScreen(lists, openListed, settings.listFormat, { format -> container.scope.launch { container.settingsStore.updateData { it.copy(listFormat = format) } } }) { ListsTabs(listsService, bothConnected, { chosenService = it }, watchingBubble, serviceBubble) { myLists = it } }
+                                ListsScreen(lists, openListed, ListView(settings.listFormat, settings.listSort, settings.pinned), { change ->
+                                    container.scope.launch { container.settingsStore.updateData { it -> change(ListView(it.listFormat, it.listSort, it.pinned)).let { now -> it.copy(listFormat = now.format, listSort = now.sort, pinned = now.pinned) } } }
+                                }) { ListsTabs(listsService, bothConnected, { chosenService = it }, watchingBubble, serviceBubble) { myLists = it } }
                             }
                         }
                     } else {

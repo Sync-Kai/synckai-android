@@ -1607,4 +1607,18 @@
         <item quantity="other">Nota 8 ou mais de %1$d pessoas que você segue</item>
     </plurals>
     <string name="origin_since">desde %1$s</string>
+    <string name="lists_sort_score">Minha nota</string>
+    <string name="lists_sort_added">Adicionados recentemente</string>
+    <string name="lists_sort_shortest">Mais curtos</string>
+    <string name="lists_sort_average">Nota do AniList</string>
+    <string name="lists_filter">Filtrar por gênero</string>
+    <string name="lists_filtered">Filtrar por gênero, %1$s</string>
+    <string name="lists_first">Assistir primeiro</string>
+    <string name="lists_pin">Assistir %1$s primeiro</string>
+    <string name="lists_unpin">Devolver %1$s ao seu lugar</string>
+    <plurals name="lists_titles">
+        <item quantity="one">%1$s título</item>
+        <item quantity="many">%1$s títulos</item>
+        <item quantity="other">%1$s títulos</item>
+    </plurals>
 </resources>

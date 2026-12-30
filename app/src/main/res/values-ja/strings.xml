@@ -1514,4 +1514,16 @@
         <item quantity="other">フォロー中の%1$d人が8点以上</item>
     </plurals>
     <string name="origin_since">%1$s年から</string>
+    <string name="lists_sort_score">自分の評価</string>
+    <string name="lists_sort_added">追加が新しい順</string>
+    <string name="lists_sort_shortest">短い順</string>
+    <string name="lists_sort_average">AniListの評価</string>
+    <string name="lists_filter">ジャンルで絞り込む</string>
+    <string name="lists_filtered">ジャンルで絞り込む：%1$s</string>
+    <string name="lists_first">まず見たい</string>
+    <string name="lists_pin">「%1$s」をまず見る</string>
+    <string name="lists_unpin">「%1$s」を元の位置に戻す</string>
+    <plurals name="lists_titles">
+        <item quantity="other">%1$s作品</item>
+    </plurals>
 </resources>

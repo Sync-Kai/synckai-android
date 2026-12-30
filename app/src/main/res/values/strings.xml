@@ -1562,4 +1562,17 @@
         <item quantity="other">Rated 8 or more by %1$d people you follow</item>
     </plurals>
     <string name="origin_since">since %1$s</string>
+    <string name="lists_sort_score">My score</string>
+    <string name="lists_sort_added">Recently added</string>
+    <string name="lists_sort_shortest">Shortest first</string>
+    <string name="lists_sort_average">AniList score</string>
+    <string name="lists_filter">Filter by genre</string>
+    <string name="lists_filtered">Filter by genre, %1$s</string>
+    <string name="lists_first">Watch first</string>
+    <string name="lists_pin">Watch %1$s first</string>
+    <string name="lists_unpin">Put %1$s back in its place</string>
+    <plurals name="lists_titles">
+        <item quantity="one">%1$s title</item>
+        <item quantity="other">%1$s titles</item>
+    </plurals>
 </resources>

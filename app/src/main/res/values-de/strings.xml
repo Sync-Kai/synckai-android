@@ -1560,4 +1560,17 @@
         <item quantity="other">8 oder mehr von %1$d Personen, denen du folgst</item>
     </plurals>
     <string name="origin_since">seit %1$s</string>
+    <string name="lists_sort_score">Meine Bewertung</string>
+    <string name="lists_sort_added">Zuletzt hinzugefügt</string>
+    <string name="lists_sort_shortest">Kürzeste zuerst</string>
+    <string name="lists_sort_average">AniList-Bewertung</string>
+    <string name="lists_filter">Nach Genre filtern</string>
+    <string name="lists_filtered">Nach Genre filtern, %1$s</string>
+    <string name="lists_first">Zuerst ansehen</string>
+    <string name="lists_pin">%1$s zuerst ansehen</string>
+    <string name="lists_unpin">%1$s zurück an seinen Platz</string>
+    <plurals name="lists_titles">
+        <item quantity="one">%1$s Titel</item>
+        <item quantity="other">%1$s Titel</item>
+    </plurals>
 </resources>

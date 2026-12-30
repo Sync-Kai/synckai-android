@@ -11,8 +11,38 @@ data class AnimeList(val status: ListStatus? = null, val name: String? = null, v
     val key: String get() = name?.let { "custom/$it" } ?: "status/$status"
 }
 
-/** `score` : sur 10, 0 sans note. */
-data class ListAnime(val id: Int, val title: String, val cover: String? = null, val progress: Int = 0, val episodes: Int? = null, val score: Double = 0.0, val english: String? = null)
+/** `score` : sur 10, 0 sans note ; `minutes` : par épisode ; `average` : note d'AniList, sur 100 ; `added` : en millisecondes, 0 si on ne le sait pas. */
+data class ListAnime(
+    val id: Int, val title: String, val cover: String? = null, val progress: Int = 0, val episodes: Int? = null, val score: Double = 0.0, val english: String? = null,
+    val minutes: Int? = null, val format: String? = null, val genres: List<String> = emptyList(), val average: Int? = null, val added: Long = 0,
+) {
+    /** Du premier au dernier épisode, `null` tant que leur nombre n'est pas connu. */
+    val length: Int? get() = if (minutes == null || episodes == null) null else minutes * episodes
+}
+
+enum class ListSort { SCORE, ADDED, SHORTEST, AVERAGE, TITLE }
+
+/** Les tris que ces animes permettent : MyAnimeList ne donne ici ni durée, ni date d'ajout, ni note moyenne. */
+fun List<ListAnime>.sorts(): List<ListSort> = ListSort.entries.filter { sort ->
+    when (sort) {
+        ListSort.SCORE, ListSort.TITLE -> true
+        ListSort.ADDED -> any { it.added > 0 }
+        ListSort.SHORTEST -> any { it.length != null }
+        ListSort.AVERAGE -> any { it.average != null }
+    }
+}
+
+/** Dans une liste déjà rangée par note puis par titre, qui départage donc les égalités. Ce qui manque va à la fin ; `pinned` passe avant tout le reste. */
+fun List<ListAnime>.sortedBy(sort: ListSort, pinned: Set<Int>, compareTitles: (String, String) -> Int): List<ListAnime> = when (sort) {
+    ListSort.SCORE -> this
+    ListSort.ADDED -> sortedByDescending { it.added }
+    ListSort.SHORTEST -> sortedBy { it.length ?: Int.MAX_VALUE }
+    ListSort.AVERAGE -> sortedByDescending { it.average ?: 0 }
+    ListSort.TITLE -> sortedWith { a, b -> compareTitles(a.title, b.title) }
+}.sortedBy { it.id !in pinned }
+
+/** Genres d'une liste, et combien d'animes en ont. */
+fun List<ListAnime>.genres(): Map<String, Int> = flatMap { it.genres }.groupingBy { it }.eachCount()
 
 /**
  * Les listes à montrer : d'abord les personnalisées, vides comprises, dans l'ordre d'AniList (`names`), puis celles des statuts.

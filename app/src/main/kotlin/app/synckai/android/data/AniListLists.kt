@@ -12,7 +12,7 @@ import kotlinx.serialization.json.booleanOrNull
 import java.text.Collator
 
 internal const val OWN_LISTS = "query(\$user:Int!){MediaListCollection(userId:\$user,type:ANIME){user{mediaListOptions{animeList{customLists}}}" +
-    "lists{name isCustomList status entries{progress score(format:POINT_10_DECIMAL)media{id episodes title{userPreferred english}coverImage{medium}}}}}}"
+    "lists{name isCustomList status entries{progress score(format:POINT_10_DECIMAL)createdAt media{id episodes duration format averageScore genres title{userPreferred english}coverImage{medium}}}}}}"
 
 /** Listes de la personne, par statut et personnalisées. `null` si la réponse n'a pas la forme attendue. */
 internal fun parseOwnLists(data: JsonObject): List<AnimeList>? = data.read("MediaListCollection", OwnCollection.serializer())?.let { all ->
@@ -38,9 +38,12 @@ internal fun JsonElement?.toCustomLists(): Map<String, Boolean> = (this as? Json
 @Serializable private data class OwnOptions(val animeList: OwnNames? = null)
 @Serializable private data class OwnNames(val customLists: List<String>? = null)
 @Serializable private data class OwnGroup(val name: String? = null, val isCustomList: Boolean = false, val status: ListStatus? = null, val entries: List<OwnListed> = emptyList())
-@Serializable private data class OwnListed(val progress: Int = 0, val score: Double = 0.0, val media: OwnAnime) {
-    fun toAnime() = ListAnime(media.id, media.title.userPreferred ?: "#${media.id}", media.coverImage.medium.image(), progress, media.episodes, score, media.title.english)
+@Serializable private data class OwnListed(val progress: Int = 0, val score: Double = 0.0, val createdAt: Long? = null, val media: OwnAnime) {
+    fun toAnime() = ListAnime(
+        media.id, media.title.userPreferred ?: "#${media.id}", media.coverImage.medium.image(), progress, media.episodes, score, media.title.english,
+        media.duration, media.format, media.genres, media.averageScore, (createdAt ?: 0) * 1000,
+    )
 }
-@Serializable private data class OwnAnime(val id: Int, val episodes: Int? = null, val title: OwnTitle = OwnTitle(), val coverImage: OwnCover = OwnCover())
+@Serializable private data class OwnAnime(val id: Int, val episodes: Int? = null, val duration: Int? = null, val format: String? = null, val averageScore: Int? = null, val genres: List<String> = emptyList(), val title: OwnTitle = OwnTitle(), val coverImage: OwnCover = OwnCover())
 @Serializable private data class OwnTitle(val userPreferred: String? = null, val english: String? = null)
 @Serializable private data class OwnCover(val medium: String? = null)

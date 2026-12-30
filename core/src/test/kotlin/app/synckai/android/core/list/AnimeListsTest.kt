@@ -26,4 +26,22 @@ class AnimeListsTest {
         val there = mapOf("A" to true, "B" to false, "C" to false, "D" to true)
         assertEquals(listOf("C", "D"), after.listsFor(before, there))
     }
+
+    @Test fun sortsAndGenres() {
+        val animes = listOf(
+            anime(1, "D", 9.0).copy(minutes = 24, episodes = 12, average = 80, added = 10, genres = listOf("Drama", "Comedy")),
+            anime(2, "B").copy(minutes = 100, episodes = 1, added = 30, genres = listOf("Drama")),
+            anime(3, "C").copy(minutes = 24, average = 90, added = 20),
+            anime(4, "A"),
+        )
+        fun order(sort: ListSort, pinned: Set<Int> = emptySet()) = animes.sortedBy(sort, pinned, String::compareTo).map { it.id }
+        assertEquals(listOf(2, 3, 1, 4), order(ListSort.ADDED))
+        assertEquals("durée inconnue à la fin", listOf(2, 1, 3, 4), order(ListSort.SHORTEST))
+        assertEquals(listOf(3, 1, 2, 4), order(ListSort.AVERAGE))
+        assertEquals(listOf(4, 2, 3, 1), order(ListSort.TITLE))
+        assertEquals("à voir en premier", listOf(3, 4, 1, 2), order(ListSort.SCORE, setOf(4, 3)))
+        assertEquals(mapOf("Drama" to 2, "Comedy" to 1), animes.genres())
+        assertEquals(ListSort.entries, animes.sorts())
+        assertEquals("comme sur MyAnimeList", listOf(ListSort.SCORE, ListSort.TITLE), animes.takeLast(1).sorts())
+    }
 }

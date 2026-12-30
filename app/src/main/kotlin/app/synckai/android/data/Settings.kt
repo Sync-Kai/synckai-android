@@ -1,5 +1,6 @@
 package app.synckai.android.data
 
+import app.synckai.android.core.list.ListSort
 import app.synckai.android.BuildConfig
 import app.synckai.android.core.list.Delays
 import app.synckai.android.core.list.DORMANT_DAYS
@@ -62,6 +63,9 @@ data class Settings(
     /** Commentaires d'un épisode pas encore vu : cachés jusqu'à ce qu'on les touche. */
     val spoilerShield: Boolean = true,
     val listFormat: ListFormat = ListFormat.ROWS,
+    val listSort: ListSort = ListSort.SCORE,
+    /** « À voir en premier » : animes gardés en haut de « À regarder », par numéro AniList, ou MyAnimeList en négatif. Rien n'en est écrit sur leurs sites. */
+    val pinned: Set<Int> = emptySet(),
     val theme: ThemeChoice = ThemeChoice.DARK,
     /** Fil d'AniList rangé par anime plutôt que dans l'ordre. */
     val feedByAnime: Boolean = true,

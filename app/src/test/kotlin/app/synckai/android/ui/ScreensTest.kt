@@ -1,5 +1,6 @@
 package app.synckai.android.ui
 
+import app.synckai.android.core.list.ListSort
 import app.synckai.android.service.RecoSource
 import app.synckai.android.service.CritiqueState
 import app.synckai.android.core.list.Critique
@@ -3262,6 +3263,34 @@ class ScreensTest {
         compose.onNodeWithText("Tes listes sont encore vides.").assertIsDisplayed()
     }
 
+    @Test @Config(qualifiers = "fr-w411dp-h1100dp-xhdpi") fun sortingAndFilteringMyLists() {
+        fun planned(id: Int, title: String, episodes: Int, minutes: Int, genres: List<String>, average: Int) =
+            ListAnime(id, title, null, 0, episodes, minutes = minutes, format = if (episodes == 1) "MOVIE" else "TV", genres = genres, average = average, added = now - id * 86_400_000L)
+        val animes = listOf(planned(3, "La lanterne bleue", 1, 102, listOf("Fantasy"), 88), planned(2, "Marée haute", 11, 23, listOf("Drama", "Romance"), 84), planned(1, "Rail 9", 12, 24, listOf("Action", "Drama"), 81))
+        var view by mutableStateOf(ListView())
+        show("lists-sorted") { ListsScreen(ListsState(listOf(AnimeList(ListStatus.PLANNING, animes = animes))), {}, view, { view = it(view) }) { WatchingTabs(true) {} } }
+        val order = { animes.map { it.title }.sortedBy { compose.onNodeWithText(it).fetchSemanticsNode().positionInRoot.y } }
+        compose.onNodeWithText("3 titres · ≈ 11 h").assertIsDisplayed()
+        compose.onNodeWithText("Film · ≈ 1,5 h").assertExists()
+        compose.onNodeWithText("Ma note").performClick()
+        compose.onNodeWithText("Ajout récent").performClick()
+        assertEquals(ListSort.ADDED, view.sort)
+        assertEquals(listOf("Rail 9", "Marée haute", "La lanterne bleue"), order())
+        compose.onNodeWithContentDescription("Voir La lanterne bleue en premier").performClick()
+        compose.onNodeWithText("À voir en premier").assertIsDisplayed()
+        assertEquals("épinglé, avant les plus récents", "La lanterne bleue", order().first())
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/lists-pinned.png")
+        compose.onNodeWithContentDescription("Filtrer par genre").performClick()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/lists-genres.png")
+        compose.onNodeWithText("Drame · 2").performClick()
+        compose.onNodeWithText("La lanterne bleue").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Filtrer par genre, Drame").assertExists()
+        compose.onNodeWithText("Drame · 2").performClick()
+        compose.onNodeWithContentDescription("Remettre La lanterne bleue à sa place").performClick()
+        assertEquals(emptySet<Int>(), view.pinned)
+        compose.onNodeWithText("À voir en premier").assertDoesNotExist()
+    }
+
     @Test fun choosingTheServiceOfMyLists() {
         var service by mutableStateOf(Tracker.ANILIST)
         var both by mutableStateOf(true)
@@ -3292,7 +3321,7 @@ class ScreensTest {
         val animes = List(13) { ListAnime(it + 1, "Anime ${it + 1}", if (it == 0) null else "https://exemple/$it.jpg", score = if (it < 4) 9.5 - it else 0.0) }
         var format by mutableStateOf(ListFormat.ROWS)
         val opened = mutableListOf<Int>()
-        show("lists-rows") { ListsScreen(ListsState(listOf(AnimeList(ListStatus.CURRENT, animes = animes))), opened::add, format, { format = it }) {} }
+        show("lists-rows") { ListsScreen(ListsState(listOf(AnimeList(ListStatus.CURRENT, animes = animes))), opened::add, ListView(format), { change -> format = change(ListView(format)).format }) {} }
         for (choice in listOf(ListFormat.COVERS to "Affiches", ListFormat.MOSAIC to "Mosaïque")) {
             compose.onNodeWithContentDescription("Format d'affichage").performClick()
             compose.onNodeWithText(choice.second).performClick()

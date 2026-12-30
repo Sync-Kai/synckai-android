@@ -69,6 +69,7 @@ fun Settings.restoredFrom(file: Settings): Settings = file.copy(
     platformDelays = file.platformDelays.mapValues { it.value.coerceIn(DELAYS) },
     dormantDays = file.dormantDays.coerceAtLeast(0),
     excluded = file.excluded + excluded,
+    pinned = file.pinned + pinned,
     askBefore = maxOf(askBefore, file.askBefore),
 )
 

@@ -1,5 +1,18 @@
 package app.synckai.android.ui
 
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
+import java.time.ZoneId
+import java.time.LocalDate
+import java.time.Instant
+import java.text.Collator
+import app.synckai.android.ui.theme.Palette
+import app.synckai.android.core.list.sorts
+import app.synckai.android.core.list.sortedBy
+import app.synckai.android.core.list.genres
+import app.synckai.android.core.list.ListSort
 import coil3.compose.AsyncImage
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.layout.ContentScale
@@ -70,17 +83,32 @@ fun ListsTabs(shown: Tracker, both: Boolean, onService: (Tracker) -> Unit, bubbl
     if (both) Segmented(Tracker.entries.map { it.label }, shown.ordinal, bubble = serviceBubble) { onService(Tracker.entries[it]) }
 }
 
+/** Comment les listes se montrent. `pinned` : « À voir en premier », dans « À regarder » seulement. */
+data class ListView(val format: ListFormat = ListFormat.ROWS, val sort: ListSort = ListSort.SCORE, val pinned: Set<Int> = emptySet())
+
 /** Les listes de la personne : les siennes d'abord, qui n'existent que sur AniList, puis une par statut. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun ListsScreen(state: ListsState, onOpen: (Int) -> Unit, format: ListFormat = ListFormat.ROWS, onFormat: (ListFormat) -> Unit = {}, tabs: @Composable () -> Unit) = BoxWithConstraints {
+fun ListsScreen(state: ListsState, onOpen: (Int) -> Unit, view: ListView = ListView(), onView: ((ListView) -> ListView) -> Unit = {}, tabs: @Composable () -> Unit) = BoxWithConstraints {
+    val format = view.format
     var chosen by rememberSaveable { mutableStateOf<String?>(null) }
     var query by rememberSaveable { mutableStateOf("") }
     val focus = LocalFocusManager.current
     val lists = state.lists.orEmpty()
     // « En cours » tant que rien n'est choisi. Une liste a pu être supprimée ou vidée depuis
     val open = lists.find { it.key == chosen } ?: lists.find { it.status == ListStatus.CURRENT } ?: lists.firstOrNull()
-    val shown = remember(open, query) { open?.animes.orEmpty().matching(query) }
+    var filtering by rememberSaveable { mutableStateOf(false) }
+    var genre by rememberSaveable { mutableStateOf<String?>(null) }
+    val genres = remember(open) { open?.animes.orEmpty().genres() }
+    val sorts = remember(open) { open?.animes.orEmpty().sorts() }
+    // Un tri ou un genre que la liste ouverte ne permet pas attend la suivante
+    val sort = view.sort.takeIf { it in sorts } ?: ListSort.SCORE
+    val only = genre?.takeIf { it in genres }
+    val pins = if (open?.status == ListStatus.PLANNING) view.pinned else emptySet()
+    val shown = remember(open, query, sort, only, pins) {
+        open?.animes.orEmpty().filter { only == null || only in it.genres }.matching(query).sortedBy(sort, pins, Collator.getInstance()::compare)
+    }
+    val first = shown.takeWhile { it.id in pins }
     val scroll = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val scrolled by remember { derivedStateOf { scroll.firstVisibleItemIndex > 0 } }
@@ -122,7 +150,38 @@ fun ListsScreen(state: ListsState, onOpen: (Int) -> Unit, format: ListFormat = L
                 Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(nameOf(open), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                     if (scrolled) PlainButton(onClick = { scope.launch { scroll.animateScrollToItem(0) } }) { Text(stringResource(R.string.lists_change)) }
-                    if (open.animes.isNotEmpty()) FormatMenu(format, onFormat)
+                    if (genres.size > 1) RowButton(
+                        R.drawable.ic_filter,
+                        only?.let { stringResource(R.string.lists_filtered, genreText(it)) } ?: stringResource(R.string.lists_filter),
+                        true, 48.dp, if (filtering || only != null) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    ) {
+                        filtering = !filtering
+                        // Le bouton reste sous la main en bas d'une longue liste, mais pas les genres
+                        if (filtering && scrolled) scope.launch { scroll.animateScrollToItem(0) }
+                    }
+                    if (open.animes.isNotEmpty()) FormatMenu(format) { choice -> onView { it.copy(format = choice) } }
+                }
+            }
+            if (open.animes.size > 1) item("sort") {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    // La durée ne dit rien s'il en manque beaucoup
+                    val lengths = shown.mapNotNull { it.length }
+                    val total = if (lengths.isNotEmpty() && lengths.size * 2 >= shown.size) stringResource(R.string.series_about, timeText(lengths.sum())) else null
+                    Text(
+                        listOfNotNull(pluralStringResource(R.plurals.lists_titles, shown.size, numberText(shown.size)), total).joinToString(" · "),
+                        Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    SortMenu(sorts, sort, { it.label }, R.drawable.ic_sort) { choice -> onView { it.copy(sort = choice) } }
+                }
+            }
+            if (filtering && genres.size > 1) item("genres") {
+                Panel {
+                    FlowRow(Modifier.selectableGroup(), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) {
+                        val names = genres.keys.associateWith { genreText(it) }
+                        names.entries.sortedWith { a, b -> Collator.getInstance().compare(a.value, b.value) }.forEach { (key, name) ->
+                            ChoiceChip("$name · ${numberText(genres.getValue(key))}", key == only) { genre = key.takeIf { it != only } }
+                        }
+                    }
                 }
             }
             if (open.animes.isEmpty()) item { Hint(stringResource(R.string.lists_empty)) } else item("search") {
@@ -138,7 +197,14 @@ fun ListsScreen(state: ListsState, onOpen: (Int) -> Unit, format: ListFormat = L
                 focus.clearFocus()
                 onOpen(anime.id)
             }
-            if (format == ListFormat.ROWS) items(shown, key = { it.id }) { anime -> ListedRow(anime) { openAnime(anime) } }
+            val pin = if (open.status != ListStatus.PLANNING) null else { anime: ListAnime -> onView { now -> now.copy(pinned = if (anime.id in now.pinned) now.pinned - anime.id else now.pinned + anime.id) } }
+            if (format == ListFormat.ROWS && first.isNotEmpty()) item("first") {
+                Panel {
+                    Text(stringResource(R.string.lists_first), style = MaterialTheme.typography.labelLarge, color = Palette.Butter, modifier = Modifier.semantics { heading() })
+                    first.forEach { anime -> ListedRow(anime, sort, true, pin) { openAnime(anime) } }
+                }
+            }
+            if (format == ListFormat.ROWS) items(shown.drop(first.size), key = { it.id }) { anime -> ListedRow(anime, sort, false, pin) { openAnime(anime) } }
             else items(shown.chunked(columns), key = { it.first().id }) { line ->
                 Row(horizontalArrangement = Arrangement.spacedBy(if (format == ListFormat.COVERS) 8.dp else 4.dp)) {
                     line.forEach { anime -> ListedCover(anime, format == ListFormat.COVERS, Modifier.weight(1f)) { openAnime(anime) } }
@@ -196,13 +262,45 @@ private fun ListedCover(anime: ListAnime, score: Boolean, modifier: Modifier, on
 @Composable
 private fun nameOf(list: AnimeList): String = list.name ?: list.status?.let { stringResource(it.label) }.orEmpty()
 
-@Composable
-private fun ListedRow(anime: ListAnime, onClick: () -> Unit) = Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-    // Décorative : le titre est écrit à côté
-    SmallCover(anime.cover, anime = anime.id, title = anime.title)
-    Column(Modifier.weight(1f)) {
-        Text(anime.title, style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        if (anime.progress > 0) Text(progressText(anime.progress, anime.episodes), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+private val ListSort.label
+    get() = when (this) {
+        ListSort.SCORE -> R.string.lists_sort_score
+        ListSort.ADDED -> R.string.lists_sort_added
+        ListSort.SHORTEST -> R.string.lists_sort_shortest
+        ListSort.AVERAGE -> R.string.lists_sort_average
+        ListSort.TITLE -> R.string.series_sort_title
     }
-    if (anime.score > 0) Text(stringResource(R.string.series_score_value, numberText(anime.score)), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+/** Ce qui range la liste, à droite : la note de la personne, sinon la date d'ajout ou la note d'AniList. */
+@Composable
+private fun ListAnime.value(sort: ListSort): String? = when (sort) {
+    ListSort.ADDED -> if (added > 0) dateFormatter("dMMM").withZone(ZoneId.systemDefault()).let { short ->
+        val day = Instant.ofEpochMilli(added).atZone(ZoneId.systemDefault())
+        if (day.year == LocalDate.now().year) short.format(day) else dateFormatter("MMMyyyy").format(day)
+    } else null
+    ListSort.AVERAGE -> average?.let { stringResource(R.string.percent, it) }
+    else -> if (score > 0) stringResource(R.string.series_score_value, numberText(score)) else null
+}
+
+/** `onPin` : garde l'anime en haut de la liste, ou le rend à sa place. */
+@Composable
+private fun ListedRow(anime: ListAnime, sort: ListSort, pinned: Boolean, onPin: ((ListAnime) -> Unit)?, onClick: () -> Unit) = Row(verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.weight(1f).clickable(role = Role.Button, onClick = onClick), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+        // Décorative : le titre est écrit à côté
+        SmallCover(anime.cover, anime = anime.id, title = anime.title)
+        Column(Modifier.weight(1f)) {
+            Text(anime.title, style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            // Pas commencé : de quoi choisir, un film ou combien d'épisodes, et la durée
+            val facts = if (anime.progress > 0) progressText(anime.progress, anime.episodes) else listOfNotNull(
+                if (anime.format == "MOVIE" && anime.episodes == 1) stringResource(R.string.format_movie) else anime.episodes?.let { stringResource(R.string.review_episodes, it) },
+                anime.length?.let { stringResource(R.string.series_about, timeText(it)) },
+            ).joinToString(" · ")
+            if (facts.isNotEmpty()) Text(facts, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        anime.value(sort)?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+    }
+    if (onPin != null) RowButton(
+        if (pinned) R.drawable.ic_pin_filled else R.drawable.ic_pin,
+        stringResource(if (pinned) R.string.lists_unpin else R.string.lists_pin, anime.title), true, 48.dp, if (pinned) Palette.Butter else MaterialTheme.colorScheme.onSurfaceVariant,
+    ) { onPin(anime) }
 }

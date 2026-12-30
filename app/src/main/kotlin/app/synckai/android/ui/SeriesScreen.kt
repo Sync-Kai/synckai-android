@@ -249,7 +249,7 @@ private fun SeriesHeading(state: SeriesState, sort: SeriesSort, now: Long, actio
             onTextLayout = { fits = !it.hasVisualOverflow },
             modifier = Modifier.weight(1f).padding(start = 8.dp).alpha(if (fits) 1f else 0f).clearAndSetSemantics {},
         )
-        if ((state.series?.size ?: 0) > 1) SortMenu(sort, actions.onSort)
+        if ((state.series?.size ?: 0) > 1) SortMenu(SeriesSort.entries, sort, { it.label }, onSort = actions.onSort)
     }
     val left = state.series.orEmpty().map { it.remainingMinutes(now) }.filter { it > 0 }
     if (left.isNotEmpty()) {
@@ -306,16 +306,16 @@ private val SeriesSort.label
     }
 
 @Composable
-private fun SortMenu(sort: SeriesSort, onSort: (SeriesSort) -> Unit) = Box {
+internal fun <T> SortMenu(choices: List<T>, sort: T, label: (T) -> Int, @DrawableRes icon: Int = R.drawable.ic_clock, onSort: (T) -> Unit) = Box {
     var open by remember { mutableStateOf(false) }
     PlainButton(onClick = { open = true }) {
-        SmallIcon(R.drawable.ic_clock, stringResource(R.string.series_sort), 14.dp)
-        Text(stringResource(sort.label), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 8.dp))
+        SmallIcon(icon, stringResource(R.string.series_sort), 14.dp)
+        Text(stringResource(label(sort)), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 8.dp))
         SmallIcon(R.drawable.ic_chevron_down, null, 14.dp)
     }
     Menu(open, onDismiss = { open = false }) {
-        SeriesSort.entries.forEach { choice ->
-            MenuItem(stringResource(choice.label)) {
+        choices.forEach { choice ->
+            MenuItem(stringResource(label(choice)), trailing = { if (choice == sort) SmallIcon(R.drawable.ic_check, null, 16.dp, MaterialTheme.colorScheme.secondary) }) {
                 open = false
                 onSort(choice)
             }
@@ -507,10 +507,10 @@ fun AiringChip(airing: AiringStatus, modifier: Modifier = Modifier) {
 
 /** Petit à l'écran, mais Compose accepte le doigt sur 48 dp. */
 @Composable
-fun RowButton(@DrawableRes icon: Int, label: String, enabled: Boolean, size: Dp = 32.dp, onClick: () -> Unit) = Box(
+fun RowButton(@DrawableRes icon: Int, label: String, enabled: Boolean, size: Dp = 32.dp, tint: Color = MaterialTheme.colorScheme.onSurfaceVariant, onClick: () -> Unit) = Box(
     Modifier.size(size).clip(CircleShape).clickable(enabled, onClickLabel = null, role = Role.Button, onClick = onClick),
     Alignment.Center,
-) { SmallIcon(icon, label, 16.dp, MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (enabled) 1f else 0.4f)) }
+) { SmallIcon(icon, label, 16.dp, tint.copy(alpha = if (enabled) 1f else 0.4f)) }
 
 @Composable
 private fun TimeLeft(minutes: Int) {

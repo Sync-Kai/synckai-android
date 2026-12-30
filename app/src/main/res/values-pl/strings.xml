@@ -1652,4 +1652,19 @@
         <item quantity="other">8 lub więcej od %1$d obserwowanej osoby</item>
     </plurals>
     <string name="origin_since">od %1$s</string>
+    <string name="lists_sort_score">Moja ocena</string>
+    <string name="lists_sort_added">Ostatnio dodane</string>
+    <string name="lists_sort_shortest">Najkrótsze</string>
+    <string name="lists_sort_average">Ocena AniList</string>
+    <string name="lists_filter">Filtruj według gatunku</string>
+    <string name="lists_filtered">Filtruj według gatunku, %1$s</string>
+    <string name="lists_first">Najpierw do obejrzenia</string>
+    <string name="lists_pin">Obejrzyj najpierw: %1$s</string>
+    <string name="lists_unpin">Przywróć na miejsce: %1$s</string>
+    <plurals name="lists_titles">
+        <item quantity="one">%1$s tytuł</item>
+        <item quantity="few">%1$s tytuły</item>
+        <item quantity="many">%1$s tytułów</item>
+        <item quantity="other">%1$s tytułu</item>
+    </plurals>
 </resources>
