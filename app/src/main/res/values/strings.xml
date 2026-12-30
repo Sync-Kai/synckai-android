@@ -1437,4 +1437,5 @@
     <string name="settings_translations">Translation languages</string>
     <string name="settings_translations_text">Downloaded to translate synopses on your phone. If you remove a language, it is downloaded again the next time you translate.</string>
     <string name="settings_translations_remove">Remove %1$s</string>
+    <string name="news_78">An anime\'s page keeps its title at the top: touch it for the contents. Your − and + stay at the bottom\nKai\'s pulse in the settings: he tells you when he no longer recognizes your episodes\nIn Activity, touch an episode to know why it was added, or not\nCorrect an episode once: the following ones go to the right entry too\nAn automatic backup every week, and a new phone set up from it\nSettings › Language: remove a translation language you no longer use</string>
 </resources>

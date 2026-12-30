@@ -30,6 +30,7 @@ import android.content.Context
 import app.synckai.android.core.anime.animeKey
 import app.synckai.android.core.matching.EntryAnswer
 import app.synckai.android.core.matching.titlesOf
+import app.synckai.android.core.model.Platform
 import app.synckai.android.core.tracking.Pulse
 import app.synckai.android.core.tracking.Remembered
 import app.synckai.android.core.tracking.Watched

@@ -1473,4 +1473,5 @@
     <string name="settings_translations">Lingue di traduzione</string>
     <string name="settings_translations_text">Scaricate per tradurre le trame sul tuo telefono. Se rimuovi una lingua, verrà scaricata di nuovo alla prossima traduzione.</string>
     <string name="settings_translations_remove">Rimuovi %1$s</string>
+    <string name="news_78">La pagina di un anime tiene il titolo in alto: toccalo per il sommario. I tuoi − e + restano in basso\nIl polso di Kai nelle impostazioni: ti dice quando non riconosce più i tuoi episodi\nIn Attività, tocca un episodio per sapere perché è stato segnato, oppure no\nCorreggi un episodio una volta: anche i successivi vanno nella scheda giusta\nUn backup automatico ogni settimana, per ritrovare tutto su un nuovo telefono\nImpostazioni › Lingua: rimuovi una lingua di traduzione che non ti serve più</string>
 </resources>

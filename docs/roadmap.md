@@ -72,6 +72,7 @@
    65. Light theme, chosen in Settings › Display: dark, light or like the phone (`feature/light-theme`). The start-up, "Your sky" and the widgets stay dark.
    66. Every like, reply, mention and forum notification opens in the app, manga activities and forum threads included (`feature/bell-opens-here`).
    67. The AniList feed by anime: who is where, one card open at a time, or in order as before; on a tablet, the preview of a series shows in the right-hand pane; a countdown while AniList asks for a pause, then the screen reads again by itself; a search in the settings (`feature/activity-by-anime`).
+   68. An anime's page folds under a bar with its title, its contents and the list buttons; Kai's pulse says when an app is no longer recognised, and "Why?" explains each episode in Activity; one correction sets where the sequel starts for every later episode; a copy every week, and a new phone set up from it; the translation languages can be removed (`feature/folding-and-pulse`).
 
    Not portable as they are: side panel, keyboard shortcuts, « On this page », history imports (they live in the browser).
 5. **Release**: [privacy policy](../PRIVACY.md), listing and declarations, [internal testing](play-testing.md).

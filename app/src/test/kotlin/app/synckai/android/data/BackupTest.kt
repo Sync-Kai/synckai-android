@@ -11,6 +11,7 @@ import app.synckai.android.core.tracking.Confidence
 import app.synckai.android.core.tracking.Watched
 import app.synckai.android.service.AutoCopyState
 import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.descriptors.SerialKind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -34,9 +35,9 @@ class BackupTest {
         assertEquals(1_000L to "0.32.0", backup.exportedAt to backup.app)
     }
 
-    /** Tous les champs possibles, vides ou non : un champ ajouté plus tard est vu aussi. */
+    /** Tous les champs possibles, vides ou non : un champ ajouté plus tard est vu aussi. Les valeurs d'une énumération n'en sont pas : `Reason.SESSION`. */
     private fun fields(of: SerialDescriptor, seen: MutableSet<String> = mutableSetOf()): Set<String> {
-        if (seen.add(of.serialName)) for (index in 0 until of.elementsCount) fields(of.getElementDescriptor(index), seen).let { seen += "." + of.getElementName(index) }
+        if (seen.add(of.serialName) && of.kind != SerialKind.ENUM) for (index in 0 until of.elementsCount) fields(of.getElementDescriptor(index), seen).let { seen += "." + of.getElementName(index) }
         return seen
     }
 

@@ -1511,4 +1511,5 @@
     <string name="settings_translations">Języki tłumaczenia</string>
     <string name="settings_translations_text">Pobrane, aby tłumaczyć opisy na telefonie. Jeśli usuniesz język, zostanie pobrany ponownie przy następnym tłumaczeniu.</string>
     <string name="settings_translations_remove">Usuń: %1$s</string>
+    <string name="news_78">Strona anime trzyma tytuł na górze: dotknij go, aby zobaczyć spis treści. Twoje − i + zostają na dole\nPuls Kaia w ustawieniach: mówi ci, gdy przestaje rozpoznawać twoje odcinki\nW Aktywności dotknij odcinka, aby dowiedzieć się, dlaczego został zapisany albo nie\nPopraw odcinek raz: następne też trafią do właściwego wpisu\nAutomatyczna kopia co tydzień, by odzyskać wszystko na nowym telefonie\nUstawienia › Język: usuń język tłumaczenia, którego już nie używasz</string>
 </resources>

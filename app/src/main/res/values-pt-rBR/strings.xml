@@ -1473,4 +1473,5 @@
     <string name="settings_translations">Idiomas de tradução</string>
     <string name="settings_translations_text">Baixados para traduzir as sinopses no seu celular. Se você remover um idioma, ele será baixado de novo na próxima tradução.</string>
     <string name="settings_translations_remove">Remover %1$s</string>
+    <string name="news_78">A página de um anime mantém o título no topo: toque nele para ver o sumário. Seus − e + ficam embaixo\nO pulso do Kai nas configurações: ele avisa quando não reconhece mais seus episódios\nEm Atividade, toque em um episódio para saber por que ele foi marcado ou não\nCorrija um episódio uma vez: os próximos também vão para a ficha certa\nUm backup automático toda semana, para recuperar tudo em um celular novo\nConfigurações › Idioma: remova um idioma de tradução que você não usa mais</string>
 </resources>

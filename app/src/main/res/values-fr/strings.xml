@@ -1472,4 +1472,5 @@
     <string name="settings_translations">Langues de traduction</string>
     <string name="settings_translations_text">Téléchargées pour traduire les synopsis sur ton téléphone. Si tu retires une langue, elle sera téléchargée de nouveau à la prochaine traduction.</string>
     <string name="settings_translations_remove">Retirer %1$s</string>
+    <string name="news_78">La page d\'un anime garde son titre en haut : touche-le pour le sommaire. Tes − et + restent en bas\nLe pouls de Kai dans les réglages : il te dit quand il ne reconnaît plus tes épisodes\nDans Activité, touche un épisode pour savoir pourquoi il a été noté, ou pas\nCorrige un épisode une fois : les suivants vont aussi sur la bonne fiche\nUne copie automatique chaque semaine, pour tout retrouver sur un nouveau téléphone\nRéglages › Langue : retire une langue de traduction qui ne te sert plus</string>
 </resources>

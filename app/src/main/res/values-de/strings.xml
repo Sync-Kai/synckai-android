@@ -1435,4 +1435,5 @@
     <string name="settings_translations">Übersetzungssprachen</string>
     <string name="settings_translations_text">Heruntergeladen, um Inhaltsangaben auf deinem Handy zu übersetzen. Entfernst du eine Sprache, wird sie bei der nächsten Übersetzung erneut heruntergeladen.</string>
     <string name="settings_translations_remove">%1$s entfernen</string>
+    <string name="news_78">Die Seite eines Animes behält ihren Titel oben: Tippe darauf für den Inhalt. Dein − und + bleiben unten\nKais Puls in den Einstellungen: Er sagt dir, wenn er deine Folgen nicht mehr erkennt\nTippe in der Aktivität auf eine Folge, um zu sehen, warum sie eingetragen wurde oder nicht\nKorrigiere eine Folge einmal: Auch die nächsten landen beim richtigen Eintrag\nJede Woche eine automatische Sicherung, um auf einem neuen Handy alles wiederzufinden\nEinstellungen › Sprache: Entferne eine Übersetzungssprache, die du nicht mehr brauchst</string>
 </resources>

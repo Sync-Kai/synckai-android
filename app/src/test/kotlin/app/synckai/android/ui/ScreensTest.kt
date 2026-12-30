@@ -13,6 +13,7 @@ import androidx.core.graphics.ColorUtils
 import app.synckai.android.ui.theme.colors
 import app.synckai.android.ui.theme.dayColors
 import app.synckai.android.core.profile.Guess
+import app.synckai.android.core.profile.GuessChoice
 import app.synckai.android.core.list.Likeable
 import app.synckai.android.data.ThemeChoice
 import app.synckai.android.service.DuoState
@@ -422,7 +423,8 @@ class ScreensTest {
         compose.onNodeWithText("Entre 1 et 10 pour cette fiche.").assertIsDisplayed()
         compose.onNodeWithText("Confirmer").assertIsNotEnabled()
         number.performTextReplacement("4")
-        compose.onNodeWithText("Confirmer").performClick()
+        // « Où commence la suite ? » s'ouvre au-dessus
+        compose.onNodeWithText("Confirmer").performScrollTo().performClick()
         assertEquals(review to catalog2.copy(progress = 4), confirmed)
     }
 
@@ -1242,7 +1244,7 @@ class ScreensTest {
         show("week-large-text") { Column {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, scale)) {
                 WeekPicker(next, sunday) {}
-                AddButton(Announced(Upcoming(2, "Frieren 3")), AnnouncedState()) {}
+                AddButton(Announced(Upcoming(2, "Frieren 3", format = "TV")), AnnouncedState()) {}
             }
         } }
         fun heights(text: String): Pair<Dp, Dp> {

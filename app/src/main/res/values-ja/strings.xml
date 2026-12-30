@@ -1397,4 +1397,5 @@
     <string name="settings_translations">翻訳用の言語</string>
     <string name="settings_translations_text">あらすじを端末上で翻訳するためにダウンロードした言語です。削除した言語は、次に翻訳するときにもう一度ダウンロードされます。</string>
     <string name="settings_translations_remove">%1$sを削除</string>
+    <string name="news_78">アニメのページで、タイトルがいつも上に残ります。タップすると目次が開きます。−と+は下に残ります\n設定に「Kaiの脈」：エピソードを認識できなくなると、Kaiが知らせます\nアクティビティでエピソードをタップすると、記録された理由、されなかった理由がわかります\n一度直せば、続きのエピソードも正しい作品に記録されます\n毎週の自動バックアップ。新しいスマホでもすべて元どおりにできます\n設定 › 言語：使わなくなった翻訳用の言語を削除できます</string>
 </resources>
