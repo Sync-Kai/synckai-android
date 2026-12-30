@@ -626,7 +626,7 @@ class ScreensTest {
         show("kai-holidays") { FlowRow { Holiday.entries.forEach { Kai(it.face, Modifier.size(128.dp), painterResource(it.outfit)) } } }
     }
 
-    @Test @Config(qualifiers = "fr-w1440dp-h900dp-xhdpi") fun kaiHasACostumePerTheme() {
+    @Test @Config(qualifiers = "fr-w1440dp-h1200dp-xhdpi") fun kaiHasACostumePerTheme() {
         show("kai-costumes") { FlowRow { Costume.entries.forEach { DressedKai(it, Modifier.size(68.dp)) } } }
     }
 

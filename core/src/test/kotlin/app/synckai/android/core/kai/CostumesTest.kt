@@ -44,6 +44,8 @@ class CostumesTest {
     @Test fun theMostTellingThemeComesFirst() {
         val haikyuu = listOf(AnimeTag("Male Protagonist", 97), AnimeTag("School Club", 96), AnimeTag("Volleyball", 95), AnimeTag("School", 90))
         assertEquals(Costume.VOLLEYBALL, costumeOf(listOf("Comedy", "Drama", "Sports"), haikyuu))
+        // March Comes in Like a Lion
+        assertEquals(Costume.SHOGI, costumeOf(listOf("Drama", "Slice of Life"), listOf(AnimeTag("Rehabilitation", 91), AnimeTag("Shogi", 86))))
         assertEquals(Costume.SCHOOL, costumeOf(listOf("Comedy"), listOf(AnimeTag("School", 90))))
         assertEquals(Costume.COMEDY, costumeOf(listOf("Comedy"), listOf(AnimeTag("School", 80), AnimeTag("Pirates", 60))))
         assertEquals(Costume.ROMANCE, costumeOf(listOf("Romance"), listOf(AnimeTag("Male Protagonist", 97))))

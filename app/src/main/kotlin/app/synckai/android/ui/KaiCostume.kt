@@ -288,6 +288,7 @@ private val Costume.outfit: Int
         Costume.PUPPETRY -> R.drawable.kai_theme_puppetry
         Costume.RAKUGO -> R.drawable.kai_theme_rakugo
         Costume.REALROBOT -> R.drawable.kai_theme_realrobot
+        Costume.RECOVERY -> R.drawable.kai_theme_recovery
         Costume.REINCARNATION -> R.drawable.kai_theme_reincarnation
         Costume.RELIGION -> R.drawable.kai_theme_religion
         Costume.RESTAURANT -> R.drawable.kai_theme_restaurant
@@ -572,6 +573,7 @@ private val Costume.theme: Int?
         Costume.PUPPETRY -> R.string.theme_puppetry
         Costume.RAKUGO -> R.string.theme_rakugo
         Costume.REALROBOT -> R.string.theme_realrobot
+        Costume.RECOVERY -> R.string.theme_recovery
         Costume.REINCARNATION -> R.string.theme_reincarnation
         Costume.RELIGION -> R.string.theme_religion
         Costume.RESTAURANT -> R.string.theme_restaurant
