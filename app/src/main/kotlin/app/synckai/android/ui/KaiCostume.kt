@@ -1,6 +1,7 @@
 package app.synckai.android.ui
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -104,7 +105,13 @@ internal fun NamedKai(costume: Costume, modifier: Modifier) {
     TooltipBox(
         positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
         tooltip = {
-            PlainTooltip(shape = MaterialTheme.shapes.small, containerColor = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurface) {
+            PlainTooltip(
+                // Material colle la bulle au bord de l'écran : la marge en fait partie
+                modifier = Modifier.padding(horizontal = 8.dp).border(1.dp, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.small),
+                shape = MaterialTheme.shapes.small,
+                containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+            ) {
                 Text(name, Modifier.padding(4.dp), style = MaterialTheme.typography.labelMedium)
             }
         },

@@ -63,6 +63,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.geometry.Offset
@@ -75,6 +76,7 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertLeftPositionInRootIsEqualTo
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -634,6 +636,18 @@ class ScreensTest {
         compose.mainClock.advanceTimeBy(4_000)
         compose.onNodeWithText("Costume de Kai : Fantasy").assertDoesNotExist()
         compose.onNodeWithContentDescription("Costume de Kai : Cuisine").assertExists()
+    }
+
+    /** Kai est au bout de sa ligne : la bulle garde une marge avec le bord. */
+    @OptIn(ExperimentalRoborazziApi::class)
+    @Test fun theCostumeStaysOffTheEdge() {
+        show("kai-costume-edge") { Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 120.dp), horizontalAlignment = Alignment.End) { NamedKai(Costume.FANTASY, Modifier.size(56.dp)) } }
+        compose.onNodeWithContentDescription("Costume de Kai : Fantasy").performClick()
+        captureScreenRoboImage("build/outputs/roborazzi/kai-costume-edge-open.png")
+        val text = compose.onNodeWithText("Costume de Kai : Fantasy").getUnclippedBoundsInRoot()
+        val popup = compose.onNode(isPopup()).getUnclippedBoundsInRoot()
+        // 8 dp hors de la bulle, puis ses marges intérieures : 8 de Material et 4 du texte
+        assertTrue("${popup.right - text.right}", popup.right - text.right >= 20.dp)
     }
 
     @Test fun christmasSplash() {
