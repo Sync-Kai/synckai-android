@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.FlowRow
 import java.time.LocalTime
 import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.layout.padding
 import app.synckai.android.core.kai.Costume
 import app.synckai.android.core.kai.Holiday
 import androidx.compose.ui.test.performScrollToIndex
