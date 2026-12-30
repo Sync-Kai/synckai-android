@@ -872,4 +872,8 @@
         <item quantity="one">%1$d series</item>
         <item quantity="other">%1$d series</item>
     </plurals>
+    <!-- Provisoires : le temps de choisir entre les deux glissements -->
+    <string name="bubble_title" translatable="false">Glissement des onglets (à comparer)</string>
+    <string name="bubble_stretched" translatable="false">Étirée</string>
+    <string name="bubble_simple" translatable="false">Simple</string>
 </resources>

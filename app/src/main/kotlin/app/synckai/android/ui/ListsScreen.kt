@@ -49,12 +49,13 @@ import app.synckai.android.service.ListsState
 
 /** « Mes séries » ou « Mes listes », sous le titre de « En cours ». */
 @Composable
-fun WatchingTabs(lists: Boolean, onSelect: (Boolean) -> Unit) = Segmented(listOf(stringResource(R.string.series_title), stringResource(R.string.lists_title)), if (lists) 1 else 0) { onSelect(it == 1) }
+fun WatchingTabs(lists: Boolean, bubble: Bubble = remember { Bubble(if (lists) 1 else 0) }, onSelect: (Boolean) -> Unit) =
+    Segmented(listOf(stringResource(R.string.series_title), stringResource(R.string.lists_title)), if (lists) 1 else 0, bubble = bubble) { onSelect(it == 1) }
 
 /** Les mêmes onglets, puis le service dont les listes sont montrées, quand les deux comptes sont connectés. */
 @Composable
-fun ListsTabs(shown: Tracker, both: Boolean, onService: (Tracker) -> Unit, onSelect: (Boolean) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-    WatchingTabs(true, onSelect)
+fun ListsTabs(shown: Tracker, both: Boolean, onService: (Tracker) -> Unit, bubble: Bubble = remember { Bubble(1) }, onSelect: (Boolean) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    WatchingTabs(true, bubble, onSelect)
     if (both) Segmented(Tracker.entries.map { it.label }, shown.ordinal) { onService(Tracker.entries[it]) }
 }
 

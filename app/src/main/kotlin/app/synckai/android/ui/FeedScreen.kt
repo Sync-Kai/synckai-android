@@ -60,9 +60,9 @@ class FeedActions(val onRefresh: () -> Unit = {}, val onMore: () -> Unit = {}, v
 enum class ActivityTab { SYNCKAI, FOLLOWING, GLOBAL }
 
 @Composable
-fun ActivityTabs(shown: ActivityTab, mal: Boolean = false, onSelect: (ActivityTab) -> Unit) {
+fun ActivityTabs(shown: ActivityTab, mal: Boolean = false, bubble: Bubble = remember { Bubble(shown.ordinal) }, onSelect: (ActivityTab) -> Unit) {
     val feeds = if (mal) listOf(Tracker.MAL.label) else listOf(stringResource(R.string.feed_following), stringResource(R.string.feed_global))
-    Segmented(listOf(stringResource(R.string.app_name)) + feeds, shown.ordinal.coerceAtMost(feeds.size)) { onSelect(ActivityTab.entries[it]) }
+    Segmented(listOf(stringResource(R.string.app_name)) + feeds, shown.ordinal.coerceAtMost(feeds.size), bubble = bubble) { onSelect(ActivityTab.entries[it]) }
 }
 
 /** Fil d'activité. `tabs` : le choix du fil, sous le titre ; `hint` : ce que montre ce fil ; `picture` : l'image de la personne, quand le fil ne la donne pas. */

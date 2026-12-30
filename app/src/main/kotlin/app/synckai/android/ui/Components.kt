@@ -1,5 +1,15 @@
 package app.synckai.android.ui
 
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.coroutineScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -184,21 +194,61 @@ internal fun tabBorder(on: Boolean, source: InteractionSource): Color {
     return if (focused) MaterialTheme.colorScheme.secondary else if (on) MaterialTheme.colorScheme.outline else Color.Transparent
 }
 
-/** Choix segmenté : options de même largeur, sélection neutre, sans surbrillance au toucher. */
+/** Provisoire : la bulle glisse d'un bloc au lieu de s'étirer. */
+val LocalSimpleBubble = staticCompositionLocalOf { false }
+
+private val TOGETHER = tween<Float>(260, easing = CubicBezierEasing(0.3f, 0f, 0.2f, 1f))
+
+/** Le bord avant de la bulle part plus vite que l'arrière : elle s'étire, puis se referme. */
+private val AHEAD = tween<Float>(170, easing = CubicBezierEasing(0.3f, 0f, 0.2f, 1f))
+private val BEHIND = tween<Float>(380, easing = CubicBezierEasing(0.3f, 0.1f, 0.2f, 1f))
+
+/**
+ * Bulle posée sur l'option choisie d'un `Segmented`. À garder au-dessus des écrans quand chacun affiche ses propres onglets :
+ * sinon elle naît à sa nouvelle place au lieu d'y glisser.
+ */
+@Stable
+class Bubble(index: Int) {
+    private val left = Animatable(index.toFloat())
+    private val right = Animatable(index.toFloat())
+
+    internal suspend fun slideTo(index: Int, simple: Boolean) = coroutineScope {
+        val onward = index > (left.value + right.value) / 2
+        launch { left.animateTo(index.toFloat(), if (simple) TOGETHER else if (onward) BEHIND else AHEAD) }
+        launch { right.animateTo(index.toFloat(), if (simple) TOGETHER else if (onward) AHEAD else BEHIND) }
+    }
+
+    internal fun DrawScope.draw(count: Int, fill: Color, line: Color) {
+        val width = size.width / count
+        val border = 1.dp.toPx()
+        val at = Offset(left.value * width + border / 2, border / 2)
+        val room = Size((right.value - left.value + 1) * width - border, size.height - border)
+        drawRoundRect(fill, at, room, CornerRadius(size.height / 2))
+        drawRoundRect(line, at, room, CornerRadius(size.height / 2), Stroke(border))
+    }
+}
+
+/** Choix segmenté : options de même largeur, sélection neutre qui glisse de l'une à l'autre, sans surbrillance au toucher. */
 @Composable
-fun Segmented(options: List<String>, selected: Int, enabled: Boolean = true, onSelect: (Int) -> Unit) = Row(
-    Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background, CircleShape).border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape).padding(2.dp).alpha(if (enabled) 1f else 0.5f).selectableGroup(),
-) {
-    options.forEachIndexed { index, option ->
-        val on = index == selected
-        val source = remember { MutableInteractionSource() }
-        Box(
-            Modifier.weight(1f).heightIn(min = 32.dp).clip(CircleShape)
-                .background(if (on) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent)
-                .border(1.dp, tabBorder(on, source), CircleShape)
-                .selectable(on, source, null, enabled, Role.RadioButton) { onSelect(index) },
-            Alignment.Center,
-        ) { Text(option, style = MaterialTheme.typography.labelMedium, color = if (on) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant) }
+fun Segmented(options: List<String>, selected: Int, enabled: Boolean = true, bubble: Bubble = remember { Bubble(selected) }, onSelect: (Int) -> Unit) {
+    val fill = MaterialTheme.colorScheme.surfaceVariant
+    val line = MaterialTheme.colorScheme.outline
+    val simple = LocalSimpleBubble.current
+    LaunchedEffect(bubble, selected) { bubble.slideTo(selected, simple) }
+    Row(
+        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background, CircleShape).border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape).padding(2.dp).alpha(if (enabled) 1f else 0.5f)
+            .drawBehind { with(bubble) { draw(options.size, fill, line) } }.selectableGroup(),
+    ) {
+        options.forEachIndexed { index, option ->
+            val on = index == selected
+            val source = remember { MutableInteractionSource() }
+            val color by animateColorAsState(if (on) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant, label = "onglet")
+            Box(
+                Modifier.weight(1f).heightIn(min = 32.dp).clip(CircleShape).border(1.dp, tabBorder(false, source), CircleShape)
+                    .selectable(on, source, null, enabled, Role.RadioButton) { onSelect(index) },
+                Alignment.Center,
+            ) { Text(option, style = MaterialTheme.typography.labelMedium, color = color) }
+        }
     }
 }
 

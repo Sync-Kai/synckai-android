@@ -1,5 +1,6 @@
 package app.synckai.android.ui
 
+import androidx.compose.runtime.mutableIntStateOf
 import app.synckai.android.core.profile.review
 import app.synckai.android.core.profile.YearEntry
 import androidx.compose.material3.Text
@@ -1823,6 +1824,18 @@ class ScreensTest {
         compose.onNodeWithText("Retirer de la liste").performScrollTo().performClick()
         compose.onNodeWithText("Retirer").performClick()
         assertEquals(listOf("enregistrer", "fermer", "retirer"), done)
+    }
+
+    @Test fun theBubbleSlides() {
+        var chosen by mutableIntStateOf(0)
+        compose.mainClock.autoAdvance = false
+        show("bubble-start") { Box(Modifier.padding(16.dp)) { Segmented(listOf("SyncKai", "Abonnements", "Global"), chosen) { chosen = it } } }
+        compose.onNodeWithText("Global").performClick()
+        compose.mainClock.advanceTimeBy(120)
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/bubble-moving.png")
+        compose.mainClock.advanceTimeBy(600)
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/bubble-end.png")
+        assertEquals(2, chosen)
     }
 
     @Test fun theTabsStayInPlace() {

@@ -307,6 +307,9 @@ private fun AppContent(container: AppContainer, requested: Section?, requestedAn
             container.malProfile.refresh()
         }
     }
+    // Partagées par les écrans de chaque onglet, pour glisser de l'un à l'autre
+    val watchingBubble = remember { Bubble(if (myLists) 1 else 0) }
+    val activityBubble = remember { Bubble(tab.ordinal) }
     val leave = { section = if (section == Section.SETTINGS) beforeSettings else home }
     BackHandler(enabled = section != home) { leave() }
     val animes = known.orEmpty()
@@ -339,7 +342,7 @@ private fun AppContent(container: AppContainer, requested: Section?, requestedAn
         pages = emptyList()
     }
     // Une seule place pour le contenu : tourner la tablette ne fait pas perdre la page ouverte
-    CompositionLocalProvider(LocalOpenSettings provides openSettings, LocalPreferred provides settings.preferred) { Row {
+    CompositionLocalProvider(LocalOpenSettings provides openSettings, LocalPreferred provides settings.preferred, LocalSimpleBubble provides settings.simpleBubble) { Row {
         if (wide) SectionRail(section, toCheck, select)
         Column(Modifier.weight(1f)) {
             // Le menu occupe déjà la place de la navigation d'Android, ou du bord gauche
@@ -390,7 +393,7 @@ private fun AppContent(container: AppContainer, requested: Section?, requestedAn
                                 val openListed: (Int) -> Unit = { id ->
                                     if (id > 0) openFromList(aniListPage(id)) else container.scope.launch { container.malList.mediaId(-id)?.let { openFromList(aniListPage(it)) } ?: context.openPage(malPage(-id)) }
                                 }
-                                ListsScreen(lists, openListed) { ListsTabs(listsService, bothConnected, { chosenService = it }) { myLists = it } }
+                                ListsScreen(lists, openListed) { ListsTabs(listsService, bothConnected, { chosenService = it }, watchingBubble) { myLists = it } }
                             }
                         }
                     } else {
@@ -422,7 +425,7 @@ private fun AppContent(container: AppContainer, requested: Section?, requestedAn
                                 settings.excluded.keys,
                                 links,
                                 settings.dormantDays,
-                                tabs = { if (mainSession.connected) WatchingTabs(false) { myLists = it } },
+                                tabs = { if (mainSession.connected) WatchingTabs(false, watchingBubble) { myLists = it } },
                             ) {
                                 if (!online) item { OfflineCard(activity.waiting.size + series.waiting.values.sumOf { abs(it) }) }
                                 if (!permissions.all) item { PermissionCards(permissions) }
@@ -468,7 +471,7 @@ private fun AppContent(container: AppContainer, requested: Section?, requestedAn
                         feeds.SaveableStateProvider(if (talk == null) "feed-$global" else "talk-${talk.item.id}") {
                             if (talk == null) {
                                 val shown = feed.takeIf { it.global == global } ?: FeedState(global)
-                                KaiRefresh(shown.loading, shown.failed, actions.onRefresh) { FeedScreen(shown, now, actions, if (malOnly) stringResource(R.string.feed_mal_hint) else null, malProfile.profile?.picture) { ActivityTabs(tab, malOnly) { tab = it } } }
+                                KaiRefresh(shown.loading, shown.failed, actions.onRefresh) { FeedScreen(shown, now, actions, if (malOnly) stringResource(R.string.feed_mal_hint) else null, malProfile.profile?.picture) { ActivityTabs(tab, malOnly, activityBubble) { tab = it } } }
                             } else {
                                 BackHandler { container.feed.closeTalk() }
                                 val talks = TalkActions(container.feed::closeTalk, container.feed::draft, container.feed::send, { container.feed.like(it) }, { container.feed.openLikers(it) }, container.feed::delete, container.feed::moreReplies, context::openPage) { hide(it.id, it.name) }
@@ -520,7 +523,7 @@ private fun AppContent(container: AppContainer, requested: Section?, requestedAn
                             ),
                             series,
                             main,
-                            if (session.connected || malSession.connected) ({ ActivityTabs(ActivityTab.SYNCKAI, !session.connected) { tab = it } }) else null,
+                            if (session.connected || malSession.connected) ({ ActivityTabs(ActivityTab.SYNCKAI, !session.connected, activityBubble) { tab = it } }) else null,
                         )
                     }
                     Section.AGENDA -> Agenda(container, series, settings, listSession, if (listSession === malSession) Tracker.MAL else Tracker.ANILIST, { if (it == Tracker.MAL) signInMal() else signIn() }, openFromList)

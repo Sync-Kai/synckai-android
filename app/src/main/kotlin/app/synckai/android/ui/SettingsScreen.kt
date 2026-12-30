@@ -172,6 +172,10 @@ fun SettingsScreen(settings: Settings, permissions: Permissions, notAnime: List<
                 }
                 Page.DISPLAY -> {
                     Display(settings, actions.onChange)
+                    Panel {
+                        Text(stringResource(R.string.bubble_title), style = MaterialTheme.typography.labelLarge)
+                        Segmented(listOf(stringResource(R.string.bubble_stretched), stringResource(R.string.bubble_simple)), if (settings.simpleBubble) 1 else 0) { choice -> actions.onChange { it.copy(simpleBubble = choice == 1) } }
+                    }
                     SettingsCard { SettingsRow(stringResource(R.string.hidden_members), stringResource(R.string.hidden_members_text), summary = settings.hidden.size.toString()) { page = Page.HIDDEN } }
                 }
                 Page.HIDDEN -> if (settings.hidden.isEmpty()) Panel { Hint(stringResource(R.string.hidden_members_empty)) } else Panel {
