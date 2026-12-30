@@ -31,7 +31,7 @@ internal const val VOICE = "query(\$id:Int){Staff(id:\$id){id name{full}image{me
     "edges{characterRole characters{id name{full}image{medium}}node{id isAdult title{userPreferred}coverImage{medium}seasonYear mediaListEntry{status progress}}}}}}"
 
 /** Seulement ce qu'elle a commencé à regarder. */
-internal fun parseVoice(data: JsonObject): Voice? = data.read("Staff", RawVoice.serializer())?.run {
+internal fun parseVoice(data: JsonObject): Voice? = data.read("Staff", RawStaffRoles.serializer())?.run {
     val heard = characterMedia.edges.mapNotNull { edge ->
         val entry = edge.node?.mediaListEntry?.takeIf { it.progress > 0 } ?: return@mapNotNull null
         edge.toRole()?.let { HeardRole(it, entry.status, entry.progress) }
@@ -68,7 +68,7 @@ internal data class RoleMedia(val id: Int, val isAdult: Boolean? = null, val tit
 }
 
 @Serializable private data class RoleEdges(val edges: List<RoleEdge> = emptyList(), val pageInfo: RawNext = RawNext())
-@Serializable private data class RawVoice(val id: Int, val name: RoleName = RoleName(), val image: RoleImage? = null, val characterMedia: RoleEdges = RoleEdges())
+@Serializable private data class RawStaffRoles(val id: Int, val name: RoleName = RoleName(), val image: RoleImage? = null, val characterMedia: RoleEdges = RoleEdges())
 @Serializable
 private data class RoleEdge(val characterRole: String? = null, val staffRole: String? = null, val voiceActors: List<RolePerson>? = null, val characters: List<RolePerson?>? = null, val node: RoleMedia? = null) {
     fun toRole(): PersonRole? = node?.toRole()?.copy(
