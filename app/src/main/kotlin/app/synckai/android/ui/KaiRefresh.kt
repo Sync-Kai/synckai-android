@@ -80,7 +80,7 @@ private const val OUTCOME_MS = 600L
 
 /** Kai cligne des yeux pendant une longue lecture. */
 private const val IDLE_MS = 900L
-private val WAITING = setOf(KaiFace.BUSY, KaiFace.SEARCHING, KaiFace.THINKING)
+private val WAITING = setOf(KaiFace.BUSY, KaiFace.SEARCHING)
 
 /**
  * Tirer la page vers le bas la relit. Kai descend avec elle, sourit quand on peut lâcher, regarde sa flèche pendant la

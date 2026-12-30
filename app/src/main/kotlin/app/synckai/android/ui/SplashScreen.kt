@@ -53,7 +53,6 @@ internal class Eye(data: String, val width: Float = 9.5f, val color: Color = EYE
     val shape = path(data)
 }
 
-private val CLOUD = Color(0xFFF4F1FF)
 private val CHEEKS = Eye("M43,87H47M81,87H85", 6.5f, Palette.Sakura)
 
 /** Expressions du logo « casque » (kai-pause, kai-repos, kai-ravi, kai-synchro, kai-erreur, et le clin d'œil fait des deux dernières), puis ses humeurs, dans un carré de 128. `around` ne cligne pas. */
@@ -68,16 +67,8 @@ internal enum class KaiFace(vararg val eyes: Eye, val around: List<Eye> = emptyL
     /** La loupe ne cligne pas. */
     SEARCHING(Eye("M50,62V78", 12f), around = listOf(Eye("M87,67A9,9 0,1 1,69 67A9,9 0,1 1,87 67ZM85,75L91,82", 6.5f))),
 
-    /** Un petit nuage monte de sa tête : traduction, conseil en préparation. */
-    THINKING(
-        Eye("M56,50V63", 12f), Eye("M82,50V63", 12f),
-        around = listOf(
-            Eye("M95,24.7A6.5,6.5 0,0 1,95 11.8A8.2,8.2 0,0 1,109.6 8.4A7.3,7.3 0,0 1,119.9 12.7A6,6 0,0 1,119 24.7Z", 2.6f, CLOUD, filled = true),
-            Eye("M99.3,17H99.31M107.4,17H107.41M115.6,17H115.61", 5.8f, Color(0xFF5B4BB0)),
-            Eye("M106,38H106.01", 8f, CLOUD),
-            Eye("M98,48H98.01", 5.6f, CLOUD),
-        ),
-    ),
+    /** Trois points de suspension, pris en plein saut l'un après l'autre : traduction, conseil en préparation. */
+    THINKING(around = listOf(Eye("M43,77H43.01M64,69H64.01M85,60H85.01", 16f))),
 
     /** Endormi pour de bon : il est tard. */
     DREAMING(Eye("M41,72H57"), Eye("M71,72H87"), around = listOf(Eye("M99,41H107L99,51H107", 4f, Palette.Lavender), Eye("M110,20H120L110,32H120", 4.5f, Palette.Lavender))),
