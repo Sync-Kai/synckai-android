@@ -194,11 +194,6 @@ internal fun tabBorder(on: Boolean, source: InteractionSource): Color {
     return if (focused) MaterialTheme.colorScheme.secondary else if (on) MaterialTheme.colorScheme.outline else Color.Transparent
 }
 
-/** Provisoire : la bulle glisse d'un bloc au lieu de s'étirer. */
-val LocalSimpleBubble = staticCompositionLocalOf { false }
-
-private val TOGETHER = tween<Float>(260, easing = CubicBezierEasing(0.3f, 0f, 0.2f, 1f))
-
 /** Le bord avant de la bulle part plus vite que l'arrière : elle s'étire, puis se referme. */
 private val AHEAD = tween<Float>(170, easing = CubicBezierEasing(0.3f, 0f, 0.2f, 1f))
 private val BEHIND = tween<Float>(380, easing = CubicBezierEasing(0.3f, 0.1f, 0.2f, 1f))
@@ -212,10 +207,10 @@ class Bubble(index: Int) {
     private val left = Animatable(index.toFloat())
     private val right = Animatable(index.toFloat())
 
-    internal suspend fun slideTo(index: Int, simple: Boolean) = coroutineScope {
+    internal suspend fun slideTo(index: Int) = coroutineScope {
         val onward = index > (left.value + right.value) / 2
-        launch { left.animateTo(index.toFloat(), if (simple) TOGETHER else if (onward) BEHIND else AHEAD) }
-        launch { right.animateTo(index.toFloat(), if (simple) TOGETHER else if (onward) AHEAD else BEHIND) }
+        launch { left.animateTo(index.toFloat(), if (onward) BEHIND else AHEAD) }
+        launch { right.animateTo(index.toFloat(), if (onward) AHEAD else BEHIND) }
     }
 
     internal fun DrawScope.draw(count: Int, fill: Color, line: Color) {
@@ -233,8 +228,7 @@ class Bubble(index: Int) {
 fun Segmented(options: List<String>, selected: Int, enabled: Boolean = true, bubble: Bubble = remember { Bubble(selected) }, onSelect: (Int) -> Unit) {
     val fill = MaterialTheme.colorScheme.surfaceVariant
     val line = MaterialTheme.colorScheme.outline
-    val simple = LocalSimpleBubble.current
-    LaunchedEffect(bubble, selected) { bubble.slideTo(selected, simple) }
+    LaunchedEffect(bubble, selected) { bubble.slideTo(selected) }
     Row(
         Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background, CircleShape).border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape).padding(2.dp).alpha(if (enabled) 1f else 0.5f)
             .drawBehind { with(bubble) { draw(options.size, fill, line) } }.selectableGroup(),

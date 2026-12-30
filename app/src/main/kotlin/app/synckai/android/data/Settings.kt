@@ -39,8 +39,6 @@ data class Settings(
     val platformDelays: Map<Platform, Int> = emptyMap(),
     /** Jours sans épisode vu avant « En sommeil », 0 pour jamais. */
     val dormantDays: Int = DORMANT_DAYS,
-    // shortcut: provisoire, le temps de choisir entre les deux glissements ; à retirer avec `LocalSimpleBubble`
-    val simpleBubble: Boolean = false,
     /** Agenda : la semaine en planche de manga plutôt qu'en liste. */
     val manga: Boolean = false,
     /** Section montrée à l'ouverture (`Section`), `null` pour « En cours ». */
