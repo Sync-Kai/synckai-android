@@ -877,4 +877,27 @@
     <string name="evening_episodes">Épisodes %1$d à %2$d</string>
     <string name="evening_start">Commencer</string>
     <string name="evening_other">Autre idée</string>
+    <string name="year_title">Ton année en animes</string>
+    <string name="year_mine">Mon année en animes</string>
+    <string name="year_open">Ce que tu as terminé en %1$s</string>
+    <string name="year_time">Ça fait %1$s, soit %2$s devant un anime.</string>
+    <string name="year_big_day">Ta plus grosse journée avec SyncKai : %1$s, le %2$s.</string>
+    <string name="year_genre">Ton genre de l\'année : %1$s.</string>
+    <string name="year_best">Celle que tu n\'oublieras pas.</string>
+    <string name="year_score">Ta note : %1$s sur 10</string>
+    <string name="year_empty">Aucune série terminée en %1$s, d\'après ta liste AniList.</string>
+    <string name="year_watching">devant un anime</string>
+    <string name="year_share">Partager l\'image</string>
+    <string name="year_next">Suivant</string>
+    <string name="year_back">Précédent</string>
+    <plurals name="year_series">
+        <item quantity="one">%1$d série terminée</item>
+        <item quantity="many">%1$d séries terminées</item>
+        <item quantity="other">%1$d séries terminées</item>
+    </plurals>
+    <plurals name="year_genre_count">
+        <item quantity="one">%1$d série</item>
+        <item quantity="many">%1$d séries</item>
+        <item quantity="other">%1$d séries</item>
+    </plurals>
 </resources>

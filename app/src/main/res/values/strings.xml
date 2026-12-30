@@ -851,4 +851,25 @@
     <string name="evening_episodes">Episodes %1$d to %2$d</string>
     <string name="evening_start">Start</string>
     <string name="evening_other">Another idea</string>
+    <string name="year_title">Your year in anime</string>
+    <string name="year_mine">My year in anime</string>
+    <string name="year_open">What you finished in %1$s</string>
+    <string name="year_time">That makes %1$s, or %2$s in front of anime.</string>
+    <string name="year_big_day">Your biggest day with SyncKai: %1$s, %2$s.</string>
+    <string name="year_genre">Your genre of the year: %1$s.</string>
+    <string name="year_best">The one you won\'t forget.</string>
+    <string name="year_score">Your score: %1$s out of 10</string>
+    <string name="year_empty">No series finished in %1$s, according to your AniList list.</string>
+    <string name="year_watching">in front of anime</string>
+    <string name="year_share">Share the image</string>
+    <string name="year_next">Next</string>
+    <string name="year_back">Back</string>
+    <plurals name="year_series">
+        <item quantity="one">%1$d series finished</item>
+        <item quantity="other">%1$d series finished</item>
+    </plurals>
+    <plurals name="year_genre_count">
+        <item quantity="one">%1$d series</item>
+        <item quantity="other">%1$d series</item>
+    </plurals>
 </resources>

@@ -72,7 +72,7 @@ import java.time.ZoneId
 
 /** Écran « Stats » de l'extension, avec le compte au-dessus. `remaining` : minutes à rattraper de chaque série en cours. */
 @Composable
-fun ProfileScreen(profiles: List<ServiceProfile>, history: List<Watched>, remaining: List<Int>, today: LocalDate, zone: ZoneId, default: Tracker = Tracker.ANILIST, onAnime: (Int) -> Unit = {}, onPerson: (PersonKind, Int) -> Unit = { _, _ -> }) = Column(
+fun ProfileScreen(profiles: List<ServiceProfile>, history: List<Watched>, remaining: List<Int>, today: LocalDate, zone: ZoneId, default: Tracker = Tracker.ANILIST, onAnime: (Int) -> Unit = {}, onPerson: (PersonKind, Int) -> Unit = { _, _ -> }, year: YearActions? = null) = Column(
     modifier = Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal = sideMargin(), vertical = 16.dp),
     verticalArrangement = Arrangement.spacedBy(12.dp),
 ) {
@@ -86,6 +86,8 @@ fun ProfileScreen(profiles: List<ServiceProfile>, history: List<Watched>, remain
     // Le bandeau suit le choix du haut ; sans compte connecté, les deux se proposent
     (shown?.let(::listOf) ?: profiles).forEach { AccountCard(it, signOut = false) }
     if (shown != null) {
+        // Compté sur la liste AniList
+        if (year != null && shown.service == Tracker.ANILIST) YearCard(today, history, zone, year)
         HistoryBlock(if (shown.service == Tracker.MAL) history.map { it.onMal() } else history, today, zone)
         // Le temps à rattraper vient de « Mes séries », la liste du compte par défaut
         val left = if (shown == (open.find { it.service == default } ?: open.first())) remaining.filter { it > 0 } else emptyList()

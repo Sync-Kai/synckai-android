@@ -1,5 +1,13 @@
 package app.synckai.android.ui
 
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.core.content.FileProvider
+import android.content.ClipData
+import android.graphics.Bitmap
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
 import app.synckai.android.core.tracking.episodeOrNull
 import app.synckai.android.core.tracking.inARow
 import app.synckai.android.core.list.Series
@@ -38,7 +46,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -541,6 +548,7 @@ private fun AppContent(container: AppContainer, requested: Section?, requestedAn
                                 default = if (settings.malFirst) Tracker.MAL else Tracker.ANILIST,
                                 onAnime = { openFromList(aniListPage(it)) },
                                 onPerson = { kind, id -> openFromList(personPage(kind, id)) },
+                                year = YearActions(container::readYear) { container.scope.launch { context.shareImage(it) } },
                             )
                         }
                     }
@@ -785,6 +793,19 @@ private fun Context.openPage(url: String) = try {
 
 private fun notificationSettings(context: Context) =
     Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+
+/** L'image passe par le cache : l'application choisie n'a le droit de lire que ce fichier. */
+private suspend fun Context.shareImage(image: ImageBitmap) {
+    val file = File(cacheDir, "shared").resolve("synckai.png")
+    withContext(Dispatchers.IO) {
+        file.parentFile?.mkdirs()
+        file.outputStream().use { image.asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+    val uri = FileProvider.getUriForFile(this, "$packageName.shared", file)
+    val send = Intent(Intent.ACTION_SEND).setType("image/png").putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    send.clipData = ClipData.newRawUri(null, uri)
+    startActivity(Intent.createChooser(send, null))
+}
 
 private fun Context.shareText(text: String) =
     startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))

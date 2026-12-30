@@ -1,5 +1,6 @@
 package app.synckai.android
 
+import app.synckai.android.core.profile.YearEntry
 import app.synckai.android.service.WidgetCache
 import app.synckai.android.service.Widgets
 import app.synckai.android.service.ListsReader
@@ -232,6 +233,9 @@ class AppContainer(context: Context) {
     fun exclude(id: Int, title: String) {
         scope.launch { settingsStore.updateData { it.copy(excluded = it.excluded + (id to title)) } }
     }
+
+    /** Pour « Ton année en animes ». `null` en cas d'échec. */
+    suspend fun readYear(): List<YearEntry>? = account.account.value?.takeIf { it.connected }?.let { aniListService.year(it) }
 
     /** Réactivée, une série est suivie dès le prochain épisode : ceux vus entre-temps ne partent pas. */
     fun reactivate(id: Int) {

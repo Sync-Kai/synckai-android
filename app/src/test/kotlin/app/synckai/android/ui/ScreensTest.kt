@@ -1,5 +1,7 @@
 package app.synckai.android.ui
 
+import app.synckai.android.core.profile.review
+import app.synckai.android.core.profile.YearEntry
 import androidx.compose.material3.Text
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.FlowRow
@@ -999,6 +1001,54 @@ class ScreensTest {
         compose.onNodeWithText("Voir mon profil").performClick()
         assertEquals(listOf("https://anilist.co/user/Exemple"), opened)
         compose.onNodeWithText("Déconnecter").assertDoesNotExist()
+    }
+
+    private fun finished(id: Int, title: String, score: Double, episodes: Int, vararg genres: String) =
+        YearEntry(id, title, null, ListStatus.COMPLETED, score, episodes, 24, genres.toList(), PartialDate(2026, 5, 2))
+
+    @Test fun yearInAnime() {
+        val animes = listOf(finished(1, "Sousou no Frieren", 9.5, 140, "Adventure", "Drama", "Fantasy"), finished(2, "KILL BLUE", 7.0, 12, "Action", "Comedy"), finished(3, "Dungeon Meshi", 8.0, 24, "Adventure", "Comedy", "Fantasy"))
+        val history = List(5) { seen("Frieren", it + 1, sync = ListSync(1, SyncResult.SAVED)).copy(at = at(24, 20)) }
+        var closed = 0
+        show("year-1") { YearPages(2026, animes.review(2026, history, zone), false, {}, {}) { closed++ } }
+        listOf("3", "séries terminées", "Ça fait 176 épisodes, soit 2 j 22 h devant un anime.").forEach { compose.onNodeWithText(it, useUnmergedTree = true).assertIsDisplayed() }
+        compose.onNodeWithText("Ta plus grosse journée avec SyncKai : 5 épisodes, le jeudi 24 décembre.").assertIsDisplayed()
+        compose.onNodeWithText("Précédent").assertDoesNotExist()
+        listOf("Ton genre de l'année : Aventure.", "Ta note : 9,5 sur 10", "Mon année en animes").forEachIndexed { index, text ->
+            compose.onNodeWithText("Suivant").performClick()
+            compose.waitForIdle()
+            compose.onRoot().captureRoboImage("build/outputs/roborazzi/year-${index + 2}.png")
+            compose.onNodeWithText(text).assertIsDisplayed()
+        }
+        listOf("Partager l'image", "8,2", "devant un anime").forEach { compose.onNodeWithText(it, useUnmergedTree = true).assertIsDisplayed() }
+        compose.onNodeWithText("Précédent").performClick()
+        compose.onNodeWithText("Sousou no Frieren").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Fermer").performClick()
+        assertEquals(1, closed)
+    }
+
+    @Test fun yearWithoutSeries() {
+        show("year-empty") { YearPages(2026, emptyList<YearEntry>().review(2026, emptyList(), zone), false, {}, {}) {} }
+        compose.onNodeWithText("Aucune série terminée en 2026, d'après ta liste AniList.").assertIsDisplayed()
+        compose.onNodeWithText("Suivant").assertDoesNotExist()
+    }
+
+    @Test fun yearNotRead() {
+        var failed by mutableStateOf(false)
+        var retried = 0
+        show("year-loading") { YearPages(2026, null, failed, { retried++ }, {}) {} }
+        compose.onNodeWithContentDescription("Chargement", substring = true).assertExists()
+        failed = true
+        compose.onNodeWithText("Réessayer").performClick()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/year-failed.png")
+        assertEquals(1, retried)
+    }
+
+    @Test fun yearCard() {
+        var read = 0
+        show("year-card") { Box(Modifier.padding(16.dp)) { YearCard(LocalDate.of(2026, 12, 30), emptyList(), zone, YearActions({ read++; null }) {}) } }
+        assertEquals("la liste n'est lue qu'à l'ouverture", 0, read)
+        compose.onNodeWithText("Ce que tu as terminé en 2026").assertIsDisplayed()
     }
 
     @Test fun profileNotReadYet() {

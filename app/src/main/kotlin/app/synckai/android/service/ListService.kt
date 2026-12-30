@@ -1,5 +1,7 @@
 package app.synckai.android.service
 
+import app.synckai.android.data.parseYear
+import app.synckai.android.core.profile.YearEntry
 import app.synckai.android.data.toCustomLists
 import app.synckai.android.data.parseOwnLists
 import app.synckai.android.core.list.listsFor
@@ -118,6 +120,11 @@ class AniListService(private val session: AniListAccount, private val list: AniL
     suspend fun lists(session: Account): List<AnimeList>? {
         val viewer = viewer(session) ?: return null
         return call(session) { list.lists(it, viewer.id) }?.let(::parseOwnLists)
+    }
+
+    suspend fun year(session: Account): List<YearEntry>? {
+        val viewer = viewer(session) ?: return null
+        return call(session) { list.year(it, viewer.id) }?.let(::parseYear)
     }
 
     suspend fun compared(session: Account, viewer: Viewer) = call(session) { list.compared(it, viewer.id) }?.let(::parseCompared)

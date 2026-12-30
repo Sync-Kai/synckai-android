@@ -84,6 +84,9 @@ class AniListList(private val api: AniListApi) {
     /** Toutes les listes, avec les personnalisées. */
     suspend fun lists(token: String, userId: Int): ApiReply = api.query(OWN_LISTS, token) { put("user", userId) }
 
+    /** Toute la liste, avec les dates de fin. */
+    suspend fun year(token: String, userId: Int): ApiReply = api.query(YEAR_LIST, token) { put("user", userId) }
+
     suspend fun whole(token: String, userId: Int): ApiReply = api.query(WHOLE_LIST, token) { put("user", userId) }
 
     /** Fiche complète ; `token` ajoute l'entrée de la personne. */
