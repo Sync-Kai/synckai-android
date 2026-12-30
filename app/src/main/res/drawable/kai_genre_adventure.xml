@@ -11,45 +11,70 @@
         android:translateX="8.96"
         android:translateY="17.92">
         <path
-            android:pathData="M50 62V78"
+            android:pathData="M50 62V78M78 62V78"
             android:strokeColor="#7FE9FF"
             android:strokeLineCap="round"
             android:strokeLineJoin="round"
             android:strokeWidth="12" />
-        <path
-            android:pathData="M58 46L90 62"
-            android:strokeColor="#F4F1FF"
-            android:strokeLineCap="round"
-            android:strokeLineJoin="round"
-            android:strokeWidth="4" />
-        <path
-            android:fillColor="#F4F1FF"
-            android:pathData="M69 64H89Q89 80 79 80Q69 80 69 64Z"
-            android:strokeColor="#F4F1FF"
-            android:strokeLineJoin="round"
-            android:strokeWidth="4" />
         <group
             android:rotation="-22"
             android:translateX="42"
             android:translateY="29">
             <path
-                android:fillColor="#5B4BB0"
-                android:pathData="M-31 3Q-26 -25 0 -27Q26 -25 31 3Q0 -11 -31 3Z"
-                android:strokeColor="#5B4BB0"
+                android:fillColor="#E9CF9F"
+                android:pathData="M-21 -4C-21 -33 21 -33 21 -4Z"
+                android:strokeColor="#E9CF9F"
                 android:strokeLineJoin="round"
-                android:strokeWidth="5" />
+                android:strokeWidth="3" />
             <path
-                android:pathData="M-29 2Q0 -12 29 2"
-                android:strokeColor="#FFD37A"
+                android:pathData="M0 -26V-10M-10 -23Q-13 -17 -13 -10M10 -23Q13 -17 13 -10"
+                android:strokeColor="#C79B66"
                 android:strokeLineCap="round"
                 android:strokeLineJoin="round"
-                android:strokeWidth="4" />
+                android:strokeWidth="2.5" />
+            <path
+                android:fillColor="#C79B66"
+                android:pathData="M-4 -28A4 4 0 1 1 4 -28A4 4 0 1 1 -4 -28Z" />
+            <path
+                android:pathData="M-20 -6Q0 -11 20 -6"
+                android:strokeColor="#8F6540"
+                android:strokeLineCap="round"
+                android:strokeLineJoin="round"
+                android:strokeWidth="6" />
+            <path
+                android:fillColor="#E9CF9F"
+                android:pathData="M-35 5Q-26 -5 0 -6Q26 -5 35 5Q0 0 -35 5Z"
+                android:strokeColor="#E9CF9F"
+                android:strokeLineJoin="round"
+                android:strokeWidth="5" />
+        </group>
+        <group
+            android:translateX="108"
+            android:translateY="100">
+            <path
+                android:fillColor="#FFD37A"
+                android:pathData="M-4.5 -21A4.5 4.5 0 1 1 4.5 -21A4.5 4.5 0 1 1 -4.5 -21Z" />
+            <path
+                android:fillColor="#FFD37A"
+                android:pathData="M-19 0A19 19 0 1 1 19 0A19 19 0 1 1 -19 0Z" />
             <path
                 android:fillColor="#F4F1FF"
-                android:pathData="M-5 -17A5 5 0 1 1 5 -17A5 5 0 1 1 -5 -17Z" />
-            <path
-                android:fillColor="#F4F1FF"
-                android:pathData="M-2 -14H2A1 1 0 0 1 3 -13V-10A1 1 0 0 1 2 -9H-2A1 1 0 0 1 -3 -10V-13A1 1 0 0 1 -2 -14Z" />
+                android:pathData="M-14 0A14 14 0 1 1 14 0A14 14 0 1 1 -14 0Z" />
+            <group
+                android:rotation="35">
+                <path
+                    android:fillColor="#FF6B7A"
+                    android:pathData="M-4.5 0L0 -11L4.5 0Z"
+                    android:strokeColor="#FF6B7A"
+                    android:strokeLineJoin="round"
+                    android:strokeWidth="1.5" />
+                <path
+                    android:fillColor="#4A66D9"
+                    android:pathData="M-4.5 0L0 11L4.5 0Z"
+                    android:strokeColor="#4A66D9"
+                    android:strokeLineJoin="round"
+                    android:strokeWidth="1.5" />
+            </group>
         </group>
     </group>
 </vector>

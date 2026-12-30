@@ -54,6 +54,7 @@
    47. « Your year in anime » on the profile: the series finished in the year, their genres, the best one, and an image to share (`feature/year-review`).
    48. The selection of split tabs slides like a bubble, from one screen to the other too (`feature/sliding-tabs`).
    49. Tapping Kai on a series page names the costume for a few seconds (`feature/costume-name`).
+   50. Kai waits on every loading screen: he searches, thinks or reads (`feature/kai-everywhere`).
 
    Not portable as they are: side panel, keyboard shortcuts, « On this page », history imports (they live in the browser).
 5. **Release**: [privacy policy](../PRIVACY.md), listing and declarations, [internal testing](play-testing.md).
