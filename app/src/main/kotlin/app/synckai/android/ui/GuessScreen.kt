@@ -107,9 +107,11 @@ internal fun GuessPage(guess: Guess?, anime: YearEntry?, streak: Int, onHint: ()
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
                 row.forEach { choice ->
                     val right = guess.won && choice.id == guess.anime
-                    SecondaryButton(onClick = { onAnswer(choice.id) }, Modifier.weight(1f).heightIn(min = 56.dp), enabled = !guess.won && choice.id !in guess.tried) {
+                    val open = !guess.won && choice.id !in guess.tried
+                    SecondaryButton(onClick = { onAnswer(choice.id) }, Modifier.weight(1f).heightIn(min = 56.dp), enabled = open) {
                         if (right) SmallIcon(R.drawable.ic_check, null, 16.dp, Palette.Mint)
-                        Text(choice.title, style = MaterialTheme.typography.labelMedium, color = if (right) Palette.Mint else Color.Unspecified, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = if (right) 8.dp else 0.dp))
+                        // Le gris d'un bouton désactivé (1,8 pour 1 en clair) rendrait les autres titres illisibles
+                        Text(choice.title, style = MaterialTheme.typography.labelMedium, color = if (right) Palette.Mint else if (open) Color.Unspecified else MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = if (right) 8.dp else 0.dp))
                     }
                 }
             }

@@ -2,6 +2,13 @@ package app.synckai.android.ui
 
 import androidx.compose.ui.test.isSelectable
 import app.synckai.android.core.matching.pick
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.Color
+import androidx.core.graphics.ColorUtils
+import app.synckai.android.ui.theme.colors
+import app.synckai.android.ui.theme.dayColors
+import app.synckai.android.core.profile.Guess
 import app.synckai.android.core.list.Likeable
 import app.synckai.android.data.ThemeChoice
 import app.synckai.android.service.DuoState
@@ -1376,6 +1383,24 @@ class ScreensTest {
         compose.onNodeWithText("Ouvrir la fiche").performScrollTo().performClick()
         assertEquals(listOf(guess.anime), opened)
         compose.onNodeWithText("Trouvé ! Un autre demain\nJours de suite : 1").assertIsDisplayed()
+    }
+
+    /** Relevé sur l'appareil : 1,8 pour 1 en thème clair pour les réponses désactivées. */
+    @Test @Config(qualifiers = "fr-w411dp-h1100dp-xhdpi") fun theOtherAnswersStayReadable() {
+        val titles = listOf("Haikyuu!!", "ONE PIECE FILM: RED", "Kimetsu no Yaiba", "Sousou no Frieren")
+        val won = Guess(1, 1, titles.mapIndexed { index, title -> GuessChoice(index + 1, title) }, tried = setOf(2, 1))
+        var light by mutableStateOf(true)
+        show("guess-won-light", light = true) { SyncKaiTheme(light) { GuessPage(won, finished(1, titles[0], 8.5, 12, "Sports"), 1, {}, {}, {}) {} } }
+        fun readable(ground: Color) = titles.forEach { title ->
+            val layouts = mutableListOf<TextLayoutResult>()
+            compose.onNodeWithText(title, useUnmergedTree = true).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+            val contrast = ColorUtils.calculateContrast(layouts.single().layoutInput.style.color.compositeOver(ground).toArgb(), ground.toArgb())
+            assertTrue("$title : $contrast", contrast >= 4.5)
+        }
+        readable(dayColors.background)
+        light = false
+        compose.waitForIdle()
+        readable(colors.background)
     }
 
     @Test @Config(qualifiers = "fr-w411dp-h900dp-xhdpi") fun yourSky() {
