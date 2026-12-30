@@ -765,4 +765,12 @@
     <string name="image_failed">画像を読み込めませんでした</string>
     <string name="schedule_manga">漫画のページで表示</string>
     <string name="schedule_list">リストで表示</string>
+    <string name="resume_title">どこまで見た？</string>
+    <string name="resume_seen">%1$sに視聴</string>
+    <string name="resume_seen_undated">視聴済み</string>
+    <string name="resume_next">次に見るエピソード</string>
+    <string name="resume_on">%1$sで続きを見る</string>
+    <plurals name="resume_since">
+        <item quantity="other">%1$d週間視聴なし</item>
+    </plurals>
 </resources>

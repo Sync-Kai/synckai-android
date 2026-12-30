@@ -60,6 +60,7 @@ import app.synckai.android.core.list.PersonKind
 import app.synckai.android.core.list.remainingMinutes
 import app.synckai.android.core.list.weekOf
 import app.synckai.android.core.model.Platform
+import app.synckai.android.core.list.resume
 import app.synckai.android.core.sync.activity
 import app.synckai.android.core.tracking.seriesOrNull
 import app.synckai.android.core.tracking.Watched
@@ -645,6 +646,7 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                             onPerson = openPerson,
                         ),
                         translated,
+                        remember(entry, finished, now) { entry?.resume(now, finished) },
                     ) }
                 }
                 similar?.let { open ->

@@ -62,6 +62,7 @@ import app.synckai.android.core.list.AnimePage
 import app.synckai.android.core.list.Badge
 import app.synckai.android.core.list.ListEdit
 import app.synckai.android.core.list.PersonKind
+import app.synckai.android.core.list.Resume
 import app.synckai.android.core.list.Series
 import app.synckai.android.data.malPage
 import app.synckai.android.service.AnimePageState
@@ -100,7 +101,7 @@ class AnimeActions(
 
 /** Fiche d'un anime, d'après la carte « En lecture » de l'extension. `series` : son entrée dans « Mes séries », `parent` : l'écran d'où l'on vient, `null` quand la fiche est à côté de lui. */
 @Composable
-fun AnimeScreen(state: AnimePageState, series: Series?, busy: Boolean, notice: SeriesNotice?, now: Long, parent: String?, links: EntryLinks, actions: AnimeActions, translation: SynopsisTranslation? = null) = key(state.id) {
+fun AnimeScreen(state: AnimePageState, series: Series?, busy: Boolean, notice: SeriesNotice?, now: Long, parent: String?, links: EntryLinks, actions: AnimeActions, translation: SynopsisTranslation? = null, resume: Resume? = null) = key(state.id) {
     // Affiche de la liste d'où l'on vient, déjà chargée
     val flight = LocalCoverFlight.current
     val known = remember { flight?.known(state.id) }
@@ -120,6 +121,7 @@ fun AnimeScreen(state: AnimePageState, series: Series?, busy: Boolean, notice: S
         }
         if (page != null) PageColumn(page.color, parent, actions.onBack, Modifier.graphicsLayer { alpha = fade.value }) {
             Heading(page, known?.cover, now, actions.onPerson)
+            if (resume != null && series != null) ResumeBlock(resume, series, page.links, busy, actions.onOpen, actions.onEdit)
             YourList(state, page, series, busy, notice, links, actions)
             Watch(page, actions.onOpen)
             page.synopsis?.let { Synopsis(R.string.page_synopsis, it, translation, actions.onTranslate, actions.onKeepOriginal) }

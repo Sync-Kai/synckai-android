@@ -604,7 +604,7 @@ private val ListStatus.action
         else -> R.string.series_complete
     }
 
-private val ListStatus.question
+internal val ListStatus.question
     get() = when (this) {
         ListStatus.PAUSED -> R.string.series_pause_question
         ListStatus.DROPPED -> R.string.series_drop_question

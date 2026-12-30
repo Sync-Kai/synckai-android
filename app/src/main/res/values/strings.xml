@@ -790,4 +790,13 @@
     <string name="image_failed">The image could not be loaded</string>
     <string name="schedule_manga">Show as a manga page</string>
     <string name="schedule_list">Show as a list</string>
+    <string name="resume_title">Where was I?</string>
+    <string name="resume_seen">watched on %1$s</string>
+    <string name="resume_seen_undated">watched</string>
+    <string name="resume_next">your next episode</string>
+    <string name="resume_on">Resume on %1$s</string>
+    <plurals name="resume_since">
+        <item quantity="one">Nothing watched for %1$d week</item>
+        <item quantity="other">Nothing watched for %1$d weeks</item>
+    </plurals>
 </resources>

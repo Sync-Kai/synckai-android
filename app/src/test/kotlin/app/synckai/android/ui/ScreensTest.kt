@@ -3,6 +3,8 @@ package app.synckai.android.ui
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.hasScrollToIndexAction
 import app.synckai.android.service.ListsState
+import app.synckai.android.core.list.SeenEpisode
+import app.synckai.android.core.list.Resume
 import app.synckai.android.core.list.AnimeList
 import app.synckai.android.core.list.ListAnime
 import app.synckai.android.service.SeriesNotice
@@ -1737,6 +1739,24 @@ class ScreensTest {
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/lists-scrolled.png")
         compose.onNodeWithText("Changer de liste").performClick()
         compose.onNodeWithText("Upcoming · 0").assertIsDisplayed()
+    }
+
+    @Test fun whereIWas() {
+        val done = mutableListOf<Any>()
+        val left = frieren.copy(progress = 7, updatedAt = now - 36 * 86_400_000L)
+        val seen = listOf(SeenEpisode(6), SeenEpisode(7, "Comme un conte", left.updatedAt))
+        show("where-i-was") {
+            AnimeScreen(AnimePageState(1, frierenPage), left, false, null, now, "En cours", EntryLinks(), AnimeActions(onOpen = done::add, onEdit = { _, edit -> done += edit }), resume = Resume(5, seen, 8, Platform.NETFLIX))
+        }
+        compose.onNodeWithText("Rien vu depuis 5 semaines").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Épisode 7 · Comme un conte").assertIsDisplayed()
+        compose.onNodeWithText("ton prochain épisode").performScrollTo().assertIsDisplayed()
+        // Netflix, où le dernier épisode a été vu, et non la première plateforme
+        compose.onNodeWithText("Reprendre sur Netflix").performScrollTo().performClick()
+        compose.onNodeWithText("Abandonner").performScrollTo().performClick()
+        assertEquals(listOf<Any>("https://www.netflix.com/title/1"), done)
+        compose.onNodeWithText("Confirmer").performClick()
+        assertEquals(ListEdit.Status(ListStatus.DROPPED), done.last())
     }
 
     @Test fun openingAnAnimeFromMySeries() {

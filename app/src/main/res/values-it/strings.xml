@@ -811,4 +811,14 @@
     <string name="image_failed">Impossibile caricare l\'immagine</string>
     <string name="schedule_manga">Mostra come tavola manga</string>
     <string name="schedule_list">Mostra come elenco</string>
+    <string name="resume_title">Dov\'ero rimasto?</string>
+    <string name="resume_seen">visto il %1$s</string>
+    <string name="resume_seen_undated">visto</string>
+    <string name="resume_next">il tuo prossimo episodio</string>
+    <string name="resume_on">Riprendi su %1$s</string>
+    <plurals name="resume_since">
+        <item quantity="one">Niente visto da %1$d settimana</item>
+        <item quantity="many">Niente visto da %1$d settimane</item>
+        <item quantity="other">Niente visto da %1$d settimane</item>
+    </plurals>
 </resources>

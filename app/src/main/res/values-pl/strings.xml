@@ -834,4 +834,15 @@
     <string name="image_failed">Nie udało się wczytać obrazu</string>
     <string name="schedule_manga">Pokaż jako stronę mangi</string>
     <string name="schedule_list">Pokaż jako listę</string>
+    <string name="resume_title">Na czym skończyłem?</string>
+    <string name="resume_seen">obejrzano %1$s</string>
+    <string name="resume_seen_undated">obejrzany</string>
+    <string name="resume_next">twój następny odcinek</string>
+    <string name="resume_on">Wznów w %1$s</string>
+    <plurals name="resume_since">
+        <item quantity="one">Nic nie oglądane od %1$d tygodnia</item>
+        <item quantity="few">Nic nie oglądane od %1$d tygodni</item>
+        <item quantity="many">Nic nie oglądane od %1$d tygodni</item>
+        <item quantity="other">Nic nie oglądane od %1$d tygodnia</item>
+    </plurals>
 </resources>
