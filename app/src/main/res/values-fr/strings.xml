@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="screen_service_description">Lit le nom de la série dans Crunchyroll, ADN, Netflix, Disney+ et Prime Video, pour savoir ce que tu regardes. Aucune autre application n\'est lue, et SyncKai n\'appuie sur rien.</string>
 
     <string name="welcome_title">Bienvenue !</string>
@@ -1522,7 +1522,8 @@
     <string name="chat_unconfirmed">AniList n\'a pas confirmé ton message. Ton texte est gardé : ouvre « Message » pour vérifier.</string>
     <string name="circle_following">que tu suis</string>
     <string name="news_82">Ton profil montre qui te suit et qui tu suis : quelques visages, les deux nombres, et la liste en une touche</string>
-    <plurals name="circle_followers">
+    <!-- Le nombre est écrit au-dessus. -->
+    <plurals name="circle_followers" tools:ignore="ImpliedQuantity">
         <item quantity="one">te suit</item>
         <item quantity="many">te suivent</item>
         <item quantity="other">te suivent</item>

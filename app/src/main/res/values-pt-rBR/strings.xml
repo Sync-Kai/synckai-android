@@ -1523,7 +1523,8 @@
     <string name="chat_unconfirmed">O AniList não confirmou sua mensagem. Seu texto foi guardado: abra “Mensagem” para conferir.</string>
     <string name="circle_following">você segue</string>
     <string name="news_82">Seu perfil mostra quem segue você e quem você segue: alguns rostos, os dois números e a lista em um toque</string>
-    <plurals name="circle_followers">
+    <!-- Le nombre est écrit au-dessus. -->
+    <plurals name="circle_followers" tools:ignore="ImpliedQuantity">
         <item quantity="one">segue você</item>
         <item quantity="many">seguem você</item>
         <item quantity="other">seguem você</item>
