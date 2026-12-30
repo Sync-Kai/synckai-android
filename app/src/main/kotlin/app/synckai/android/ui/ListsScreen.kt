@@ -82,7 +82,7 @@ fun ListsScreen(state: ListsState, onOpen: (Int) -> Unit, tabs: @Composable () -
         item { ScreenTitle(stringResource(R.string.nav_watching)) }
         item { tabs() }
         if (state.failed) item { Hint(stringResource(R.string.series_failed)) }
-        if (state.lists == null && !state.failed) item { Hint(stringResource(R.string.lists_loading)) }
+        if (state.lists == null && !state.failed) item { KaiLoading(stringResource(R.string.lists_loading)) }
         if (state.lists?.isEmpty() == true) item { Panel { Hint(stringResource(R.string.lists_none)) } }
         val (custom, statuses) = lists.partition { it.name != null }
         listOf(R.string.lists_custom to custom, R.string.profile_statuses to statuses).forEach { (title, group) ->

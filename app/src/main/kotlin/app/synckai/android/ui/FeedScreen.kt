@@ -77,7 +77,7 @@ fun FeedScreen(state: FeedState, now: Long, actions: FeedActions, hint: String? 
     item { tabs() }
     if (hint != null) item { Hint(hint) }
     val items = state.items
-    if (items == null && !state.failed) item { Hint(stringResource(R.string.feed_loading)) }
+    if (items == null && !state.failed) item { KaiLoading(stringResource(R.string.feed_loading)) }
     if (state.failed && items == null) item { StateCard(stringResource(R.string.entry_search_failed), actions.onRefresh) }
     if (items?.isEmpty() == true) item { Hint(stringResource(R.string.feed_empty)) }
     items(items.orEmpty(), key = { it.id }) { FeedRow(it, now, actions, picture) }

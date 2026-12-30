@@ -64,6 +64,10 @@ internal enum class KaiFace(vararg val eyes: Eye, val around: List<Eye> = emptyL
     BUSY(Eye("M59,57V69", 12f), Eye("M86,57V69", 12f)),
     HURT(Eye("M43,60L55,70L43,80"), Eye("M85,60L73,70L85,80")),
 
+    /** La loupe ne cligne pas. */
+    SEARCHING(Eye("M50,62V78", 12f), around = listOf(Eye("M87,67A9,9 0,1 1,69 67A9,9 0,1 1,87 67ZM85,75L91,82", 6.5f))),
+    THINKING(Eye("M45,54V66", 12f), Eye("M73,54V66", 12f)),
+
     /** Endormi pour de bon : il est tard. */
     DREAMING(Eye("M41,72H57"), Eye("M71,72H87"), around = listOf(Eye("M99,41H107L99,51H107", 4f, Palette.Lavender), Eye("M110,20H120L110,32H120", 4.5f, Palette.Lavender))),
 

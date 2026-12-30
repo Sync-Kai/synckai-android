@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -82,7 +83,7 @@ private fun ImageViewer(url: String, title: String, onClose: () -> Unit) = Dialo
             onError = { failed = true },
             contentScale = ContentScale.Fit,
         )
-        if (failed) Hint(stringResource(R.string.image_failed))
+        if (failed) Hint(stringResource(R.string.image_failed)) else if (image == Size.Zero) BlinkingKai(KaiFace.BUSY, Modifier.size(96.dp))
         Box(Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(8.dp).background(MaterialTheme.colorScheme.surfaceVariant, CircleShape)) {
             RowButton(R.drawable.ic_close, stringResource(R.string.page_close), true, 48.dp, onClose)
         }

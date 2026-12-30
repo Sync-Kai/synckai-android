@@ -77,7 +77,7 @@ fun TalkScreen(talk: Talk, now: Long, parent: String, feed: FeedActions, actions
         items(replies.orEmpty(), key = { it.id }) { reply -> ReplyRow(reply, now, feed.onMember, { actions.onLikers(reply) }, { actions.onLike(reply) }, { reported = reply.id }) { deleting = reply.id } }
         when {
             talk.failed -> item { StateCard(stringResource(R.string.entry_search_failed), actions.onMore) }
-            talk.loading -> item { Hint(stringResource(R.string.talk_loading)) }
+            talk.loading -> item { KaiLoading(stringResource(R.string.talk_loading), small = replies != null) }
             talk.next != null -> item { SecondaryButton(onClick = actions.onMore, Modifier.fillMaxWidth()) { Text(stringResource(R.string.feed_more)) } }
         }
         item { PlainButton(onClick = { actions.onOpen(page) }) { Text(stringResource(R.string.talk_open)) } }

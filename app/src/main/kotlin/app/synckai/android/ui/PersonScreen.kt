@@ -77,7 +77,7 @@ fun PersonScreen(state: PersonState, kind: PersonKind, parent: String?, actions:
         when {
             person != null -> Content(person, actions, translation, hidden)
             state.failed -> StateCard(stringResource(R.string.page_failed), actions.onRetry)
-            else -> Panel { Hint(stringResource(R.string.page_loading)) }
+            else -> KaiLoading(stringResource(R.string.page_loading))
         }
     }
 }

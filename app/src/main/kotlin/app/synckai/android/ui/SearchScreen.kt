@@ -73,7 +73,7 @@ fun SearchScreen(state: SearchState, year: Int, actions: SearchActions) {
                 focus.clearFocus()
                 actions.onOpen(aniListPage(it.id))
             } } }
-            state.searching -> item { Hint(stringResource(R.string.entry_searching)) }
+            state.searching -> item { KaiLoading(stringResource(R.string.entry_searching), KaiFace.SEARCHING) }
             results != null -> item { Hint(stringResource(R.string.search_none)) }
             else -> item { Hint(stringResource(R.string.search_hint)) }
         }

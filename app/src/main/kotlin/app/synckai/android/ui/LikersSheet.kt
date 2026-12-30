@@ -60,7 +60,7 @@ fun LikersList(likers: Likers, onMember: (Int) -> Unit, onMore: () -> Unit) = La
     when {
         likers.failed -> item { StateCard(stringResource(R.string.entry_search_failed), onMore) }
         likers.loading -> item {
-            Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), Alignment.Center) { BlinkingKai(KaiFace.BUSY, Modifier.size(48.dp).semantics { progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate }) }
+            Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), Alignment.Center) { BlinkingKai(KaiFace.BUSY, Modifier.size(if (likers.members == null) 96.dp else 48.dp).semantics { progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate }) }
         }
         likers.next != null -> item { SecondaryButton(onClick = onMore, Modifier.fillMaxWidth()) { Text(stringResource(R.string.feed_more)) } }
     }

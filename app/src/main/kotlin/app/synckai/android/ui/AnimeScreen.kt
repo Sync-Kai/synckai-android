@@ -117,7 +117,7 @@ fun AnimeScreen(state: AnimePageState, series: Series?, busy: Boolean, notice: S
             when {
                 state.failed -> StateCard(stringResource(R.string.page_failed), actions.onRetry)
                 known != null -> LoadingHeading(state.id, known)
-                else -> Panel { Hint(stringResource(R.string.page_loading)) }
+                else -> KaiLoading(stringResource(R.string.page_loading))
             }
         }
         if (page != null) PageColumn(page.color, parent, actions.onBack, Modifier.graphicsLayer { alpha = fade.value }) {
@@ -208,7 +208,7 @@ private fun LoadingHeading(anime: Int, known: Perch) = Surface(Modifier.fillMaxW
         Banner(null, known.color)
         Row(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp), Arrangement.spacedBy(12.dp)) {
             Portrait(known.cover, Modifier.raised(36.dp).size(COVER).perch(anime, known.cover, page = true))
-            Box(Modifier.weight(1f).padding(top = 8.dp)) { Hint(stringResource(R.string.page_loading)) }
+            Box(Modifier.weight(1f).padding(top = 8.dp)) { KaiLoading(stringResource(R.string.page_loading), small = true) }
         }
     }
 }
@@ -314,7 +314,9 @@ private fun TranslationStatus(step: TranslationStep, onTranslate: (Boolean) -> U
     // Les boutons s'ouvrent souvent sous le bas de l'écran
     val view = remember { BringIntoViewRequester() }
     LaunchedEffect(step) { view.bringIntoView() }
-    Column(Modifier.bringIntoViewRequester(view).padding(bottom = 12.dp).semantics { liveRegion = LiveRegionMode.Polite }, Arrangement.spacedBy(8.dp)) { when (step) {
+    // L'attente s'annonce elle-même
+    val live = if (step == TranslationStep.ASKING || step == TranslationStep.FAILED) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier
+    Column(Modifier.bringIntoViewRequester(view).padding(bottom = 12.dp).then(live), Arrangement.spacedBy(8.dp)) { when (step) {
         TranslationStep.ASKING -> {
             Hint(stringResource(R.string.page_translate_ask))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -327,8 +329,8 @@ private fun TranslationStatus(step: TranslationStep, onTranslate: (Boolean) -> U
             // La langue déjà là, rien n'est redemandé
             SecondaryButton(onClick = { onTranslate(false) }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.action_retry)) }
         }
-        TranslationStep.DOWNLOADING -> Hint(stringResource(R.string.page_translate_downloading))
-        TranslationStep.TRANSLATING, TranslationStep.DONE -> Hint(stringResource(R.string.page_translating))
+        TranslationStep.DOWNLOADING -> KaiLoading(stringResource(R.string.page_translate_downloading), small = true)
+        TranslationStep.TRANSLATING, TranslationStep.DONE -> KaiLoading(stringResource(R.string.page_translating), KaiFace.THINKING, small = true)
     } }
 }
 

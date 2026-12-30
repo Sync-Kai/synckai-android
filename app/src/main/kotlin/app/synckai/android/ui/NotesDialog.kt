@@ -30,7 +30,7 @@ fun NotesDialog(notes: SeriesNotes, onSave: (Series, String) -> Unit, onClose: (
         text = {
             when {
                 notes.failed -> Text(stringResource(R.string.notes_failed), style = MaterialTheme.typography.bodyMedium)
-                notes.text == null -> Text(stringResource(R.string.notes_loading), style = MaterialTheme.typography.bodyMedium)
+                notes.text == null -> KaiLoading(stringResource(R.string.notes_loading), small = true)
                 else -> OutlinedTextField(
                     text,
                     onValueChange = { text = it.take(NOTES_MAX) },

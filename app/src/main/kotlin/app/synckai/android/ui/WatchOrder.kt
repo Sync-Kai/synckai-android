@@ -85,7 +85,7 @@ fun WatchOrder(state: OrderState, announced: AnnouncedState, actions: OrderActio
     val franchise = state.franchise
     when {
         state.failed -> Box(Modifier.padding(vertical = 16.dp)) { StateCard(stringResource(R.string.order_failed), actions.onRetry) }
-        franchise == null -> Box(Modifier.padding(vertical = 16.dp)) { Hint(stringResource(R.string.order_loading)) }
+        franchise == null -> KaiLoading(stringResource(R.string.order_loading))
         franchise.main.size + franchise.extras.size < 2 -> Box(Modifier.padding(vertical = 16.dp)) { Hint(stringResource(R.string.order_alone)) }
         else -> Timeline(state, franchise, announced, actions)
     }

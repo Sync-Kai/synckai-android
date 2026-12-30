@@ -65,8 +65,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -77,6 +79,7 @@ import androidx.compose.ui.test.assertLeftPositionInRootIsEqualTo
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -1380,6 +1383,37 @@ class ScreensTest {
         compose.mainClock.advanceTimeBy(500)
         compose.onNodeWithText("Il est 00:47. J'actualise sans bruit.").assertExists()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/refresh-late.png")
+    }
+
+    /** Kai attend, et un lecteur d'écran n'entend qu'une chose : le texte, en cours. */
+    private fun assertWaiting(text: String) { compose.onNodeWithText(text).assertIsDisplayed().assert(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)) }
+
+    @Test fun waitingForTheSearch() {
+        show("search-loading") { SearchScreen(SearchState("hotaru", searching = true), 2026, SearchActions()) }
+        assertWaiting("Recherche…")
+    }
+
+    @Test fun waitingInAPanel() {
+        var step by mutableStateOf(TranslationStep.DOWNLOADING)
+        show("panel-downloading") { Synopsis(R.string.page_synopsis, "The adventure is over.", SynopsisTranslation("anime/1", "fr", step), { _, _ -> }) {} }
+        assertWaiting("Téléchargement de la langue…")
+        step = TranslationStep.TRANSLATING
+        assertWaiting("Traduction en cours…")
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/panel-translating.png")
+    }
+
+    /** Tirer la page pendant le premier chargement : le Kai du milieu laisse la place à celui qui descend. */
+    @Test fun pullDuringTheFirstLoad() {
+        show("series-loading") { KaiRefresh(true, false, {}, LocalTime.NOON, SPRING) { SeriesScreen(SeriesState(loading = true), connected, SeriesSort.TITLE, now, SeriesActions()) } }
+        assertWaiting("Chargement de tes séries…")
+        compose.mainClock.autoAdvance = false
+        compose.onRoot().performTouchInput {
+            down(center)
+            repeat(10) { moveBy(Offset(0f, 60f)) }
+        }
+        compose.mainClock.advanceTimeBy(500)
+        assertWaiting("Chargement de tes séries…")
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/series-loading-pulled.png")
     }
 
     @Test fun iHaveTime() {

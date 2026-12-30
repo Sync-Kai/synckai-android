@@ -80,13 +80,15 @@ fun AccountCard(shown: ServiceProfile, signOut: Boolean = true) = Panel {
     val account = shown.account
     val actions = shown.actions
     val profile = shown.state.profile?.takeIf { account.connected }
+    val waiting = profile == null && account.connected && shown.state.loading
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Avatar(shown, profile?.picture)
+        // À la même taille : la carte ne bouge pas quand le profil arrive
+        if (waiting) WaitingKai(KaiFace.BUSY, Modifier.size(48.dp)) else Avatar(shown, profile?.picture)
         Column(Modifier.weight(1f)) {
             Text(shown.service.label, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             val (text, tone) = when {
                 profile != null -> stringResource(R.string.profile_connected, profile.name) to Palette.Mint
-                account.connected && shown.state.loading -> stringResource(R.string.profile_loading) to Palette.Mint
+                waiting -> stringResource(R.string.profile_loading) to Palette.Mint
                 account.connected -> stringResource(R.string.account_state_connected) to Palette.Mint
                 account.expired -> stringResource(R.string.account_state_expired) to MaterialTheme.colorScheme.error
                 else -> stringResource(R.string.account_state_none) to MaterialTheme.colorScheme.onSurfaceVariant

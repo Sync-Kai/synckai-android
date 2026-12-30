@@ -50,7 +50,7 @@ fun Similar(state: SimilarState, actions: SimilarActions) = Column(Modifier.fill
     val cards = state.cards
     when {
         state.failed -> StateCard(stringResource(R.string.reco_failed), actions.onRetry)
-        cards == null -> Hint(stringResource(R.string.similar_loading))
+        cards == null -> KaiLoading(stringResource(R.string.similar_loading))
         cards.isEmpty() -> Hint(stringResource(R.string.similar_empty))
         else -> cards.forEach { SimilarRow(it, state, actions) }
     }

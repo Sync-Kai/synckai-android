@@ -5,9 +5,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -32,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -40,6 +45,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.painterResource
@@ -53,6 +59,9 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 /** « Actualiser » pour un lecteur d'écran, qui ne tire pas la liste : action du titre de la page. */
 internal val LocalRefresh = staticCompositionLocalOf<(() -> Unit)?> { null }
+
+/** De 0 à 1 : où en est le Kai qui descend quand on tire la page. Celui d'un premier chargement s'efface d'autant. */
+private val LocalPull = staticCompositionLocalOf<() -> Float> { { 0f } }
 
 /** Place faite à Kai au-dessus de la page. */
 private val GAP = 64.dp
@@ -71,6 +80,7 @@ private const val OUTCOME_MS = 600L
 
 /** Kai cligne des yeux pendant une longue lecture. */
 private const val IDLE_MS = 900L
+private val WAITING = setOf(KaiFace.BUSY, KaiFace.SEARCHING, KaiFace.THINKING)
 
 /**
  * Tirer la page vers le bas la relit. Kai descend avec elle, sourit quand on peut lâcher, regarde sa flèche pendant la
@@ -141,7 +151,7 @@ fun KaiRefresh(loading: Boolean, failed: Boolean, onRefresh: (() -> Unit)?, time
         }
     }) {
         Box(Modifier.graphicsLayer { translationY = state.distanceFraction * gap.toPx() }) {
-            CompositionLocalProvider(LocalRefresh provides refresh, content)
+            CompositionLocalProvider(LocalRefresh provides refresh, LocalPull provides remember(state) { { state.distanceFraction } }, content = content)
         }
     }
 }
@@ -151,15 +161,39 @@ fun KaiRefresh(loading: Boolean, failed: Boolean, onRefresh: (() -> Unit)?, time
 internal fun BlinkingKai(face: KaiFace, modifier: Modifier, costume: Painter? = null) {
     var shown by remember { mutableStateOf(face) }
     val open = remember { Animatable(1f) }
+    val context = LocalContext.current
     LaunchedEffect(face) {
         if (face != shown) open.animateTo(0.1f, tween(BLINK_MS))
         shown = face
         open.animateTo(1f, tween(BLINK_MS))
-        while (face == KaiFace.BUSY) {
+        while (face in WAITING && context.hasAnimations()) {
             delay(IDLE_MS)
             open.animateTo(0.1f, tween(BLINK_MS))
             open.animateTo(1f, tween(BLINK_MS))
         }
     }
     Kai(shown, modifier, costume) { open.value }
+}
+
+/** Attente d'un écran ou d'une feuille ; `small` : d'un panneau, d'un en-tête ou d'une petite fenêtre. Un lecteur d'écran n'en dit que le texte. */
+@Composable
+internal fun KaiLoading(text: String, face: KaiFace = KaiFace.BUSY, small: Boolean = false) {
+    val spoken = Modifier.semantics(mergeDescendants = true) {
+        progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate
+        liveRegion = LiveRegionMode.Polite
+    }
+    if (small) Row(spoken, Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+        WaitingKai(face, Modifier.size(40.dp))
+        Hint(text)
+    } else Column(spoken.fillMaxWidth().padding(vertical = 48.dp), Arrangement.spacedBy(16.dp), Alignment.CenterHorizontally) {
+        WaitingKai(face, Modifier.size(96.dp))
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+    }
+}
+
+/** S'efface quand on tire la page : un seul Kai à la fois. */
+@Composable
+internal fun WaitingKai(face: KaiFace, modifier: Modifier) {
+    val pull = LocalPull.current
+    BlinkingKai(face, modifier.graphicsLayer { alpha = 1f - pull().coerceIn(0f, 1f) })
 }

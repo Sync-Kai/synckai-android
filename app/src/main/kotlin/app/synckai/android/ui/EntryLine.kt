@@ -127,5 +127,5 @@ private fun TitleSearch(onSearch: suspend (String) -> List<EntryChoice>?, onFoun
         keyboardActions = KeyboardActions(onSearch = { if (canSearch) search() }),
     )
     SecondaryButton(onClick = ::search, enabled = canSearch) { Text(stringResource(R.string.entry_search)) }
-    message?.let { Hint(stringResource(it)) }
+    message?.let { if (searching) KaiLoading(stringResource(it), KaiFace.SEARCHING, small = true) else Hint(stringResource(it)) }
 }

@@ -138,7 +138,7 @@ private fun Week(week: List<LocalDate>, days: List<ScheduleDay>?, today: LocalDa
         Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding)) {
             when {
                 failed -> StateCard(stringResource(R.string.schedule_failed), actions.onRetry)
-                days == null -> Hint(stringResource(R.string.schedule_loading))
+                days == null -> KaiLoading(stringResource(R.string.schedule_loading))
                 days.isEmpty() -> StateCard(stringResource(R.string.schedule_no_series))
                 else -> StateCard(stringResource(R.string.schedule_empty))
             }
@@ -331,7 +331,7 @@ private fun AnnouncedList(state: AnnouncedState, actions: ScheduleActions) {
             when {
                 items != null -> StateCard(stringResource(R.string.announced_empty))
                 state.failed -> StateCard(stringResource(R.string.announced_failed), actions.onRetry)
-                else -> Hint(stringResource(R.string.announced_loading))
+                else -> KaiLoading(stringResource(R.string.announced_loading))
             }
         }
         return

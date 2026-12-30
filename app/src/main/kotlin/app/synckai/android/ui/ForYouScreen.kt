@@ -87,7 +87,7 @@ fun ForYouScreen(state: RecoState, actions: ForYouActions) = Column(
     val item = state.current
     when {
         state.failed -> StateCard(stringResource(R.string.reco_failed), actions.onRetry)
-        state.loading -> Panel { Hint(stringResource(R.string.reco_loading)) }
+        state.loading -> KaiLoading(stringResource(R.string.reco_loading))
         else -> {
             if (state.cold) Panel {
                 Text(stringResource(R.string.reco_cold_title), style = MaterialTheme.typography.titleMedium)
