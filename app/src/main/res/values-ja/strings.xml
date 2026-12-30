@@ -1208,8 +1208,7 @@
     <string name="reco_own_empty">選べる作品がありません。「視聴予定」に公開済みのアニメがありません。</string>
     <string name="reco_own_since">リストに追加した日：%1$s</string>
     <string name="reco_own_another">リストから別のアニメを選ぶ</string>
-    <string name="news_69">ネタバレ防止：アクティビティで、まだ見ていないエピソードのコメントはタップするまで隠れます。設定 › 表示でオフにできます
-「おすすめ」›「マイリスト」：視聴予定の中からKaiが1本選びます</string>
+    <string name="news_69">ネタバレ防止：アクティビティで、まだ見ていないエピソードのコメントはタップするまで隠れます。設定 › 表示でオフにできます\n「おすすめ」›「マイリスト」：視聴予定の中からKaiが1本選びます</string>
     <string name="bell_title">お知らせ</string>
     <string name="bell_unread">お知らせ、未読：%1$d</string>
     <string name="bell_new">新着</string>
@@ -1231,8 +1230,7 @@
     <string name="bell_forum_reply">%1$sさんがフォーラムで返信しました</string>
     <string name="bell_forum_like">%1$sさんがあなたのフォーラムの投稿にいいねしました</string>
     <string name="bell_other">AniListに新しいお知らせがあります</string>
-    <string name="news_70">設定の隣にベルを追加：AniListのお知らせと未読の数を表示
-MyAnimeListだけの場合は、SyncKaiが見つけた新しいエピソードと続編を表示</string>
+    <string name="news_70">設定の隣にベルを追加：AniListのお知らせと未読の数を表示\nMyAnimeListだけの場合は、SyncKaiが見つけた新しいエピソードと続編を表示</string>
     <string name="voice_known">この声、聞いたことがあるはず！</string>
     <string name="voice_actor">声</string>
     <string name="voice_heard_more">すでに%1$s話以上で聞いています。</string>
@@ -1259,9 +1257,7 @@ MyAnimeListだけの場合は、SyncKaiが見つけた新しいエピソード�
     <string name="sky_open">見終えたアニメを星座にしました</string>
     <string name="sky_hint">星座はジャンルごと。星が大きいほど高評価です。タップしてみてください。</string>
     <string name="sky_empty">アニメを見終えると、星が灯ります。</string>
-    <string name="news_72">「アニメ当てクイズ」：見終えたアニメのぼかしたカバーを毎日1問
-「あなたの星空」：見終えたアニメをジャンルごとの星座に
-どちらもAniList接続時にプロフィールから</string>
+    <string name="news_72">「アニメ当てクイズ」：見終えたアニメのぼかしたカバーを毎日1問\n「あなたの星空」：見終えたアニメをジャンルごとの星座に\nどちらもAniList接続時にプロフィールから</string>
     <string name="duo_title">ふたりで</string>
     <string name="duo_open">ふたりで見る</string>
     <string name="duo_who">だれと見る？</string>
@@ -1278,10 +1274,7 @@ MyAnimeListだけの場合は、SyncKaiが見つけた新しいエピソード�
     <string name="duo_pick">Kaiに選んでもらう</string>
     <string name="duo_pick_again">別の作品</string>
     <string name="duo_close">ふたりの評価は%1$d%%似ています</string>
-    <string name="news_73">「ふたりで」：あなたとAniListでフォロー中の人が、どちらも見る予定のアニメ
-評価がどれくらい似ているかも分かり、Kaiが選ぶこともできます
-「おすすめ」›「マイリスト」から
-「元に戻す」が「−」にも対応し、タブを切り替えても表示されます</string>
+    <string name="news_73">「ふたりで」：あなたとAniListでフォロー中の人が、どちらも見る予定のアニメ\n評価がどれくらい似ているかも分かり、Kaiが選ぶこともできます\n「おすすめ」›「マイリスト」から\n「元に戻す」が「−」にも対応し、タブを切り替えても表示されます</string>
     <plurals name="duo_common">
         <item quantity="other">共通のアニメ：%1$d作品</item>
     </plurals>

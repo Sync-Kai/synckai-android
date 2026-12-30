@@ -1271,8 +1271,7 @@
     <string name="reco_own_empty">Rien à tirer : ta liste « À regarder » n\'a aucun anime déjà sorti.</string>
     <string name="reco_own_since">Dans ta liste depuis le %1$s</string>
     <string name="reco_own_another">Tirer un autre anime de ma liste</string>
-    <string name="news_69">Bouclier anti-spoiler : dans Activité, les commentaires sur un épisode que tu n\'as pas encore vu restent cachés jusqu\'à ce que tu les touches ; Réglages › Affichage pour le couper
-« Pour toi » › « Ma liste » : Kai tire un anime parmi ceux que tu as prévu de regarder</string>
+    <string name="news_69">Bouclier anti-spoiler : dans Activité, les commentaires sur un épisode que tu n\'as pas encore vu restent cachés jusqu\'à ce que tu les touches ; Réglages › Affichage pour le couper\n« Pour toi » › « Ma liste » : Kai tire un anime parmi ceux que tu as prévu de regarder</string>
     <string name="bell_title">Notifications</string>
     <string name="bell_unread">Notifications, non lues : %1$d</string>
     <string name="bell_new">Nouvelle</string>
@@ -1294,8 +1293,7 @@
     <string name="bell_forum_reply">%1$s a répondu sur le forum</string>
     <string name="bell_forum_like">%1$s aime ton message du forum</string>
     <string name="bell_other">Du nouveau à lire sur AniList</string>
-    <string name="news_70">Une cloche à côté des réglages : tes notifications AniList, avec le nombre de non lues
-Avec MyAnimeList seul, la cloche montre les nouveaux épisodes et les suites que SyncKai a repérés</string>
+    <string name="news_70">Une cloche à côté des réglages : tes notifications AniList, avec le nombre de non lues\nAvec MyAnimeList seul, la cloche montre les nouveaux épisodes et les suites que SyncKai a repérés</string>
     <string name="voice_known">Tu connais cette voix !</string>
     <string name="voice_actor">Voix</string>
     <string name="voice_heard_more">Déjà plus de %1$s épisodes entendus.</string>
@@ -1324,9 +1322,7 @@ Avec MyAnimeList seul, la cloche montre les nouveaux épisodes et les suites que
     <string name="sky_open">Tes animes terminés, en constellations</string>
     <string name="sky_hint">Chaque constellation est un genre. Plus l\'étoile est grosse, meilleure est ta note. Touches-en une.</string>
     <string name="sky_empty">Ton ciel s\'allumera quand tu auras terminé quelques animes.</string>
-    <string name="news_72">« Devine l\'anime » : chaque jour, une affiche floutée parmi tes animes terminés
-« Ton ciel » : tes animes terminés en constellations, une par genre
-Les deux sont dans Profil, avec AniList</string>
+    <string name="news_72">« Devine l\'anime » : chaque jour, une affiche floutée parmi tes animes terminés\n« Ton ciel » : tes animes terminés en constellations, une par genre\nLes deux sont dans Profil, avec AniList</string>
     <string name="duo_title">À deux</string>
     <string name="duo_open">Regarder à deux</string>
     <string name="duo_who">Avec qui regardes-tu ?</string>
@@ -1343,10 +1339,7 @@ Les deux sont dans Profil, avec AniList</string>
     <string name="duo_pick">Laisser Kai choisir</string>
     <string name="duo_pick_again">Un autre</string>
     <string name="duo_close">Vos notes se ressemblent à %1$d %%</string>
-    <string name="news_73">« À deux » : les animes que toi et une personne que tu suis sur AniList voulez voir tous les deux
-La ressemblance de vos notes, et Kai peut choisir pour vous
-Dans « Pour toi » › « Ma liste »
-« Annuler » vaut aussi pour « − », et reste quand tu changes d\'onglet</string>
+    <string name="news_73">« À deux » : les animes que toi et une personne que tu suis sur AniList voulez voir tous les deux\nLa ressemblance de vos notes, et Kai peut choisir pour vous\nDans « Pour toi » › « Ma liste »\n« Annuler » vaut aussi pour « − », et reste quand tu changes d\'onglet</string>
     <plurals name="duo_common">
         <item quantity="one">%1$d anime en commun</item>
         <item quantity="many">%1$d animes en commun</item>

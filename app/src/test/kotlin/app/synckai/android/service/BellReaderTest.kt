@@ -10,6 +10,7 @@ import app.synckai.android.data.parseNotifications
 import app.synckai.android.data.parseUnread
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
@@ -25,9 +26,14 @@ class BellReaderTest {
     private val asked = mutableListOf<String>()
     private val source = object : BellSource {
         override suspend fun unread(): Int? = count.also { asked += "nombre" }
-        override suspend fun read(page: Int): BellPage? = this@BellReaderTest.page.also { asked += "page $page" }
+        override suspend fun read(page: Int): BellPage? {
+            asked += "page $page"
+            if (slow) awaitCancellation()
+            return this@BellReaderTest.page
+        }
     }
     private var connected = true
+    private var slow = false
     private val reader = BellReader(CoroutineScope(Dispatchers.Unconfined), { now }) { source.takeIf { connected } }
 
     private fun item(id: Int, at: Long = 0) = BellItem(id, BellKind.EPISODE, at, anime = id, title = "Anime $id", episode = 1)
@@ -55,6 +61,16 @@ class BellReaderTest {
         assertEquals("sans doublon, et c'est la fin", listOf(3, 2, 1, 0) to null, reader.state.value.let { state -> state.items?.map { it.id } to state.next })
         reader.close()
         assertEquals(BellState(), reader.state.value)
+    }
+
+    @Test fun closedTooEarlyItCountsAgain() {
+        reader.refresh()
+        slow = true
+        reader.open()
+        reader.close()
+        count = 0
+        reader.refresh()
+        assertEquals(0, reader.state.value.unread)
     }
 
     @Test fun aFailedReadingKeepsTheCount() {

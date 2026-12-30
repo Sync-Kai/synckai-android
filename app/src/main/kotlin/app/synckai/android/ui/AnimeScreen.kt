@@ -185,8 +185,11 @@ private fun Heading(page: AnimePage, known: String?, now: Long, onPerson: (Perso
                     val origin = sourceText(page.details.source)?.let { stringResource(R.string.page_origin, it) }
                     val studio = page.details.studios.firstOrNull()
                     if (page.studio != null || origin != null) FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        page.studio?.let { Text(it, style = small, color = if (studio == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.secondary, modifier = if (studio == null) Modifier else Modifier.clickable(role = Role.Button) { onPerson(studio.kind, studio.id) }) }
-                        origin?.let { Text(if (page.studio == null) it else "· $it", style = small, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                        // Le point suit le studio, pour ne pas commencer une ligne
+                        page.studio?.let { Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { Text(it, style = small, color = if (studio == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.secondary, modifier = if (studio == null) Modifier else Modifier.clickable(role = Role.Button) { onPerson(studio.kind, studio.id) })
+                            if (origin != null) Text("·", style = small, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        } }
+                        origin?.let { Text(it, style = small, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     }
                 }
             }

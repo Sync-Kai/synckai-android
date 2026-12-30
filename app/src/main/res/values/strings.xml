@@ -1242,8 +1242,7 @@
     <string name="reco_own_empty">Nothing to draw: your plan to watch list has no anime available yet.</string>
     <string name="reco_own_since">In your list since %1$s</string>
     <string name="reco_own_another">Draw another anime from my list</string>
-    <string name="news_69">Spoiler shield: in Activity, comments about an episode you have not seen yet stay hidden until you tap them; Settings › Display to turn it off
-“For you” › “My list”: Kai draws an anime from the ones you plan to watch</string>
+    <string name="news_69">Spoiler shield: in Activity, comments about an episode you have not seen yet stay hidden until you tap them; Settings › Display to turn it off\n“For you” › “My list”: Kai draws an anime from the ones you plan to watch</string>
     <string name="bell_title">Notifications</string>
     <string name="bell_unread">Notifications, unread: %1$d</string>
     <string name="bell_new">New</string>
@@ -1265,8 +1264,7 @@
     <string name="bell_forum_reply">%1$s replied on the forum</string>
     <string name="bell_forum_like">%1$s likes your forum post</string>
     <string name="bell_other">Something new to read on AniList</string>
-    <string name="news_70">A bell next to the settings: your AniList notifications, with the number of unread ones
-With MyAnimeList alone, the bell shows the new episodes and sequels SyncKai has spotted</string>
+    <string name="news_70">A bell next to the settings: your AniList notifications, with the number of unread ones\nWith MyAnimeList alone, the bell shows the new episodes and sequels SyncKai has spotted</string>
     <string name="voice_known">You know this voice!</string>
     <string name="voice_actor">Voice</string>
     <string name="voice_heard_more">More than %1$s episodes heard already.</string>
@@ -1294,9 +1292,7 @@ With MyAnimeList alone, the bell shows the new episodes and sequels SyncKai has 
     <string name="sky_open">Your finished anime, as constellations</string>
     <string name="sky_hint">Each constellation is a genre. The bigger the star, the better your score. Tap one.</string>
     <string name="sky_empty">Your sky lights up as you finish anime.</string>
-    <string name="news_72">“Guess the anime”: every day, a blurred cover from the anime you have finished
-“Your sky”: your finished anime as constellations, one per genre
-Both are in Profile, with AniList</string>
+    <string name="news_72">“Guess the anime”: every day, a blurred cover from the anime you have finished\n“Your sky”: your finished anime as constellations, one per genre\nBoth are in Profile, with AniList</string>
     <string name="duo_title">Together</string>
     <string name="duo_open">Watch together with someone</string>
     <string name="duo_who">Who are you watching with?</string>
@@ -1313,10 +1309,7 @@ Both are in Profile, with AniList</string>
     <string name="duo_pick">Let Kai choose</string>
     <string name="duo_pick_again">Another one</string>
     <string name="duo_close">Your scores are %1$d%% alike</string>
-    <string name="news_73">“Together”: the anime that you and someone you follow on AniList both plan to watch
-How close your scores are, and Kai can choose for you
-In “For you” › “My list”
-“Undo” also covers “−”, and stays when you change tab</string>
+    <string name="news_73">“Together”: the anime that you and someone you follow on AniList both plan to watch\nHow close your scores are, and Kai can choose for you\nIn “For you” › “My list”\n“Undo” also covers “−”, and stays when you change tab</string>
     <plurals name="duo_common">
         <item quantity="one">%1$d anime in common</item>
         <item quantity="other">%1$d anime in common</item>

@@ -189,7 +189,7 @@ internal fun Blocks(stats: ProfileStats, onPerson: (PersonKind, Int) -> Unit) {
     }
     val rated: @Composable (Tally, String) -> Bar = { tally, name -> Bar(name, tally.count, mean = tally.mean?.let { numberText(meanIn(stats.format, it).value) }) }
     if (stats.genres.isNotEmpty()) Block(R.string.profile_genres) { BarRows(stats.genres.map { rated(it, genreText(it.name)) }) }
-    if (stats.tags.isNotEmpty()) Block(R.string.page_tags) { BarRows(stats.tags.map { rated(it, it.name) }) }
+    if (stats.tags.isNotEmpty()) Block(R.string.page_tags) { BarRows(stats.tags.map { rated(it, tagText(it.name)) }) }
     if (stats.formats.isNotEmpty()) Block(R.string.profile_formats) {
         BarRows(stats.formats.map { Bar(formatText(it.name), it.count) })
     }

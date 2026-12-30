@@ -89,6 +89,8 @@ class BellReader(private val scope: CoroutineScope, private val clock: () -> Lon
     }
 
     fun close() {
+        // Fermée avant la réponse, qui remet le nombre à zéro chez AniList : à recompter
+        if (reading?.isActive == true) countedAt = 0
         reading?.cancel()
         shown.update { BellState(it.unread) }
     }

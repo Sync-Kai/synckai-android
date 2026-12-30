@@ -217,7 +217,7 @@ private fun Reason(reason: RecoReason, genres: List<String>) = Column(
     )
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         reason.matched.forEach { label ->
-            if (label !in genres) Pill(label) else Text(
+            if (label !in genres) Pill(tagText(label)) else Text(
                 genreText(label),
                 style = MaterialTheme.typography.labelSmall,
                 color = Palette.Lavender,

@@ -1272,8 +1272,7 @@
     <string name="reco_own_empty">Niente da estrarre: la tua lista «Da vedere» non ha ancora anime disponibili.</string>
     <string name="reco_own_since">Nella tua lista dal %1$s</string>
     <string name="reco_own_another">Estrai un altro anime dalla mia lista</string>
-    <string name="news_69">Scudo anti-spoiler: in Attività, i commenti su un episodio che non hai ancora visto restano nascosti finché non li tocchi; si disattiva in Impostazioni › Visualizzazione
-«Per te» › «La mia lista»: Kai estrae un anime tra quelli da vedere</string>
+    <string name="news_69">Scudo anti-spoiler: in Attività, i commenti su un episodio che non hai ancora visto restano nascosti finché non li tocchi; si disattiva in Impostazioni › Visualizzazione\n«Per te» › «La mia lista»: Kai estrae un anime tra quelli da vedere</string>
     <string name="bell_title">Notifiche</string>
     <string name="bell_unread">Notifiche, non lette: %1$d</string>
     <string name="bell_new">Nuova</string>
@@ -1295,8 +1294,7 @@
     <string name="bell_forum_reply">%1$s ha risposto sul forum</string>
     <string name="bell_forum_like">A %1$s piace il tuo messaggio sul forum</string>
     <string name="bell_other">Ci sono novità su AniList</string>
-    <string name="news_70">Una campanella accanto alle impostazioni: le tue notifiche di AniList, con il numero di quelle non lette
-Con il solo MyAnimeList, la campanella mostra i nuovi episodi e i sequel individuati da SyncKai</string>
+    <string name="news_70">Una campanella accanto alle impostazioni: le tue notifiche di AniList, con il numero di quelle non lette\nCon il solo MyAnimeList, la campanella mostra i nuovi episodi e i sequel individuati da SyncKai</string>
     <string name="voice_known">Conosci questa voce!</string>
     <string name="voice_actor">Voce</string>
     <string name="voice_heard_more">Già più di %1$s episodi ascoltati.</string>
@@ -1325,9 +1323,7 @@ Con il solo MyAnimeList, la campanella mostra i nuovi episodi e i sequel individ
     <string name="sky_open">I tuoi anime finiti, in costellazioni</string>
     <string name="sky_hint">Ogni costellazione è un genere. Più grande è la stella, più alto è il tuo voto. Toccane una.</string>
     <string name="sky_empty">Il tuo cielo si accenderà quando avrai finito qualche anime.</string>
-    <string name="news_72">«Indovina l\'anime»: ogni giorno, una copertina sfocata tra i tuoi anime finiti
-«Il tuo cielo»: i tuoi anime finiti in costellazioni, una per genere
-Entrambi sono in Profilo, con AniList</string>
+    <string name="news_72">«Indovina l\'anime»: ogni giorno, una copertina sfocata tra i tuoi anime finiti\n«Il tuo cielo»: i tuoi anime finiti in costellazioni, una per genere\nEntrambi sono in Profilo, con AniList</string>
     <string name="duo_title">In due</string>
     <string name="duo_open">Guardare in due</string>
     <string name="duo_who">Con chi guardi?</string>
@@ -1344,10 +1340,7 @@ Entrambi sono in Profilo, con AniList</string>
     <string name="duo_pick">Lascia scegliere Kai</string>
     <string name="duo_pick_again">Un altro</string>
     <string name="duo_close">I vostri voti si somigliano al %1$d%%</string>
-    <string name="news_73">«In due»: gli anime che tu e una persona che segui su AniList volete vedere entrambi
-Quanto si somigliano i vostri voti, e Kai può scegliere per voi
-In «Per te» › «La mia lista»
-«Annulla» vale anche per «−» e resta quando cambi scheda</string>
+    <string name="news_73">«In due»: gli anime che tu e una persona che segui su AniList volete vedere entrambi\nQuanto si somigliano i vostri voti, e Kai può scegliere per voi\nIn «Per te» › «La mia lista»\n«Annulla» vale anche per «−» e resta quando cambi scheda</string>
     <plurals name="duo_common">
         <item quantity="one">%1$d anime in comune</item>
         <item quantity="many">%1$d anime in comune</item>

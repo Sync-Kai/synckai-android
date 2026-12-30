@@ -1272,8 +1272,7 @@
     <string name="reco_own_empty">Nada para sortear: sua lista “Quero assistir” não tem nenhum anime já lançado.</string>
     <string name="reco_own_since">Na sua lista desde %1$s</string>
     <string name="reco_own_another">Sortear outro anime da minha lista</string>
-    <string name="news_69">Escudo antispoiler: em Atividade, os comentários sobre um episódio que você ainda não viu ficam ocultos até você tocar neles; desative em Configurações › Exibição
-“Para você” › “Minha lista”: Kai sorteia um anime entre os que você quer assistir</string>
+    <string name="news_69">Escudo antispoiler: em Atividade, os comentários sobre um episódio que você ainda não viu ficam ocultos até você tocar neles; desative em Configurações › Exibição\n“Para você” › “Minha lista”: Kai sorteia um anime entre os que você quer assistir</string>
     <string name="bell_title">Notificações</string>
     <string name="bell_unread">Notificações, não lidas: %1$d</string>
     <string name="bell_new">Nova</string>
@@ -1295,8 +1294,7 @@
     <string name="bell_forum_reply">%1$s respondeu no fórum</string>
     <string name="bell_forum_like">%1$s curtiu sua mensagem no fórum</string>
     <string name="bell_other">Há novidades no AniList</string>
-    <string name="news_70">Um sino ao lado das configurações: suas notificações do AniList, com o número das não lidas
-Só com o MyAnimeList, o sino mostra os novos episódios e sequências que o SyncKai encontrou</string>
+    <string name="news_70">Um sino ao lado das configurações: suas notificações do AniList, com o número das não lidas\nSó com o MyAnimeList, o sino mostra os novos episódios e sequências que o SyncKai encontrou</string>
     <string name="voice_known">Você conhece esta voz!</string>
     <string name="voice_actor">Voz</string>
     <string name="voice_heard_more">Mais de %1$s episódios já ouvidos.</string>
@@ -1325,9 +1323,7 @@ Só com o MyAnimeList, o sino mostra os novos episódios e sequências que o Syn
     <string name="sky_open">Seus animes terminados, em constelações</string>
     <string name="sky_hint">Cada constelação é um gênero. Quanto maior a estrela, melhor a sua nota. Toque em uma.</string>
     <string name="sky_empty">Seu céu vai se acender quando você terminar alguns animes.</string>
-    <string name="news_72">“Adivinhe o anime”: todo dia, uma capa desfocada entre os animes que você terminou
-“Seu céu”: seus animes terminados em constelações, uma por gênero
-Os dois ficam em Perfil, com o AniList</string>
+    <string name="news_72">“Adivinhe o anime”: todo dia, uma capa desfocada entre os animes que você terminou\n“Seu céu”: seus animes terminados em constelações, uma por gênero\nOs dois ficam em Perfil, com o AniList</string>
     <string name="duo_title">A dois</string>
     <string name="duo_open">Assistir a dois</string>
     <string name="duo_who">Com quem você vai assistir?</string>
@@ -1344,10 +1340,7 @@ Os dois ficam em Perfil, com o AniList</string>
     <string name="duo_pick">Deixar o Kai escolher</string>
     <string name="duo_pick_again">Outro</string>
     <string name="duo_close">Suas notas são %1$d%% parecidas</string>
-    <string name="news_73">“A dois”: os animes que você e alguém que você segue no AniList querem assistir
-O quanto suas notas se parecem, e o Kai pode escolher por vocês
-Em “Para você” › “Minha lista”
-“Desfazer” também vale para “−” e continua ao trocar de aba</string>
+    <string name="news_73">“A dois”: os animes que você e alguém que você segue no AniList querem assistir\nO quanto suas notas se parecem, e o Kai pode escolher por vocês\nEm “Para você” › “Minha lista”\n“Desfazer” também vale para “−” e continua ao trocar de aba</string>
     <plurals name="duo_common">
         <item quantity="one">%1$d anime em comum</item>
         <item quantity="many">%1$d animes em comum</item>

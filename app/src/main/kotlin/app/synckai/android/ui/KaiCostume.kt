@@ -1,5 +1,6 @@
 package app.synckai.android.ui
 
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.border
@@ -649,6 +650,14 @@ private val Costume.theme: Int?
 
 @Composable
 internal fun Costume.label(): String = theme?.let { stringResource(it) } ?: genreText(genre.orEmpty())
+
+/** Nom adouci ou trop large pour dire le mot-clé. */
+private val VAGUE = setOf(Costume.MONSTERS, Costume.TIME, Costume.INCEST, Costume.SUICIDE)
+private val NAMED = (Costume.entries - VAGUE).filter { it.theme != null }.associateBy { it.tags.first() }
+
+/** Mot-clé d'AniList, écrit en anglais : dans la langue de l'application quand un costume porte son nom. */
+@Composable
+internal fun tagText(tag: String): String = NAMED[tag]?.takeIf { LocalConfiguration.current.locales[0].language != "en" }?.label() ?: tag
 
 /** Kai déguisé d'après le thème ou le genre d'une série. */
 @Composable

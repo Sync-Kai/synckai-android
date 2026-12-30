@@ -1304,8 +1304,7 @@
     <string name="reco_own_empty">Nie ma z czego losować: na liście „Planuję” nie ma jeszcze dostępnego anime.</string>
     <string name="reco_own_since">Na twojej liście od %1$s</string>
     <string name="reco_own_another">Wylosuj inne anime z mojej listy</string>
-    <string name="news_69">Tarcza przed spoilerami: w Aktywności komentarze o nieobejrzanym odcinku są ukryte, dopóki ich nie dotkniesz; wyłączysz ją w Ustawienia › Wyświetlanie
-„Dla ciebie” › „Moja lista”: Kai losuje anime z tych, które planujesz obejrzeć</string>
+    <string name="news_69">Tarcza przed spoilerami: w Aktywności komentarze o nieobejrzanym odcinku są ukryte, dopóki ich nie dotkniesz; wyłączysz ją w Ustawienia › Wyświetlanie\n„Dla ciebie” › „Moja lista”: Kai losuje anime z tych, które planujesz obejrzeć</string>
     <string name="bell_title">Powiadomienia</string>
     <string name="bell_unread">Powiadomienia, nieprzeczytane: %1$d</string>
     <string name="bell_new">Nowe</string>
@@ -1327,8 +1326,7 @@
     <string name="bell_forum_reply">Odpowiedź na forum: %1$s</string>
     <string name="bell_forum_like">%1$s lubi twój wpis na forum</string>
     <string name="bell_other">Coś nowego na AniList</string>
-    <string name="news_70">Dzwonek obok ustawień: twoje powiadomienia z AniList z liczbą nieprzeczytanych
-Z samym MyAnimeList dzwonek pokazuje nowe odcinki i kontynuacje znalezione przez SyncKai</string>
+    <string name="news_70">Dzwonek obok ustawień: twoje powiadomienia z AniList z liczbą nieprzeczytanych\nZ samym MyAnimeList dzwonek pokazuje nowe odcinki i kontynuacje znalezione przez SyncKai</string>
     <string name="voice_known">Znasz ten głos!</string>
     <string name="voice_actor">Głos</string>
     <string name="voice_heard_more">Znasz go już z ponad %1$s odcinków.</string>
@@ -1358,9 +1356,7 @@ Z samym MyAnimeList dzwonek pokazuje nowe odcinki i kontynuacje znalezione przez
     <string name="sky_open">Twoje ukończone anime jako gwiazdozbiory</string>
     <string name="sky_hint">Każdy gwiazdozbiór to gatunek. Im większa gwiazda, tym lepsza ocena. Dotknij jednej.</string>
     <string name="sky_empty">Twoje niebo rozbłyśnie, gdy ukończysz kilka anime.</string>
-    <string name="news_72">„Zgadnij anime”: codziennie rozmyta okładka jednego z twoich ukończonych anime
-„Twoje niebo”: ukończone anime jako gwiazdozbiory, po jednym na gatunek
-Oba znajdziesz w Profilu, z AniList</string>
+    <string name="news_72">„Zgadnij anime”: codziennie rozmyta okładka jednego z twoich ukończonych anime\n„Twoje niebo”: ukończone anime jako gwiazdozbiory, po jednym na gatunek\nOba znajdziesz w Profilu, z AniList</string>
     <string name="duo_title">We dwoje</string>
     <string name="duo_open">Oglądaj we dwoje</string>
     <string name="duo_who">Z kim oglądasz?</string>
@@ -1377,10 +1373,7 @@ Oba znajdziesz w Profilu, z AniList</string>
     <string name="duo_pick">Niech Kai wybierze</string>
     <string name="duo_pick_again">Inne</string>
     <string name="duo_close">Wasze oceny są podobne w %1$d%%</string>
-    <string name="news_73">„We dwoje”: anime, które ty i osoba obserwowana na AniList planujecie obejrzeć
-Podobieństwo waszych ocen, a Kai może wybrać za was
-W „Dla ciebie” › „Moja lista”
-„Cofnij” działa też dla „−” i zostaje po zmianie karty</string>
+    <string name="news_73">„We dwoje”: anime, które ty i osoba obserwowana na AniList planujecie obejrzeć\nPodobieństwo waszych ocen, a Kai może wybrać za was\nW „Dla ciebie” › „Moja lista”\n„Cofnij” działa też dla „−” i zostaje po zmianie karty</string>
     <plurals name="duo_common">
         <item quantity="one">%1$d wspólne anime</item>
         <item quantity="few">%1$d wspólne anime</item>

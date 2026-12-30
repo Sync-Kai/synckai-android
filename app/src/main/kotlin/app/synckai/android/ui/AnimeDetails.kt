@@ -186,7 +186,7 @@ fun Portrait(url: String?, modifier: Modifier) = AsyncImage(url, null, modifier.
 @Composable
 private fun Tags(tags: List<AnimeTag>) = Folded(R.string.page_tags, tags, FEW_TAGS) { shown ->
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        shown.forEach { Pill("${it.name} · ${stringResource(R.string.percent, it.percent)}") }
+        shown.forEach { Pill("${tagText(it.name)} · ${stringResource(R.string.percent, it.percent)}") }
     }
 }
 

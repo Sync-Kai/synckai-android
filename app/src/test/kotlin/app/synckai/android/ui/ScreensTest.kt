@@ -1136,7 +1136,7 @@ class ScreensTest {
         show("profile-anilist") {
             ProfileScreen(listOf(ServiceProfile(Tracker.ANILIST, connected, ProfileState(Profile("Exemple", null, "https://anilist.co/user/Exemple", stats, favourites)), ProfileActions())), emptyList(), emptyList(), sunday, zone, onAnime = opened::add, onPerson = { kind, id -> opened += kind to id })
         }
-        listOf("Écart type : 1,2", "Magic", "Japon", "Chine", "2–6", "101+", "Sans fiche").forEach { compose.onNodeWithText(it, useUnmergedTree = true).assertExists() }
+        listOf("Écart type : 1,2", "Magie", "Japon", "Chine", "2–6", "101+", "Sans fiche").forEach { compose.onNodeWithText(it, useUnmergedTree = true).assertExists() }
         listOf("Atsumi Tanezaki", "Sousou no Frieren", "Keiichirou Saitou", "MADHOUSE").forEach { compose.onNodeWithText(it, useUnmergedTree = true).performScrollTo().performClick() }
         assertEquals(listOf<Any>(PersonKind.STAFF to 5, 154587, PersonKind.STAFF to 8, PersonKind.STUDIO to 11), opened)
     }
@@ -2178,7 +2178,7 @@ class ScreensTest {
     @Test @Config(qualifiers = "fr-w411dp-h2600dp-xhdpi") fun denseAnimePage() {
         val opened = mutableListOf<Any>()
         show("anime-dense") { AnimeScreen(AnimePageState(1, frierenPage.copy(details = frierenDetails)), null, false, null, now, "Agenda", EntryLinks(), AnimeActions(onOpen = opened::add, onAnime = opened::add)) }
-        listOf("29 sept. 2023 – 22 mars 2024", "Dans les listes", "· Œuvre d'origine : manga", "N° 1 des mieux notés · de tous les temps", "N° 2 des plus populaires · Automne 2023", "Voix : Atsumi Tanezaki", "Réalisation", "Auteur (manga)", "葬送のフリーレン", "Moyenne brute", "A quiet and moving journey.", "Aniplex").forEach { compose.onNodeWithText(it, useUnmergedTree = true).assertExists() }
+        listOf("29 sept. 2023 – 22 mars 2024", "Dans les listes", "Œuvre d'origine : manga", "N° 1 des mieux notés · de tous les temps", "N° 2 des plus populaires · Automne 2023", "Voix : Atsumi Tanezaki", "Réalisation", "Auteur (manga)", "葬送のフリーレン", "Moyenne brute", "A quiet and moving journey.", "Aniplex").forEach { compose.onNodeWithText(it, useUnmergedTree = true).assertExists() }
         compose.onNodeWithText("Tag 11", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Voir tout").performScrollTo().performClick()
         compose.onNodeWithText("Tag 11", substring = true).assertExists()

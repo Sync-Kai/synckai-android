@@ -1240,8 +1240,7 @@
     <string name="reco_own_empty">Nichts auszulosen: In deiner Liste „Geplant“ ist noch kein Anime verfügbar.</string>
     <string name="reco_own_since">In deiner Liste seit %1$s</string>
     <string name="reco_own_another">Einen anderen Anime aus meiner Liste ziehen</string>
-    <string name="news_69">Spoiler-Schutz: Unter „Aktivität“ bleiben Kommentare zu noch nicht gesehenen Folgen ausgeblendet, bis du sie antippst; abschaltbar unter Einstellungen › Anzeige
-„Für dich“ › „Meine Liste“: Kai lost einen Anime aus, den du sehen möchtest</string>
+    <string name="news_69">Spoiler-Schutz: Unter „Aktivität“ bleiben Kommentare zu noch nicht gesehenen Folgen ausgeblendet, bis du sie antippst; abschaltbar unter Einstellungen › Anzeige\n„Für dich“ › „Meine Liste“: Kai lost einen Anime aus, den du sehen möchtest</string>
     <string name="bell_title">Benachrichtigungen</string>
     <string name="bell_unread">Benachrichtigungen, ungelesen: %1$d</string>
     <string name="bell_new">Neu</string>
@@ -1263,8 +1262,7 @@
     <string name="bell_forum_reply">%1$s hat im Forum geantwortet</string>
     <string name="bell_forum_like">%1$s gefällt dein Forenbeitrag</string>
     <string name="bell_other">Es gibt Neues auf AniList</string>
-    <string name="news_70">Eine Glocke neben den Einstellungen: deine AniList-Benachrichtigungen mit der Zahl der ungelesenen
-Nur mit MyAnimeList zeigt die Glocke neue Folgen und Fortsetzungen, die SyncKai entdeckt hat</string>
+    <string name="news_70">Eine Glocke neben den Einstellungen: deine AniList-Benachrichtigungen mit der Zahl der ungelesenen\nNur mit MyAnimeList zeigt die Glocke neue Folgen und Fortsetzungen, die SyncKai entdeckt hat</string>
     <string name="voice_known">Diese Stimme kennst du!</string>
     <string name="voice_actor">Stimme</string>
     <string name="voice_heard_more">Schon mehr als %1$s Folgen gehört.</string>
@@ -1292,9 +1290,7 @@ Nur mit MyAnimeList zeigt die Glocke neue Folgen und Fortsetzungen, die SyncKai 
     <string name="sky_open">Deine beendeten Anime als Sternbilder</string>
     <string name="sky_hint">Jedes Sternbild ist ein Genre. Je größer der Stern, desto besser deine Wertung. Tippe einen an.</string>
     <string name="sky_empty">Dein Himmel leuchtet auf, sobald du ein paar Anime beendet hast.</string>
-    <string name="news_72">„Errate den Anime“: jeden Tag ein unscharfes Cover aus deinen beendeten Anime
-„Dein Himmel“: deine beendeten Anime als Sternbilder, eines pro Genre
-Beides im Profil, mit AniList</string>
+    <string name="news_72">„Errate den Anime“: jeden Tag ein unscharfes Cover aus deinen beendeten Anime\n„Dein Himmel“: deine beendeten Anime als Sternbilder, eines pro Genre\nBeides im Profil, mit AniList</string>
     <string name="duo_title">Zu zweit</string>
     <string name="duo_open">Zu zweit schauen</string>
     <string name="duo_who">Mit wem schaust du?</string>
@@ -1311,10 +1307,7 @@ Beides im Profil, mit AniList</string>
     <string name="duo_pick">Kai entscheiden lassen</string>
     <string name="duo_pick_again">Ein anderer</string>
     <string name="duo_close">Eure Wertungen ähneln sich zu %1$d %%</string>
-    <string name="news_73">„Zu zweit“: die Anime, die du und eine Person, der du auf AniList folgst, beide sehen wollt
-Wie ähnlich eure Wertungen sind, und Kai kann für euch wählen
-In „Für dich“ › „Meine Liste“
-„Rückgängig“ gilt auch für „−“ und bleibt beim Wechsel des Tabs</string>
+    <string name="news_73">„Zu zweit“: die Anime, die du und eine Person, der du auf AniList folgst, beide sehen wollt\nWie ähnlich eure Wertungen sind, und Kai kann für euch wählen\nIn „Für dich“ › „Meine Liste“\n„Rückgängig“ gilt auch für „−“ und bleibt beim Wechsel des Tabs</string>
     <plurals name="duo_common">
         <item quantity="one">%1$d gemeinsamer Anime</item>
         <item quantity="other">%1$d gemeinsame Anime</item>
