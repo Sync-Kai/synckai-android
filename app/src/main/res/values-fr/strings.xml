@@ -1357,4 +1357,7 @@
     <string name="settings_theme_light">Clair</string>
     <string name="settings_theme_phone">Comme le téléphone</string>
     <string name="news_75">Un thème clair : Réglages › Affichage › Thème, sombre, clair ou comme le téléphone</string>
+    <string name="feed_read">A lu le chapitre %1$s</string>
+    <string name="feed_to_read">Veut lire</string>
+    <string name="news_76">Depuis la cloche, tout s\'ouvre dans l\'application : « J\'aime », réponses, messages, activités de manga et sujets du forum</string>
 </resources>

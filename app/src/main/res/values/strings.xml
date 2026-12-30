@@ -1325,4 +1325,7 @@
     <string name="settings_theme_light">Light</string>
     <string name="settings_theme_phone">Same as the phone</string>
     <string name="news_75">A light theme: Settings › Display › Theme, dark, light or same as the phone</string>
+    <string name="feed_read">Read chapter %1$s</string>
+    <string name="feed_to_read">Plans to read</string>
+    <string name="news_76">From the bell, everything opens in the app: likes, replies, messages, manga activities and forum threads</string>
 </resources>

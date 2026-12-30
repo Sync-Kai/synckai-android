@@ -1323,4 +1323,7 @@
     <string name="settings_theme_light">Hell</string>
     <string name="settings_theme_phone">Wie das Telefon</string>
     <string name="news_75">Ein helles Design: Einstellungen › Anzeige › Design, dunkel, hell oder wie das Telefon</string>
+    <string name="feed_read">Hat Kapitel %1$s gelesen</string>
+    <string name="feed_to_read">Möchte lesen</string>
+    <string name="news_76">Über die Glocke öffnet sich alles in der App: Likes, Antworten, Nachrichten, Manga-Aktivitäten und Forenthemen</string>
 </resources>

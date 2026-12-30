@@ -112,7 +112,7 @@ internal fun FeedRow(item: FeedItem, now: Long, actions: FeedActions, picture: S
         }
         val text = item.text
         if (text != null) FreeText(item.id, text)
-        else Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable(role = Role.Button) { actions.onAnime(item.anime) }.padding(vertical = 4.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+        else Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable(item.anime != 0, role = Role.Button) { actions.onAnime(item.anime) }.padding(vertical = 4.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             SmallCover(item.cover, anime = item.anime, title = item.title)
             Column(Modifier.weight(1f)) {
                 Text(actionText(item), style = MaterialTheme.typography.bodySmall, color = muted)
@@ -168,6 +168,8 @@ private fun actionText(item: FeedItem): String {
     return when (item.action) {
         // Son texte prend cette place
         FeedAction.STATUS -> ""
+        FeedAction.READ -> stringResource(R.string.feed_read, episodes.orEmpty())
+        FeedAction.TO_READ -> stringResource(R.string.feed_to_read)
         FeedAction.WATCHED -> if (episodes == null) stringResource(R.string.nav_watching) else stringResource(if ('–' in episodes) R.string.feed_watched_many else R.string.feed_watched, episodes)
         FeedAction.REWATCHED_EPISODE -> if (episodes == null) stringResource(R.string.feed_rewatched) else stringResource(if ('–' in episodes) R.string.feed_rewatched_many else R.string.feed_rewatched_episode, episodes)
         FeedAction.COMPLETED -> stringResource(R.string.feed_completed)

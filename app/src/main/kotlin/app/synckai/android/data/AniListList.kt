@@ -1,5 +1,6 @@
 package app.synckai.android.data
 
+import app.synckai.android.core.list.Likeable
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.putJsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
@@ -100,28 +101,40 @@ class AniListList(private val api: AniListApi) {
         before?.let { put("before", it / 1000) }
     }
 
-    suspend fun like(token: String, id: Int, reply: Boolean): ApiReply = api.query(LIKE, token) {
+    suspend fun like(token: String, id: Int, kind: Likeable): ApiReply = api.query(LIKE, token) {
         put("id", id)
-        put("type", if (reply) "ACTIVITY_REPLY" else "ACTIVITY")
+        put("type", kind.name)
     }
 
-    suspend fun likers(token: String?, id: Int, reply: Boolean, page: Int): ApiReply = api.query(LIKERS, token) {
+    suspend fun likers(token: String?, id: Int, kind: Likeable, page: Int): ApiReply = api.query(LIKERS, token) {
         put("id", id)
-        put("type", if (reply) "ACTIVITY_REPLY" else "ACTIVITY")
+        put("type", kind.name)
         put("page", page)
     }
 
-    suspend fun replies(token: String?, activity: Int, page: Int): ApiReply = api.query(REPLIES, token) {
-        put("id", activity)
+    /** Une activité, ou un sujet du forum. */
+    suspend fun talk(token: String?, id: Int, forum: Boolean): ApiReply = api.query(if (forum) THREAD else ONE_ACTIVITY, token) { put("id", id) }
+
+    suspend fun replies(token: String?, id: Int, forum: Boolean, page: Int): ApiReply = api.query(if (forum) THREAD_COMMENTS else REPLIES, token) {
+        put("id", id)
         put("page", page)
     }
+
+    suspend fun branch(token: String?, comment: Int): ApiReply = api.query(THREAD_COMMENT, token) { put("id", comment) }
 
     suspend fun sendReply(token: String, activity: Int, text: String): ApiReply = api.query(SEND_REPLY, token) {
         put("id", activity)
         put("text", text)
     }
 
-    suspend fun deleteReply(token: String, id: Int): ApiReply = api.query(DELETE_REPLY, token) { put("id", id) }
+    /** `parent` : le commentaire auquel la personne répond. */
+    suspend fun sendComment(token: String, thread: Int, parent: Int?, text: String): ApiReply = api.query(SEND_COMMENT, token) {
+        put("id", thread)
+        put("parent", parent)
+        put("text", text)
+    }
+
+    suspend fun deleteReply(token: String, id: Int, forum: Boolean): ApiReply = api.query(if (forum) DELETE_COMMENT else DELETE_REPLY, token) { put("id", id) }
 
     /** Nombre de notifications non lues. Ne marque rien comme lu. */
     suspend fun unread(token: String): ApiReply = api.query(UNREAD, token)

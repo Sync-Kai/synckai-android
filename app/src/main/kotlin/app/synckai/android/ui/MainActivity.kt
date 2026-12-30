@@ -548,7 +548,7 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
                         val talk = feed.talk
                         val feeds = rememberSaveableStateHolder()
                         // L'état du fil garde sa place pendant la lecture des commentaires
-                        feeds.SaveableStateProvider(if (talk == null) "feed-$global" else "talk-${talk.item.id}") {
+                        feeds.SaveableStateProvider(if (talk == null) "feed-$global" else "talk-${talk.item.forum}-${talk.item.id}") {
                             if (talk == null) {
                                 val shown = feed.takeIf { it.global == global } ?: FeedState(global)
                                 KaiRefresh(shown.loading, shown.failed, actions.onRefresh) { FeedScreen(shown, now, actions, if (malOnly) stringResource(R.string.feed_mal_hint) else null, malProfile.profile?.picture) { ActivityTabs(tab, malOnly, activityBubble) { tab = it } } }

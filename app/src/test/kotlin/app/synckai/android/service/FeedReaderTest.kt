@@ -1,5 +1,6 @@
 package app.synckai.android.service
 
+import app.synckai.android.core.list.Likeable
 import app.synckai.android.data.parseLikers
 import app.synckai.android.core.list.LikerPage
 import app.synckai.android.core.list.FeedAction
@@ -11,6 +12,16 @@ import app.synckai.android.core.list.PersonLink
 import app.synckai.android.core.list.Reply
 import app.synckai.android.core.list.ReplyPage
 import app.synckai.android.data.apiJson
+import app.synckai.android.data.parseBranch
+import app.synckai.android.data.parseSentComment
+import app.synckai.android.data.parseThread
+import app.synckai.android.data.parseThreadComments
+import app.synckai.android.data.THREAD
+import app.synckai.android.data.THREAD_COMMENTS
+import app.synckai.android.data.THREAD_COMMENT
+import app.synckai.android.data.SEND_COMMENT
+import app.synckai.android.data.DELETE_COMMENT
+import app.synckai.android.data.ONE_ACTIVITY
 import app.synckai.android.data.parseFeed
 import app.synckai.android.data.parseLike
 import app.synckai.android.data.parseReplies
@@ -30,13 +41,16 @@ class FeedReaderTest {
     private var replies: ReplyPage? = ReplyPage(emptyList())
     private var sent: Reply? = null
     private var likers: LikerPage? = null
+    private var whole: FeedItem? = null
+    private val pages = mutableListOf<Int>()
     private val source = object : FeedSource {
         override suspend fun read(global: Boolean, before: Long?): FeedPage? = answer.also { asked += global to before }
-        override suspend fun like(id: Int, reply: Boolean): Like? = like
-        override suspend fun likers(id: Int, reply: Boolean, page: Int): LikerPage? = likers
-        override suspend fun replies(activity: Int, page: Int): ReplyPage? = replies
-        override suspend fun reply(activity: Int, text: String): Reply? = sent
-        override suspend fun delete(reply: Int): Boolean = true
+        override suspend fun like(id: Int, kind: Likeable): Like? = like
+        override suspend fun likers(id: Int, kind: Likeable, page: Int): LikerPage? = likers
+        override suspend fun talk(item: FeedItem): FeedItem? = whole
+        override suspend fun replies(item: FeedItem, page: Int): ReplyPage? = replies.also { pages += page }
+        override suspend fun reply(item: FeedItem, text: String): Reply? = sent
+        override suspend fun delete(item: FeedItem, reply: Int): Boolean = true
     }
     private val reader = FeedReader(CoroutineScope(Dispatchers.Unconfined), { now }, source)
     private val someone = PersonLink(PersonKind.MEMBER, 2, "B")
@@ -52,6 +66,31 @@ class FeedReaderTest {
         now += 3 * 60_000
         reader.open(true)
         assertEquals(3, asked.size)
+    }
+
+    @Test fun onlyTheNumberIsKnown() {
+        val stub = item(7).copy(at = 0, forum = true, comment = 3)
+        reader.openTalk(stub)
+        assertTrue("illisible : à réessayer", reader.state.value.talk!!.failed)
+        whole = item(7).copy(text = "Sujet", forum = true, comment = 3)
+        replies = ReplyPage(emptyList(), true)
+        reader.moreReplies()
+        assertEquals("Sujet" to false, reader.state.value.talk!!.let { it.item.text to it.failed })
+        reader.moreReplies()
+        assertEquals("le commentaire de la notification, puis tout le sujet", listOf(0, 1), pages)
+    }
+
+    @Test fun forum() {
+        val user = """"user":{"id":2,"name":"B"}"""
+        val topic = parseThread(json("""{"Thread":{"id":3,"title":"Titre","body":"Texte","createdAt":9,"likeCount":2,"replyCount":4,$user}}"""), 2)!!
+        assertEquals(listOf("Titre\n\nTexte", true, true, 4), listOf(topic.text, topic.mine, topic.forum, topic.replies))
+        val comment = """{"id":8,"createdAt":10,"comment":"Oui","likeCount":1,"isLiked":true,$user,"childComments":[{"id":9,"createdAt":11,"comment":"Non","user":{"id":5,"name":"C","avatar":{"large":"https://x/c.png"}},"childComments":[]}]}"""
+        val branch = parseBranch(json("""{"ThreadComment":[$comment]}"""), 5)!!
+        assertEquals(listOf(8 to "Oui", 9 to "Non") to true, branch.items.map { it.id to it.text } to branch.more)
+        assertEquals("les siens", listOf(false, true), branch.items.map { it.mine })
+        assertEquals("la réponse envoyée, dans sa branche", 9, parseSentComment(json("""{"SaveThreadComment":$comment}"""), 5)?.id)
+        assertEquals(2, parseThreadComments(json("""{"Page":{"threadComments":[$comment]}}"""), 5)!!.items.size)
+        listOf(THREAD, THREAD_COMMENTS, THREAD_COMMENT, SEND_COMMENT, DELETE_COMMENT, ONE_ACTIVITY).forEach { query -> assertEquals(query.count { it == '{' }, query.count { it == '}' }) }
     }
 
     @Test fun older() {
@@ -82,10 +121,10 @@ class FeedReaderTest {
         answer = FeedPage(listOf(item(9).copy(like = Like(2))), null)
         reader.open(false)
         reader.openLikers(reader.state.value.items!!.single())
-        assertEquals("échec", Likers(9, false, 2, failed = true), reader.state.value.likers)
+        assertEquals("échec", Likers(9, Likeable.ACTIVITY, 2, failed = true), reader.state.value.likers)
         likers = LikerPage(listOf(someone), more = true)
         reader.moreLikers()
-        assertEquals(Likers(9, false, 2, listOf(someone), next = 2), reader.state.value.likers)
+        assertEquals(Likers(9, Likeable.ACTIVITY, 2, listOf(someone), next = 2), reader.state.value.likers)
         val other = someone.copy(id = 3)
         likers = LikerPage(listOf(someone, other))
         reader.moreLikers()

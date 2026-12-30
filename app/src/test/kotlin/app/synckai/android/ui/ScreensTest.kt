@@ -1,5 +1,6 @@
 package app.synckai.android.ui
 
+import app.synckai.android.core.list.Likeable
 import app.synckai.android.data.ThemeChoice
 import app.synckai.android.service.DuoState
 import app.synckai.android.core.list.Closeness
@@ -1594,7 +1595,7 @@ class ScreensTest {
                 val actions = FeedActions(onLike = { done += "aimer ${it.id}" }, onLikers = { done += "voir ${it.id}" })
                 FeedRow(item(1, Like(3)), now, actions)
                 FeedRow(item(2, Like()), now, actions)
-                LikersList(Likers(1, false, 3, people), { done += "membre $it" }) {}
+                LikersList(Likers(1, Likeable.ACTIVITY, 3, people), { done += "membre $it" }) {}
             }
         }
         val hearts = compose.onAllNodesWithContentDescription("J'aime")
@@ -1807,6 +1808,12 @@ class ScreensTest {
         compose.onNodeWithText("Salut !").assertIsDisplayed()
         compose.onNodeWithText("Publié sous ton nom sur AniList, visible par tous.").assertDoesNotExist()
         compose.onNodeWithText("Signaler Milo").assertIsDisplayed()
+        item = FeedItem(3, now, milo, FeedAction.READ, "12", 0, "Un manga", null)
+        compose.onNodeWithText("A lu le chapitre 12").assertIsDisplayed()
+        item = FeedItem(4, 0, null, FeedAction.STATUS, null, 0, "", null, forum = true, comment = 8)
+        compose.onNodeWithText("Publié sous ton nom sur AniList, visible par tous.").assertDoesNotExist()
+        compose.onNodeWithText("Ouvrir sur AniList", substring = true).performClick()
+        assertEquals("https://anilist.co/forum/thread/4/comment/8", done.last())
     }
 
     @Test @Config(qualifiers = "fr-w411dp-h1400dp-xhdpi") fun notifications() {

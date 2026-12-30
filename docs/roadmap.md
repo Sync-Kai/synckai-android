@@ -70,6 +70,7 @@
    63. "Together": the anime planned by both the person and someone they follow on AniList, and how close their scores are, from "For you" › "My list" (`feature/duo`).
    64. A status or a message opened from the bell, with its likes and comments, instead of the website (`feature/status`).
    65. Light theme, chosen in Settings › Display: dark, light or like the phone (`feature/light-theme`). The start-up, "Your sky" and the widgets stay dark.
+   66. Every like, reply, mention and forum notification opens in the app, manga activities and forum threads included (`feature/bell-opens-here`).
 
    Not portable as they are: side panel, keyboard shortcuts, « On this page », history imports (they live in the browser).
 5. **Release**: [privacy policy](../PRIVACY.md), listing and declarations, [internal testing](play-testing.md).

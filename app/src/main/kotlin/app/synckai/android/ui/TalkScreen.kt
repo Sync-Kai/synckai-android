@@ -67,21 +67,21 @@ fun TalkScreen(talk: Talk, now: Long, parent: String, feed: FeedActions, actions
     var reported by rememberSaveable { mutableStateOf<Int?>(null) }
     var reporting by rememberSaveable { mutableStateOf(false) }
     val author = talk.item.member.takeIf { talk.item.text != null && !talk.item.mine }
-    val page = "https://anilist.co/activity/${talk.item.id}"
+    val page = if (talk.item.forum) "https://anilist.co/forum/thread/${talk.item.id}" + talk.item.comment?.let { "/comment/$it" }.orEmpty() else "https://anilist.co/activity/${talk.item.id}"
     LazyColumn(
         modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
         contentPadding = PaddingValues(horizontal = sideMargin(), vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         item { BackLine(parent, stringResource(R.string.feed_comments), actions.onBack) }
-        item { FeedRow(talk.item, now, feed, onTalk = null) }
+        if (talk.item.known) item { FeedRow(talk.item, now, feed, onTalk = null) }
         if (author != null) item {
             PlainButton(onClick = { reporting = true }) {
                 SmallIcon(R.drawable.ic_flag, null, 16.dp, MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(stringResource(R.string.report_member, author.name), modifier = Modifier.padding(start = 8.dp))
             }
         }
-        item { if (talk.item.locked) Hint(stringResource(R.string.talk_locked)) else Writing(talk, actions) }
+        if (talk.item.known) item { if (talk.item.locked) Hint(stringResource(R.string.talk_locked)) else Writing(talk, actions) }
         val replies = talk.replies
         val shielded = shield && talk.item.ahead
         if (shielded && replies.orEmpty().any { !it.mine }) item { Hint(stringResource(R.string.talk_shield)) }

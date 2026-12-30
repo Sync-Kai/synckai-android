@@ -1358,4 +1358,7 @@
     <string name="settings_theme_light">Claro</string>
     <string name="settings_theme_phone">Como el teléfono</string>
     <string name="news_75">Un tema claro: Configuración › Visualización › Tema, oscuro, claro o como el teléfono</string>
+    <string name="feed_read">Ha leído el capítulo %1$s</string>
+    <string name="feed_to_read">Quiere leer</string>
+    <string name="news_76">Desde la campana, todo se abre en la aplicación: me gusta, respuestas, mensajes, actividades de manga y temas del foro</string>
 </resources>

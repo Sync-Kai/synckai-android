@@ -1,5 +1,6 @@
 package app.synckai.android.data
 
+import kotlinx.serialization.builtins.ListSerializer
 import app.synckai.android.core.sync.ListEntry
 import app.synckai.android.core.list.isAhead
 import app.synckai.android.core.list.LikerPage
@@ -37,8 +38,20 @@ internal const val REPLIES = "query(\$id:Int,\$page:Int){Page(page:\$page,perPag
 internal const val SEND_REPLY = "mutation(\$id:Int,\$text:String){SaveActivityReply(activityId:\$id,text:\$text)$REPLY}"
 internal const val DELETE_REPLY = "mutation(\$id:Int){DeleteActivityReply(id:\$id){deleted}}"
 
+/** Une activité, d'après son numéro : une notification ne donne pas toujours la sienne. */
+internal val ONE_ACTIVITY = "query(\$id:Int){Activity(id:\$id)$ANY_ACTIVITY}"
+
+private const val COMMENT = "{id createdAt comment(asHtml:false)likeCount isLiked user{id name avatar{medium}}childComments}"
+internal const val THREAD = "query(\$id:Int){Thread(id:\$id){id title body(asHtml:false)createdAt likeCount isLiked replyCount isLocked user{id name avatar{medium}}}}"
+internal const val THREAD_COMMENTS = "query(\$id:Int,\$page:Int){Page(page:\$page,perPage:$FEED_SIZE){pageInfo{hasNextPage}threadComments(threadId:\$id)$COMMENT}}"
+
+/** Le commentaire et ses réponses. */
+internal const val THREAD_COMMENT = "query(\$id:Int){ThreadComment(id:\$id)$COMMENT}"
+internal const val SEND_COMMENT = "mutation(\$id:Int,\$parent:Int,\$text:String){SaveThreadComment(threadId:\$id,parentCommentId:\$parent,comment:\$text)$COMMENT}"
+internal const val DELETE_COMMENT = "mutation(\$id:Int){DeleteThreadComment(id:\$id){deleted}}"
+
 /** Bascule : AniList rend le nouvel état. */
-internal const val LIKE = "mutation(\$id:Int,\$type:LikeableType){ToggleLikeV2(id:\$id,type:\$type){... on ListActivity{likeCount isLiked}... on TextActivity{likeCount isLiked}... on MessageActivity{likeCount isLiked}... on ActivityReply{likeCount isLiked}}}"
+internal const val LIKE = "mutation(\$id:Int,\$type:LikeableType){ToggleLikeV2(id:\$id,type:\$type){... on ListActivity{likeCount isLiked}... on TextActivity{likeCount isLiked}... on MessageActivity{likeCount isLiked}... on ActivityReply{likeCount isLiked}... on Thread{likeCount isLiked}... on ThreadComment{likeCount isLiked}}}"
 
 /** Membres qui aiment une activité ou un commentaire. */
 internal const val LIKERS = "query(\$id:Int,\$type:LikeableType,\$page:Int){Page(page:\$page,perPage:50){pageInfo{hasNextPage}likes(likeableId:\$id,type:\$type){id name avatar{medium}}}}"
@@ -56,7 +69,19 @@ internal fun parseReplies(data: JsonObject, me: Int?): ReplyPage? = data.read("P
 
 internal fun parseReply(data: JsonObject, me: Int?): Reply? = data.read("SaveActivityReply", RawReply.serializer())?.toReply(me)
 
-internal fun parseReplyDeleted(data: JsonObject): Boolean = data.read("DeleteActivityReply", RawDeleted.serializer())?.deleted == true
+internal fun parseReplyDeleted(data: JsonObject, forum: Boolean = false): Boolean = data.read(if (forum) "DeleteThreadComment" else "DeleteActivityReply", RawDeleted.serializer())?.deleted == true
+
+internal fun parseActivity(data: JsonObject, me: Int?): FeedItem? = data.read("Activity", RawActivity.serializer())?.toTalk(me)
+
+internal fun parseThread(data: JsonObject, me: Int?): FeedItem? = data.read("Thread", RawTopic.serializer())?.toItem(me)
+
+internal fun parseThreadComments(data: JsonObject, me: Int?): ReplyPage? = data.read("Page", RawComments.serializer())?.let { page -> ReplyPage(page.threadComments.flatMap { it.toReplies(me) }, page.pageInfo.hasNextPage) }
+
+/** Sa branche entière, puis les autres commentaires du sujet à la demande. */
+internal fun parseBranch(data: JsonObject, me: Int?): ReplyPage? = data.read("ThreadComment", ListSerializer(RawComment.serializer()))?.let { ReplyPage(it.flatMap { comment -> comment.toReplies(me) }, true) }
+
+/** Une réponse peut revenir dans la branche entière : la dernière écrite est la bonne. */
+internal fun parseSentComment(data: JsonObject, me: Int?): Reply? = data.read("SaveThreadComment", RawComment.serializer())?.toReplies(me)?.maxByOrNull { it.id }
 
 /** `null` si la réponse n'a pas la forme attendue. `me` : numéro de la personne. */
 internal fun parseFeed(data: JsonObject, me: Int?): List<FeedPart>? {
@@ -74,6 +99,16 @@ private val ACTIONS = mapOf(
     "paused watching" to FeedAction.PAUSED,
     "rewatched episode" to FeedAction.REWATCHED_EPISODE,
     "rewatched" to FeedAction.REWATCHED,
+)
+
+private val MANGA_ACTIONS = mapOf(
+    "read chapter" to FeedAction.READ,
+    "completed" to FeedAction.COMPLETED,
+    "plans to read" to FeedAction.TO_READ,
+    "dropped" to FeedAction.DROPPED,
+    "paused reading" to FeedAction.PAUSED,
+    "reread chapter" to FeedAction.READ,
+    "reread" to FeedAction.COMPLETED,
 )
 
 /** Une page peut être incomplète (activités retirées par AniList) : seul `hasNextPage` dit s'il y a une suite. */
@@ -95,6 +130,29 @@ internal data class RawActivity(val id: Int = 0, val createdAt: Long? = null, va
         if (user == null || createdAt == null) return null
         return FeedItem(id, createdAt * 1000, user.toLink(), action, progress?.trim()?.ifEmpty { null }, anime.id, anime.title.userPreferred ?: "#${anime.id}", anime.coverImage.medium.image(), user.id == me, Like(likeCount, isLiked), replyCount, isLocked, user.id != me && isAhead(action, progress, anime.mediaListEntry?.status, anime.mediaListEntry?.progress ?: 0))
     }
+
+    /** Depuis une notification : un manga aussi, sans fiche à ouvrir, puisqu'il s'agit de l'activité de la personne. */
+    fun toTalk(me: Int?): FeedItem? = toItem(me) ?: run {
+        if (id == 0 || user == null || createdAt == null || media == null) return null
+        val action = (if (media.type == "MANGA") MANGA_ACTIONS else ACTIONS)[status?.trim()?.lowercase()] ?: FeedAction.STATUS
+        val title = media.title.userPreferred ?: "#${media.id}"
+        FeedItem(id, createdAt * 1000, user.toLink(), action, progress?.trim()?.ifEmpty { null }, 0, title, media.coverImage.medium.image().takeIf { media.isAdult != true }, user.id == me, Like(likeCount, isLiked), replyCount, isLocked, text = title.takeIf { action == FeedAction.STATUS })
+    }
+}
+
+@Serializable
+private data class RawTopic(val id: Int, val title: String? = null, val body: String? = null, val createdAt: Long, val likeCount: Int = 0, val isLiked: Boolean = false, val replyCount: Int = 0, val isLocked: Boolean = false, val user: RawMember? = null) {
+    fun toItem(me: Int?): FeedItem? = user?.let {
+        FeedItem(id, createdAt * 1000, it.toLink(), FeedAction.STATUS, null, 0, "", null, it.id == me, Like(likeCount, isLiked), replyCount, isLocked, text = listOfNotNull(title, body).joinToString("\n\n"), forum = true)
+    }
+}
+
+@Serializable private data class RawComments(val threadComments: List<RawComment>, val pageInfo: RawNext = RawNext())
+
+/** `childComments` : un texte JSON libre, de la même forme. */
+@Serializable
+private data class RawComment(val id: Int = 0, val createdAt: Long = 0, val comment: String? = null, val likeCount: Int = 0, val isLiked: Boolean = false, val user: RawMember? = null, val childComments: List<RawComment>? = null) {
+    fun toReplies(me: Int?): List<Reply> = listOfNotNull(user?.let { Reply(id, createdAt * 1000, it.toLink(), comment.orEmpty(), Like(likeCount, isLiked), it.id == me) }) + childComments.orEmpty().flatMap { it.toReplies(me) }
 }
 
 @Serializable private data class RawLike(val likeCount: Int, val isLiked: Boolean = false)

@@ -1,5 +1,7 @@
 package app.synckai.android.data
 
+import app.synckai.android.core.list.FeedItem
+import app.synckai.android.core.list.FeedAction
 import app.synckai.android.core.list.BellItem
 import app.synckai.android.core.list.BellKind
 import app.synckai.android.core.list.BellPage
@@ -57,6 +59,8 @@ internal fun parseUnread(data: JsonObject): Int? = data.read("Viewer", RawUnread
 /** `me` : numéro de la personne. */
 internal fun parseNotifications(data: JsonObject, me: Int?): BellPage? = data.read("Page", RawBell.serializer())?.let { page -> BellPage(page.notifications.mapNotNull { it?.toItem(me) }, page.pageInfo.hasNextPage) }
 
+private fun unread(id: Int) = FeedItem(id, 0, null, FeedAction.STATUS, null, 0, "", null)
+
 @Serializable private data class RawUnread(val unreadNotificationCount: Int = 0)
 @Serializable private data class RawBell(val notifications: List<RawNotice?> = emptyList(), val pageInfo: RawNext = RawNext())
 @Serializable private data class RawThread(val id: Int)
@@ -93,7 +97,9 @@ private data class RawNotice(
         }
         return BellItem(
             id, kind, createdAt * 1000, user?.toLink(), media?.id?.takeIf { media.type == "ANIME" }, media?.title?.userPreferred ?: deletedMediaTitle,
-            media?.coverImage?.medium.image(), episode, page, (activity ?: message)?.toItem(me),
+            media?.coverImage?.medium.image(), episode, page,
+            // Sans elle, son numéro suffit : elle sera lue à l'ouverture
+            if (topic != null) unread(topic).copy(forum = true, comment = commentId) else activityId?.let { (activity ?: message)?.toTalk(me) ?: unread(it) },
         )
     }
 }

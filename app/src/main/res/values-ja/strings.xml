@@ -1288,4 +1288,7 @@
     <string name="settings_theme_light">ライト</string>
     <string name="settings_theme_phone">端末の設定に合わせる</string>
     <string name="news_75">ライトテーマ：設定 › 表示 › テーマで、ダーク、ライト、端末の設定から選べます</string>
+    <string name="feed_read">第%1$s話を読了</string>
+    <string name="feed_to_read">読む予定</string>
+    <string name="news_76">ベルから、いいね、返信、メッセージ、マンガのアクティビティ、フォーラムのスレッドがすべてアプリ内で開きます</string>
 </resources>

@@ -1,5 +1,12 @@
 package app.synckai.android.service
 
+import app.synckai.android.data.parseThreadComments
+import app.synckai.android.data.parseThread
+import app.synckai.android.data.parseSentComment
+import app.synckai.android.data.parseBranch
+import app.synckai.android.data.parseActivity
+import app.synckai.android.core.list.Likeable
+import app.synckai.android.core.list.FeedItem
 import app.synckai.android.data.MalList
 import app.synckai.android.data.parseLikers
 import app.synckai.android.core.list.LikerPage
@@ -25,13 +32,18 @@ interface FeedSource {
     suspend fun read(global: Boolean, before: Long?): FeedPage?
 
     /** Ajoute ou retire le « J'aime » ; rend l'état qu'AniList a gardé. */
-    suspend fun like(id: Int, reply: Boolean): Like? = null
-    suspend fun likers(id: Int, reply: Boolean, page: Int): LikerPage? = null
-    suspend fun replies(activity: Int, page: Int): ReplyPage? = null
+    suspend fun like(id: Int, kind: Likeable): Like? = null
+    suspend fun likers(id: Int, kind: Likeable, page: Int): LikerPage? = null
+
+    /** Le reste d'une activité ou d'un sujet dont seul le numéro est connu. */
+    suspend fun talk(item: FeedItem): FeedItem? = null
+
+    /** `page` à zéro : la branche du commentaire à montrer d'abord. */
+    suspend fun replies(item: FeedItem, page: Int): ReplyPage? = null
 
     /** Publie sous le nom de la personne. */
-    suspend fun reply(activity: Int, text: String): Reply? = null
-    suspend fun delete(reply: Int): Boolean = false
+    suspend fun reply(item: FeedItem, text: String): Reply? = null
+    suspend fun delete(item: FeedItem, reply: Int): Boolean = false
 }
 
 /** MyAnimeList n'a ni membres suivis ni fil global : seulement les changements de la personne, en une page. */
@@ -50,11 +62,17 @@ class AniListFeedSource(private val account: AniListAccount, private val api: An
         return signed { api.ownFeed(it, me, before) }?.let { parseFeed(it, me) }?.merged()
     }
 
-    override suspend fun like(id: Int, reply: Boolean): Like? = signed { api.like(it, id, reply) }?.let(::parseLike)
-    override suspend fun likers(id: Int, reply: Boolean, page: Int): LikerPage? = account.readPublic { api.likers(it, id, reply, page) }?.let(::parseLikers)
-    override suspend fun replies(activity: Int, page: Int): ReplyPage? = account.readPublic { api.replies(it, activity, page) }?.let { parseReplies(it, me()) }
-    override suspend fun reply(activity: Int, text: String): Reply? = signed { api.sendReply(it, activity, text) }?.let { parseReply(it, me()) }
-    override suspend fun delete(reply: Int): Boolean = signed { api.deleteReply(it, reply) }?.let(::parseReplyDeleted) == true
+    override suspend fun like(id: Int, kind: Likeable): Like? = signed { api.like(it, id, kind) }?.let(::parseLike)
+    override suspend fun likers(id: Int, kind: Likeable, page: Int): LikerPage? = account.readPublic { api.likers(it, id, kind, page) }?.let(::parseLikers)
+    override suspend fun talk(item: FeedItem): FeedItem? = account.readPublic { api.talk(it, item.id, item.forum) }?.let { if (item.forum) parseThread(it, me())?.copy(comment = item.comment) else parseActivity(it, me()) }
+    override suspend fun replies(item: FeedItem, page: Int): ReplyPage? {
+        val comment = item.comment
+        if (page == 0 && comment != null) return account.readPublic { api.branch(it, comment) }?.let { parseBranch(it, me()) }
+        return account.readPublic { api.replies(it, item.id, item.forum, page) }?.let { if (item.forum) parseThreadComments(it, me()) else parseReplies(it, me()) }
+    }
+    override suspend fun reply(item: FeedItem, text: String): Reply? =
+        if (item.forum) signed { api.sendComment(it, item.id, item.comment, text) }?.let { parseSentComment(it, me()) } else signed { api.sendReply(it, item.id, text) }?.let { parseReply(it, me()) }
+    override suspend fun delete(item: FeedItem, reply: Int): Boolean = signed { api.deleteReply(it, reply, item.forum) }?.let { parseReplyDeleted(it, item.forum) } == true
 
     private fun session(): Account? = account.account.value?.takeIf { it.connected }
 
