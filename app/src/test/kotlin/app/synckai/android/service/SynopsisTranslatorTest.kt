@@ -1,5 +1,6 @@
 package app.synckai.android.service
 
+import kotlinx.coroutines.runBlocking
 import androidx.test.core.app.ApplicationProvider
 import app.synckai.android.data.Journal
 import app.synckai.android.data.SynopsisEngine
@@ -30,6 +31,11 @@ class SynopsisTranslatorTest {
             calls += "traduire"
             return "$language : $text"
         }
+        override suspend fun languages(): List<String> = if (offline) throw IOException() else if (here) listOf("fr") else emptyList()
+        override suspend fun remove(language: String) {
+            calls += "retirer"
+            here = false
+        }
     }
     private val translator = SynopsisTranslator(CoroutineScope(Dispatchers.Unconfined), engine, Journal(ApplicationProvider.getApplicationContext()) { false })
     private val step get() = translator.state.value?.step
@@ -47,6 +53,16 @@ class SynopsisTranslatorTest {
         translator.translate("1", "Story", "fr")
         assertEquals("fr : Story", translator.state.value?.text)
         assertEquals(listOf("télécharger", "traduire", "traduire"), calls)
+    }
+
+    @Test fun aRemovedLanguageIsAskedForAgain() = runBlocking {
+        translator.translate("1", "Story", "fr", accepted = true)
+        assertEquals(listOf("fr"), translator.languages())
+        assertEquals(emptyList<String>(), translator.remove("fr"))
+        translator.translate("2", "Other", "fr")
+        assertEquals(TranslationStep.ASKING, step)
+        offline = true
+        assertEquals("ML Kit ne répond pas", emptyList<String>(), translator.languages())
     }
 
     @Test fun offline() {

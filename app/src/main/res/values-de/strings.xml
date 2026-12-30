@@ -1432,4 +1432,7 @@
     <string name="tag_adult_cast">Überwiegend erwachsene Figuren</string>
     <string name="tag_coming_of_age">Erwachsenwerden</string>
     <string name="tag_drugs">Drogen</string>
+    <string name="settings_translations">Übersetzungssprachen</string>
+    <string name="settings_translations_text">Heruntergeladen, um Inhaltsangaben auf deinem Handy zu übersetzen. Entfernst du eine Sprache, wird sie bei der nächsten Übersetzung erneut heruntergeladen.</string>
+    <string name="settings_translations_remove">%1$s entfernen</string>
 </resources>

@@ -632,6 +632,19 @@ class ScreensTest {
         compose.onNodeWithText("Deutsch", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
     }
 
+    @Test @Config(qualifiers = "fr-w411dp-h1300dp-xhdpi") fun removingATranslationLanguage() {
+        var left = listOf("es", "fr")
+        show("settings-translations-home") { SettingsScreen(Settings(), granted, emptyList(), emptyList(), SettingsActions(translations = { left }, onRemoveTranslation = { tag -> (left - tag).also { left = it } }), phoneLanguage = "fr") }
+        compose.onNodeWithText("Automatique (Français)", useUnmergedTree = true).performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Retirer Espagnol").performScrollTo()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/settings-translations.png")
+        compose.onNodeWithContentDescription("Retirer Espagnol").performClick()
+        compose.onNodeWithContentDescription("Retirer Espagnol").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Retirer Français").performClick()
+        compose.onNodeWithText("LANGUES DE TRADUCTION").assertDoesNotExist()
+        assertEquals(emptyList<String>(), left)
+    }
+
     @Test fun excludedSeries() {
         val excluded = AnimeAnswer(Platform.PRIME, "The Boys", anime = false, byUser = true)
         var reactivated: AnimeAnswer? = null

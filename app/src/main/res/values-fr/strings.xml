@@ -1469,4 +1469,7 @@
     <string name="tag_adult_cast">Personnages surtout adultes</string>
     <string name="tag_coming_of_age">Passage à l\'âge adulte</string>
     <string name="tag_drugs">Drogues</string>
+    <string name="settings_translations">Langues de traduction</string>
+    <string name="settings_translations_text">Téléchargées pour traduire les synopsis sur ton téléphone. Si tu retires une langue, elle sera téléchargée de nouveau à la prochaine traduction.</string>
+    <string name="settings_translations_remove">Retirer %1$s</string>
 </resources>

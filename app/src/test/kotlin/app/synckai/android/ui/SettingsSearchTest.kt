@@ -34,9 +34,9 @@ import org.robolectric.annotation.GraphicsMode
 class SettingsSearchTest {
     @get:Rule val compose = createComposeRule()
 
-    private fun entries(dismissed: Int = 0): List<SettingEntry> {
+    private fun entries(dismissed: Int = 0, translations: Boolean = false): List<SettingEntry> {
         var all = emptyList<SettingEntry>()
-        compose.setContent { all = settingEntries(Settings(), dismissed) }
+        compose.setContent { all = settingEntries(Settings(), dismissed, translations) }
         compose.waitForIdle()
         return all
     }
@@ -58,9 +58,12 @@ class SettingsSearchTest {
         assertEquals(listOf("Netflix"), found("netflix"))
         assertEquals(listOf("Copie automatique"), found("copie"))
         assertEquals(emptyList<String>(), found("réafficher"))
+        assertEquals(emptyList<String>(), found("synopsis"))
     }
 
     @Test fun skippedSuggestionsOnlyWhenThereAreSome() = assertEquals(listOf("Pour toi"), entries(dismissed = 3).matching("réafficher") { listOf(it.words) }.map { it.title })
+
+    @Test fun translationLanguagesOnlyWhenThereAreSome() = assertEquals(listOf("Langues de traduction"), entries(translations = true).matching("synopsis") { listOf(it.words) }.map { it.title })
 
     @Test fun searchingASetting() {
         var back: OnBackPressedDispatcher? = null

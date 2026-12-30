@@ -1434,4 +1434,7 @@
     <string name="tag_adult_cast">Primarily adult cast</string>
     <string name="tag_coming_of_age">Coming of age</string>
     <string name="tag_drugs">Drugs</string>
+    <string name="settings_translations">Translation languages</string>
+    <string name="settings_translations_text">Downloaded to translate synopses on your phone. If you remove a language, it is downloaded again the next time you translate.</string>
+    <string name="settings_translations_remove">Remove %1$s</string>
 </resources>

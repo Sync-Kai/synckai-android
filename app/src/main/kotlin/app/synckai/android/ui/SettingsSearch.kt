@@ -19,7 +19,7 @@ private fun entry(page: Page, title: String, vararg texts: String): SettingEntry
 
 /** Les réglages visibles, dans l'ordre des pages, avec les textes qu'elles affichent. Un réglage ajouté à une page s'ajoute ici. */
 @Composable
-internal fun settingEntries(settings: Settings, dismissed: Int): List<SettingEntry> = listOf(
+internal fun settingEntries(settings: Settings, dismissed: Int, translations: Boolean = false): List<SettingEntry> = listOf(
     entry(Page.HOME, stringResource(R.string.settings_notification_switch), stringResource(R.string.settings_notification_text)),
     entry(Page.HOME, stringResource(R.string.settings_sync_notification), stringResource(R.string.settings_sync_notification_text)),
     entry(Page.HOME, stringResource(R.string.settings_episode_notification), stringResource(R.string.settings_episode_notification_text)),
@@ -50,7 +50,8 @@ internal fun settingEntries(settings: Settings, dismissed: Int): List<SettingEnt
     entry(Page.DATA, stringResource(R.string.auto_copy), stringResource(R.string.auto_copy_text)),
     entry(Page.DATA, stringResource(R.string.settings_history), stringResource(R.string.settings_clear_history)),
 ) + listOfNotNull(
-    // Seulement s'il y a des suggestions à réafficher, comme sur la page
+    // Seulement s'il y a une langue à retirer ou des suggestions à réafficher, comme sur la page
+    if (translations) entry(Page.LANGUAGE, stringResource(R.string.settings_translations), stringResource(R.string.settings_translations_text)) else null,
     if (dismissed > 0) entry(Page.DATA, stringResource(R.string.reco_title), pluralStringResource(R.plurals.settings_reco_restore, dismissed, dismissed)) else null,
     entry(Page.NEWS, stringResource(R.string.news_title)),
     entry(Page.HELP, stringResource(R.string.settings_diagnostic), stringResource(R.string.settings_diagnostic_text), stringResource(R.string.settings_share_journal), stringResource(R.string.settings_clear_journal)),

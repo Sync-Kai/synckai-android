@@ -51,6 +51,23 @@ class SynopsisTranslator(private val scope: CoroutineScope, private val engine: 
         }
     }
 
+    /** Langues téléchargées. Aucune si ML Kit ne répond pas. */
+    suspend fun languages(): List<String> = attempt { engine.languages() }.orEmpty()
+
+    /** Rend celles qui restent. */
+    suspend fun remove(language: String): List<String> {
+        attempt { engine.remove(language) }
+        return languages()
+    }
+
+    private suspend fun <T> attempt(work: suspend () -> T): T? = try {
+        work()
+    } catch (e: Exception) {
+        if (e is CancellationException) throw e
+        journal.log("traduction", "Langues téléchargées : échec (${e.javaClass.simpleName})")
+        null
+    }
+
     /** Téléchargement refusé. */
     fun close() {
         working?.cancel()

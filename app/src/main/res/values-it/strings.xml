@@ -1470,4 +1470,7 @@
     <string name="tag_adult_cast">Personaggi per lo più adulti</string>
     <string name="tag_coming_of_age">Passaggio all\'età adulta</string>
     <string name="tag_drugs">Droga</string>
+    <string name="settings_translations">Lingue di traduzione</string>
+    <string name="settings_translations_text">Scaricate per tradurre le trame sul tuo telefono. Se rimuovi una lingua, verrà scaricata di nuovo alla prossima traduzione.</string>
+    <string name="settings_translations_remove">Rimuovi %1$s</string>
 </resources>

@@ -728,6 +728,8 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
                                 // Android 13 et plus recrée l'activité lui-même
                                 if (Build.VERSION.SDK_INT < 33) host?.recreate()
                             },
+                            translations = container.translator::languages,
+                            onRemoveTranslation = container.translator::remove,
                             onOpen = context::openPage,
                         ),
                         dismissed.size,

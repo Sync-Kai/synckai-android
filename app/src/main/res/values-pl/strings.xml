@@ -1508,4 +1508,7 @@
     <string name="tag_adult_cast">Głównie dorosłe postacie</string>
     <string name="tag_coming_of_age">Dorastanie</string>
     <string name="tag_drugs">Narkotyki</string>
+    <string name="settings_translations">Języki tłumaczenia</string>
+    <string name="settings_translations_text">Pobrane, aby tłumaczyć opisy na telefonie. Jeśli usuniesz język, zostanie pobrany ponownie przy następnym tłumaczeniu.</string>
+    <string name="settings_translations_remove">Usuń: %1$s</string>
 </resources>

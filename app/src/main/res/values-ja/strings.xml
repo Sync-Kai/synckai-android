@@ -1394,4 +1394,7 @@
     <string name="tag_adult_cast">大人のキャラクター中心</string>
     <string name="tag_coming_of_age">大人への成長</string>
     <string name="tag_drugs">薬物</string>
+    <string name="settings_translations">翻訳用の言語</string>
+    <string name="settings_translations_text">あらすじを端末上で翻訳するためにダウンロードした言語です。削除した言語は、次に翻訳するときにもう一度ダウンロードされます。</string>
+    <string name="settings_translations_remove">%1$sを削除</string>
 </resources>

@@ -1,6 +1,9 @@
 package app.synckai.android.ui
 
 import app.synckai.android.core.matching.from
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import java.util.Locale
 import androidx.compose.ui.platform.LocalFocusManager
 import app.synckai.android.data.ThemeChoice
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -101,6 +104,10 @@ class SettingsActions(
     val onClearJournal: () -> Unit = {},
     /** `null` : celle du téléphone. */
     val onLanguage: (String?) -> Unit = {},
+    /** Langues téléchargées pour traduire. */
+    val translations: suspend () -> List<String> = { emptyList() },
+    /** Rend celles qui restent. */
+    val onRemoveTranslation: suspend (String) -> List<String> = { emptyList() },
     val onOpen: (String) -> Unit = {},
 )
 
@@ -141,6 +148,9 @@ fun SettingsScreen(settings: Settings, permissions: Permissions, notAnime: List<
     var query by rememberSaveable { mutableStateOf("") }
     val focus = LocalFocusManager.current
     BackHandler(enabled = parent == null && query.isNotEmpty()) { query = "" }
+    var translations by remember { mutableStateOf(emptyList<String>()) }
+    LaunchedEffect(Unit) { translations = actions.translations() }
+    val scope = rememberCoroutineScope()
     pages.SaveableStateProvider(page.name) {
         Column(
             modifier = Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal = sideMargin(), vertical = 16.dp),
@@ -154,7 +164,7 @@ fun SettingsScreen(settings: Settings, permissions: Permissions, notAnime: List<
                         CompactField(query, { query = it }, Modifier.weight(1f).semantics { contentDescription = label }, label, action = ImeAction.Search, icon = R.drawable.ic_search) { focus.clearFocus() }
                         if (query.isNotEmpty()) RowButton(R.drawable.ic_close, stringResource(R.string.action_clear), true, 48.dp) { query = "" }
                     }
-                    if (query.isBlank()) Home(settings, permissions, profiles, actions, languageSummary(language, phoneLanguage), pulse.isFine(settings, permissions, profiles)) { page = it } else FoundSettings(settingEntries(settings, dismissed).matching(query) { listOf(it.words) }) {
+                    if (query.isBlank()) Home(settings, permissions, profiles, actions, languageSummary(language, phoneLanguage), pulse.isFine(settings, permissions, profiles)) { page = it } else FoundSettings(settingEntries(settings, dismissed, translations.isNotEmpty()).matching(query) { listOf(it.words) }) {
                         focus.clearFocus()
                         // Le réglage est sur cet accueil : la recherche s'efface pour le montrer
                         if (it == Page.HOME) query = "" else page = it
@@ -221,10 +231,19 @@ fun SettingsScreen(settings: Settings, permissions: Permissions, notAnime: List<
                 }
                 Page.PERMISSIONS -> PermissionCards(permissions)
                 Page.PULSE -> PulsePage(pulse, settings, permissions, profiles) { page = it }
-                Page.LANGUAGE -> LanguagePage(language, phoneLanguage) {
-                    // Des mots de l'ancienne langue ne trouveraient plus rien au retour
-                    query = ""
-                    actions.onLanguage(it)
+                Page.LANGUAGE -> {
+                    LanguagePage(language, phoneLanguage) {
+                        // Des mots de l'ancienne langue ne trouveraient plus rien au retour
+                        query = ""
+                        actions.onLanguage(it)
+                    }
+                    if (translations.isNotEmpty()) {
+                        SectionTitle(stringResource(R.string.settings_translations))
+                        Panel {
+                            Hint(stringResource(R.string.settings_translations_text))
+                            translations.forEach { tag -> TranslationRow(tag) { scope.launch { translations = actions.onRemoveTranslation(tag) } } }
+                        }
+                    }
                 }
                 Page.DATA -> {
                     SettingsCard {
@@ -539,6 +558,16 @@ private fun HiddenRow(name: String, onShow: () -> Unit) = Row(Modifier.fillMaxWi
     Text(name, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
     val label = stringResource(R.string.member_show_label, name)
     PlainButton(onClick = onShow, modifier = Modifier.semantics { contentDescription = label }) { Text(stringResource(R.string.member_show)) }
+}
+
+/** `tag` : langue de ML Kit, sans pays. */
+@Composable
+private fun TranslationRow(tag: String, onRemove: () -> Unit) = Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+    val display = LocalConfiguration.current.locales[0]
+    val name = Locale.forLanguageTag(tag).getDisplayLanguage(display).replaceFirstChar { it.titlecase(display) }
+    Text(name, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+    val label = stringResource(R.string.settings_translations_remove, name)
+    PlainButton(onClick = onRemove, modifier = Modifier.semantics { contentDescription = label }) { Text(stringResource(R.string.series_remove_confirm)) }
 }
 
 /** N'enregistre la valeur qu'au relâchement. */

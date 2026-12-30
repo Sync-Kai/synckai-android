@@ -1470,4 +1470,7 @@
     <string name="tag_adult_cast">Personajes mayormente adultos</string>
     <string name="tag_coming_of_age">Paso a la edad adulta</string>
     <string name="tag_drugs">Drogas</string>
+    <string name="settings_translations">Idiomas de traducción</string>
+    <string name="settings_translations_text">Descargados para traducir las sinopsis en tu teléfono. Si quitas un idioma, se volverá a descargar en la próxima traducción.</string>
+    <string name="settings_translations_remove">Quitar %1$s</string>
 </resources>
