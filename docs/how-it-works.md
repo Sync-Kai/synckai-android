@@ -133,3 +133,7 @@ With MyAnimeList alone, the tab shows the latest change of the 50 series the per
 Under the numbers, one row of the AniList card shows who follows the person and who they follow (`CircleRow` in `ui/ProfileParts.kt`): three faces, the number, and the list in one tap. `MembersReader.count` reads both in one request, at most once an hour, and again after following or unfollowing someone. AniList stops counting at 5,000, shown as « 5,000+ »; hidden members lose their face, not their place in the number.
 
 « Your year in anime » (`core/profile/YearReview.kt`, `ui/YearScreen.kt`) covers the current year from December 1st, the previous one until then. AniList does not say how many episodes were seen in a year, only when a series was finished: everything is counted on the series finished that year. The list is read once, when it opens. The image is built on the phone and leaves it only through Android's share sheet. AniList accounts only.
+
+### Updates
+
+On each return to the app, `service/AppUpdater.kt` asks Google Play whether a newer version exists ([in-app updates](https://developer.android.com/guide/playcore/in-app-updates), flexible flow). Google Play shows its own question, downloads in the background, then a bar offers « Restart »: SyncKai never restarts on its own. A refused version is not offered again, except in Settings › Help & about. A build that was not installed by the Play Store gets an error from Google Play and shows nothing.

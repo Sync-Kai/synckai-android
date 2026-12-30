@@ -1688,4 +1688,11 @@
     <string name="titles_text">Un anime sin título en este idioma conserva el habitual. Nada cambia en tu cuenta.</string>
     <string name="news_87">Tu año en anime: la voz y el estudio con los que más te cruzaste\nConfiguración, Cuentas: elige qué publica tu cuenta de AniList, qué te avisa y quién puede escribirte\nConfiguración, Visualización: títulos en romaji, inglés o japonés</string>
     <string name="year_voice_tie">Empatada con: %1$s</string>
+    <string name="update_ready">La nueva versión está lista</string>
+    <string name="update_restart">Reiniciar</string>
+    <string name="update_later">Más tarde</string>
+    <string name="update_now">Actualizar SyncKai</string>
+    <string name="update_restart_long">Reiniciar para actualizar</string>
+    <string name="update_downloading">La nueva versión se está descargando…</string>
+    <string name="news_88">SyncKai se actualiza desde la app: la nueva versión se descarga mientras la usas y luego «Reiniciar» la instala\nAyuda e información: el botón sigue ahí si dijiste que no</string>
 </resources>

@@ -1,5 +1,6 @@
 package app.synckai.android.ui
 
+import app.synckai.android.service.UpdateStep
 import app.synckai.android.service.ChoicesState
 import app.synckai.android.data.TitleLanguage
 import app.synckai.android.core.profile.NoticeGroup
@@ -3335,6 +3336,27 @@ class ScreensTest {
         compose.onNodeWithText("Anglais").performScrollTo().performClick()
         assertEquals(TitleLanguage.ENGLISH, settings.titles)
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/titles.png")
+    }
+
+    @Test fun updatingFromTheApp() {
+        val pressed = mutableListOf<String>()
+        var step by mutableStateOf(UpdateStep.NEW)
+        show("update") {
+            Column {
+                Box(Modifier.weight(1f)) { SettingsScreen(Settings(), granted, emptyList(), emptyList(), SettingsActions(onUpdate = { pressed += step.name }), update = step) }
+                UpdateBar({ pressed += "restart" }) { pressed += "later" }
+            }
+        }
+        compose.onNodeWithText("Redémarrer").performClick()
+        compose.onNodeWithContentDescription("Plus tard").performClick()
+        compose.onNodeWithText("Aide & à propos", useUnmergedTree = true).performScrollTo().performClick()
+        compose.onNodeWithText("Mettre SyncKai à jour").performScrollTo().performClick()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/update-help.png")
+        step = UpdateStep.DOWNLOADING
+        compose.onNodeWithText("La nouvelle version se télécharge…").assertExists()
+        step = UpdateStep.READY
+        compose.onNodeWithText("Redémarrer pour mettre à jour").performClick()
+        assertEquals(listOf("restart", "later", "NEW", "READY"), pressed)
     }
 
     @Test @Config(qualifiers = "fr-w411dp-h1400dp-xhdpi") fun fillingOldSeries() {

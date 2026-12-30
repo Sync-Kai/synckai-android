@@ -34,6 +34,7 @@ You can turn off each permission in Android's settings, and each streaming app i
 | AniList and MyAnimeList | Requests to show your lists, your profile and statistics, series pages, the schedule, the activity feed, suggestions, announced sequels and what you search for | When you open these screens, and in the background for new episode and sequel alerts, and for the widget if you add it |
 | Image servers of AniList and MyAnimeList | The address of the cover or avatar to load | When it is shown |
 | Google (ML Kit) | If you tap « Translate »: the translation is made **on your phone**, the text is not sent. Google's library downloads the language and [sends Google technical data](https://developers.google.com/ml-kit/android-data-disclosure): device and app information, an installation identifier, performance and errors | When you translate |
+| Google Play, to update SyncKai from the app | [Technical data](https://developer.android.com/guide/playcore/in-app-updates): device information and the version of SyncKai, to know if a newer one exists and its size. Nothing about what you watch. Nothing is downloaded without your agreement | When you open SyncKai |
 
 Like any internet service, these recipients see your IP address. Their own policies apply: [AniList](https://anilist.co/terms), [MyAnimeList](https://myanimelist.net/about/privacy_policy), [Google](https://policies.google.com/privacy). All requests use HTTPS.
 
@@ -100,6 +101,7 @@ Tu peux retirer chaque autorisation dans les réglages d'Android, et chaque appl
 | AniList et MyAnimeList | Les demandes pour afficher tes listes, ton profil et tes statistiques, les fiches, l'agenda, le fil d'activité, les suggestions, les suites annoncées et tes recherches | Quand tu ouvres ces écrans, et en arrière-plan pour les alertes de nouveaux épisodes et de suites, et pour le widget si tu l'ajoutes |
 | Serveurs d'images d'AniList et de MyAnimeList | L'adresse de l'affiche ou de l'avatar à charger | Quand il s'affiche |
 | Google (ML Kit) | Si tu appuies sur « Traduire » : la traduction se fait **sur ton téléphone**, le texte n'est pas envoyé. La bibliothèque de Google télécharge la langue et [envoie à Google des données techniques](https://developers.google.com/ml-kit/android-data-disclosure) : informations sur l'appareil et l'application, identifiant d'installation, performances et erreurs | Quand tu traduis |
+| Google Play, pour mettre SyncKai à jour depuis l'application | [Des données techniques](https://developer.android.com/guide/playcore/in-app-updates) : informations sur l'appareil et version de SyncKai, pour savoir s'il en existe une plus récente et sa taille. Rien sur ce que tu regardes. Rien n'est téléchargé sans ton accord | Quand tu ouvres SyncKai |
 
 Comme tout service sur Internet, ces destinataires voient ton adresse IP. Leurs propres règles s'appliquent : [AniList](https://anilist.co/terms), [MyAnimeList](https://myanimelist.net/about/privacy_policy), [Google](https://policies.google.com/privacy). Toutes les demandes passent en HTTPS.
 
@@ -166,6 +168,7 @@ Du kannst jede Berechtigung in den Android-Einstellungen entziehen und jede Stre
 | AniList und MyAnimeList | Anfragen, um deine Listen, dein Profil und deine Statistiken, Serienseiten, Kalender, Aktivitäten, Vorschläge, angekündigte Fortsetzungen und deine Suchen zu zeigen | Wenn du diese Seiten öffnest, und im Hintergrund für Hinweise auf neue Folgen und Fortsetzungen und für das Widget, falls du es hinzufügst |
 | Bildserver von AniList und MyAnimeList | Die Adresse des Covers oder Avatars | Wenn das Bild angezeigt wird |
 | Google (ML Kit) | Wenn du auf „Übersetzen“ tippst: Die Übersetzung entsteht **auf deinem Handy**, der Text wird nicht gesendet. Googles Bibliothek lädt die Sprache herunter und [sendet technische Daten an Google](https://developers.google.com/ml-kit/android-data-disclosure): Angaben zu Gerät und App, eine Installationskennung, Leistung und Fehler | Wenn du übersetzt |
+| Google Play, um SyncKai in der App zu aktualisieren | [Technische Daten](https://developer.android.com/guide/playcore/in-app-updates): Angaben zum Gerät und die Version von SyncKai, um zu prüfen, ob es eine neuere gibt und wie groß sie ist. Nichts darüber, was du schaust. Ohne deine Zustimmung wird nichts heruntergeladen | Wenn du SyncKai öffnest |
 
 Wie jeder Internetdienst sehen diese Empfänger deine IP-Adresse. Es gelten ihre eigenen Regeln: [AniList](https://anilist.co/terms), [MyAnimeList](https://myanimelist.net/about/privacy_policy), [Google](https://policies.google.com/privacy). Alle Anfragen laufen über HTTPS.
 

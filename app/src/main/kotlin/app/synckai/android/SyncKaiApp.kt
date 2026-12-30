@@ -1,5 +1,7 @@
 package app.synckai.android
 
+import com.google.android.play.core.appupdate.AppUpdateManagerFactory
+import app.synckai.android.service.AppUpdater
 import app.synckai.android.service.ChoicesKeeper
 import app.synckai.android.service.AniListChoices
 import app.synckai.android.data.parseCast
@@ -151,6 +153,7 @@ class AppContainer(context: Context) {
     val leftStore = jsonStore(context, "left.json", ListSerializer(Watched.serializer()), emptyList())
     val tracking = TrackingCoordinator(scope, settings, historyStore, jsonStore(context, "playing.json", ListSerializer(Remembered.serializer()), emptyList()), journal, pulseStore, leftStore)
     val network = NetworkWatcher(context)
+    val updater = AppUpdater(AppUpdateManagerFactory.create(context)) { version -> scope.launch { settingsStore.updateData { it.copy(refusedUpdate = version) } } }
     private val api = AniListApi { settings.value?.titles }
     val aniListPause = api.pausedUntil
     private val catalog = AniListCatalog(api)

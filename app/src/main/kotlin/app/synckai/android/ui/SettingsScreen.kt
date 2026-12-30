@@ -1,5 +1,6 @@
 package app.synckai.android.ui
 
+import app.synckai.android.service.UpdateStep
 import app.synckai.android.service.ChoicesState
 import app.synckai.android.data.TitleLanguage
 import app.synckai.android.core.list.WidgetPlan
@@ -113,6 +114,8 @@ class SettingsActions(
     /** Rend celles qui restent. */
     val onRemoveTranslation: suspend (String) -> List<String> = { emptyList() },
     val onOpen: (String) -> Unit = {},
+    /** Télécharge la nouvelle version, ou redémarre si elle est prête. */
+    val onUpdate: () -> Unit = {},
     /** Épisodes à venir, pour l'aperçu de l'écran de veille ; `null` : pas encore lus. */
     val releases: suspend () -> WidgetPlan? = { null },
     /** Ouvre le choix de l'écran de veille, dans les réglages d'Android. */
@@ -145,7 +148,7 @@ internal enum class Page(@StringRes val title: Int, val parent: Page? = null) {
 
 /** `from` : la section d'où l'on vient. */
 @Composable
-fun SettingsScreen(settings: Settings, permissions: Permissions, notAnime: List<AnimeAnswer>, profiles: List<ServiceProfile>, actions: SettingsActions, dismissed: Int = 0, language: String? = null, phoneLanguage: String = "en", from: String? = null, onBack: () -> Unit = {}, matches: List<EntryAnswer> = emptyList(), backup: BackupState = BackupState(), compare: CompareState = CompareState(), pulse: PulseReport = PulseReport(), autoCopy: AutoCopyState = AutoCopyState(), choices: ChoicesState = ChoicesState()) {
+fun SettingsScreen(settings: Settings, permissions: Permissions, notAnime: List<AnimeAnswer>, profiles: List<ServiceProfile>, actions: SettingsActions, dismissed: Int = 0, language: String? = null, phoneLanguage: String = "en", from: String? = null, onBack: () -> Unit = {}, matches: List<EntryAnswer> = emptyList(), backup: BackupState = BackupState(), compare: CompareState = CompareState(), pulse: PulseReport = PulseReport(), autoCopy: AutoCopyState = AutoCopyState(), choices: ChoicesState = ChoicesState(), update: UpdateStep = UpdateStep.NONE) {
     var page by rememberSaveable { mutableStateOf(Page.HOME) }
     // Ouverte depuis le pouls de Kai, une page y ramène
     var fromPulse by rememberSaveable { mutableStateOf(false) }
@@ -290,7 +293,7 @@ fun SettingsScreen(settings: Settings, permissions: Permissions, notAnime: List<
                     NewsPage()
                     LaunchedEffect(Unit) { actions.onChange { it.copy(seenNews = NEWS.first().version) } }
                 }
-                Page.HELP -> Help(settings, actions)
+                Page.HELP -> Help(settings, actions, update)
             }
         }
     }
@@ -506,7 +509,7 @@ private fun ChoiceRow(name: String, detail: String?, selected: Boolean, stacked:
 }
 
 @Composable
-private fun Help(settings: Settings, actions: SettingsActions) {
+private fun Help(settings: Settings, actions: SettingsActions, update: UpdateStep) {
     SectionTitle(stringResource(R.string.settings_diagnostic))
     SettingsCard {
         SwitchRow(stringResource(R.string.settings_diagnostic), settings.diagnostic) { on -> actions.onChange { it.copy(diagnostic = on) } }
@@ -519,6 +522,7 @@ private fun Help(settings: Settings, actions: SettingsActions) {
     SectionTitle(stringResource(R.string.settings_about))
     Panel {
         Text(stringResource(R.string.settings_version, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.titleMedium)
+        UpdateLine(update, actions.onUpdate)
         Hint(stringResource(R.string.settings_affiliation))
         SecondaryButton(onClick = { actions.onOpen("https://$SITE") }, modifier = Modifier.fillMaxWidth()) {
             Text(SITE, Modifier.padding(end = 8.dp))
