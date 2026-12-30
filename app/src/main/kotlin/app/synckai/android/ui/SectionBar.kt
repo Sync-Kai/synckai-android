@@ -1,12 +1,12 @@
 package app.synckai.android.ui
 
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.runtime.remember
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -41,7 +41,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -68,7 +67,7 @@ enum class Section(@get:StringRes val label: Int, @get:DrawableRes val icon: Int
 
 internal val MENU = Section.entries - Section.SETTINGS
 
-/** Le rail de l'extension, couché en bas de l'écran. `toCheck` : cartes « À vérifier ». La sélection est neutre : le sakura est réservé à l'action principale. */
+/** Le rail de l'extension, couché en bas de l'écran. `toCheck` : cartes « À vérifier ». L'onglet choisi n'a pas de cadre : son icône et son nom prennent la couleur d'accent. */
 @Composable
 fun SectionBar(selected: Section, toCheck: Int = 0, onSelect: (Section) -> Unit) = Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -92,24 +91,18 @@ fun SectionRail(selected: Section, toCheck: Int = 0, onSelect: (Section) -> Unit
 
 @Composable
 private fun Item(section: Section, selected: Boolean, count: Int, modifier: Modifier, onClick: () -> Unit) {
-    val color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
-    // Le cadre suffit : pas de surbrillance au toucher
+    val color = if (selected) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant
+    // La couleur suffit : pas de surbrillance au toucher
     val source = remember { MutableInteractionSource() }
     Column(
         modifier.heightIn(min = 56.dp).selectable(selected, source, null, role = Role.Tab, onClick = onClick),
         Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
         Alignment.CenterHorizontally,
     ) {
-        val shape = RoundedCornerShape(10.dp)
-        Box(
-            Modifier
-                .size(56.dp, 32.dp)
-                .background(if (selected) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent, shape)
-                .border(BorderStroke(1.dp, tabBorder(selected, source)), shape),
-            Alignment.Center,
-        ) {
+        // Un contour pour le clavier seulement
+        Box(Modifier.size(56.dp, 32.dp).border(1.dp, focusBorder(source), RoundedCornerShape(10.dp)), Alignment.Center) {
             val outfit = LocalOutfit.current
-            // Kai garde ses couleurs : le cadre et le nom disent si l'onglet est choisi
+            // Kai garde ses couleurs : son nom dit si l'onglet est choisi
             if (section == Section.PROFILE) Kai(if (outfit == null) KaiFace.HAPPY else null, Modifier.size(32.dp), outfit?.let { painterResource(it) })
             else Icon(painterResource(section.icon), contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
             if (count > 0) {
@@ -125,7 +118,8 @@ private fun Item(section: Section, selected: Boolean, count: Int, modifier: Modi
         // Cinq noms sur une ligne : au-delà de 1,3, le titre de l'écran grandit à leur place
         val density = LocalDensity.current
         CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(1.3f))) {
-            val style = MaterialTheme.typography.labelSmall
+            // Plus gras aussi : la couleur ne doit pas être seule à le dire
+            val style = MaterialTheme.typography.labelSmall.let { if (selected) it.copy(fontWeight = FontWeight.ExtraBold) else it }
             // « アクティビティ » est plus large que sa case : il rétrécit plutôt que d'être coupé
             Text(stringResource(section.label), style = style, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis, autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = style.fontSize))
         }

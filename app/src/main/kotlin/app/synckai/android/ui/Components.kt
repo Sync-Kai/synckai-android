@@ -234,11 +234,11 @@ fun Panel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> 
     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
 }
 
-/** Cadre d'un onglet choisi. Sans surbrillance, il montre aussi où en est un clavier. */
+/** Sans surbrillance, un contour montre où en est un clavier. */
 @Composable
-internal fun tabBorder(on: Boolean, source: InteractionSource): Color {
+internal fun focusBorder(source: InteractionSource): Color {
     val focused by source.collectIsFocusedAsState()
-    return if (focused) MaterialTheme.colorScheme.secondary else if (on) MaterialTheme.colorScheme.outline else Color.Transparent
+    return if (focused) MaterialTheme.colorScheme.secondary else Color.Transparent
 }
 
 /** Le bord avant de la bulle part plus vite que l'arrière : elle s'étire, puis se referme. */
@@ -288,7 +288,7 @@ fun Segmented(options: List<String>, selected: Int, enabled: Boolean = true, bub
             val source = remember { MutableInteractionSource() }
             val color by animateColorAsState(if (on) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant, label = "onglet")
             Box(
-                Modifier.weight(1f).heightIn(min = 32.dp).clip(CircleShape).border(1.dp, tabBorder(false, source), CircleShape)
+                Modifier.weight(1f).heightIn(min = 32.dp).clip(CircleShape).border(1.dp, focusBorder(source), CircleShape)
                     .selectable(on, source, null, enabled, Role.RadioButton) { onSelect(index) },
                 Alignment.Center,
             ) { Text(option, style = MaterialTheme.typography.labelMedium, color = color) }
