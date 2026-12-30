@@ -1304,7 +1304,7 @@
     <string name="duo_you">You</string>
     <string name="duo_common_text">In “Plan to watch”, for you and for %1$s.</string>
     <string name="duo_none">Nothing in common yet</string>
-    <string name="duo_none_text">No anime already out is in “Plan to watch” for both you and %1$s.</string>
+    <string name="duo_none_text">No anime already out is in “Plan to watch” for both you and %1$s. The sequel of an anime one of you has not finished is not suggested.</string>
     <string name="duo_picked">Kai\'s pick</string>
     <string name="duo_pick">Let Kai choose</string>
     <string name="duo_pick_again">Another one</string>

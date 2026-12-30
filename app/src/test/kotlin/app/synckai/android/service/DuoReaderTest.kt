@@ -70,7 +70,8 @@ class DuoReaderTest {
         val media = { id: Int, more: String -> """{"id":$id,"title":{"userPreferred":"Anime $id"}$more}""" }
         val sequel = ""","relations":{"edges":[{"relationType":"PREQUEL","node":{"id":1}}]}"""
         val cards = parseCards(json("""{"Page":{"media":[${media(1, "")},${media(2, sequel)},${media(3, ""","status":"NOT_YET_RELEASED"""")},${media(4, ""","isAdult":true""")}]}}"""))
-        assertEquals("ni la suite, ni à venir, ni pour adultes", listOf(1), cards?.map { it.card.id })
+        assertEquals("sans celui à venir", listOf(1, 2, 4), cards?.map { it.card.id })
+        assertEquals("la suite et l'anime pour adultes se reconnaissent", listOf(1) to true, cards?.let { it[1].prequels to it[2].adult })
         assertEquals(listOf(7) to true, parseFollowed(json("""{"Page":{"pageInfo":{"hasNextPage":true},"following":[{"id":7,"name":"Membre"},null]}}"""))?.let { page -> page.items.map { it.id } to page.more })
     }
 }

@@ -22,6 +22,12 @@ fun plannedByBoth(mine: List<RatedEntry>, theirs: List<RatedEntry>): List<Int> {
     return mine.filter { it.status == ListStatus.PLANNING && it.id in other }.map { it.id }
 }
 
+/** Ni pour adultes, ni suite d'un anime que l'un des deux n'a pas terminé. */
+fun List<Candidate>.watchableBy(mine: List<RatedEntry>, theirs: List<RatedEntry>): List<RecoItem> {
+    val seen = listOf(mine, theirs).map { list -> list.filter { it.status.watched }.map { it.id }.toSet() }.reduce(Set<Int>::intersect)
+    return filter { !it.adult && it.prequels.all(seen::contains) }.map { RecoItem(it.card, 1.0) }
+}
+
 fun closeness(mine: List<RatedEntry>, theirs: List<RatedEntry>): Closeness? {
     val other = theirs.associate { it.id to it.score }
     val gaps = mine.mapNotNull { entry -> entry.score?.let { score -> other[entry.id]?.let { abs(score - it) } } }

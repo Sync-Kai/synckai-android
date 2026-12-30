@@ -1335,7 +1335,7 @@
     <string name="duo_you">Você</string>
     <string name="duo_common_text">Em “Quero assistir”, na sua lista e na de %1$s.</string>
     <string name="duo_none">Nada em comum por enquanto</string>
-    <string name="duo_none_text">Nenhum anime já lançado está ao mesmo tempo no seu “Quero assistir” e no de %1$s.</string>
+    <string name="duo_none_text">Nenhum anime já lançado está ao mesmo tempo no seu “Quero assistir” e no de %1$s. A sequência de um anime que um de vocês não terminou não é sugerida.</string>
     <string name="duo_picked">A escolha do Kai</string>
     <string name="duo_pick">Deixar o Kai escolher</string>
     <string name="duo_pick_again">Outro</string>

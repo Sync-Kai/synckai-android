@@ -1368,7 +1368,7 @@
     <string name="duo_you">Ty</string>
     <string name="duo_common_text">Na liście „Planuję”, u ciebie i u %1$s.</string>
     <string name="duo_none">Na razie nic wspólnego</string>
-    <string name="duo_none_text">Żadne dostępne już anime nie jest jednocześnie na twojej liście „Planuję” i na liście %1$s.</string>
+    <string name="duo_none_text">Żadne dostępne już anime nie jest jednocześnie na twojej liście „Planuję” i na liście %1$s. Kontynuacja anime, którego jedno z was nie skończyło, nie jest proponowana.</string>
     <string name="duo_picked">Wybór Kaia</string>
     <string name="duo_pick">Niech Kai wybierze</string>
     <string name="duo_pick_again">Inne</string>

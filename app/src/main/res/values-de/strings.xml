@@ -1302,7 +1302,7 @@
     <string name="duo_you">Du</string>
     <string name="duo_common_text">In „Geplant“, bei dir und bei %1$s.</string>
     <string name="duo_none">Noch nichts gemeinsam</string>
-    <string name="duo_none_text">Kein bereits erschienener Anime steht bei dir und bei %1$s in „Geplant“.</string>
+    <string name="duo_none_text">Kein bereits erschienener Anime steht bei dir und bei %1$s in „Geplant“. Die Fortsetzung eines Animes, den einer von euch nicht beendet hat, wird nicht vorgeschlagen.</string>
     <string name="duo_picked">Kais Wahl</string>
     <string name="duo_pick">Kai entscheiden lassen</string>
     <string name="duo_pick_again">Ein anderer</string>

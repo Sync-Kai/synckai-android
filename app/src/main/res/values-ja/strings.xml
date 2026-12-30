@@ -1269,7 +1269,7 @@
     <string name="duo_you">あなた</string>
     <string name="duo_common_text">あなたも%1$sさんも「視聴予定」に入れています。</string>
     <string name="duo_none">まだ共通の作品がありません</string>
-    <string name="duo_none_text">公開済みのアニメで、あなたと%1$sさんの両方の「視聴予定」に入っているものはありません。</string>
+    <string name="duo_none_text">公開済みのアニメで、あなたと%1$sさんの両方の「視聴予定」に入っているものはありません。どちらかが見終えていないアニメの続編は提案しません。</string>
     <string name="duo_picked">Kaiのおすすめ</string>
     <string name="duo_pick">Kaiに選んでもらう</string>
     <string name="duo_pick_again">別の作品</string>

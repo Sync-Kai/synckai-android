@@ -14,6 +14,16 @@ class DuoTest {
         assertEquals("terminé chez l'autre", emptyList<Int>(), plannedByBoth(planned(100), rated(8.0)))
     }
 
+    /** Vu sur l'appareil : la saison 2 d'un anime que l'autre n'a pas commencé était proposée. */
+    @Test fun noSequelOfWhatOneHasNotSeen() {
+        fun card(id: Int, vararg prequels: Int, adult: Boolean = false) = Candidate(RecoCard(id, "Anime $id"), adult = adult, prequels = prequels.toList())
+        val seen = { id: Int, status: ListStatus -> RatedEntry(id, status, null) }
+        val mine = planned(1, 2, 3, 4, 5, 6) + seen(10, ListStatus.COMPLETED) + seen(11, ListStatus.COMPLETED) + seen(12, ListStatus.COMPLETED)
+        val theirs = planned(1, 2, 3, 4, 5, 6) + seen(10, ListStatus.REPEATING) + seen(11, ListStatus.CURRENT)
+        val cards = listOf(card(1), card(2, 10), card(3, 11), card(4, 12), card(5, 1), card(6, adult = true))
+        assertEquals("vu des deux côtés ; en cours, jamais commencé ou seulement prévu : écarté", listOf(1, 2), cards.watchableBy(mine, theirs).map { it.card.id })
+    }
+
     @Test fun howCloseTheScoresAre() {
         assertEquals(Closeness(100, 5), closeness(rated(8.0, 7.0, 9.0, 5.0, 6.0), rated(8.0, 7.0, 9.0, 5.0, 6.0)))
         assertEquals("un point d'écart en moyenne", Closeness(80, 5), closeness(rated(8.0, 7.0, 9.0, 5.0, 6.0), rated(7.0, 8.0, 8.0, 6.0, 5.0)))

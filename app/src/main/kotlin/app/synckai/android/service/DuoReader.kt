@@ -6,6 +6,7 @@ import app.synckai.android.core.list.PersonLink
 import app.synckai.android.core.list.RecoItem
 import app.synckai.android.core.list.closeness
 import app.synckai.android.core.list.plannedByBoth
+import app.synckai.android.core.list.watchableBy
 import app.synckai.android.data.AniListAccount
 import app.synckai.android.data.AniListList
 import app.synckai.android.data.ApiReply
@@ -40,8 +41,8 @@ class AniListDuo(private val account: AniListAccount, private val api: AniListLi
         val (mine, theirs) = account.readSigned { api.both(it, me, member) }?.let(::parseBothLists) ?: return null
         // shortcut: 50 animes en commun au plus, une deuxième page si quelqu'un en a davantage
         val ids = plannedByBoth(mine, theirs).take(PAGE)
-        val items = if (ids.isEmpty()) emptyList() else (api.cards(ids) as? ApiReply.Data)?.data?.let(::parseCards) ?: return null
-        return Duo(items, closeness(mine, theirs))
+        val cards = if (ids.isEmpty()) emptyList() else (api.cards(ids) as? ApiReply.Data)?.data?.let(::parseCards) ?: return null
+        return Duo(cards.watchableBy(mine, theirs), closeness(mine, theirs))
     }
 }
 

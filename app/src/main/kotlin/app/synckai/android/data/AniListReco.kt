@@ -38,12 +38,9 @@ internal const val CARDS = "query(\$ids:[Int]){Page(perPage:50){media(id_in:\$id
 internal fun parseBothLists(data: JsonObject): Pair<List<RatedEntry>, List<RatedEntry>>? =
     parseRatedList(data, ScoreFormat.POINT_100, "mine")?.let { mine -> parseRatedList(data, ScoreFormat.POINT_100, "theirs")?.let { mine to it } }
 
-/** Ce qui se regarde dès maintenant, comme [parsePlanned]. */
-internal fun parseCards(data: JsonObject): List<RecoItem>? {
-    val media = data.read("Page", SeasonPage.serializer())?.media ?: return null
-    val ids = media.mapTo(HashSet()) { it.id }
-    return media.filter { it.status != "NOT_YET_RELEASED" }.map { it.toCandidate(0) }.filter { !it.adult && it.prequels.none(ids::contains) }.map { RecoItem(it.card, 1.0) }
-}
+/** Sans ce qui n'est pas encore sorti. */
+internal fun parseCards(data: JsonObject): List<Candidate>? =
+    data.read("Page", SeasonPage.serializer())?.media?.filter { it.status != "NOT_YET_RELEASED" }?.map { it.toCandidate(0) }
 
 /** Liste entière avec les notes, ramenées sur 10. */
 internal fun parseRatedList(data: JsonObject, format: ScoreFormat, key: String = "MediaListCollection"): List<RatedEntry>? = data.read(key, RatedList.serializer())
