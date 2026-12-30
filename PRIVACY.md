@@ -29,7 +29,7 @@ You can turn off each permission in Android's settings, and each streaming app i
 | Recipient | What | When |
 | --- | --- | --- |
 | AniList (`graphql.anilist.co`) | The title of the series or film being played, **without your account**, to know if it is an anime and find its entry. On Netflix, Disney+ and Prime Video, this can also be the title of something that is not an anime | When you play it |
-| AniList, if you connect your account | Your access token, with the finished episode and the changes you make: progress, status, score, dates, comments, custom lists, favourites, likes, replies, messages to members, follows, review votes, account settings | When an episode is finished, or when you act |
+| AniList, if you connect your account | Your access token, with the finished episode and the changes you make: progress, status, score, dates, comments, custom lists, favourites, likes, replies, messages to members, follows, account settings | When an episode is finished, or when you act |
 | MyAnimeList (`api.myanimelist.net`), if you connect your account | Your access token, with the finished episode and the changes you make to your list | Same |
 | AniList and MyAnimeList | Requests to show your lists, your profile and statistics, series pages, the schedule, the activity feed, suggestions, announced sequels and what you search for | When you open these screens, and in the background for new episode and sequel alerts, and for the widget if you add it |
 | Image servers of AniList and MyAnimeList | The address of the cover or avatar to load | When it is shown |
@@ -96,7 +96,7 @@ Tu peux retirer chaque autorisation dans les réglages d'Android, et chaque appl
 | Destinataire | Quoi | Quand |
 | --- | --- | --- |
 | AniList (`graphql.anilist.co`) | Le titre de la série ou du film en lecture, **sans ton compte**, pour savoir si c'est un anime et trouver sa fiche. Sur Netflix, Disney+ et Prime Video, ce peut aussi être le titre d'un programme qui n'est pas un anime | Quand tu le lances |
-| AniList, si tu connectes ton compte | Ton jeton d'accès, avec l'épisode terminé et les changements que tu fais : progression, statut, note, dates, commentaires, listes personnalisées, favoris, mentions « J'aime », réponses, messages aux membres, abonnements, votes sur les critiques, réglages du compte | Quand un épisode est terminé, ou quand tu agis |
+| AniList, si tu connectes ton compte | Ton jeton d'accès, avec l'épisode terminé et les changements que tu fais : progression, statut, note, dates, commentaires, listes personnalisées, favoris, mentions « J'aime », réponses, messages aux membres, abonnements, réglages du compte | Quand un épisode est terminé, ou quand tu agis |
 | MyAnimeList (`api.myanimelist.net`), si tu connectes ton compte | Ton jeton d'accès, avec l'épisode terminé et les changements que tu fais dans ta liste | Idem |
 | AniList et MyAnimeList | Les demandes pour afficher tes listes, ton profil et tes statistiques, les fiches, l'agenda, le fil d'activité, les suggestions, les suites annoncées et tes recherches | Quand tu ouvres ces écrans, et en arrière-plan pour les alertes de nouveaux épisodes et de suites, et pour le widget si tu l'ajoutes |
 | Serveurs d'images d'AniList et de MyAnimeList | L'adresse de l'affiche ou de l'avatar à charger | Quand il s'affiche |
@@ -163,7 +163,7 @@ Du kannst jede Berechtigung in den Android-Einstellungen entziehen und jede Stre
 | Empfänger | Was | Wann |
 | --- | --- | --- |
 | AniList (`graphql.anilist.co`) | Der Titel der laufenden Serie oder des Films, **ohne dein Konto**, um zu prüfen, ob es ein Anime ist, und den Eintrag zu finden. Bei Netflix, Disney+ und Prime Video kann das auch der Titel einer Sendung sein, die kein Anime ist | Wenn du sie abspielst |
-| AniList, wenn du dein Konto verbindest | Dein Zugriffstoken mit der beendeten Folge und deinen Änderungen: Fortschritt, Status, Bewertung, Daten, Kommentare, eigene Listen, Favoriten, „Gefällt mir“, Antworten, Nachrichten an Mitglieder, gefolgte Personen und Diskussionen, Stimmen zu Rezensionen, Kontoeinstellungen | Wenn eine Folge beendet ist oder du etwas tust |
+| AniList, wenn du dein Konto verbindest | Dein Zugriffstoken mit der beendeten Folge und deinen Änderungen: Fortschritt, Status, Bewertung, Daten, Kommentare, eigene Listen, Favoriten, „Gefällt mir“, Antworten, Nachrichten an Mitglieder, gefolgte Personen und Diskussionen, Kontoeinstellungen | Wenn eine Folge beendet ist oder du etwas tust |
 | MyAnimeList (`api.myanimelist.net`), wenn du dein Konto verbindest | Dein Zugriffstoken mit der beendeten Folge und deinen Änderungen an der Liste | Ebenso |
 | AniList und MyAnimeList | Anfragen, um deine Listen, dein Profil und deine Statistiken, Serienseiten, Kalender, Aktivitäten, Vorschläge, angekündigte Fortsetzungen und deine Suchen zu zeigen | Wenn du diese Seiten öffnest, und im Hintergrund für Hinweise auf neue Folgen und Fortsetzungen und für das Widget, falls du es hinzufügst |
 | Bildserver von AniList und MyAnimeList | Die Adresse des Covers oder Avatars | Wenn das Bild angezeigt wird |
