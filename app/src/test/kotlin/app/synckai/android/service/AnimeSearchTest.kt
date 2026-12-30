@@ -58,6 +58,10 @@ class AnimeSearchTest {
         assertEquals(SearchSort.POPULAR to SearchSort.MATCH, drama.sortFor("") to drama.sortFor("frieren"))
         search.filter(SearchFilters())
         assertNull("rien à chercher", search.state.value.results)
+        search.filter(drama)
+        search.clear()
+        delay(TYPING_MS + 200)
+        assertEquals("rien ne revient après l'effacement", SearchState(), search.state.value)
         job.cancel()
     }
 

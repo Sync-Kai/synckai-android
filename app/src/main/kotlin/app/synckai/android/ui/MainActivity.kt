@@ -36,6 +36,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -290,7 +291,17 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
 
     val wide = isWide()
     val toCheck = if (mainSession.connected) activity.reviews.size + series.toRate.size else 0
+    // Changé, l'onglet repart de zéro : position, semaine, texte cherché, blocs ouverts
+    var visit by rememberSaveable { mutableIntStateOf(0) }
     val select = { chosen: Section ->
+        // L'onglet déjà ouvert : retour à sa base
+        if (chosen == section) {
+            myLists = false
+            tab = ActivityTab.SYNCKAI
+            if (chosen == Section.SEARCH) container.search.clear()
+            screens.removeState("section-$visit")
+            visit++
+        }
         section = chosen
         container.feed.closeTalk()
         forYou = false
@@ -315,7 +326,7 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                 }
                 val opened = pages.lastOrNull()
                 val openedAnime = opened?.animeId()
-                ListAndPage(opened != null, openedAnime, flight, list = { screens.SaveableStateProvider("section") { when (section) {
+                ListAndPage(opened != null, openedAnime, flight, list = { screens.SaveableStateProvider("section-$visit") { when (section) {
                     Section.SEARCH -> {
                         val search by container.search.state.collectAsStateWithLifecycle()
                         SearchScreen(search, LocalDate.now().year, SearchActions(container.search::type, container.search::now, container.search::filter, container.search::more, openFromList))
@@ -349,7 +360,7 @@ private fun AppContent(container: AppContainer, requested: Section?, onOpened: (
                         }
                         KaiRefresh(lists.loading, lists.failed, { listsReader.refresh(force = true) }) {
                             // La liste choisie, le texte cherché et la position restent en changeant de section
-                            screens.SaveableStateProvider("lists-$listsService-$since") {
+                            screens.SaveableStateProvider("lists-$visit-$listsService-$since") {
                                 val openListed: (Int) -> Unit = { id ->
                                     if (id > 0) openFromList(aniListPage(id)) else container.scope.launch { container.malList.mediaId(-id)?.let { openFromList(aniListPage(it)) } ?: context.openPage(malPage(-id)) }
                                 }

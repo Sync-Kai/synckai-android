@@ -37,6 +37,11 @@ class AnimeSearch(private val scope: CoroutineScope, private val find: suspend (
         search(TYPING_MS)
     }
 
+    fun clear() {
+        job?.cancel()
+        shown.value = SearchState()
+    }
+
     /** Touche « Chercher » du clavier, ou « Réessayer ». */
     fun now() = search(0)
 

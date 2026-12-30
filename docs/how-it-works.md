@@ -81,6 +81,8 @@ Characters, voices, staff, studios and AniList members open the same way (`ui/Pe
 
 ### Feed
 
+Touching the open tab again brings it back to its start: its own first screen, at the top, with no search, no other week and no block left open.
+
 « Activité » also shows AniList's feed: the members the person follows, or everyone (`service/FeedReader.kt`). It is read when the tab is opened, by pages, and forgotten on sign-out. A line can be liked and commented (`ui/TalkScreen.kt`): both are public on AniList under the person's name, so nothing is sent without a press. A comment is shown as plain text, its spoilers hidden.
 
 With MyAnimeList alone, the tab shows the latest change of the 50 series the person changed last (`MalList.latest`), read from their own list: MyAnimeList's API has no feed, no friends, and keeps one state per series. AniList's public API gives the entry to open.

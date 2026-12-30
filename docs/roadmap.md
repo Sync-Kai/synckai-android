@@ -46,6 +46,7 @@
    39. "Where was I?" on the page of a series left aside for three weeks (`feature/where-i-was`).
    40. Downloaded episodes of Crunchyroll, whose session has no title (`bugfix/crunchyroll-downloads`).
    41. Offline: a banner, − and + kept until the network is back (`feature/offline`).
+   42. Touching the open tab again goes back to its start (`feature/tab-home`).
 
    Not portable as they are: side panel, keyboard shortcuts, « On this page », history imports (they live in the browser).
 5. **Release**: [privacy policy](../PRIVACY.md), listing and declarations, [internal testing](play-testing.md).
