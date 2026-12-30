@@ -15,7 +15,9 @@ android {
         targetSdk = 36
         // Google Play refuse deux fois le même numéro : celui du build sur GitHub monte tout seul
         versionCode = 1000 + (providers.environmentVariable("GITHUB_RUN_NUMBER").orNull?.toInt() ?: 0)
-        versionName = "0.87.0"
+        versionName = "0.87.1"
+        // Le nom vu dans Android ; celui écrit dans les écrans reste app_name
+        manifestPlaceholders["label"] = "@string/app_name"
     }
 
     signingConfigs {
@@ -34,9 +36,10 @@ android {
 
     buildTypes {
         debug {
-            // Cohabite avec le prototype et avec la future version publiée
+            // Cohabite avec le prototype et avec la version de Google Play, sous un autre nom
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
+            manifestPlaceholders["label"] = "SyncKai Test"
         }
         release {
             signingConfig = signingConfigs.findByName("upload")

@@ -59,7 +59,7 @@ Your watch history stays on the phone. Titles are sent to AniList to find the ri
 
 ## Try it
 
-Android 10 or later. Each [CI run of `develop`](https://github.com/Sync-Kai/synckai-android/actions/workflows/ci.yml?query=branch%3Adevelop) keeps a test build, `synckai-debug-apk` (a GitHub account is needed to download it). Only install a build that comes from this page.
+Android 10 or later. Each [CI run of `develop`](https://github.com/Sync-Kai/synckai-android/actions/workflows/ci.yml?query=branch%3Adevelop) keeps a test build, `synckai-debug-apk` (a GitHub account is needed to download it). It installs next to the Google Play version, as « SyncKai Test » with a green icon; keep detection on in only one of the two. Only install a build that comes from this page.
 
 ## Development
 

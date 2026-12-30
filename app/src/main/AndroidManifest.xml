@@ -11,7 +11,7 @@
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
-        android:label="@string/app_name"
+        android:label="${label}"
         android:supportsRtl="true"
         android:theme="@style/Theme.SyncKai">
 
@@ -37,7 +37,7 @@
         <service
             android:name=".service.PlaybackListenerService"
             android:exported="true"
-            android:label="@string/app_name"
+            android:label="${label}"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter>
                 <action android:name="android.service.notification.NotificationListenerService" />
@@ -47,7 +47,7 @@
         <service
             android:name=".service.ScreenReaderService"
             android:exported="true"
-            android:label="@string/app_name"
+            android:label="${label}"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter>
                 <action android:name="android.accessibilityservice.AccessibilityService" />
@@ -84,7 +84,7 @@
             android:name=".service.NowPlayingTile"
             android:exported="true"
             android:icon="@drawable/ic_notification"
-            android:label="@string/app_name"
+            android:label="${label}"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE" />
@@ -96,7 +96,7 @@
             android:name=".service.BedsideDream"
             android:exported="true"
             android:icon="@mipmap/ic_launcher"
-            android:label="@string/app_name"
+            android:label="${label}"
             android:permission="android.permission.BIND_DREAM_SERVICE">
             <intent-filter>
                 <action android:name="android.service.dreams.DreamService" />
