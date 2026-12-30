@@ -3,6 +3,7 @@ package app.synckai.android.data
 import android.content.Context
 import app.synckai.android.R
 import coil3.map.Mapper
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -62,8 +63,15 @@ private fun JsonObject.isForAdults(): Boolean? {
 private fun JsonObject.text(key: String) = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
 
 private val KEPT_COVER = Regex(""""cover":"https://[^"]*"""")
-private val KEPT_DATE = Regex(""""at":\d+""")
-private val KEPT_LISTS = listOf("series.json", "mal-series.json", "announced.json", "bell.json", "entries.json")
+/** Lues de temps en temps : sans leur date remise au début, leurs places resteraient vides. */
+private val DATED = listOf("series.json", "mal-series.json", "announced.json")
+private val KEPT_LISTS = DATED + listOf("bell.json", "entries.json")
+
+/** Seule la date de la lecture change, pas celles des épisodes. Jamais lue, la liste n'en a pas. */
+private fun String.readAgain(): String {
+    val kept = apiJson.parseToJsonElement(this) as? JsonObject ?: return this
+    return if ("at" in kept) JsonObject(kept + ("at" to JsonPrimitive(1))).toString() else this
+}
 
 /** Une seule fois : ce que les versions d'avant ont gardé ne dit pas quels titres sont pour adultes. Les images reviennent à la prochaine lecture. À appeler avant d'ouvrir ces fichiers. */
 internal fun forgetOldCovers(context: Context) {
@@ -73,13 +81,14 @@ internal fun forgetOldCovers(context: Context) {
         File(context.cacheDir, "anilist").deleteRecursively()
         KEPT_LISTS.map { File(context.filesDir, "datastore/$it") }.filter { it.exists() }.forEach { file ->
             val bare = file.readText().replace(KEPT_COVER, """"cover":null""")
-            // Relues seulement de temps en temps, les séries annoncées garderaient longtemps leur place vide
             val draft = File(file.path + ".new")
-            draft.writeText(if (file.name == "announced.json") bare.replaceFirst(KEPT_DATE, """"at":1""") else bare)
+            draft.writeText(if (file.name in DATED) bare.readAgain() else bare)
             draft.renameTo(file)
         }
         done.createNewFile()
     } catch (_: IOException) {
         // Disque plein : ce sera pour le prochain démarrage
+    } catch (_: SerializationException) {
+        // Fichier abîmé : `jsonStore` le remplacera
     }
 }
