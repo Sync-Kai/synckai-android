@@ -80,13 +80,14 @@ fun TalkScreen(talk: Talk, now: Long, parent: String, feed: FeedActions, actions
     var reporting by rememberSaveable { mutableStateOf(false) }
     val author = talk.item.member.takeIf { talk.item.text != null && !talk.item.mine }
     val address = if (talk.item.forum) "https://anilist.co/forum/thread/${talk.item.id}" + talk.item.comment?.let { "/comment/$it" }.orEmpty() else "https://anilist.co/activity/${talk.item.id}"
+    val shielded = shield && talk.item.ahead
     LazyColumn(
         modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
         contentPadding = PaddingValues(horizontal = sideMargin(), vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         item { BackLine(parent, episodes?.let { episodesText(it) } ?: stringResource(R.string.feed_comments), actions.onBack) }
-        if (talk.item.known) item { FeedRow(talk.item, now, feed, onTalk = null) }
+        if (talk.item.known) item { FeedRow(talk.item, now, feed, shielded = shielded, onTalk = null) }
         val followed = talk.item.followed
         val onFollow = actions.onFollow
         if (followed != null && onFollow != null) item {
@@ -103,7 +104,6 @@ fun TalkScreen(talk: Talk, now: Long, parent: String, feed: FeedActions, actions
         }
         if (talk.item.known) item { if (talk.item.locked) Hint(stringResource(R.string.talk_locked)) else Writing(talk, actions) }
         val replies = talk.replies
-        val shielded = shield && talk.item.ahead
         if (shielded && replies.orEmpty().any { !it.mine }) item { Hint(stringResource(R.string.talk_shield)) }
         if (replies?.isEmpty() == true && !talk.item.locked) item { Hint(stringResource(R.string.talk_empty)) }
         // Le forum d'AniList est en anglais. La suite chargée, tout est à retraduire
@@ -161,6 +161,17 @@ private fun Writing(talk: Talk, actions: TalkActions) = Column(verticalArrangeme
     PlainButton(onClick = { actions.onOpen("https://anilist.co/forum/thread/14") }) { Text(stringResource(R.string.talk_terms)) }
 }
 
+/** À la place d'un texte qui parle d'un épisode pas encore vu : il n'est pas là du tout, un lecteur d'écran ne le lirait pas non plus. */
+@Composable
+internal fun HiddenText(onRead: () -> Unit) = Row(
+    Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.surfaceVariant).clickable(role = Role.Button, onClick = onRead).padding(horizontal = 12.dp),
+    Arrangement.spacedBy(8.dp),
+    Alignment.CenterVertically,
+) {
+    SmallIcon(R.drawable.ic_shield, null, 16.dp, Palette.Mint)
+    Text(stringResource(R.string.talk_shield_read), style = MaterialTheme.typography.labelMedium)
+}
+
 @Composable
 private fun ReplyRow(reply: Reply, translated: (Boolean) -> String?, now: Long, shielded: Boolean, onMember: (Int) -> Unit, onLikers: () -> Unit, onLike: () -> Unit, onReport: () -> Unit, onDelete: () -> Unit) = Surface(
     Modifier.fillMaxWidth(),
@@ -177,20 +188,12 @@ private fun ReplyRow(reply: Reply, translated: (Boolean) -> String?, now: Long, 
         }
         var spoilers by rememberSaveable(reply.id) { mutableStateOf(false) }
         var read by rememberSaveable(reply.id) { mutableStateOf(false) }
-        // Le texte n'est pas là du tout : un lecteur d'écran ne le lirait pas non plus
-        if (shielded && !read) Row(
-            Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.surfaceVariant).clickable(role = Role.Button) { read = true }.padding(horizontal = 12.dp),
-            Arrangement.spacedBy(8.dp),
-            Alignment.CenterVertically,
-        ) {
-            SmallIcon(R.drawable.ic_shield, null, 16.dp, Palette.Mint)
-            Text(stringResource(R.string.talk_shield_read), style = MaterialTheme.typography.labelMedium)
-        } else Text(translated(spoilers) ?: readableReply(reply.text, spoilers), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 4.dp))
+        if (shielded && !read) HiddenText { read = true } else Text(translated(spoilers) ?: readableReply(reply.text, spoilers), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 4.dp))
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
             LikeButton(reply.like, onLikers, onLike)
             if ((!shielded || read) && !spoilers && hasSpoiler(reply.text)) PlainButton(onClick = { spoilers = true }) { Text(stringResource(R.string.talk_spoiler)) }
-            if (reply.mine) RowButton(R.drawable.ic_trash, stringResource(R.string.talk_delete_button), true, 48.dp, onDelete)
-            else RowButton(R.drawable.ic_flag, stringResource(R.string.report_member, reply.member.name), true, 48.dp, onReport)
+            if (reply.mine) RowButton(R.drawable.ic_trash, stringResource(R.string.talk_delete_button), true, 48.dp, onClick = onDelete)
+            else RowButton(R.drawable.ic_flag, stringResource(R.string.report_member, reply.member.name), true, 48.dp, onClick = onReport)
         }
     }
 }

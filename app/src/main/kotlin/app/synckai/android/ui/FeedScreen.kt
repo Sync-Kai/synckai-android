@@ -231,7 +231,7 @@ private fun Step(item: FeedItem, now: Long, actions: FeedActions) = Row(Modifier
 
 /** `onTalk` : `null` dans la page des commentaires. */
 @Composable
-internal fun FeedRow(item: FeedItem, now: Long, actions: FeedActions, picture: String? = null, onTalk: (() -> Unit)? = { actions.onTalk(item) }) = Surface(
+internal fun FeedRow(item: FeedItem, now: Long, actions: FeedActions, picture: String? = null, shielded: Boolean = false, onTalk: (() -> Unit)? = { actions.onTalk(item) }) = Surface(
     Modifier.fillMaxWidth(),
     shape = MaterialTheme.shapes.medium,
     color = if (isOpen(item.anime)) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surface,
@@ -248,7 +248,9 @@ internal fun FeedRow(item: FeedItem, now: Long, actions: FeedActions, picture: S
             Text(agoText(now - item.at, LocalConfiguration.current.locales[0]), style = MaterialTheme.typography.labelSmall, color = muted)
         }
         val text = item.text
-        if (text != null) FreeText(item.id, text)
+        var read by rememberSaveable(item.id) { mutableStateOf(false) }
+        if (text != null && shielded && !item.mine && !read) HiddenText { read = true }
+        else if (text != null) FreeText(item.id, text)
         else Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable(item.anime != 0, role = Role.Button) { actions.onAnime(item.anime) }.padding(vertical = 4.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             SmallCover(item.cover, anime = item.anime, title = item.title)
             Column(Modifier.weight(1f)) {

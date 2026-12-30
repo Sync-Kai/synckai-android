@@ -156,7 +156,7 @@ fun AnimeScreen(state: AnimePageState, series: Series?, busy: Boolean, notice: S
                     }
                     val seen = series?.let { seenOf(it.status, it.progress, page.episodes) } ?: page.listed.let { seenOf(it?.status, it?.progress ?: 0, page.episodes) }
                     around.friends?.takeIf { it.isNotEmpty() }?.let { friends -> parts.Part(PagePart.FRIENDS) { FriendsCard(friends, seen, page.score) { actions.onPerson(PersonKind.MEMBER, it) } } }
-                    around.topics?.takeIf { it.isNotEmpty() }?.let { topics -> parts.Part(PagePart.TALKS) { TalksCard(remember(topics, page.episodes) { topics.talks(page.episodes) }, seen, now, shield, actions.onTalk) { actions.onOpen("https://anilist.co/forum/recent?media=${page.id}") } } }
+                    around.topics?.takeIf { it.isNotEmpty() }?.let { topics -> parts.Part(PagePart.TALKS) { TalksCard(remember(topics, page.episodes) { topics.talks(page.episodes) }, seen, now, shield, around.next != null, actions.onTalk) { actions.onOpen("https://anilist.co/forum/recent?media=${page.id}") } } }
                     if (page.links.isNotEmpty() || page.details.trailer != null) parts.Part(if (page.links.isNotEmpty()) PagePart.WATCH else PagePart.TRAILER) { Watch(page, actions.onOpen) }
                     page.details.origin?.let { parts.Part(PagePart.ORIGIN) { OriginCard(it, origins[it.id], actions.onPlanOrigin, actions.onDropOrigin, actions.onOpen) } }
                     page.synopsis?.let { parts.Part(PagePart.SYNOPSIS) { Synopsis(R.string.page_synopsis, it, translation, actions.onTranslate, actions.onKeepOriginal) } }
@@ -194,7 +194,7 @@ fun PageTop(parent: String?, @StringRes title: Int, onBack: () -> Unit) {
     if (parent != null) BackLine(parent, stringResource(title), onBack)
     else Row(verticalAlignment = Alignment.CenterVertically) {
         Text(stringResource(title), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f).semantics { heading() })
-        RowButton(R.drawable.ic_close, stringResource(R.string.page_close), true, 40.dp, onBack)
+        RowButton(R.drawable.ic_close, stringResource(R.string.page_close), true, 40.dp, onClick = onBack)
     }
 }
 

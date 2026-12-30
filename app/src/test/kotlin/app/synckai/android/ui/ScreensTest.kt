@@ -2230,6 +2230,15 @@ class ScreensTest {
         compose.onNodeWithText("Quelle fin, █████ !").assertExists()
     }
 
+    @Test @Config(qualifiers = "fr-w411dp-h1100dp-xhdpi") fun aTopicAboutALaterEpisode() {
+        val nilo = PersonLink(PersonKind.MEMBER, 4, "Nilo")
+        val item = FeedItem(8, now - 90_000, nilo, FeedAction.STATUS, null, 0, "", null, text = "[Spoilers] Rail 9 - Episode 9 Discussion\nThe captain leaves.", forum = true, ahead = true)
+        show("forum-topic-shield") { TalkScreen(Talk(item, emptyList()), now, "Rail 9", FeedActions(), TalkActions()) }
+        compose.onNodeWithText("The captain leaves.", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Commentaire caché : toucher pour lire").performClick()
+        compose.onNodeWithText("The captain leaves.", substring = true).assertExists()
+    }
+
     @Test fun aStatusAndAMessage() {
         val milo = PersonLink(PersonKind.MEMBER, 4, "Milo")
         val status = FeedItem(1, now - 60_000, milo.copy(name = "Moi"), FeedAction.STATUS, null, 0, "", null, mine = true, like = Like(3), replies = 1, text = "Fini Frieren, ~!elle pleure!~ quelle série !")
@@ -2363,13 +2372,13 @@ class ScreensTest {
             friend(1, "Inès", ListStatus.COMPLETED, 12, 9.0), friend(2, "Malo", ListStatus.COMPLETED, 12, 8.0), friend(3, "Lou", ListStatus.CURRENT, 9, 10.0), friend(4, "Théa", ListStatus.CURRENT, 7),
             friend(5, "Yuna", ListStatus.CURRENT, 3, 6.5), friend(6, "Basile", ListStatus.PAUSED, 2), friend(7, "Nino", ListStatus.PLANNING, 0),
         )
-        val topics = (1..9).map { Topic(it, "[Spoilers] Rail 9 - Episode $it Discussion", 50 + it, now - it * 7_200_000L) } + Topic(20, "Favorite character so far?", 46, now)
+        val topics = (1..9).map { Topic(it, "[Spoilers] Rail 9 - Episode $it Discussion", 50 + it, now - it * 7_200_000L) } + Topic(20, "Favorite character so far?", 46, now) + List(15) { Topic(30 + it, "Sujet $it", 1, now - 200_000_000L - it) }
         val entry = Series(1, "Sousou no Frieren", progress = 7)
         var shield by mutableStateOf(true)
         show("anime-around") {
             AnimeScreen(
                 AnimePageState(1, frierenPage), entry, false, null, now, "En cours", EntryLinks(),
-                AnimeActions(onPerson = { _, id -> done += id }, onTalk = { topic, ahead -> done += topic.id to ahead }, onOpen = { done += it }), around = Around(friends, topics), shield = shield,
+                AnimeActions(onPerson = { _, id -> done += id }, onTalk = { topic, ahead -> done += topic.id to ahead }, onOpen = { done += it }), around = Around(friends, topics, next = 2), shield = shield,
             )
         }
         compose.onNodeWithText("Épisode 7 · 57 réponses").performScrollTo().performClick()
@@ -2385,7 +2394,10 @@ class ScreensTest {
         compose.onNodeWithContentDescription("Épisode 9, pas vu").performScrollTo().performClick()
         compose.onNodeWithContentDescription("Épisode 6, 56 réponses").performClick()
         compose.onNodeWithText("Favorite character so far?").assertDoesNotExist()
-        compose.onNodeWithText("Autres sujets · 1").performScrollTo().performClick()
+        compose.onNodeWithText("Autres sujets · 16+").performScrollTo().performClick()
+        compose.onNodeWithText("Sujet 14").assertDoesNotExist()
+        compose.onNodeWithText("Voir plus").performScrollTo().performClick()
+        compose.onNodeWithText("Sujet 14").assertExists()
         compose.onNodeWithText("Favorite character so far?").performScrollTo().performClick()
         assertEquals(listOf<Any>(7 to false, 6, 9 to true, 6 to false, 20 to false), done)
         shield = false

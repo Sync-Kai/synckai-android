@@ -148,7 +148,7 @@ private val Difference.label
 private fun Direction(source: ListSide, enabled: Boolean, onSwap: () -> Unit) = Panel {
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
         Side(source, Modifier.weight(1f))
-        RowButton(R.drawable.ic_swap, stringResource(R.string.compare_swap), enabled, 48.dp, onSwap)
+        RowButton(R.drawable.ic_swap, stringResource(R.string.compare_swap), enabled, 48.dp, onClick = onSwap)
         Side(source.other, Modifier.weight(1f))
     }
     Notice(stringResource(R.string.compare_direction, source.tracker.label, source.other.tracker.label), MaterialTheme.colorScheme.onSurfaceVariant)

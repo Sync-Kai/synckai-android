@@ -181,8 +181,8 @@ internal fun FoldedHeading(page: AnimePage, parent: String?, parts: PageParts, o
                 // Hauteur fixe, comme le menu : au-delà de 1,3, les deux lignes n'y tiendraient plus
                 CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(1.3f))) {
                     Row(Modifier.fillMaxWidth().height(BAR).padding(start = sideMargin() - 12.dp, end = sideMargin()), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-                        if (parent == null) RowButton(R.drawable.ic_close, stringResource(R.string.page_close), true, 40.dp, onBack)
-                        else Box(Modifier.rotate(90f)) { RowButton(R.drawable.ic_chevron_down, stringResource(R.string.settings_back, parent), true, 40.dp, onBack) }
+                        if (parent == null) RowButton(R.drawable.ic_close, stringResource(R.string.page_close), true, 40.dp, onClick = onBack)
+                        else Box(Modifier.rotate(90f)) { RowButton(R.drawable.ic_chevron_down, stringResource(R.string.settings_back, parent), true, 40.dp, onClick = onBack) }
                         Portrait(page.cover, Modifier.size(32.dp, 44.dp))
                         Row(
                             Modifier.weight(1f).fillMaxHeight().clip(MaterialTheme.shapes.small).clickable(onClickLabel = if (open) close else stringResource(R.string.page_contents), role = Role.Button) { opened = !open },

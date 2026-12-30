@@ -33,7 +33,7 @@ internal const val ANIME_PAGE = "query(\$id:Int!){Media(id:\$id,type:ANIME){id i
     "episodes duration averageScore genres status description(asHtml:false)nextAiringEpisode{episode airingAt}studios(isMain:true){nodes{id name}}producers:studios(isMain:false){nodes{id name}}externalLinks{url}mediaListEntry{status progress repeat notes score(format:POINT_10_DECIMAL)startedAt{year month day}completedAt{year month day}customLists}" +
     "source(version:3)popularity favourites isFavourite trailer{id site}rankings{rank type allTime season year}tags{name rank isMediaSpoiler isGeneralSpoiler}meanScore stats{scoreDistribution{score amount}statusDistribution{status amount}}reviews(sort:RATING_DESC,perPage:3)$REVIEWS harsh:reviews(sort:SCORE,perPage:3)$REVIEWS " +
     "characters(sort:[ROLE,RELEVANCE,ID],perPage:12){edges{role node{id name{full}image{medium}}voiceActors(language:JAPANESE,sort:[RELEVANCE,ID]){name{full}}}}" +
-    "staff(sort:[RELEVANCE,ID],perPage:8){edges{role node{id name{full}}}}relations{edges{relationType(version:2)node{id type isAdult format status(version:2)chapters volumes startDate{year}endDate{year}title{userPreferred}coverImage{large}mediaListEntry{status}}}}}}"
+    "staff(sort:[RELEVANCE,ID],perPage:8){edges{role node{id name{full}}}}relations{edges{relationType(version:2)node{id type isAdult popularity format status(version:2)chapters volumes startDate{year}endDate{year}title{userPreferred}coverImage{large}mediaListEntry{status}}}}}}"
 
 internal fun parseCritique(data: JsonObject): Critique? = data.read("Review", WholeReview.serializer())?.let { Critique(it.id, it.user.toLink(), it.summary.orEmpty().trim(), it.body, it.score, it.rating ?: 0, it.ratingAmount ?: 0, it.createdAt * 1000) }
 
@@ -73,7 +73,7 @@ internal fun String?.image() = this?.takeIf { it.startsWith("https://") }
 @Serializable private data class PageRole(val role: String? = null, val node: PagePerson = PagePerson(), val voiceActors: List<PagePerson>? = null)
 @Serializable private data class PageRelations(val edges: List<PageRelation> = emptyList())
 @Serializable private data class PageRelation(val relationType: String? = null, val node: PageRelated? = null)
-@Serializable private data class PageRelated(val id: Int, val type: String? = null, val title: PageTitle = PageTitle(), val coverImage: PageCover = PageCover(), val isAdult: Boolean? = null, val format: String? = null, val status: AiringStatus? = null, val chapters: Int? = null, val volumes: Int? = null, val startDate: PageDate = PageDate(), val endDate: PageDate = PageDate(), val mediaListEntry: PageListed? = null) {
+@Serializable private data class PageRelated(val id: Int, val type: String? = null, val popularity: Int? = null, val title: PageTitle = PageTitle(), val coverImage: PageCover = PageCover(), val isAdult: Boolean? = null, val format: String? = null, val status: AiringStatus? = null, val chapters: Int? = null, val volumes: Int? = null, val startDate: PageDate = PageDate(), val endDate: PageDate = PageDate(), val mediaListEntry: PageListed? = null) {
     fun toOrigin() = Origin(id, title.userPreferred ?: "#$id", coverImage.large.image(), format, status, chapters?.takeIf { it > 0 }, volumes?.takeIf { it > 0 }, startDate.year, endDate.year, mediaListEntry?.status)
 }
 @Serializable private data class PageListed(val status: ListStatus? = null)
@@ -161,7 +161,8 @@ private data class PageMedia(
         statuses = orderedStatuses(stats?.statusDistribution.orEmpty().mapNotNull { row -> row.status?.let { it to row.amount } }.toMap()),
         reviews = reviews.nodes.mapNotNull { it.toReview() },
         harsh = harsh.nodes.mapNotNull { it.toReview() },
-        origin = relations.edges.firstNotNullOfOrNull { edge -> edge.node?.takeIf { edge.relationType == "SOURCE" && it.type == "MANGA" && it.isAdult != true }?.toOrigin() },
+        // Une longue série en a plusieurs (One Piece : un roman, un recueil…) : la plus suivie est l'œuvre d'origine
+        origin = relations.edges.filter { it.relationType == "SOURCE" }.mapNotNull { it.node }.filter { it.type == "MANGA" && it.isAdult != true }.maxByOrNull { it.popularity ?: 0 }?.toOrigin(),
     )
 
     /** Un classement par popularité et un par note, le plus large d'abord : de tous les temps, de l'année, de la saison. Au-delà du centième, il n'apprend rien. */

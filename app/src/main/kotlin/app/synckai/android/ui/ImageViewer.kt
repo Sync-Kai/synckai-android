@@ -86,7 +86,7 @@ private fun ImageViewer(url: String, title: String, onClose: () -> Unit) = Dialo
         )
         if (failed) Hint(stringResource(R.string.image_failed)) else if (image == Size.Zero) BlinkingKai(KaiFace.BUSY, Modifier.size(96.dp))
         Box(Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(8.dp).background(MaterialTheme.colorScheme.surfaceVariant, CircleShape)) {
-            RowButton(R.drawable.ic_close, stringResource(R.string.page_close), true, 48.dp, onClose)
+            RowButton(R.drawable.ic_close, stringResource(R.string.page_close), true, 48.dp, onClick = onClose)
         }
     }
 }

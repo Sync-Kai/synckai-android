@@ -1,5 +1,6 @@
 package app.synckai.android.ui
 
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -52,7 +53,7 @@ import kotlin.math.roundToInt
 private const val FEW_FRIENDS = 5
 private const val FEW_TALKS = 8
 
-/** Le reste est sur AniList. */
+/** Sujets montrés à la fois. */
 private const val MOST_TOPICS = 15
 
 /** AniList n'en donne pas plus d'un coup. */
@@ -134,7 +135,7 @@ private fun friendText(friend: Friend, seen: Int?): String {
 
 /** Les sujets du forum : celui du dernier épisode vu d'abord. `shield` : un épisode pas encore vu le dit, et ses commentaires resteront cachés. */
 @Composable
-internal fun TalksCard(talks: Talks, seen: Int?, now: Long, shield: Boolean, onTalk: (Topic, Boolean) -> Unit, onAll: () -> Unit) {
+internal fun TalksCard(talks: Talks, seen: Int?, now: Long, shield: Boolean, more: Boolean, onTalk: (Topic, Boolean) -> Unit, onAll: () -> Unit) {
     var open by rememberSaveable { mutableStateOf(false) }
     val last = talks.last(seen)
     val first: (@Composable ColumnScope.() -> Unit)? = if (last == null) null else ({ LastTalk(last, now) { onTalk(last, false) } })
@@ -156,7 +157,7 @@ internal fun TalksCard(talks: Talks, seen: Int?, now: Long, shield: Boolean, onT
             }
         }
         if (episodes.size > FEW_TALKS) PlainButton(onClick = { all = !all }, Modifier.fillMaxWidth()) { Text(stringResource(if (all) R.string.page_less else R.string.page_show_all)) }
-        if (talks.others.isNotEmpty()) Others(talks.others) { onTalk(it, false) }
+        if (talks.others.isNotEmpty()) Others(talks.others, more) { onTalk(it, shield && it.ahead(seen)) }
         PlainButton(onClick = onAll) {
             Text(stringResource(R.string.friends_all), Modifier.padding(end = 8.dp))
             SmallIcon(R.drawable.ic_external, null, 14.dp)
@@ -199,8 +200,9 @@ private fun EpisodeTalk(topic: Topic, ahead: Boolean, modifier: Modifier, onClic
 
 /** Repliés : leurs titres peuvent révéler la suite. */
 @Composable
-private fun Others(topics: List<Topic>, onTopic: (Topic) -> Unit) {
+private fun Others(topics: List<Topic>, more: Boolean, onTopic: (Topic) -> Unit) {
     var open by rememberSaveable { mutableStateOf(false) }
+    var shown by rememberSaveable { mutableIntStateOf(MOST_TOPICS) }
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     Row(
@@ -209,18 +211,20 @@ private fun Others(topics: List<Topic>, onTopic: (Topic) -> Unit) {
         Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.talks_others) + " · " + numberText(topics.size), style = MaterialTheme.typography.labelLarge)
+            Text(stringResource(R.string.talks_others) + " · " + numberText(topics.size) + if (more) "+" else "", style = MaterialTheme.typography.labelLarge)
             Text(stringResource(R.string.talks_others_hint), style = MaterialTheme.typography.bodySmall, color = muted)
         }
         Box(Modifier.rotate(if (open) 180f else 0f)) { SmallIcon(R.drawable.ic_chevron_down, null, 16.dp, muted) }
     }
-    if (open) Column { topics.take(MOST_TOPICS).forEach { topic ->
+    if (open) Column { topics.take(shown).forEach { topic ->
         Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable(role = Role.Button) { onTopic(topic) }.heightIn(min = 48.dp).padding(vertical = 4.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             Text(topic.title, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             Text(numberText(topic.replies), style = MaterialTheme.typography.labelMedium, color = muted)
             SmallIcon(R.drawable.ic_comment, null, 14.dp, muted)
         }
-    } }
+    }
+        if (topics.size > shown) PlainButton(onClick = { shown += MOST_TOPICS }) { Text(stringResource(R.string.feed_more)) }
+    }
 }
 
 private fun IntRange.text() = if (first == last) "$first" else "$first–$last"

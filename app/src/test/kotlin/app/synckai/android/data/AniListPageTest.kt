@@ -109,6 +109,9 @@ class AniListPageTest {
 
     @Test fun theOriginalWork() {
         fun origin(node: String) = page("""{"id":1,"isFavourite":true,"relations":{"edges":[{"relationType":"SOURCE","node":$node}]}}""")!!.details
+        // One Piece, le 30/12/2026 : quatre œuvres d'origine, le manga en deuxième
+        val several = listOf(100001 to 1353, 100002 to 240404, 100003 to 6512, 100004 to 1620).joinToString("""},{"relationType":"SOURCE","node":""") { (id, popularity) -> """{"id":$id,"type":"MANGA","popularity":$popularity}""" }
+        assertEquals(100002, origin(several).origin?.id)
         val details = origin("""{"id":9,"type":"MANGA","format":"NOVEL","status":"RELEASING","chapters":null,"volumes":12,"startDate":{"year":2019},"endDate":{"year":null},"title":{"userPreferred":"Roman"},"coverImage":{"large":"https://x/n.jpg"},"mediaListEntry":{"status":"PLANNING"}}""")
         assertEquals(Origin(9, "Roman", "https://x/n.jpg", "NOVEL", AiringStatus.RELEASING, null, 12, 2019, null, ListStatus.PLANNING), details.origin)
         assertEquals(true, details.loved)

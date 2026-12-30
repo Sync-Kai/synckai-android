@@ -123,7 +123,7 @@ fun ScreenTitle(text: String, actions: @Composable RowScope.() -> Unit = {}) = R
         val label = stringResource(R.string.bell_title)
         val spoken = if (bell.unread == 0) label else stringResource(R.string.bell_unread, bell.unread)
         Box(contentAlignment = Alignment.TopEnd) {
-            RowButton(R.drawable.ic_bell, spoken, true, 48.dp, bell.onOpen)
+            RowButton(R.drawable.ic_bell, spoken, true, 48.dp, onClick = bell.onOpen)
             // Le nombre est déjà dans le nom du bouton
             if (bell.unread > 0) Text(
                 if (bell.unread > MAX_BADGE) "$MAX_BADGE+" else bell.unread.toString(),
@@ -137,10 +137,10 @@ fun ScreenTitle(text: String, actions: @Composable RowScope.() -> Unit = {}) = R
     LocalOpenSettings.current?.let { open ->
         val settings = stringResource(R.string.settings_title)
         if (LocalFreshNews.current) Box(contentAlignment = Alignment.TopEnd) {
-            RowButton(R.drawable.ic_gear, settings + ", " + stringResource(R.string.news_title), true, 48.dp, open)
+            RowButton(R.drawable.ic_gear, settings + ", " + stringResource(R.string.news_title), true, 48.dp, onClick = open)
             // Discret : rien ne s'ouvre tout seul après une mise à jour
             Box(Modifier.padding(10.dp).size(8.dp).background(Palette.Sakura, CircleShape))
-        } else RowButton(R.drawable.ic_gear, settings, true, 48.dp, open)
+        } else RowButton(R.drawable.ic_gear, settings, true, 48.dp, onClick = open)
     }
 }
 
