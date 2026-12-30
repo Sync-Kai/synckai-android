@@ -93,9 +93,7 @@ private class WidgetPainter(private val context: Context, private val size: Widg
 
     private fun quiet(plan: WidgetPlan): RemoteViews {
         val next = plan.next
-        val text = if (next == null) context.getString(R.string.widget_no_release)
-        else context.getString(R.string.widget_next, next.series.title, next.episode, time(next.at).let { text -> if (locale.language == "de") text else text.replaceFirstChar { it.lowercase(locale) } })
-        return message(R.drawable.kai_asleep, context.getString(R.string.widget_quiet), text, if (next == null) home else open(next.series.id))
+        return message(R.drawable.kai_asleep, context.getString(R.string.widget_quiet), nextText(context, next, now, zone), if (next == null) home else open(next.series.id))
     }
 
     private fun message(kai: Int, title: String, text: String, onClick: PendingIntent = home) =
@@ -200,16 +198,7 @@ private class WidgetPainter(private val context: Context, private val size: Widg
 
     private val clock = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale)
 
-    private fun time(at: Long): String {
-        val time = local(at)
-        val today = local(now).toLocalDate()
-        val hour = time.format(clock)
-        return when (time.toLocalDate()) {
-            today -> context.getString(if (time.hour >= EVENING) R.string.widget_tonight else R.string.widget_today, hour)
-            today.plusDays(1) -> context.getString(R.string.widget_tomorrow, hour)
-            else -> context.getString(R.string.widget_day, time.format(DateTimeFormatter.ofPattern("EEEE", locale)).replaceFirstChar { it.titlecase(locale) }, hour)
-        }
-    }
+    private fun time(at: Long) = releaseTime(context, at, now, zone)
 
     private fun local(at: Long) = LocalDateTime.ofInstant(Instant.ofEpochMilli(at), zone)
 
@@ -219,4 +208,26 @@ private class WidgetPainter(private val context: Context, private val size: Widg
     private fun open(id: Int) = activity(Intent(context, MainActivity::class.java).setAction(OPEN).putExtra(MainActivity.ANIME, id), id)
 
     private fun activity(intent: Intent, code: Int) = PendingIntent.getActivity(context, code, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+}
+
+/** « Ce soir à 19:00 », « Demain à 7:00 », « Vendredi à 18:30 ». */
+private fun releaseTime(context: Context, at: Long, now: Long, zone: ZoneId): String {
+    val locale = context.resources.configuration.locales[0]
+    fun local(at: Long) = LocalDateTime.ofInstant(Instant.ofEpochMilli(at), zone)
+    val time = local(at)
+    val today = local(now).toLocalDate()
+    val hour = time.format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale))
+    return when (time.toLocalDate()) {
+        today -> context.getString(if (time.hour >= EVENING) R.string.widget_tonight else R.string.widget_today, hour)
+        today.plusDays(1) -> context.getString(R.string.widget_tomorrow, hour)
+        else -> context.getString(R.string.widget_day, time.format(DateTimeFormatter.ofPattern("EEEE", locale)).replaceFirstChar { it.titlecase(locale) }, hour)
+    }
+}
+
+/** La prochaine sortie, quel que soit son jour. */
+internal fun nextText(context: Context, next: WidgetCard?, now: Long, zone: ZoneId): String {
+    if (next == null) return context.getString(R.string.widget_no_release)
+    val locale = context.resources.configuration.locales[0]
+    val time = releaseTime(context, next.at, now, zone).let { text -> if (locale.language == "de") text else text.replaceFirstChar { it.lowercase(locale) } }
+    return context.getString(R.string.widget_next, next.series.title, next.episode, time)
 }

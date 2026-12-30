@@ -1473,4 +1473,22 @@
     <string name="settings_translations_text">Téléchargées pour traduire les synopsis sur ton téléphone. Si tu retires une langue, elle sera téléchargée de nouveau à la prochaine traduction.</string>
     <string name="settings_translations_remove">Retirer %1$s</string>
     <string name="news_78">La page d\'un anime garde son titre en haut : touche-le pour le sommaire. Tes − et + restent en bas\nLe pouls de Kai dans les réglages : il te dit quand il ne reconnaît plus tes épisodes\nDans Activité, touche un épisode pour savoir pourquoi il a été noté, ou pas\nCorrige un épisode une fois : les suivants vont aussi sur la bonne fiche\nUne copie automatique chaque semaine, pour tout retrouver sur un nouveau téléphone\nRéglages › Langue : retire une langue de traduction qui ne te sert plus</string>
+    <string name="bedside_title">Écran de veille</string>
+    <string name="bedside_text">Pendant la charge, Kai montre l\'heure et tes épisodes du jour.</string>
+    <string name="bedside_night">La nuit</string>
+    <string name="bedside_night_text">Kai dort et l\'écran est presque éteint, avec l\'heure de ton prochain réveil.</string>
+    <string name="bedside_morning">Le matin</string>
+    <string name="bedside_dawn">Lever du jour avant le réveil</string>
+    <string name="bedside_dawn_text">L\'écran s\'éclaire doucement, 20 minutes avant que ton réveil sonne.</string>
+    <string name="bedside_day">La journée</string>
+    <string name="bedside_day_text">Kai traverse le ciel comme le soleil. Une affiche s\'allume quand son épisode est sorti.</string>
+    <string name="bedside_choose">Choisir cet écran de veille</string>
+    <string name="bedside_choose_text">Les réglages d\'Android s\'ouvrent : choisis-y SyncKai. Ton réveil reste dans ton application Horloge.</string>
+    <string name="bedside_next">%1$s, épisode %2$d, dans %3$s</string>
+    <string name="news_79">Kai de chevet, un écran de veille pendant la charge : une heure discrète la nuit, le jour qui se lève avant ton réveil, puis tes épisodes du jour dans le ciel. Réglages › Affichage\nLa roue ouvre toujours la première page des réglages\nActivité par anime : chaque carte dit qui, et les activités d\'avant s\'ouvrent aussi</string>
+    <plurals name="feed_older">
+        <item quantity="one">%1$d activité précédente</item>
+        <item quantity="many">%1$d activités précédentes</item>
+        <item quantity="other">%1$d activités précédentes</item>
+    </plurals>
 </resources>

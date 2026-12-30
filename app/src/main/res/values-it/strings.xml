@@ -1474,4 +1474,22 @@
     <string name="settings_translations_text">Scaricate per tradurre le trame sul tuo telefono. Se rimuovi una lingua, verrà scaricata di nuovo alla prossima traduzione.</string>
     <string name="settings_translations_remove">Rimuovi %1$s</string>
     <string name="news_78">La pagina di un anime tiene il titolo in alto: toccalo per il sommario. I tuoi − e + restano in basso\nIl polso di Kai nelle impostazioni: ti dice quando non riconosce più i tuoi episodi\nIn Attività, tocca un episodio per sapere perché è stato segnato, oppure no\nCorreggi un episodio una volta: anche i successivi vanno nella scheda giusta\nUn backup automatico ogni settimana, per ritrovare tutto su un nuovo telefono\nImpostazioni › Lingua: rimuovi una lingua di traduzione che non ti serve più</string>
+    <string name="bedside_title">Salvaschermo</string>
+    <string name="bedside_text">Mentre il telefono si ricarica, Kai mostra l\'ora e i tuoi episodi di oggi.</string>
+    <string name="bedside_night">Di notte</string>
+    <string name="bedside_night_text">Kai dorme e lo schermo è quasi spento, con l\'ora della tua prossima sveglia.</string>
+    <string name="bedside_morning">Al mattino</string>
+    <string name="bedside_dawn">Alba prima della sveglia</string>
+    <string name="bedside_dawn_text">Lo schermo si illumina piano, 20 minuti prima che suoni la sveglia.</string>
+    <string name="bedside_day">Di giorno</string>
+    <string name="bedside_day_text">Kai attraversa il cielo come il sole. Una copertina si accende quando esce il suo episodio.</string>
+    <string name="bedside_choose">Scegli questo salvaschermo</string>
+    <string name="bedside_choose_text">Si aprono le impostazioni di Android: scegli SyncKai. La sveglia resta nella tua app Orologio.</string>
+    <string name="bedside_next">%1$s, episodio %2$d, tra %3$s</string>
+    <string name="news_79">Kai sul comodino, un salvaschermo durante la ricarica: di notte un orologio discreto, un\'alba prima della sveglia, poi i tuoi episodi di oggi nel cielo. Impostazioni › Visualizzazione\nL\'ingranaggio apre sempre la prima pagina delle impostazioni\nAttività per anime: ogni scheda dice chi, e si aprono anche le attività precedenti</string>
+    <plurals name="feed_older">
+        <item quantity="one">%1$d attività precedente</item>
+        <item quantity="many">%1$d attività precedenti</item>
+        <item quantity="other">%1$d attività precedenti</item>
+    </plurals>
 </resources>

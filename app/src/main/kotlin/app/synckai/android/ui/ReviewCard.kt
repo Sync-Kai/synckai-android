@@ -1,5 +1,6 @@
 package app.synckai.android.ui
 
+import app.synckai.android.core.matching.knownStart
 import app.synckai.android.core.matching.startOf
 import app.synckai.android.core.matching.EntryAnswers
 import androidx.compose.foundation.background
@@ -91,7 +92,11 @@ private fun ColumnScope.Entries(watched: Watched, answer: EntryAnswer, entries: 
     val proposed = remember(answer) { (listOfNotNull(answer.entry) + answer.choices).distinctBy { it.id to it.progress } }
     var found by remember(answer) { mutableStateOf<List<EntryChoice>?>(null) }
     var chosen by remember(answer) { mutableStateOf(proposed.firstOrNull()) }
-    fun numberIn(choice: EntryChoice?): String = (choice?.let { entries.startOf(answer, it) }?.let { answer.number - it + 1 } ?: choice?.progress ?: answer.number).toString()
+    fun numberIn(choice: EntryChoice?): String {
+        if (choice == null || entries.startOf(answer, choice) == null) return (choice?.progress ?: answer.number).toString()
+        // Vide quand rien ne dit où elle commence : la grille le demande
+        return entries.knownStart(answer, choice)?.let { (answer.number - it + 1).toString() }.orEmpty()
+    }
     var number by remember(answer) { mutableStateOf(numberIn(chosen)) }
     val results = found.orEmpty().filter { it !in proposed }
     val candidates: @Composable (List<EntryChoice>) -> Unit = { choices ->
@@ -116,13 +121,14 @@ private fun ColumnScope.Entries(watched: Watched, answer: EntryAnswer, entries: 
     // La question reste ouverte pendant que la personne écrit un autre numéro
     val sequel = chosen?.let { choice -> (entries.startOf(answer, choice) ?: progress?.let { entries.startOf(answer, choice.copy(progress = it)) })?.let { choice to it } }
     if (sequel != null) SequelStart(answer, sequel.first, sequel.second, progress?.let { answer.number - it + 1 }) { number = (answer.number - it + 1).toString() }
+    val wrong = progress == null && (number.isNotBlank() || sequel == null)
     val label = stringResource(R.string.review_number)
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
         Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
-        CompactField(number, { number = it }, Modifier.width(72.dp).semantics { contentDescription = label }, isError = progress == null, keyboard = KeyboardType.Number)
+        CompactField(number, { number = it }, Modifier.width(72.dp).semantics { contentDescription = label }, isError = wrong, keyboard = KeyboardType.Number)
         if (total != null) Text("/ $total", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
-    if (progress == null) {
+    if (wrong) {
         Text(
             if (total == null) stringResource(R.string.review_number_min) else stringResource(R.string.review_number_range, total),
             style = MaterialTheme.typography.labelMedium,

@@ -1,5 +1,6 @@
 package app.synckai.android.ui
 
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.isSelectable
 import app.synckai.android.core.matching.pick
 import androidx.compose.runtime.mutableFloatStateOf
@@ -459,6 +460,20 @@ class ScreensTest {
         compose.onNodeWithContentDescription("Épisode 14").performClick().assertIsSelected()
         compose.onNodeWithText("Confirmer").performScrollTo().performClick()
         assertEquals(railgun2.copy(progress = 2), confirmed)
+    }
+
+    /** Fiche trop courte et rien d'avant : préremplie, elle partirait finie dans les listes. */
+    @Test @Config(qualifiers = "fr-w411dp-h1400dp-xhdpi") fun anUnknownStartIsAsked() {
+        val question = railgun.copy(number = 28, entry = null, choices = listOf(railgun2))
+        var confirmed: EntryChoice? = null
+        show("activity-sequel-unknown") {
+            ActivityScreen(Activity(reviews = listOf(Review(seen("Railgun", 28), Doubt.ENTRY, question))), emptyMap(), AnnouncedState(), { false }, connected, ActivityActions(onConfirm = { _, _, choice -> confirmed = choice }))
+        }
+        compose.onNodeWithText("Confirmer").performScrollTo().assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Épisode 17").assertIsNotSelected()
+        compose.onNodeWithContentDescription("Épisode 25").performClick().assertIsSelected()
+        compose.onNodeWithText("Confirmer").performClick()
+        assertEquals(railgun2.copy(progress = 4), confirmed)
     }
 
     @Test fun whereTheSequelStartsWhilePlaying() {
@@ -1770,15 +1785,17 @@ class ScreensTest {
         val opened = mutableListOf<String>()
         fun item(id: Int, member: String, action: FeedAction, episodes: String?, anime: Int, seen: Int?, mine: Boolean = false) =
             FeedItem(id, now - id * 60_000L, PersonLink(PersonKind.MEMBER, 100 + member.length, member), action, episodes, anime, "Anime $anime", null, mine, total = 12, seen = seen)
-        val items = listOf(item(1, "Léa", FeedAction.WATCHED, "10", 1, 8), item(2, "Nora", FeedAction.WATCHED, "10", 1, 8), item(3, "Sacha", FeedAction.WATCHED, "9", 1, 8), item(4, "Moi-même", FeedAction.WATCHED, "8", 1, 8, mine = true), item(5, "Sacha", FeedAction.COMPLETED, null, 2, null), item(6, "Léa", FeedAction.WATCHED, "3", 3, 3), item(7, "Nora", FeedAction.PLANNED, null, 4, null))
+        val items = listOf(item(1, "Léa", FeedAction.WATCHED, "10", 1, 8), item(2, "Nora", FeedAction.WATCHED, "10", 1, 8), item(3, "Sacha", FeedAction.WATCHED, "9", 1, 8), item(4, "Moi-même", FeedAction.WATCHED, "8", 1, 8, mine = true), item(5, "Sacha", FeedAction.COMPLETED, null, 2, null), item(6, "Léa", FeedAction.WATCHED, "3", 3, 3), item(7, "Nora", FeedAction.PLANNED, null, 4, null), item(8, "Sacha", FeedAction.WATCHED, "7", 1, 8))
         var byAnime by mutableStateOf(true)
         val actions = FeedActions(onAnime = { opened += "anime $it" }, onMember = { opened += "membre $it" }, onTalk = { opened += "commentaires ${it.id}" })
         show("activity-by-anime") { FeedScreen(FeedState(items = items), now, actions, byAnime = byAnime, onByAnime = { byAnime = it }) { ActivityTabs(ActivityTab.FOLLOWING) {} } }
-        listOf("Devant toi : Léa, Nora +1", "Pas dans ta liste", "Au même épisode que toi : Léa", "Veut regarder").forEach { compose.onNodeWithText(it, useUnmergedTree = true).assertExists() }
+        listOf("Devant toi : Léa, Nora +1", "Pas dans ta liste", "Au même épisode que toi : Léa", "Nora · Veut regarder").forEach { compose.onNodeWithText(it, useUnmergedTree = true).assertExists() }
         compose.onNodeWithText("Ouvrir la fiche").assertDoesNotExist()
         compose.onNodeWithText("Anime 1", useUnmergedTree = true).performClick()
         compose.onNodeWithText("Toi", useUnmergedTree = true).assertExists()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/activity-by-anime-open.png")
+        compose.onNodeWithText("1 activité précédente", useUnmergedTree = true).performClick()
+        compose.onNodeWithText("A regardé l'épisode 7", substring = true, useUnmergedTree = true).assertExists()
         compose.onNodeWithText("Nora", useUnmergedTree = true).performClick()
         compose.onAllNodesWithContentDescription("Commentaires", useUnmergedTree = true)[0].performClick()
         compose.onNodeWithText("Ouvrir la fiche").performScrollTo().performClick()

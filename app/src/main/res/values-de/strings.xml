@@ -1436,4 +1436,21 @@
     <string name="settings_translations_text">Heruntergeladen, um Inhaltsangaben auf deinem Handy zu übersetzen. Entfernst du eine Sprache, wird sie bei der nächsten Übersetzung erneut heruntergeladen.</string>
     <string name="settings_translations_remove">%1$s entfernen</string>
     <string name="news_78">Die Seite eines Animes behält ihren Titel oben: Tippe darauf für den Inhalt. Dein − und + bleiben unten\nKais Puls in den Einstellungen: Er sagt dir, wenn er deine Folgen nicht mehr erkennt\nTippe in der Aktivität auf eine Folge, um zu sehen, warum sie eingetragen wurde oder nicht\nKorrigiere eine Folge einmal: Auch die nächsten landen beim richtigen Eintrag\nJede Woche eine automatische Sicherung, um auf einem neuen Handy alles wiederzufinden\nEinstellungen › Sprache: Entferne eine Übersetzungssprache, die du nicht mehr brauchst</string>
+    <string name="bedside_title">Bildschirmschoner</string>
+    <string name="bedside_text">Während dein Handy lädt, zeigt Kai die Uhrzeit und deine Folgen von heute.</string>
+    <string name="bedside_night">Nachts</string>
+    <string name="bedside_night_text">Kai schläft und der Bildschirm ist fast dunkel, mit der Zeit deines nächsten Weckers.</string>
+    <string name="bedside_morning">Morgens</string>
+    <string name="bedside_dawn">Sonnenaufgang vor dem Wecker</string>
+    <string name="bedside_dawn_text">Der Bildschirm wird langsam heller, 20 Minuten bevor dein Wecker klingelt.</string>
+    <string name="bedside_day">Tagsüber</string>
+    <string name="bedside_day_text">Kai zieht wie die Sonne über den Himmel. Ein Cover leuchtet auf, wenn seine Folge da ist.</string>
+    <string name="bedside_choose">Diesen Bildschirmschoner wählen</string>
+    <string name="bedside_choose_text">Die Android-Einstellungen öffnen sich: Wähle dort SyncKai. Dein Wecker bleibt in deiner Uhr-App.</string>
+    <string name="bedside_next">%1$s, Folge %2$d, in %3$s</string>
+    <string name="news_79">Kai am Bett, ein Bildschirmschoner beim Laden: nachts eine dezente Uhr, ein Sonnenaufgang vor deinem Wecker, dann deine Folgen von heute am Himmel. Einstellungen › Anzeige\nDas Zahnrad öffnet immer die erste Seite der Einstellungen\nAktivität nach Anime: Jede Karte sagt, wer, und auch frühere Aktivitäten lassen sich öffnen</string>
+    <plurals name="feed_older">
+        <item quantity="one">%1$d frühere Aktivität</item>
+        <item quantity="other">%1$d frühere Aktivitäten</item>
+    </plurals>
 </resources>

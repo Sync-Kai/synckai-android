@@ -1474,4 +1474,22 @@
     <string name="settings_translations_text">Baixados para traduzir as sinopses no seu celular. Se você remover um idioma, ele será baixado de novo na próxima tradução.</string>
     <string name="settings_translations_remove">Remover %1$s</string>
     <string name="news_78">A página de um anime mantém o título no topo: toque nele para ver o sumário. Seus − e + ficam embaixo\nO pulso do Kai nas configurações: ele avisa quando não reconhece mais seus episódios\nEm Atividade, toque em um episódio para saber por que ele foi marcado ou não\nCorrija um episódio uma vez: os próximos também vão para a ficha certa\nUm backup automático toda semana, para recuperar tudo em um celular novo\nConfigurações › Idioma: remova um idioma de tradução que você não usa mais</string>
+    <string name="bedside_title">Protetor de tela</string>
+    <string name="bedside_text">Enquanto o celular carrega, o Kai mostra a hora e seus episódios de hoje.</string>
+    <string name="bedside_night">À noite</string>
+    <string name="bedside_night_text">O Kai dorme e a tela fica quase apagada, com a hora do seu próximo alarme.</string>
+    <string name="bedside_morning">De manhã</string>
+    <string name="bedside_dawn">Amanhecer antes do alarme</string>
+    <string name="bedside_dawn_text">A tela clareia aos poucos, 20 minutos antes de o alarme tocar.</string>
+    <string name="bedside_day">Durante o dia</string>
+    <string name="bedside_day_text">O Kai atravessa o céu como o sol. Uma capa se acende quando o episódio sai.</string>
+    <string name="bedside_choose">Escolher este protetor de tela</string>
+    <string name="bedside_choose_text">As configurações do Android se abrem: escolha o SyncKai. Seu alarme continua no app Relógio.</string>
+    <string name="bedside_next">%1$s, episódio %2$d, em %3$s</string>
+    <string name="news_79">Kai na cabeceira, um protetor de tela durante a carga: à noite um relógio discreto, um amanhecer antes do alarme e depois seus episódios de hoje no céu. Configurações › Exibição\nA engrenagem abre sempre a primeira página das configurações\nAtividade por anime: cada cartão diz quem, e as atividades anteriores também se abrem</string>
+    <plurals name="feed_older">
+        <item quantity="one">%1$d atividade anterior</item>
+        <item quantity="many">%1$d atividades anteriores</item>
+        <item quantity="other">%1$d atividades anteriores</item>
+    </plurals>
 </resources>

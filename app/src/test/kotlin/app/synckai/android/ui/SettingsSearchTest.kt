@@ -52,7 +52,7 @@ class SettingsSearchTest {
         val all = entries()
         fun found(query: String) = all.matching(query) { listOf(it.words) }.map { it.title }
         assertEquals(listOf("Fin d'un épisode"), found("SEUIL"))
-        assertEquals(listOf("Prévenir des nouveaux épisodes", "Heure de sortie estimée"), found("heure"))
+        assertEquals(listOf("Prévenir des nouveaux épisodes", "Heure de sortie estimée", "Écran de veille"), found("heure"))
         assertEquals(listOf("Thème"), found("sombre"))
         assertEquals(listOf("Thème"), found("theme"))
         assertEquals(listOf("Netflix"), found("netflix"))

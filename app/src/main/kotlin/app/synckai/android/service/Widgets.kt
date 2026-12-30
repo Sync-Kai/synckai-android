@@ -72,7 +72,7 @@ class SyncKaiWidget : AppWidgetProvider() {
     }
 }
 
-/** Dessine les widgets posés sur l'écran d'accueil. Sans widget, rien n'est lu ni gardé. */
+/** Dessine les widgets posés sur l'écran d'accueil, et donne le même contenu à l'écran de veille. Sans l'un ni l'autre, rien n'est lu ni gardé. */
 class Widgets(private val app: Context, private val container: AppContainer, private val store: DataStore<WidgetCache>) {
     private val manager = AppWidgetManager.getInstance(app)
     private val drawing = Mutex()
@@ -89,6 +89,12 @@ class Widgets(private val app: Context, private val container: AppContainer, pri
     /** Relit la liste et le calendrier s'ils datent, puis redessine. */
     suspend fun refresh() {
         if (ids.isEmpty()) return
+        read()
+        draw()
+    }
+
+    /** Relit la liste et le calendrier s'ils datent. */
+    suspend fun read() {
         container.settings.filterNotNull().first()
         if (container.session.filterNotNull().first().connected) {
             val now = System.currentTimeMillis()
@@ -100,21 +106,24 @@ class Widgets(private val app: Context, private val container: AppContainer, pri
                 if (releases != null) store.updateData { WidgetCache(now, series, releases) }
             }
         }
-        draw()
+    }
+
+    /** Ce qu'il y a à montrer d'après la dernière lecture. */
+    suspend fun content(now: Long, zone: ZoneId): WidgetContent {
+        val settings = container.settings.filterNotNull().first()
+        if (!container.session.filterNotNull().first().connected) return WidgetContent.SignedOut
+        val releases = store.data.first().releases
+        val series = container.series.current(Long.MAX_VALUE)
+        return if (releases == null || series == null) WidgetContent.Loading else WidgetContent.Ready(releases.widgetPlan(series, settings.allDelays, now, zone))
     }
 
     suspend fun draw() = drawing.withLock {
         val placed = ids
         if (placed.isEmpty()) return@withLock
-        val settings = container.settings.filterNotNull().first()
         val context = app.inLanguage()
         val now = System.currentTimeMillis()
         val zone = ZoneId.systemDefault()
-        val content = if (!container.session.filterNotNull().first().connected) WidgetContent.SignedOut else {
-            val releases = store.data.first().releases
-            val series = container.series.current(Long.MAX_VALUE)
-            if (releases == null || series == null) WidgetContent.Loading else WidgetContent.Ready(releases.widgetPlan(series, settings.allDelays, now, zone))
-        }
+        val content = content(now, zone)
         var index = 0
         for (id in placed) {
             val (portrait, landscape) = manager.getAppWidgetOptions(id).sizes()

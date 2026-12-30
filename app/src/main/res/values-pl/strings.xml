@@ -1512,4 +1512,23 @@
     <string name="settings_translations_text">Pobrane, aby tłumaczyć opisy na telefonie. Jeśli usuniesz język, zostanie pobrany ponownie przy następnym tłumaczeniu.</string>
     <string name="settings_translations_remove">Usuń: %1$s</string>
     <string name="news_78">Strona anime trzyma tytuł na górze: dotknij go, aby zobaczyć spis treści. Twoje − i + zostają na dole\nPuls Kaia w ustawieniach: mówi ci, gdy przestaje rozpoznawać twoje odcinki\nW Aktywności dotknij odcinka, aby dowiedzieć się, dlaczego został zapisany albo nie\nPopraw odcinek raz: następne też trafią do właściwego wpisu\nAutomatyczna kopia co tydzień, by odzyskać wszystko na nowym telefonie\nUstawienia › Język: usuń język tłumaczenia, którego już nie używasz</string>
+    <string name="bedside_title">Wygaszacz ekranu</string>
+    <string name="bedside_text">Podczas ładowania telefonu Kai pokazuje godzinę i dzisiejsze odcinki.</string>
+    <string name="bedside_night">W nocy</string>
+    <string name="bedside_night_text">Kai śpi, a ekran jest prawie ciemny. Widać tylko godzinę i najbliższy budzik.</string>
+    <string name="bedside_morning">Rano</string>
+    <string name="bedside_dawn">Wschód słońca przed budzikiem</string>
+    <string name="bedside_dawn_text">Ekran powoli się rozjaśnia, 20 minut przed budzikiem.</string>
+    <string name="bedside_day">W ciągu dnia</string>
+    <string name="bedside_day_text">Kai wędruje po niebie jak słońce. Okładka rozjaśnia się, gdy odcinek jest już dostępny.</string>
+    <string name="bedside_choose">Wybierz ten wygaszacz ekranu</string>
+    <string name="bedside_choose_text">Otworzą się ustawienia Androida: wybierz tam SyncKai. Budzik zostaje w aplikacji Zegar.</string>
+    <string name="bedside_next">%1$s, odcinek %2$d, za %3$s</string>
+    <string name="news_79">Kai przy łóżku, wygaszacz ekranu podczas ładowania: w nocy przyciemniony zegar, wschód słońca przed budzikiem, a potem dzisiejsze odcinki na niebie. Ustawienia › Wyświetlanie\nKoło zębate zawsze otwiera pierwszą stronę ustawień\nAktywność według anime: każda karta mówi, kto, a wcześniejsze aktywności też można otworzyć</string>
+    <plurals name="feed_older">
+        <item quantity="one">%1$d wcześniejsza aktywność</item>
+        <item quantity="few">%1$d wcześniejsze aktywności</item>
+        <item quantity="many">%1$d wcześniejszych aktywności</item>
+        <item quantity="other">%1$d wcześniejszej aktywności</item>
+    </plurals>
 </resources>

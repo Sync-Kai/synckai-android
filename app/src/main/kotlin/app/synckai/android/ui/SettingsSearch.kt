@@ -40,6 +40,7 @@ internal fun settingEntries(settings: Settings, dismissed: Int, translations: Bo
     entry(Page.DISPLAY, stringResource(R.string.settings_playing), stringResource(R.string.settings_playing_everywhere), stringResource(R.string.settings_playing_watching, stringResource(R.string.nav_watching))),
     entry(Page.DISPLAY, stringResource(R.string.settings_shield), stringResource(R.string.settings_shield_text)),
     entry(Page.DISPLAY, stringResource(R.string.series_dormant), stringResource(R.string.settings_dormant_text)),
+    entry(Page.BEDSIDE, stringResource(R.string.bedside_title), stringResource(R.string.bedside_text), stringResource(R.string.bedside_dawn)),
     entry(Page.HIDDEN, stringResource(R.string.hidden_members), stringResource(R.string.hidden_members_text)),
     entry(Page.PERMISSIONS, stringResource(R.string.permission_playback_title), stringResource(R.string.permission_playback_text)),
     entry(Page.PERMISSIONS, stringResource(R.string.permission_screen_title), stringResource(R.string.permission_screen_text)),

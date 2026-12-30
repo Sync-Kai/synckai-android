@@ -46,6 +46,7 @@ class FeedTest {
         )
         val (first, second) = items.byAnime().also { assertEquals(2, it.size) }
         assertEquals("une ligne par membre, la dernière, et l'épisode le plus récent connu", listOf(1 to 8, 4 to 6, 5 to null, 6 to 7), first.steps.map { it.item.id to it.episode })
+        assertEquals("ses activités d'avant restent à portée", listOf(listOf(3), listOf(7), emptyList(), emptyList()), first.steps.map { step -> step.older.map { it.id } })
         assertEquals("sa propre activité est plus fraîche que sa liste", 7, first.seen)
         assertEquals(listOf(1), first.ahead.map { it.item.id })
         assertEquals(emptyList<FeedStep>(), first.level)

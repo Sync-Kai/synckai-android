@@ -68,7 +68,7 @@ private fun Context.openPlaybackAccess() {
     }
 }
 
-private fun Context.open(action: String) = try {
+internal fun Context.open(action: String) = try {
     startActivity(Intent(action))
 } catch (_: ActivityNotFoundException) {
     startActivity(Intent(Settings.ACTION_SETTINGS))

@@ -102,11 +102,17 @@ fun EntryAnswer.pick(choice: EntryChoice): EntryAnswer = copy(entry = choice, by
 fun EntryChoice.startsFor(number: Int): IntRange = maxOf(1, number - (episodes ?: number) + 1)..number
 
 /** « Où commence la suite ? » : numéro proposé si la personne prend `choice`, `null` si la question ne se pose pas. */
-fun EntryAnswers.startOf(question: EntryAnswer, choice: EntryChoice): Int? {
+fun EntryAnswers.startOf(question: EntryAnswer, choice: EntryChoice): Int? = start(question, choice)?.first
+
+/** Le même, `null` si rien ne le dit : la personne doit alors toucher un numéro, sinon une fiche courte paraîtrait finie. */
+fun EntryAnswers.knownStart(question: EntryAnswer, choice: EntryChoice): Int? = start(question, choice)?.takeIf { it.second }?.first
+
+/** Le numéro, et si quelque chose le dit. */
+private fun EntryAnswers.start(question: EntryAnswer, choice: EntryChoice): Pair<Int, Boolean>? {
     val number = question.number
     val counted = choice.progress?.let { number - it + 1 }
     if (number == 1 || choice.format == "MOVIE" || choice.episodes == 1 || (counted != null && counted < 1)) return null
-    if (counted != null && counted > 1) return counted
+    if (counted != null && counted > 1) return counted to true
     val season = keyOf(question.platform, question.series, question.season)
     val before = filter { (key, answer) -> (key == season || key.startsWith("$season:")) && answer.entry != null && answer.entry.id != choice.id && (answer.start ?: number) < number }
         .values.maxWithOrNull(compareBy({ it.start }, { it.number }))
@@ -114,7 +120,7 @@ fun EntryAnswers.startOf(question: EntryAnswer, choice: EntryChoice): Int? {
     val starts = choice.startsFor(number)
     // Proposée avec deux numéros, la fiche garde celui que la personne a touché
     val twice = question.choices.any { it.id == choice.id && it.progress != choice.progress }
-    return after?.takeIf { it in starts && !twice } ?: starts.first.takeIf { before != null || counted == null }
+    return (after?.takeIf { it in starts && !twice }?.let { it to true }) ?: (starts.first to (counted != null)).takeIf { before != null || counted == null }
 }
 
 /** Choix de la personne, un par saison et un par règle ; sans saison, le dernier épisode couvert. */

@@ -1474,4 +1474,22 @@
     <string name="settings_translations_text">Descargados para traducir las sinopsis en tu teléfono. Si quitas un idioma, se volverá a descargar en la próxima traducción.</string>
     <string name="settings_translations_remove">Quitar %1$s</string>
     <string name="news_78">La página de un anime mantiene su título arriba: tócalo para ver el índice. Tus − y + se quedan abajo\nEl pulso de Kai en los ajustes: te avisa cuando ya no reconoce tus episodios\nEn Actividad, toca un episodio para saber por qué se ha anotado o no\nCorrige un episodio una vez: los siguientes también van a la ficha correcta\nUna copia automática cada semana, para recuperarlo todo en un teléfono nuevo\nAjustes › Idioma: quita un idioma de traducción que ya no uses</string>
+    <string name="bedside_title">Salvapantallas</string>
+    <string name="bedside_text">Mientras el teléfono se carga, Kai muestra la hora y tus episodios de hoy.</string>
+    <string name="bedside_night">Por la noche</string>
+    <string name="bedside_night_text">Kai duerme y la pantalla está casi apagada, con la hora de tu próxima alarma.</string>
+    <string name="bedside_morning">Por la mañana</string>
+    <string name="bedside_dawn">Amanecer antes de la alarma</string>
+    <string name="bedside_dawn_text">La pantalla se ilumina poco a poco, 20 minutos antes de que suene tu alarma.</string>
+    <string name="bedside_day">Durante el día</string>
+    <string name="bedside_day_text">Kai cruza el cielo como el sol. Una portada se ilumina cuando sale su episodio.</string>
+    <string name="bedside_choose">Elegir este salvapantallas</string>
+    <string name="bedside_choose_text">Se abren los ajustes de Android: elige SyncKai. Tu alarma sigue en tu aplicación de reloj.</string>
+    <string name="bedside_next">%1$s, episodio %2$d, en %3$s</string>
+    <string name="news_79">Kai en la mesilla, un salvapantallas mientras se carga: de noche un reloj discreto, un amanecer antes de tu alarma y luego tus episodios de hoy en el cielo. Ajustes › Visualización\nLa rueda abre siempre la primera página de los ajustes\nActividad por anime: cada tarjeta dice quién, y también se abren las actividades anteriores</string>
+    <plurals name="feed_older">
+        <item quantity="one">%1$d actividad anterior</item>
+        <item quantity="many">%1$d actividades anteriores</item>
+        <item quantity="other">%1$d actividades anteriores</item>
+    </plurals>
 </resources>

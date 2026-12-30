@@ -1438,4 +1438,21 @@
     <string name="settings_translations_text">Downloaded to translate synopses on your phone. If you remove a language, it is downloaded again the next time you translate.</string>
     <string name="settings_translations_remove">Remove %1$s</string>
     <string name="news_78">An anime\'s page keeps its title at the top: touch it for the contents. Your − and + stay at the bottom\nKai\'s pulse in the settings: he tells you when he no longer recognizes your episodes\nIn Activity, touch an episode to know why it was added, or not\nCorrect an episode once: the following ones go to the right entry too\nAn automatic backup every week, and a new phone set up from it\nSettings › Language: remove a translation language you no longer use</string>
+    <string name="bedside_title">Screen saver</string>
+    <string name="bedside_text">While your phone charges, Kai shows the time and today\'s episodes.</string>
+    <string name="bedside_night">At night</string>
+    <string name="bedside_night_text">Kai sleeps and the screen is almost dark, with the time of your next alarm.</string>
+    <string name="bedside_morning">In the morning</string>
+    <string name="bedside_dawn">Sunrise before the alarm</string>
+    <string name="bedside_dawn_text">The screen lights up slowly, 20 minutes before your alarm rings.</string>
+    <string name="bedside_day">During the day</string>
+    <string name="bedside_day_text">Kai crosses the sky like the sun. A cover lights up when its episode is out.</string>
+    <string name="bedside_choose">Choose this screen saver</string>
+    <string name="bedside_choose_text">Android\'s settings open: choose SyncKai there. Your alarm stays in your clock app.</string>
+    <string name="bedside_next">%1$s, episode %2$d, in %3$s</string>
+    <string name="news_79">Bedside Kai, a screen saver while your phone charges: a dim clock at night, a sunrise before your alarm, then today\'s episodes in the sky. Settings › Display\nThe gear always opens the first page of the settings\nActivity by anime: each card says who, and earlier activities open too</string>
+    <plurals name="feed_older">
+        <item quantity="one">%1$d earlier activity</item>
+        <item quantity="other">%1$d earlier activities</item>
+    </plurals>
 </resources>

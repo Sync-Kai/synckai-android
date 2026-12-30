@@ -1,5 +1,6 @@
 package app.synckai.android.ui
 
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.collapse
 import androidx.compose.foundation.layout.Box
@@ -157,6 +158,12 @@ private fun FeedGroupCard(group: FeedGroup, now: Long, actions: FeedActions, ope
             group.steps.forEach { step ->
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 Step(step.item, now, actions)
+                if (step.older.isNotEmpty()) {
+                    var all by rememberSaveable(step.item.id) { mutableStateOf(false) }
+                    // Leurs « J'aime » et leurs commentaires ne se verraient nulle part ici
+                    if (all) step.older.forEach { Step(it, now, actions) }
+                    else PlainButton(onClick = { all = true }) { Text(pluralStringResource(R.plurals.feed_older, step.older.size, step.older.size)) }
+                }
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             PlainButton(onClick = { actions.onAnime(group.last.anime) }) { Text(stringResource(R.string.series_open_entry)) }
@@ -199,7 +206,7 @@ private fun Track(group: FeedGroup) {
 private fun standing(group: FeedGroup): String {
     val names: (List<FeedStep>) -> String = { steps -> steps.take(2).joinToString(", ") { it.item.member?.name.orEmpty() } + if (steps.size > 2) " +${steps.size - 2}" else "" }
     return when {
-        group.others.none { it.episode != null } -> actionText(group.last)
+        group.others.none { it.episode != null } -> "${if (group.last.mine) stringResource(R.string.feed_you) else group.last.member?.name.orEmpty()} · ${actionText(group.last)}"
         group.seen == null -> stringResource(R.string.feed_not_listed)
         group.ahead.isNotEmpty() -> stringResource(R.string.feed_ahead, names(group.ahead))
         group.level.isNotEmpty() -> stringResource(R.string.feed_level, names(group.level))

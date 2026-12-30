@@ -1398,4 +1398,20 @@
     <string name="settings_translations_text">あらすじを端末上で翻訳するためにダウンロードした言語です。削除した言語は、次に翻訳するときにもう一度ダウンロードされます。</string>
     <string name="settings_translations_remove">%1$sを削除</string>
     <string name="news_78">アニメのページで、タイトルがいつも上に残ります。タップすると目次が開きます。−と+は下に残ります\n設定に「Kaiの脈」：エピソードを認識できなくなると、Kaiが知らせます\nアクティビティでエピソードをタップすると、記録された理由、されなかった理由がわかります\n一度直せば、続きのエピソードも正しい作品に記録されます\n毎週の自動バックアップ。新しいスマホでもすべて元どおりにできます\n設定 › 言語：使わなくなった翻訳用の言語を削除できます</string>
+    <string name="bedside_title">スクリーンセーバー</string>
+    <string name="bedside_text">充電中、Kaiが時刻と今日のエピソードを表示します。</string>
+    <string name="bedside_night">夜</string>
+    <string name="bedside_night_text">Kaiは眠り、画面はほとんど真っ暗に。次のアラームの時刻だけが見えます。</string>
+    <string name="bedside_morning">朝</string>
+    <string name="bedside_dawn">アラーム前の日の出</string>
+    <string name="bedside_dawn_text">アラームが鳴る20分前から、画面がゆっくり明るくなります。</string>
+    <string name="bedside_day">昼</string>
+    <string name="bedside_day_text">Kaiが太陽のように空を渡ります。エピソードが配信されると、その画像が明るくなります。</string>
+    <string name="bedside_choose">このスクリーンセーバーを選ぶ</string>
+    <string name="bedside_choose_text">Androidの設定が開くので、SyncKaiを選んでください。アラームは時計アプリのままです。</string>
+    <string name="bedside_next">%1$s 第%2$d話まであと%3$s</string>
+    <string name="news_79">枕元のKai：充電中のスクリーンセーバーです。夜は控えめな時計、アラームの前には日の出、昼は今日のエピソードが空に並びます。設定 › 表示\n歯車を押すと、いつも設定の最初のページが開きます\nアニメごとのアクティビティ：誰のことかがカードに表示され、以前のアクティビティも開けます</string>
+    <plurals name="feed_older">
+        <item quantity="other">以前のアクティビティ%1$d件</item>
+    </plurals>
 </resources>

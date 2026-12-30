@@ -89,7 +89,7 @@ private fun Tones.on(base: ColorScheme) = base.copy(
 internal val colors = NIGHT.on(darkColorScheme())
 internal val dayColors = DAY.on(lightColorScheme())
 
-private val nunito = FontFamily(
+internal val nunito = FontFamily(
     Font(R.font.nunito_semibold, FontWeight.SemiBold),
     Font(R.font.nunito_bold, FontWeight.Bold),
     Font(R.font.nunito_extrabold, FontWeight.ExtraBold),

@@ -406,7 +406,11 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
         pages = emptyList()
     }
     val openSettings = {
-        beforeSettings = section
+        if (section != Section.SETTINGS) beforeSettings = section
+        // La roue ouvre toujours l'accueil des réglages, pas la page où l'on était
+        val settingsTab = Section.SETTINGS.ordinal
+        screens.removeState("section-${Section.SETTINGS.name}-${visits[settingsTab]}")
+        visits = visits.mapIndexed { index, count -> if (index == settingsTab) count + 1 else count }
         section = Section.SETTINGS
         pages = emptyList()
     }
@@ -720,6 +724,12 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
                                 container.journal.clear()
                                 container.scope.launch { container.historyStore.updateData { emptyList() } }
                             },
+                            releases = {
+                                val (now, zone) = System.currentTimeMillis() to ZoneId.systemDefault()
+                                container.widgets.read()
+                                (container.widgets.content(now, zone) as? WidgetContent.Ready)?.plan
+                            },
+                            onBedside = { context.open(Settings.ACTION_DREAM_SETTINGS) },
                             onRestoreReco = { container.reco.restore(reopen = false) },
                             onShareJournal = { context.shareText(container.journal.read().takeLast(MAX_SHARED)) },
                             onClearJournal = container.journal::clear,

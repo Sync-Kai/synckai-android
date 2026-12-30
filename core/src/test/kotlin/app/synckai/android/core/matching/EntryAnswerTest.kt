@@ -150,6 +150,8 @@ class EntryAnswerTest {
         assertEquals("après la première fiche", 13, seenFirst.startOf(asked(15), choice(2, 12, null)))
         assertEquals("même si la fiche a assez d'épisodes", 13, seenFirst.startOf(asked(15), choice(2, null, 15)))
         assertEquals("rien avant : le premier numéro possible", 4, emptyMap<String, EntryAnswer>().startOf(asked(15), choice(2, 12, null)))
+        assertNull("trop courte et rien avant : à la personne de le dire", emptyMap<String, EntryAnswer>().knownStart(asked(28), choice(2, 12, null)))
+        assertEquals("compté par le moteur, ou après la première fiche", listOf<Int?>(13, 13), listOf(3, null).map { seenFirst.knownStart(asked(15), choice(2, 12, it)) })
         assertEquals("après une première règle", 25, seenFirst.with(asked(13).pick(choice(2, 12, 1))).startOf(asked(26), choice(3, 12, null)))
         assertEquals("numéros repris à 1, la saison n'est pas dite", 1, seenFirst.with(asked(5).copy(entry = choice(1, 12, 5))).startOf(asked(5), choice(2, 12, 5)))
         val twice = asked(12).copy(choices = listOf(choice(2, 12, 1), choice(2, 12, 12)))

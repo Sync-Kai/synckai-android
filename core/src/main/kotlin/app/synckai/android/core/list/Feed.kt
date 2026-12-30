@@ -38,8 +38,8 @@ fun List<FeedPart>.merged(): FeedPage {
     return FeedPage(flatMap { it.items }.filter { limit == null || it.at >= limit }.distinctBy { it.id }.sortedByDescending { it.at }, limit)
 }
 
-/** Où en est un membre d'un anime : sa dernière activité, et le dernier épisode qu'il a vu, `null` si rien ne le dit. */
-data class FeedStep(val item: FeedItem, val episode: Int?)
+/** Où en est un membre d'un anime : sa dernière activité, le dernier épisode qu'il a vu, `null` si rien ne le dit, et ses activités d'avant. */
+data class FeedStep(val item: FeedItem, val episode: Int?, val older: List<FeedItem> = emptyList())
 
 /** Un anime du fil et ceux qui en parlent, le plus récent d'abord. */
 data class FeedGroup(val steps: List<FeedStep>) {
@@ -56,7 +56,7 @@ data class FeedGroup(val steps: List<FeedStep>) {
 
 /** Le fil rangé par anime. Une ligne sans anime (texte libre) ou sans membre n'y a pas sa place. */
 fun List<FeedItem>.byAnime(): List<FeedGroup> = filter { it.anime != 0 && it.member != null }.groupBy { it.anime }.values.map { items ->
-    FeedGroup(items.groupBy { it.member?.id }.values.map { own -> FeedStep(own.first(), own.firstNotNullOfOrNull(FeedItem::reached)) })
+    FeedGroup(items.groupBy { it.member?.id }.values.map { own -> FeedStep(own.first(), own.firstNotNullOfOrNull(FeedItem::reached), own.drop(1)) })
 }
 
 private fun FeedItem.reached(): Int? = when (action) {

@@ -1,5 +1,6 @@
 package app.synckai.android.ui
 
+import app.synckai.android.core.list.WidgetPlan
 import app.synckai.android.core.matching.from
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
@@ -109,6 +110,10 @@ class SettingsActions(
     /** Rend celles qui restent. */
     val onRemoveTranslation: suspend (String) -> List<String> = { emptyList() },
     val onOpen: (String) -> Unit = {},
+    /** Épisodes à venir, pour l'aperçu de l'écran de veille ; `null` : pas encore lus. */
+    val releases: suspend () -> WidgetPlan? = { null },
+    /** Ouvre le choix de l'écran de veille, dans les réglages d'Android. */
+    val onBedside: () -> Unit = {},
 )
 
 private const val SITE = "synckai.app"
@@ -124,6 +129,7 @@ internal enum class Page(@StringRes val title: Int, val parent: Page? = null) {
     PLATFORMS(R.string.settings_platforms, HOME),
     DISPLAY(R.string.settings_display, HOME),
     HIDDEN(R.string.hidden_members, DISPLAY),
+    BEDSIDE(R.string.bedside_title, DISPLAY),
     PERMISSIONS(R.string.settings_permissions, HOME),
     PULSE(R.string.pulse_title, HOME),
     LANGUAGE(R.string.settings_language, HOME),
@@ -204,8 +210,13 @@ fun SettingsScreen(settings: Settings, permissions: Permissions, notAnime: List<
                 }
                 Page.DISPLAY -> {
                     Display(settings, actions.onChange)
-                    SettingsCard { SettingsRow(stringResource(R.string.hidden_members), stringResource(R.string.hidden_members_text), summary = settings.hidden.size.toString()) { page = Page.HIDDEN } }
+                    SettingsCard {
+                        SettingsRow(stringResource(R.string.bedside_title), stringResource(R.string.bedside_text)) { page = Page.BEDSIDE }
+                        RowDivider()
+                        SettingsRow(stringResource(R.string.hidden_members), stringResource(R.string.hidden_members_text), summary = settings.hidden.size.toString()) { page = Page.HIDDEN }
+                    }
                 }
+                Page.BEDSIDE -> BedsidePage(settings.dawn, actions)
                 Page.HIDDEN -> if (settings.hidden.isEmpty()) Panel { Hint(stringResource(R.string.hidden_members_empty)) } else Panel {
                     Hint(stringResource(R.string.hidden_members_text))
                     settings.hidden.forEach { (id, name) -> HiddenRow(name) { actions.onChange { it.copy(hidden = it.hidden - id) } } }

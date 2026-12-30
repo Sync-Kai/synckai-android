@@ -65,6 +65,8 @@ data class Settings(
     val theme: ThemeChoice = ThemeChoice.DARK,
     /** Fil d'AniList rangé par anime plutôt que dans l'ordre. */
     val feedByAnime: Boolean = true,
+    /** Écran de veille : le jour se lève avant le réveil. */
+    val dawn: Boolean = true,
 ) {
     val autoSync get() = askBefore != Long.MAX_VALUE
     val allDelays get() = Delays(delays, platformDelays)

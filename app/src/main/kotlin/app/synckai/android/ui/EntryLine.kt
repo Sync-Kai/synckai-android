@@ -1,6 +1,6 @@
 package app.synckai.android.ui
 
-import androidx.compose.runtime.mutableIntStateOf
+import app.synckai.android.core.matching.knownStart
 import app.synckai.android.core.matching.startOf
 import app.synckai.android.core.matching.EntryAnswers
 import androidx.compose.foundation.clickable
@@ -64,16 +64,15 @@ fun EntryLine(answer: EntryAnswer?, entries: EntryAnswers, onOpen: (String) -> U
 @Composable
 private fun EntryDialog(answer: EntryAnswer, entries: EntryAnswers, onDismiss: () -> Unit, onSearch: suspend (String) -> List<EntryChoice>?, onChoose: (EntryChoice, List<EntryChoice>) -> Unit) {
     var sequel by remember { mutableStateOf<Pair<EntryChoice, List<EntryChoice>>?>(null) }
-    var start by remember { mutableIntStateOf(1) }
+    var start by remember { mutableStateOf<Int?>(null) }
     val picked = sequel
     if (picked == null) AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.entry_question), style = MaterialTheme.typography.titleLarge) },
         text = {
             EntryPicker(answer.choices, onSearch) { choice, choices ->
-                val proposed = entries.startOf(answer, choice)
-                if (proposed == null) onChoose(choice, choices) else {
-                    start = proposed
+                if (entries.startOf(answer, choice) == null) onChoose(choice, choices) else {
+                    start = entries.knownStart(answer, choice)
                     sequel = choice to choices
                 }
             }
@@ -81,8 +80,8 @@ private fun EntryDialog(answer: EntryAnswer, entries: EntryAnswers, onDismiss: (
         confirmButton = { PlainButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     ) else AlertDialog(
         onDismissRequest = onDismiss,
-        text = { Column(Modifier.verticalScroll(rememberScrollState())) { SequelStart(answer, picked.first, entries.startOf(answer, picked.first) ?: start, start) { start = it } } },
-        confirmButton = { PrimaryButton(onClick = { onChoose(picked.first.copy(progress = answer.number - start + 1), picked.second) }) { Text(stringResource(R.string.action_confirm)) } },
+        text = { Column(Modifier.verticalScroll(rememberScrollState())) { SequelStart(answer, picked.first, entries.startOf(answer, picked.first) ?: 1, start) { start = it } } },
+        confirmButton = { PrimaryButton(onClick = { start?.let { onChoose(picked.first.copy(progress = answer.number - it + 1), picked.second) } }, enabled = start != null) { Text(stringResource(R.string.action_confirm)) } },
         dismissButton = { PlainButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
 }
