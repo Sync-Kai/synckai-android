@@ -1,5 +1,8 @@
 package app.synckai.android.ui
 
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.isSystemInDarkTheme
 import app.synckai.android.data.ThemeChoice
@@ -435,6 +438,8 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
                     // Les suites absentes de la liste, pour « + À regarder »
                     container.announced.refresh()
                 }
+                // Barre du bas de la fiche
+                val foot = remember { mutableIntStateOf(0) }
                 val opened = pages.lastOrNull()
                 val openedAnime = opened?.animeId()
                 // À droite de la liste, l'aperçu passe devant la fiche, qui retrouve ensuite sa place ; sinon la liste revient sous sa feuille
@@ -804,6 +809,7 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
                             onKeepOriginal = container.translator::close,
                             onAnime = { openEntry(aniListPage(it)) },
                             onPerson = openPerson,
+                            onFoot = { foot.intValue = it },
                         ),
                         translated,
                         remember(entry, finished, now) { entry?.resume(now, finished) },
@@ -815,7 +821,7 @@ private fun AppContent(container: AppContainer, requested: Section?, shortcut: S
                 }
                 order?.let { WatchOrderSheet(it, announced, OrderActions({ container.franchise.open(it.id, it.title) }, openEntry, container.announced::add), container.franchise::close) }
                 // Au-dessus de toutes les sections : l'épisode part même si la personne change d'onglet
-                Column(Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = sideMargin(), vertical = 8.dp), Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.align(Alignment.BottomCenter).offset { IntOffset(0, -foot.intValue) }.windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = sideMargin(), vertical = 8.dp), Arrangement.spacedBy(8.dp)) {
                     // Hors ligne, un seul bandeau : AniList n'y est pour rien
                     if (online) BreatherBar()
                     series.undo?.let { UndoBar(it, container.series::undo) }

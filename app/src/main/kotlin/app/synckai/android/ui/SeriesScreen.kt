@@ -434,12 +434,18 @@ fun RowScope.ProgressStepper(series: Series, busy: Boolean, onEdit: (Series, Lis
         modifier = Modifier.padding(end = 4.dp),
     )
     RowActions {
-        RowButton(R.drawable.ic_minus, stringResource(R.string.series_minus, series.title), !busy && series.progress > 0, 24.dp) { onEdit(series, ListEdit.Step(-1)) }
+        StepButton(series, -1, busy, 24.dp, onEdit)
         // Un appui à côté changerait la liste : chacun a ses 40 dp
         Spacer(Modifier.width(16.dp))
-        RowButton(R.drawable.ic_plus, stringResource(R.string.series_plus, series.title), !busy && series.canAdvance, 24.dp) { onEdit(series, ListEdit.Step(1)) }
+        StepButton(series, 1, busy, 24.dp, onEdit)
     }
 }
+
+/** − (`delta` à -1) ou + (à 1), et quand chacun est permis. */
+@Composable
+internal fun StepButton(series: Series, delta: Int, busy: Boolean, size: Dp, onEdit: (Series, ListEdit) -> Unit) =
+    if (delta < 0) RowButton(R.drawable.ic_minus, stringResource(R.string.series_minus, series.title), !busy && series.progress > 0, size) { onEdit(series, ListEdit.Step(delta)) }
+    else RowButton(R.drawable.ic_plus, stringResource(R.string.series_plus, series.title), !busy && series.canAdvance, size) { onEdit(series, ListEdit.Step(delta)) }
 
 @Composable
 fun progressText(progress: Int, total: Int?) = if (total == null) stringResource(R.string.series_progress, progress) else stringResource(R.string.series_progress_of, progress, total)

@@ -1408,4 +1408,7 @@
     <string name="feed_not_listed">Nie ma na twojej liście</string>
     <string name="talk_gone">Nie znaleziono tego wpisu: mógł zostać usunięty albo AniList nie odpowiada.</string>
     <string name="news_77">Aktywność według anime: kto gdzie jest, na pierwszy rzut oka, albo po kolei jak dawniej\nNa tablecie podgląd otwiera się po prawej, obok twojej listy\nGdy AniList prosi o przerwę, Kai odlicza sekundy i sam próbuje ponownie\nWyszukiwarka w ustawieniach</string>
+    <string name="page_contents">Spis treści</string>
+    <string name="page_contents_close">Zamknij spis treści</string>
+    <string name="page_watch">Oglądaj odc. %1$d</string>
 </resources>

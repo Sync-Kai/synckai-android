@@ -1,5 +1,6 @@
 package app.synckai.android.ui
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.foundation.layout.ColumnScope
@@ -100,6 +101,8 @@ class AnimeActions(
     val onAnime: (Int) -> Unit = {},
     /** Une autre fiche : personnage, équipe, studio. */
     val onPerson: (PersonKind, Int) -> Unit = { _, _ -> },
+    /** Hauteur de la barre du bas, 0 sans elle : ce qui flotte au-dessus de la page se pose plus haut. */
+    val onFoot: (Int) -> Unit = {},
 )
 
 /** Fiche d'un anime, d'après la carte « En lecture » de l'extension. `series` : son entrée dans « Mes séries », `parent` : l'écran d'où l'on vient, `null` quand la fiche est à côté de lui, `format` : celui des notes de « Mes séries », `null` tant qu'il est inconnu. */
@@ -116,33 +119,52 @@ fun AnimeScreen(state: AnimePageState, series: Series?, busy: Boolean, notice: S
     LaunchedEffect(page != null) { if (page != null) fade.animateTo(1f, tween(FADE_MS)) }
     Box {
         // Reste dessous pendant le fondu : l'affiche, à la même place, ne pâlit pas
-        if (waiting) PageColumn(known?.color ?: series?.color, parent, actions.onBack) {
+        if (waiting) PageFrame(known?.color ?: series?.color) { PageColumn(parent, actions.onBack) {
             val title = series?.title ?: known?.title
             if (title != null) LoadingHeading(state.id, title, cover ?: series?.cover, known?.color ?: series?.color, series, format, !state.failed)
             else if (!state.failed) KaiLoading(stringResource(R.string.page_loading))
             if (state.failed) StateCard(stringResource(R.string.page_failed), actions.onRetry)
-        }
-        if (page != null) PageColumn(page.color, parent, actions.onBack, Modifier.graphicsLayer { alpha = fade.value }) {
-            Heading(page, cover, now, actions.onPerson)
-            if (resume != null && series != null) ResumeBlock(resume, series, page.links, busy, actions.onOpen, actions.onEdit)
-            YourList(state, page, series, busy, notice, links, actions)
-            Watch(page, actions.onOpen)
-            page.synopsis?.let { Synopsis(R.string.page_synopsis, it, translation, actions.onTranslate, actions.onKeepOriginal) }
-            Details(page.details, actions)
-            More(page, links, actions)
+        } }
+        if (page != null) PageFrame(page.color, Modifier.graphicsLayer { alpha = fade.value }) {
+            val scroll = rememberScrollState()
+            val parts = rememberPageParts(scroll)
+            val addable = series == null && page.listed == null && page.canList && (links.aniList || links.mal)
+            Column {
+                PageColumn(parent, actions.onBack, Modifier.weight(1f), scroll) {
+                    parts.Part(PagePart.HEADING) { Heading(page, cover, now, actions.onPerson) }
+                    if (addable) parts.Part(PagePart.ADD) { AddToList(state, page, notice, actions) }
+                    else if (series != null || page.listed != null) parts.Part(PagePart.LIST) {
+                        if (resume != null && series != null) ResumeBlock(resume, series, page.links, busy, actions.onOpen, actions.onEdit)
+                        YourList(state, page, series, busy, notice, actions)
+                    }
+                    if (page.links.isNotEmpty() || page.details.trailer != null) parts.Part(if (page.links.isNotEmpty()) PagePart.WATCH else PagePart.TRAILER) { Watch(page, actions.onOpen) }
+                    page.synopsis?.let { parts.Part(PagePart.SYNOPSIS) { Synopsis(R.string.page_synopsis, it, translation, actions.onTranslate, actions.onKeepOriginal) } }
+                    Details(page.details, parts, actions)
+                    parts.Part(PagePart.INFO) {
+                        Facts(page.details, actions)
+                        More(page, links, actions)
+                    }
+                }
+                ThumbBar(state, page, series, addable, busy, notice, now, resume, parts, actions)
+            }
+            FoldedHeading(page, parent, parts, actions.onBack)
         }
     }
 }
 
+/** Fond aux couleurs de l'affiche. Rien n'est posé sous les barres d'Android. */
 @Composable
-private fun PageColumn(color: String?, parent: String?, onBack: () -> Unit, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) = CoverTheme(color) {
-    Column(
-        modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal = sideMargin(), vertical = 16.dp),
-        Arrangement.spacedBy(16.dp),
-    ) {
-        PageTop(parent, R.string.page_title, onBack)
-        content()
-    }
+private fun PageFrame(color: String?, modifier: Modifier = Modifier, content: @Composable () -> Unit) = CoverTheme(color) {
+    Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding()) { content() }
+}
+
+@Composable
+private fun PageColumn(parent: String?, onBack: () -> Unit, modifier: Modifier = Modifier, scroll: ScrollState = rememberScrollState(), content: @Composable ColumnScope.() -> Unit) = Column(
+    modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = sideMargin(), vertical = PART_GAP),
+    Arrangement.spacedBy(PART_GAP),
+) {
+    PageTop(parent, R.string.page_title, onBack)
+    content()
 }
 
 /** Retour vers `parent`, ou « Fermer » quand la fiche est à côté de la liste. */
@@ -228,9 +250,8 @@ private fun LoadingHeading(anime: Int, title: String, cover: String?, color: Str
 
 /** L'entrée de « Mes séries » a en plus − et +. */
 @Composable
-private fun YourList(state: AnimePageState, page: AnimePage, series: Series?, busy: Boolean, notice: SeriesNotice?, links: EntryLinks, actions: AnimeActions) {
+private fun YourList(state: AnimePageState, page: AnimePage, series: Series?, busy: Boolean, notice: SeriesNotice?, actions: AnimeActions) {
     val listed = page.listed
-    val live = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
     when {
         series != null -> Panel {
             ListHeading(page, !state.kept, actions.onEditEntry)
@@ -244,7 +265,7 @@ private fun YourList(state: AnimePageState, page: AnimePage, series: Series?, bu
         }
         listed != null -> Panel {
             ListHeading(page, !state.kept, actions.onEditEntry)
-            Row(live, verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.semantics { liveRegion = LiveRegionMode.Polite }, verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(listed.status.label), style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
                 if (listed.progress > 0) Text(progressText(listed.progress, page.episodes), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -252,13 +273,16 @@ private fun YourList(state: AnimePageState, page: AnimePage, series: Series?, bu
             Comment(page, Series(page.id, page.title, page.cover), actions.onComment)
             notice?.let { Notice(it) }
         }
-        page.canList && (links.aniList || links.mal) -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            val label = stringResource(R.string.announced_add_label, page.title)
-            PrimaryButton(onClick = actions.onAdd, Modifier.fillMaxWidth().semantics { contentDescription = label }, enabled = !state.adding) { Text(stringResource(if (state.notAdded) R.string.action_retry else R.string.announced_add)) }
-            notice?.let { Notice(it) }
-            if (state.notAdded) Text(stringResource(R.string.announced_not_added), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error, modifier = live)
-        }
     }
+}
+
+/** « + À regarder », dans la page ou dans la barre du bas. */
+@Composable
+internal fun AddToList(state: AnimePageState, page: AnimePage, notice: SeriesNotice?, actions: AnimeActions) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    val label = stringResource(R.string.announced_add_label, page.title)
+    PrimaryButton(onClick = actions.onAdd, Modifier.fillMaxWidth().semantics { contentDescription = label }, enabled = !state.adding) { Text(stringResource(if (state.notAdded) R.string.action_retry else R.string.announced_add)) }
+    notice?.let { Notice(it) }
+    if (state.notAdded) Text(stringResource(R.string.announced_not_added), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
 }
 
 /** « Ta liste », et de quoi la modifier si la fiche connaît l'entrée. */

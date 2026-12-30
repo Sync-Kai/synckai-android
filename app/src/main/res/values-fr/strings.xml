@@ -1372,4 +1372,7 @@
     <string name="feed_not_listed">Pas dans ta liste</string>
     <string name="talk_gone">Cette publication est introuvable : elle a peut-être été supprimée, ou AniList ne répond pas.</string>
     <string name="news_77">L\'activité par anime : qui en est où, d\'un coup d\'œil, ou dans l\'ordre comme avant\nSur tablette, l\'aperçu s\'ouvre à droite, à côté de ta liste\nQuand AniList demande une pause, Kai compte les secondes et réessaie tout seul\nUne recherche dans les réglages</string>
+    <string name="page_contents">Sommaire</string>
+    <string name="page_contents_close">Fermer le sommaire</string>
+    <string name="page_watch">Regarder l\'ép. %1$d</string>
 </resources>

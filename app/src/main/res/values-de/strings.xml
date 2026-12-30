@@ -1338,4 +1338,7 @@
     <string name="feed_not_listed">Nicht in deiner Liste</string>
     <string name="talk_gone">Dieser Beitrag wurde nicht gefunden: Vielleicht wurde er gelöscht, oder AniList antwortet nicht.</string>
     <string name="news_77">Aktivität nach Anime: wer wo ist, auf einen Blick, oder chronologisch wie bisher\nAuf dem Tablet öffnet sich die Vorschau rechts neben deiner Liste\nWenn AniList um eine Pause bittet, zählt Kai die Sekunden und versucht es selbst erneut\nEine Suche in den Einstellungen</string>
+    <string name="page_contents">Inhalt</string>
+    <string name="page_contents_close">Inhalt schließen</string>
+    <string name="page_watch">Folge %1$d ansehen</string>
 </resources>

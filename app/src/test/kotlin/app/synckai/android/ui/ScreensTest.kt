@@ -1,5 +1,6 @@
 package app.synckai.android.ui
 
+import androidx.compose.ui.test.isSelectable
 import app.synckai.android.core.list.Likeable
 import app.synckai.android.data.ThemeChoice
 import app.synckai.android.service.DuoState
@@ -2327,6 +2328,133 @@ class ScreensTest {
         compose.onNodeWithText("Sousou no Frieren 2nd Season").performScrollTo().performClick()
         compose.onNodeWithText("Bande-annonce").performScrollTo().performClick()
         assertEquals(listOf<Any>(182255, "https://www.youtube.com/watch?v=x"), opened)
+    }
+
+    /** Longue fiche d'une série en cours : toutes les parties y sont. */
+    private val longPage = frierenPage.copy(
+        listed = ListEntry(ListStatus.CURRENT, 5),
+        details = frierenDetails.copy(
+            characters = List(8) { AnimeCharacter("Personne $it", null, it < 2, null) },
+            related = List(5) { RelatedAnime(10 + it, "Suite $it", null, Relation.SEQUEL) },
+        ),
+    )
+    private val foldedTitle = hasText("Sousou no Frieren") and hasClickAction()
+    private val barTop = 60.dp
+
+    /** L'en-tête passé, le titre reste en haut et ouvre le sommaire. Les boutons de la liste passent en bas, jamais en double à l'écran. */
+    @Test @Config(qualifiers = "fr-w411dp-h700dp-xhdpi") fun theHeadingFolds() {
+        val done = mutableListOf<Any>()
+        var series by mutableStateOf(frieren)
+        lateinit var back: OnBackPressedDispatcher
+        show("anime-unfolded") {
+            back = checkNotNull(LocalOnBackPressedDispatcherOwner.current).onBackPressedDispatcher
+            AnimeScreen(AnimePageState(1, longPage), series, false, null, now, "En cours", EntryLinks(), AnimeActions(onBack = { done += "retour" }, onOpen = done::add, onEdit = { _, edit -> done += edit }))
+        }
+        val plus = "Marquer l'épisode suivant comme vu : Frieren"
+        val watch = "Regarder l'ép. 6 · Crunchyroll"
+        compose.onNode(foldedTitle).assertDoesNotExist()
+        compose.onAllNodesWithContentDescription(plus).assertCountEquals(1)
+        compose.onNodeWithText("Équipe").performScrollTo()
+        compose.onNode(foldedTitle).assertIsDisplayed()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/anime-folded.png")
+        compose.onNodeWithText("5 / 28").assertIsDisplayed()
+        compose.onNodeWithContentDescription(watch).performClick()
+        compose.onAllNodesWithContentDescription(plus).onLast().performClick()
+        assertEquals(listOf<Any>("https://www.crunchyroll.com/series/x", ListEdit.Step(1)), done)
+
+        fun cell(name: String) = compose.onNode(hasText(name) and isSelectable())
+        val names = listOf("Ta liste", "Où regarder", "Synopsis", "Tags", "Personnages", "Animes liés", "Équipe", "Notes", "Critiques", "Informations")
+        compose.onNode(foldedTitle).performClick()
+        names.forEach { cell(it).assertIsDisplayed() }
+        compose.onAllNodes(isSelectable()).assertCountEquals(names.size)
+        // Ni le sommaire ni la fiche ne défilent de côté
+        compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.HorizontalScrollAxisRange)).assertCountEquals(0)
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/anime-contents.png")
+        cell("Personnages").performClick()
+        compose.onAllNodes(isSelectable()).assertCountEquals(0)
+        compose.onNode(foldedTitle).assert(hasText("Personnages"))
+        val top = compose.onNode(hasText("Personnages") and !hasClickAction()).getUnclippedBoundsInRoot().top
+        assertTrue("juste sous la barre : $top", top >= barTop && top < barTop + 48.dp)
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/anime-characters.png")
+
+        // Une des dernières parties : nommée, même si elle ne remonte pas jusqu'à la barre
+        compose.onNode(foldedTitle).performClick()
+        cell("Personnages").assertIsSelected()
+        cell("Critiques").performClick()
+        compose.onNode(foldedTitle).assert(hasText("Critiques"))
+
+        // Retour, ou un appui à côté, ne ferme que le sommaire
+        compose.onNode(foldedTitle).performClick()
+        compose.runOnUiThread { back.onBackPressed() }
+        compose.onAllNodes(isSelectable()).assertCountEquals(0)
+        compose.onNode(foldedTitle).performClick()
+        compose.onNodeWithContentDescription("Fermer le sommaire").performTouchInput { click(Offset(centerX, height - 8f)) }
+        compose.onAllNodes(isSelectable()).assertCountEquals(0)
+        assertEquals(2, done.size)
+        compose.onAllNodesWithContentDescription("Retour à En cours").onLast().performClick()
+        assertEquals("retour", done.last())
+
+        // Dernier épisode vu : ni « + », ni épisode à regarder
+        series = frieren.copy(progress = 28)
+        compose.onNodeWithText("28 / 28").assertIsDisplayed()
+        compose.onAllNodesWithContentDescription(plus).onLast().assertIsNotEnabled()
+        compose.onNodeWithText("Regarder l'ép.", substring = true).assertDoesNotExist()
+
+        // Remontée : la page reprend ses boutons
+        compose.onNodeWithText("MADHOUSE").performScrollTo()
+        compose.onNode(foldedTitle).assertDoesNotExist()
+        compose.onAllNodesWithContentDescription(plus).assertCountEquals(1)
+    }
+
+    /** Pas dans la liste : l'ajout suit au pouce, une fois celui de la page passé. */
+    @Test @Config(qualifiers = "fr-w411dp-h700dp-xhdpi") fun addingFromTheThumbBar() {
+        var added = 0
+        show("anime-unfolded-add") { AnimeScreen(AnimePageState(1, longPage.copy(listed = null)), null, false, null, now, null, EntryLinks(), AnimeActions(onAdd = { added++ })) }
+        val add = "Ajouter Sousou no Frieren à À regarder"
+        compose.onAllNodesWithContentDescription(add).assertCountEquals(1)
+        compose.onNodeWithText("Équipe").performScrollTo()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/anime-folded-add.png")
+        compose.onAllNodesWithContentDescription(add).assertCountEquals(2)
+        compose.onAllNodesWithContentDescription(add).onLast().performClick()
+        assertEquals(1, added)
+        // À côté de la liste, la barre ferme la fiche
+        compose.onAllNodesWithContentDescription("Fermer").assertCountEquals(2)
+        compose.onAllNodesWithContentDescription("Fermer").onLast().assertIsDisplayed()
+    }
+
+    @Test @Config(qualifiers = "fr-w411dp-h700dp-xhdpi") fun theFoldedPageSurvivesARotation() {
+        val tester = StateRestorationTester(compose)
+        tester.setContent { SyncKaiTheme { AnimeScreen(AnimePageState(1, longPage), frieren, false, null, now, "En cours", EntryLinks(), AnimeActions()) } }
+        compose.onNodeWithText("Équipe").performScrollTo()
+        fun place() = compose.onNodeWithText("Synopsis").getUnclippedBoundsInRoot().top
+        val before = place()
+        compose.onNode(foldedTitle).performClick()
+        tester.emulateSavedInstanceStateRestore()
+        compose.onNode(hasText("Personnages") and isSelectable()).assertIsDisplayed()
+        compose.onNodeWithContentDescription("Fermer le sommaire").performTouchInput { click(Offset(centerX, height - 8f)) }
+        assertEquals(before, place())
+        compose.onNodeWithText("5 / 28").assertIsDisplayed()
+    }
+
+    /** Six personnages sur trois colonnes, puis tous ; plus de colonnes quand la place le permet. */
+    @Test @Config(qualifiers = "fr-w411dp-h3200dp-xhdpi") fun charactersInAGrid() {
+        show("anime-grid") { AnimeScreen(AnimePageState(1, longPage), frieren, false, null, now, "En cours", EntryLinks(), AnimeActions()) }
+        fun top(number: Int) = compose.onNodeWithText("Personne $number", useUnmergedTree = true).getUnclippedBoundsInRoot().top
+        assertEquals(top(0), top(2))
+        assertTrue(top(3) > top(2))
+        compose.onNodeWithText("Personne 6", useUnmergedTree = true).assertDoesNotExist()
+        // Celui des tags d'abord. Cinq animes liés tiennent sans bouton
+        compose.onAllNodesWithText("Voir tout").assertCountEquals(2)
+        compose.onAllNodesWithText("Voir tout").onLast().performClick()
+        compose.onNodeWithText("Personne 7", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText("Suite 4").assertExists()
+    }
+
+    @Test @Config(qualifiers = "fr-w934dp-h3200dp-port-xhdpi") fun moreColumnsOnATablet() {
+        show("tablet-anime-grid") { AnimeScreen(AnimePageState(1, longPage), frieren, false, null, now, "En cours", EntryLinks(), AnimeActions()) }
+        fun top(number: Int) = compose.onNodeWithText("Personne $number", useUnmergedTree = true).getUnclippedBoundsInRoot().top
+        assertEquals(top(0), top(4))
+        compose.onNodeWithText("Personne 7", useUnmergedTree = true).assertIsDisplayed()
     }
 
     /** Ce que la liste sait déjà s'affiche sans attendre, et reste là si la lecture échoue. */

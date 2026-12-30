@@ -1373,4 +1373,7 @@
     <string name="feed_not_listed">Non è nella tua lista</string>
     <string name="talk_gone">Post non trovato: forse è stato eliminato, o AniList non risponde.</string>
     <string name="news_77">L\'attività per anime: a che punto è ognuno, a colpo d\'occhio, o in ordine come prima\nSul tablet l\'anteprima si apre a destra, accanto alla tua lista\nQuando AniList chiede una pausa, Kai conta i secondi e riprova da solo\nUna ricerca nelle impostazioni</string>
+    <string name="page_contents">Sommario</string>
+    <string name="page_contents_close">Chiudi il sommario</string>
+    <string name="page_watch">Guarda l\'ep. %1$d</string>
 </resources>

@@ -1373,4 +1373,7 @@
     <string name="feed_not_listed">Não está na sua lista</string>
     <string name="talk_gone">Publicação não encontrada: talvez tenha sido excluída, ou o AniList não está respondendo.</string>
     <string name="news_77">A atividade por anime: em que ponto cada um está, num relance, ou em ordem como antes\nNo tablet, a prévia abre à direita, ao lado da sua lista\nQuando o AniList pede uma pausa, Kai conta os segundos e tenta de novo sozinho\nUma busca nas configurações</string>
+    <string name="page_contents">Sumário</string>
+    <string name="page_contents_close">Fechar o sumário</string>
+    <string name="page_watch">Assistir ep. %1$d</string>
 </resources>

@@ -1,5 +1,7 @@
 package app.synckai.android.ui
 
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.BorderStroke
@@ -18,7 +20,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -62,6 +63,10 @@ private const val FEW_RELATED = 3
 private const val FEW_STAFF = 5
 internal val PORTRAIT = Modifier.padding(bottom = 8.dp).size(88.dp, 124.dp)
 
+/** Largeur minimale d'une case de la grille, au-delà de trois colonnes. */
+private val CELL = 104.dp
+private val CELL_PORTRAIT = Modifier.padding(bottom = 8.dp).fillMaxWidth().aspectRatio(88f / 124f)
+
 /** Note, popularité et favoris sur une ligne, puis les classements. */
 @Composable
 fun Figures(page: AnimePage) {
@@ -89,25 +94,33 @@ private fun rankingText(ranking: Ranking): String {
 /** Où le regarder, et sa bande-annonce. */
 @Composable
 fun Watch(page: AnimePage, onOpen: (String) -> Unit) {
-    val trailer = page.details.trailer
-    if (page.links.isNotEmpty() || trailer != null) Panel { Where(page.links, onOpen, trailer) }
+    Panel { Where(page.links, onOpen, page.details.trailer) }
 }
 
 /** Les blocs sous le synopsis. Un bloc sans donnée n'est pas affiché. */
 @Composable
-fun Details(details: AnimeDetails, actions: AnimeActions) {
-    if (details.tags.isNotEmpty()) Tags(details.tags)
-    if (details.characters.isNotEmpty()) Strip(R.string.page_characters) { details.characters.forEach { Character(it, actions.onPerson) } }
-    // Deux ou trois affiches laisseraient la rangée presque vide
-    if (details.related.size in 1..FEW_RELATED) Titled(R.string.page_related) { details.related.forEach { RelatedRow(it) { actions.onAnime(it.id) } } }
-    else if (details.related.isNotEmpty()) Strip(R.string.page_related) { details.related.forEach { Related(it) { actions.onAnime(it.id) } } }
-    if (details.staff.isNotEmpty()) Staff(details.staff, actions.onPerson)
-    if (details.scores.isNotEmpty()) Titled(R.string.profile_scores) {
-        BarColumns(details.scores.map { (score, count) -> BarColumn(score.toString(), count, "${stringResource(R.string.series_score_value, score.toString())} · ${numberText(count)}") }, Caps.PEAK)
-        details.mean?.let { Info(R.string.page_mean, stringResource(R.string.percent, it)) }
+internal fun Details(details: AnimeDetails, parts: PageParts, actions: AnimeActions) {
+    if (details.tags.isNotEmpty()) parts.Part(PagePart.TAGS) { Tags(details.tags) }
+    if (details.characters.isNotEmpty()) parts.Part(PagePart.CHARACTERS) { PortraitGrid(R.string.page_characters, details.characters) { character, modifier -> Character(character, modifier, actions.onPerson) } }
+    if (details.related.isNotEmpty()) parts.Part(PagePart.RELATED) {
+        // Deux ou trois affiches laisseraient la grille presque vide
+        if (details.related.size <= FEW_RELATED) Titled(R.string.page_related) { details.related.forEach { RelatedRow(it) { actions.onAnime(it.id) } } }
+        else PortraitGrid(R.string.page_related, details.related) { anime, modifier -> Related(anime, modifier) { actions.onAnime(anime.id) } }
     }
-    if (details.statuses.isNotEmpty()) Titled(R.string.page_statuses) { StatusBars(details.statuses) }
-    if (details.reviews.isNotEmpty()) Titled(R.string.page_reviews) { details.reviews.forEach { ReviewRow(it) { actions.onOpen("https://anilist.co/review/${it.id}") } } }
+    if (details.staff.isNotEmpty()) parts.Part(PagePart.STAFF) { Staff(details.staff, actions.onPerson) }
+    if (details.scores.isNotEmpty() || details.statuses.isNotEmpty()) parts.Part(if (details.scores.isNotEmpty()) PagePart.SCORES else PagePart.STATUSES) {
+        if (details.scores.isNotEmpty()) Titled(R.string.profile_scores) {
+            BarColumns(details.scores.map { (score, count) -> BarColumn(score.toString(), count, "${stringResource(R.string.series_score_value, score.toString())} · ${numberText(count)}") }, Caps.PEAK)
+            details.mean?.let { Info(R.string.page_mean, stringResource(R.string.percent, it)) }
+        }
+        if (details.statuses.isNotEmpty()) Titled(R.string.page_statuses) { StatusBars(details.statuses) }
+    }
+    if (details.reviews.isNotEmpty()) parts.Part(PagePart.REVIEWS) { Titled(R.string.page_reviews) { details.reviews.forEach { ReviewRow(it) { actions.onOpen("https://anilist.co/review/${it.id}") } } } }
+}
+
+/** Studios, production et titres. */
+@Composable
+internal fun Facts(details: AnimeDetails, actions: AnimeActions) {
     if (details.native != null || details.otherTitles.isNotEmpty() || details.studios.isNotEmpty() || details.producers.isNotEmpty()) Titled(R.string.page_info) {
         details.studios.forEach { LinkRow(R.string.person_studio, it) { actions.onPerson(it.kind, it.id) } }
         details.producers.forEach { LinkRow(R.string.page_producers, it) { actions.onPerson(it.kind, it.id) } }
@@ -152,9 +165,26 @@ fun Strip(@StringRes title: Int, content: @Composable () -> Unit) = Surface(Modi
     }
 }
 
+/** Portraits en grille, deux rangées puis « Voir tout ». Trois colonnes, plus si la largeur le permet. */
 @Composable
-private fun Character(character: AnimeCharacter, onPerson: (PersonKind, Int) -> Unit) = Column(Modifier.width(88.dp).clip(MaterialTheme.shapes.small).opens(character.id) { onPerson(PersonKind.CHARACTER, it) }) {
-    Portrait(character.image, PORTRAIT)
+private fun <T> PortraitGrid(@StringRes title: Int, items: List<T>, cell: @Composable (T, Modifier) -> Unit) = BoxWithConstraints {
+    // Les marges de la carte, moins l'écart qui suit la dernière colonne
+    val columns = maxOf(3, ((maxWidth - 12.dp) / (CELL + 12.dp)).toInt())
+    Folded(title, items, columns * 2) { shown ->
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            shown.chunked(columns).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    row.forEach { cell(it, Modifier.weight(1f)) }
+                    if (row.size < columns) Spacer(Modifier.weight((columns - row.size).toFloat()))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Character(character: AnimeCharacter, modifier: Modifier, onPerson: (PersonKind, Int) -> Unit) = Column(modifier.clip(MaterialTheme.shapes.small).opens(character.id) { onPerson(PersonKind.CHARACTER, it) }) {
+    Portrait(character.image, CELL_PORTRAIT)
     val small = MaterialTheme.typography.labelSmall
     Text(stringResource(if (character.main) R.string.page_role_main else R.string.page_role_supporting), style = small, color = if (character.main) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant)
     Text(character.name, style = MaterialTheme.typography.labelMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -162,8 +192,8 @@ private fun Character(character: AnimeCharacter, onPerson: (PersonKind, Int) -> 
 }
 
 @Composable
-private fun Related(anime: RelatedAnime, onClick: () -> Unit) = Column(Modifier.width(88.dp).clip(MaterialTheme.shapes.small).clickable(role = Role.Button, onClick = onClick)) {
-    Portrait(anime.cover, PORTRAIT)
+private fun Related(anime: RelatedAnime, modifier: Modifier, onClick: () -> Unit) = Column(modifier.clip(MaterialTheme.shapes.small).clickable(role = Role.Button, onClick = onClick)) {
+    Portrait(anime.cover, CELL_PORTRAIT)
     Text(stringResource(anime.relation.label), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
     Text(anime.title, style = MaterialTheme.typography.labelMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
 }
