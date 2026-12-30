@@ -61,6 +61,8 @@ android {
 
     // Android 13 et plus : la langue de SyncKai se choisit aussi dans les réglages du téléphone
     androidResources { generateLocaleConfig = true }
+    // Lint l'exige avec un choix de langue dans l'application, même sans bundle
+    bundle { language { enableSplit = false } }
 
     lint {
         warningsAsErrors = true
