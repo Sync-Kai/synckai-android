@@ -61,12 +61,15 @@ Your watch history stays on the phone. Titles are sent to AniList to find the ri
 
 Android 10 or later.
 
-1. Download the latest `SyncKai-….apk` from the [releases page](https://github.com/Sync-Kai/synckai-android/releases/latest) and open it. Android asks once to let your browser install apps.
-2. Open SyncKai and allow notification access and screen reading. If Android refuses, open the app info, then the ⋮ menu, and choose [« Allow restricted settings »](https://support.google.com/android/answer/12623953).
+Google Play Protect usually blocks an APK downloaded with the phone's browser: it [distrusts](https://developers.google.com/android/play-protect/warning-dev-guidance) any such app that reads the screen or the notifications. SyncKai does both to recognize the episode, and its [privacy policy](PRIVACY.md) says what becomes of it. Keep Play Protect on, and install SyncKai from a computer, with a USB cable:
 
-SyncKai then tells you when a new version is out, and installs it from the app.
+1. On the computer, download the latest `SyncKai-….apk` from the [releases page](https://github.com/Sync-Kai/synckai-android/releases/latest), and unzip Google's [platform tools](https://developer.android.com/tools/releases/platform-tools).
+2. On the phone, turn on [USB debugging](https://developer.android.com/studio/debug/dev-options), plug the cable in and accept the computer.
+3. In the platform tools folder, run `adb install` followed by the path of the APK (`.\adb install` in PowerShell).
+4. Turn USB debugging off again: it lets a computer you accepted install apps and read files.
+5. Open SyncKai and allow notification access and screen reading. If Android refuses, open the app info, then the ⋮ menu, and choose [« Allow restricted settings »](https://support.google.com/android/answer/12623953).
 
-Google Play Protect may block the first installation: it [distrusts](https://developers.google.com/android/play-protect/warning-dev-guidance) any app from a browser that reads the screen or the notifications. SyncKai does both to recognize the episode, and its [privacy policy](PRIVACY.md) says what becomes of it. Only install an APK that comes from this repository.
+Only install an APK that comes from this repository. SyncKai then tells you when a new version is out, and installs it from the app.
 
 To try the next version, each [CI run of `develop`](https://github.com/Sync-Kai/synckai-android/actions/workflows/ci.yml?query=branch%3Adevelop) keeps a test build, `synckai-debug-apk` (a GitHub account is needed to download it). It installs next to SyncKai, as « SyncKai Test » with a green icon; keep detection on in only one of the two.
 
